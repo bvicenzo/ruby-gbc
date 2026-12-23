@@ -154,7 +154,8 @@ catch-up agrees with the Game Boy; the shortcut does not, so it stays behind.
 - Turning colours into what the monitor shows is the frontend's job, on the GPU.
 - The expected pictures of the test suites use `#555555` and `#AAAAAA` for the middle greys, which 5-bit channels cannot
   represent exactly, so specs map the four shades before comparing. CGB channels expand as `(x << 3) | (x >> 2)`
-  ([test ROM notes](https://github.com/c-sp/game-boy-test-roms/blob/master/src/howto/blargg.md)).
+  ([test ROM notes](https://github.com/c-sp/game-boy-test-roms/blob/master/src/howto/blargg.md)), except in Gambatte's
+  pictures, which have [formulas of their own](test-roms.md#the-suites).
 
 ## Audio
 

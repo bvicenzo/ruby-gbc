@@ -14,7 +14,8 @@ bundle exec rake 'test_roms:fetch[roms]'     # one group: roms, cpu_cases or cpu
 ```
 
 The files go to `spec/fixtures/test_roms/`. A second run downloads nothing, and a missing or damaged file is fetched
-again. A checksum that does not match stops the run before anything is written.
+again. A checksum that does not match stops the run, and nothing of that ZIP or log is written; what was fetched before
+it stays.
 
 | Package | Group | Pinned version | Local path | Download | On disk | Fallback |
 |---|---|---|---|---:|---:|---|
@@ -48,35 +49,43 @@ end
 ## The suites
 
 "Registers" means that the ROM runs the instruction `LD B, B` when it ends, and that it passed if B, C, D, E, H and L
-hold 3, 5, 8, 13, 21 and 34. "Picture" means that the screen is compared with a PNG file. The source of each row is
-the `game-boy-test-roms-howto.md` in the folder of the suite, and the licence is the one its repository declares, read
-on 2026-12-23.
+hold 3, 5, 8, 13, 21 and 34. "Picture" means that the screen is compared with a PNG file.
+
+Where the columns come from, all read on 2026-12-23:
+
+- **How it tells its result:** the `game-boy-test-roms-howto.md` in the folder of the suite. The exceptions are Blargg's
+  text, whose source is in [plan 06](../plans/06-interrupts-halt-and-serial.md), and `sm83` and `gameboy-doctor`, which
+  come from the README of their repositories.
+- **Checks:** our summary of the suite's own README and of the names of its ROMs.
+- **Licence:** the one the repository declares, or, for `little-things-gb`, the readme of each program.
 
 | Suite | Checks | Licence | How it tells its result |
 |---|---|---|---|
 | [`blargg`](https://github.com/retrio/gb-test-roms) | CPU, timing, sound, OAM bug | none declared | text through the serial port or at `$A000` (plan 06), or picture |
 | [`mooneye-test-suite`](https://github.com/Gekkio/mooneye-test-suite) | CPU, timers, interrupts, DMA, PPU timing, mappers | MIT | registers; picture for `manual-only/sprite_priority` |
-| [`mooneye-test-suite-wilbertpol`](https://github.com/wilbertpol/mooneye-gb) | an older Mooneye with more PPU tests | GPL-3.0 | the same values, but it ends with the undefined opcode `$ED` |
+| [`mooneye-test-suite-wilbertpol`](https://github.com/wilbertpol/mooneye-gb) | an older Mooneye with more PPU tests | GPL-3.0 | the same values, but it ends with the undefined opcode `$ED`; picture for `manual-only/sprite_priority` |
 | [`same-suite`](https://github.com/LIJI32/SameSuite) | sound, DMA, interrupts, PPU | X11 | registers |
 | [`dmg-acid2`](https://github.com/mattcurrie/dmg-acid2) | the picture of the DMG | MIT | picture, after `LD B, B` |
 | [`cgb-acid2`](https://github.com/mattcurrie/cgb-acid2) | the picture of the Color | MIT | picture, after `LD B, B` |
 | [`cgb-acid-hell`](https://github.com/mattcurrie/cgb-acid-hell) | a much harder picture of the Color | MIT | picture, after `LD B, B` |
 | [`mealybug-tearoom-tests`](https://github.com/mattcurrie/mealybug-tearoom-tests) | changes to the picture in the middle of a line | MIT | picture, after `LD B, B` |
 | [`age-test-roms`](https://github.com/c-sp/age-test-roms) | PPU timing, `HALT`, double speed | MIT | registers, or picture |
-| [`gambatte`](https://github.com/pokemon-speedrunning/gambatte-core) | nearly 4000 small tests of everything | GPL-2.0 | after 15 frames, a value on the screen or sound, as the file name says |
+| [`gambatte`](https://github.com/pokemon-speedrunning/gambatte-core) | about 3500 small tests of everything | GPL-2.0 | after 15 frames, a value on the screen or sound, as the file name says; or picture, if there is a PNG next to the ROM |
 | [`gbmicrotest`](https://github.com/aappleby/GBMicrotest) | timing, one detail per ROM | MIT | `$FF82` holds `$01` if it passed and `$FF` if it failed |
 | [`mbc3-tester`](https://github.com/EricKirschenmann/MBC3-Tester-gb) | the ROM banks of the MBC3 | none declared | picture, after 40 frames |
 | [`rtc3test`](https://github.com/aaaaaa123456789/rtc3test) | the clock of the MBC3 | Unlicense | picture, for each of three tests chosen with the buttons |
-| [`scribbltests`](https://github.com/Hacktix/scribbltests) | the scroll, LYC and the window | MIT | picture, after 10 frames; 270 for `statcount_auto` |
+| [`scribbltests`](https://github.com/Hacktix/scribbltests) | the scroll, LYC and the window | MIT | picture, after 10 frames; 270 for `statcount-auto`. `fairylake`, `statcount` and `winpos` have no picture |
 | [`strikethrough`](https://github.com/Hacktix/strikethrough.gb) | a strange behaviour of OAM DMA | MIT | picture, after half a second |
 | [`turtle-tests`](https://github.com/Powerlated/TurtleTests) | on which line the window starts | none declared | picture, after half a second |
 | [`bully`](https://github.com/Hacktix/BullyGB) | assorted details | MIT | picture, after half a second |
-| [`little-things-gb`](https://github.com/pinobatch/little-things-gb) | the first frame, and LY at a button press | none declared | picture |
+| [`little-things-gb`](https://github.com/pinobatch/little-things-gb) | the first frame, and LY at a button press | Zlib | picture |
 | [`sm83`](https://github.com/SingleStepTests/sm83) | each opcode, 1000 cases | MIT | state after the instruction, and each bus access, compared with the case |
 | [`gameboy-doctor`](https://github.com/robert/gameboy-doctor) | the CPU over Blargg's `cpu_instrs` | MIT | our log compared with the reference, line by line |
 
 A picture made on the Color converts each 5-bit channel with `(x << 3) | (x >> 2)`
-([frame buffer contract](architecture.md#frame-buffer-contract)).
+([frame buffer contract](architecture.md#frame-buffer-contract)). Gambatte's pictures are the exception. Each of their
+channels mixes the three colours: red is `(R * 13 + G * 2 + B) / 2`, green is `(G * 3 + B) * 2` and blue is
+`(R * 3 + G * 2 + B * 11) / 2`.
 
 ## Results
 

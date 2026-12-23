@@ -25,7 +25,7 @@ The Ruby version is in `mise.toml`; with [mise](https://mise.jdx.dev/) installed
 ```sh
 mise install
 bundle install
-bundle exec rake test_roms:fetch   # test ROMs, CPU cases and logs: 200 MB to download, 460 MB on disk
+bundle exec rake test_roms:fetch   # test ROMs, CPU cases and logs: 170 MB to download, 480 MB on disk
 bundle exec rake                   # tests and lint
 ```
 
