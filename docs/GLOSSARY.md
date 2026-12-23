@@ -24,6 +24,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | Double speed | the CGB's CPU at twice the clock; the PPU and the sound keep their pace | [SPD](https://gbdev.io/pandocs/CGB_Registers.html) |
 | Echo RAM | `$E000-$FDFF`, which reads and writes `$C000-$DDFF` | [Memory Map](https://gbdev.io/pandocs/Memory_Map.html#echo-ram) |
 | FIFO | first in, first out: the queue of pixels waiting to go to the screen | [Pixel FIFO](https://gbdev.io/pandocs/pixel_fifo.html) |
+| Flags (F: Z, N, H, C) | the four notes the CPU keeps about its last results: zero, subtraction, half-carry and carry; they are the upper half of the register F | [CPU registers](https://gbdev.io/pandocs/CPU_Registers_and_Flags.html) |
 | GDMA, HDMA | the CGB's copies into VRAM: general-purpose (all at once) and HBlank (16 bytes a line) | [VDMA](https://gbdev.io/pandocs/VDMA.html) |
 | HALT | the instruction that stops the CPU until an interrupt is pending | [halt](https://gbdev.io/pandocs/halt.html) |
 | HBlank | the rest after a line is drawn; mode 0 | [Rendering](https://gbdev.io/pandocs/Rendering.html#ppu-modes) |
