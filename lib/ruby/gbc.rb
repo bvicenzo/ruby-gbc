@@ -9,4 +9,6 @@ module Ruby
   end
 end
 
+require_relative 'gbc/error'
 require_relative 'gbc/bits'
+require_relative 'gbc/cartridge'

@@ -27,6 +27,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | HALT | the instruction that stops the CPU until an interrupt is pending | [halt](https://gbdev.io/pandocs/halt.html) |
 | HBlank | the rest after a line is drawn; mode 0 | [Rendering](https://gbdev.io/pandocs/Rendering.html#ppu-modes) |
 | HRAM | high RAM, `$FF80-$FFFE`, reachable even during OAM DMA | [Memory Map](https://gbdev.io/pandocs/Memory_Map.html) |
+| HuC1, HuC3, MMM01, TAMA5, Pocket Camera | rarer mapper chips, by the names in the cartridge type table; none is planned here | [Cartridge type](https://gbdev.io/pandocs/The_Cartridge_Header.html#0147--cartridge-type) |
 | IE, IF | the registers of enabled and of requested interrupts | [Interrupts](https://gbdev.io/pandocs/Interrupts.html) |
 | IME | interrupt master enable, a flag inside the CPU | [Interrupts](https://gbdev.io/pandocs/Interrupts.html) |
 | JOYP | the joypad register, `$FF00`; historically P1 | [Joypad Input](https://gbdev.io/pandocs/Joypad_Input.html) |
