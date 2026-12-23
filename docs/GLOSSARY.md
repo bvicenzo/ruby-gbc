@@ -1,0 +1,158 @@
+# Glossary
+
+Acronyms, hardware terms and bit-operation tags used in the code and the documents. A new term gets its entry in the
+change that introduces it. For an introduction in prose, read [`how-a-game-boy-works.md`](how-a-game-boy-works.md).
+
+## Hardware terms
+
+| Term | Meaning | Source |
+|---|---|---|
+| APU | Audio Processing Unit, the sound hardware | [Audio](https://gbdev.io/pandocs/Audio.html) |
+| Background (BG) | the scrolling layer made of tiles picked by a tile map | [Tile Maps](https://gbdev.io/pandocs/Tile_Maps.html) |
+| Bank | a slice of a memory too large to be visible at once, swapped into a fixed window of addresses | [MBCs](https://gbdev.io/pandocs/MBCs.html) |
+| BGP, OBP0, OBP1 | the DMG's background palette and its two object palettes | [Palettes](https://gbdev.io/pandocs/Palettes.html) |
+| Boot ROM | the program inside the console that runs before the cartridge | [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html) |
+| `Cgb` (CGB) | the Game Boy Color, by its hardware name | [Specifications](https://gbdev.io/pandocs/Specifications.html) |
+| CGB Mode, Non-CGB Mode | the Color with its extras on, or behaving like the original for a game that does not declare support | [CGB Registers](https://gbdev.io/pandocs/CGB_Registers.html) |
+| CRAM | the CGB's palette memory | [Palettes](https://gbdev.io/pandocs/Palettes.html#lcd-color-palettes-cgb-only) |
+| DAC | digital-to-analogue converter; each sound channel has one, and switching it off switches the channel off | [DACs](https://gbdev.io/pandocs/Audio_details.html#dacs) |
+| DIV | the visible upper byte of the system counter | [Timer](https://gbdev.io/pandocs/Timer_and_Divider_Registers.html) |
+| DIV-APU | the counter that clocks the sound's envelopes, lengths and sweep, driven by a bit of DIV | [DIV-APU](https://gbdev.io/pandocs/Audio_details.html#div-apu) |
+| `Dmg` (DMG) | the original Game Boy; the letters stand for Dot Matrix Game | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf) |
+| Dot | the unit of time of this emulator, 1 / 4 194 304 of a second; the PPU outputs at most one pixel per dot | [Rendering](https://gbdev.io/pandocs/Rendering.html) |
+| Double speed | the CGB's CPU at twice the clock; the PPU and the sound keep their pace | [SPD](https://gbdev.io/pandocs/CGB_Registers.html) |
+| Echo RAM | `$E000-$FDFF`, which reads and writes `$C000-$DDFF` | [Memory Map](https://gbdev.io/pandocs/Memory_Map.html#echo-ram) |
+| FIFO | first in, first out: the queue of pixels waiting to go to the screen | [Pixel FIFO](https://gbdev.io/pandocs/pixel_fifo.html) |
+| GDMA, HDMA | the CGB's copies into VRAM: general-purpose (all at once) and HBlank (16 bytes a line) | [VDMA](https://gbdev.io/pandocs/VDMA.html) |
+| HALT | the instruction that stops the CPU until an interrupt is pending | [halt](https://gbdev.io/pandocs/halt.html) |
+| HBlank | the rest after a line is drawn; mode 0 | [Rendering](https://gbdev.io/pandocs/Rendering.html#ppu-modes) |
+| HRAM | high RAM, `$FF80-$FFFE`, reachable even during OAM DMA | [Memory Map](https://gbdev.io/pandocs/Memory_Map.html) |
+| IE, IF | the registers of enabled and of requested interrupts | [Interrupts](https://gbdev.io/pandocs/Interrupts.html) |
+| IME | interrupt master enable, a flag inside the CPU | [Interrupts](https://gbdev.io/pandocs/Interrupts.html) |
+| JOYP | the joypad register, `$FF00`; historically P1 | [Joypad Input](https://gbdev.io/pandocs/Joypad_Input.html) |
+| LCDC | LCD control: what is drawn, and from where | [LCDC](https://gbdev.io/pandocs/LCDC.html) |
+| LFSR | linear-feedback shift register: the noise channel's pseudo-random generator | [Audio details](https://gbdev.io/pandocs/Audio_details.html#noise-channel-ch4) |
+| LY, LYC | the line being drawn, and the line to compare it with | [STAT](https://gbdev.io/pandocs/STAT.html) |
+| Machine cycle (M-cycle) | 4 dots, 2 in double speed: the time of one memory access | [Rendering](https://gbdev.io/pandocs/Rendering.html) |
+| MBC | memory bank controller, the mapper chip of a cartridge | [MBCs](https://gbdev.io/pandocs/MBCs.html) |
+| Mode 0-3 | the PPU's states: HBlank, VBlank, object search, drawing | [PPU modes](https://gbdev.io/pandocs/Rendering.html#ppu-modes) |
+| OAM | object attribute memory: position, tile and flags of the 40 objects | [OAM](https://gbdev.io/pandocs/OAM.html) |
+| OAM DMA | the copy of 160 bytes into OAM, started by a write to `$FF46` | [OAM DMA](https://gbdev.io/pandocs/OAM_DMA_Transfer.html) |
+| Object (OBJ) | a movable image, what most people call a sprite | [OAM](https://gbdev.io/pandocs/OAM.html) |
+| PPU | Pixel-Processing Unit, the picture hardware | [Rendering](https://gbdev.io/pandocs/Rendering.html) |
+| RTC | real-time clock, in some MBC3 cartridges | [MBC3](https://gbdev.io/pandocs/MBC3.html) |
+| SCX, SCY | the background's horizontal and vertical scroll | [Scrolling](https://gbdev.io/pandocs/Scrolling.html) |
+| SM83 | the CPU core, a relative of the 8080 and the Z80 | [Specifications](https://gbdev.io/pandocs/Specifications.html) |
+| STAT | the LCD status register, and the interrupt it can raise | [STAT](https://gbdev.io/pandocs/STAT.html) |
+| STAT blocking | a STAT source that rises while another holds the line high raises no interrupt | [Interrupt Sources](https://gbdev.io/pandocs/Interrupt_Sources.html) |
+| T-cycle | a tick of the CPU's clock: 4 in a machine cycle, in both speeds | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 2.2 |
+| Tile | an 8 × 8 image of 16 bytes | [Tile Data](https://gbdev.io/pandocs/Tile_Data.html) |
+| TIMA, TMA, TAC | the timer's counter, the value it reloads and its control | [Timer](https://gbdev.io/pandocs/Timer_and_Divider_Registers.html) |
+| VBlank | the 10 lines after the picture; mode 1 | [Rendering](https://gbdev.io/pandocs/Rendering.html#ppu-modes) |
+| VRAM | video RAM: tiles and tile maps | [Memory Map](https://gbdev.io/pandocs/Memory_Map.html#vram-memory-map) |
+| Window | the second layer of tiles, drawn over the background from WX, WY on | [Window](https://gbdev.io/pandocs/Window.html) |
+| WRAM | work RAM, the console's main memory | [Memory Map](https://gbdev.io/pandocs/Memory_Map.html) |
+
+### Register names
+
+Pan Docs renamed some registers; other sources and most emulators keep the historical names.
+
+| Pan Docs | Historical | Pan Docs | Historical |
+|---|---|---|---|
+| `JOYP` | P1 | `SPD` | KEY1 |
+| `AUDENA` | NR52 | `SYS` | KEY0 |
+| `AUDTERM` | NR51 | `VDMA_SRC_HIGH`, `VDMA_SRC_LOW` | HDMA1, HDMA2 |
+| `AUDVOL` | NR50 | `VDMA_DEST_HIGH`, `VDMA_DEST_LOW` | HDMA3, HDMA4 |
+| `AUD1SWEEP` to `AUD1HIGH` | NR10 to NR14 | `VDMA_LEN` | HDMA5 |
+| `BGPI`, `BGPD` | BCPS, BCPD | `OBPI`, `OBPD` | OCPS, OCPD |
+| `WBK` | SVBK | | |
+
+## Emulation terms
+
+| Term | Meaning |
+|---|---|
+| A/B comparison | two versions measured alternately in one session, so the machine's drift affects both |
+| Catch-up | running a component from where it stopped to the current time, only when someone looks at it |
+| Deadline | the time of a component's next event that the CPU must not run past |
+| Digest | a fingerprint (SHA-256) of all the pictures and samples of a run; equal digests mean equal output |
+| Frontend | what shows the picture and plays the sound; never part of the core |
+| Hot path | code that runs per instruction, access, dot or sound step, where every call costs |
+| Judge | a test ROM or a data set, made by others, that says whether the emulation is right |
+| Post-boot state | the registers as the boot ROM leaves them, where this emulator starts |
+| Real time | 59.73 frames per second, the console's own pace |
+| Run | a stretch over which a sound channel's output does not change, advanced at once |
+| Sync point | an access that forces a component to catch up |
+
+## Computing terms
+
+| Term | Meaning |
+|---|---|
+| CI | continuous integration: the checks GitHub runs on every push |
+| GPU | the graphics processor of the computer |
+| JIT | just-in-time compiler: turns running code into machine code |
+| JSON, YAML | text formats for data |
+| PNG, ZIP | an image format and an archive format; both compress with zlib |
+| RGB555 | a colour of 15 bits, 5 for each of red, green and blue |
+| SHA-256 | the hash used for checksums and digests |
+| Spinel | matz's ahead-of-time Ruby compiler |
+| TDD | test-driven development: the test is written, and seen failing, before the code |
+| YJIT, ZJIT | the two JITs of CRuby; YJIT is this project's target |
+
+## Bit operations
+
+Each entry is the anchor of a `# glossary: <term>` tag on a hot-path line, and names the `Ruby::Gbc::Bits` helper that
+code off the hot path calls instead. A tag names the **intent**, not the expression: `low-byte` and `wrap-to-byte` are
+both `& BYTE_MASK`. Inside these idioms the byte width `8` and the single bit `1` are not magic numbers. `Bits` gets
+each helper with its first use.
+
+### wrap-to-byte
+
+- Inline: `value & BYTE_MASK` (`BYTE_MASK = 0xFF`). Helper: `Bits.wrap_to_byte(value)`.
+- An 8-bit register overflowing: `$100` becomes `$00`.
+
+### wrap-to-word
+
+- Inline: `value & WORD_MASK` (`WORD_MASK = 0xFFFF`). Helper: `Bits.wrap_to_word(value)`.
+- A 16-bit register pair or address overflowing past `$FFFF`.
+
+### low-byte
+
+- Inline: `word & BYTE_MASK`. Helper: `Bits.low_byte(word)`.
+- The low half of a 16-bit value: `$12AB` gives `$AB`.
+
+### high-byte
+
+- Inline: `word >> 8`. Helper: `Bits.high_byte(word)`.
+- The high half of a 16-bit value: `$12AB` gives `$12`.
+
+### combine-bytes
+
+- Inline: `(high << 8) | low`. Helper: `Bits.combine_bytes(low:, high:)`.
+- A 16-bit value from its halves, as the pairs BC, DE and HL.
+
+### high-nibble
+
+- Inline: `byte >> NIBBLE_WIDTH` (`NIBBLE_WIDTH = 4`). Helper: `Bits.high_nibble(byte)`.
+- The upper 4 bits as a number from 0 to 15; it picks the row of the opcode table.
+
+### low-bits
+
+- Inline: `value & MASK`, the mask a run of ones from bit 0. Helper: `Bits.low_bits(value, MASK)`.
+- The bits a narrower register keeps: a 5-bit bank number.
+
+### signed-byte
+
+- Inline: `(byte ^ SIGN_BIT) - SIGN_BIT` (`SIGN_BIT = 0x80`). Helper: `Bits.signed_byte(byte)`.
+- A byte read as -128 to 127, as the offset of `JR` and the tile numbers of the signed addressing mode.
+
+### flag-set, flag-clear
+
+- Inline: `(value & FLAG) != 0` and `(value & FLAG) == 0`. Off hot paths: `anybits?` and `nobits?`.
+- Whether a flag is on. The operators are inline because the JITs compile them, while the predicates are calls into C
+  ([inherited findings](inherited-findings.md)).
+
+### half-carry
+
+- Inline: `((left ^ right ^ result) & HALF_CARRY_BIT) != 0` (`HALF_CARRY_BIT = 0x10`).
+- Whether an 8-bit addition or subtraction carried between bits 3 and 4, the SM83's H flag
+  ([CPU registers and flags](https://gbdev.io/pandocs/CPU_Registers_and_Flags.html)).
