@@ -32,13 +32,14 @@ Out: the window (plan 18), WAV output (plan 23).
   them.
 - The digest is SHA-256 over **every** frame's pixels in order (architecture decision 18), so a difference in a frame in
   the middle is not lost.
-- The PNG writer is shipped, unlike the reader of plan 11: users can save pictures. It needs only `zlib`.
+- The PNG writer is shipped, unlike `chunky_png`, which only the tests use: users can save pictures. It is small and
+  needs only Ruby's `zlib`, so the emulator gains no runtime dependency.
 - `--model dmg|cgb` overrides the choice made from the header. `cgb` says it is not available until plan 25.
 
 ## Tasks
 
 - [ ] The interface, `Driver` and `Frontends::Headless`
-- [ ] The PNG writer, checked by the reader of plan 11
+- [ ] The PNG writer, checked by reading its files back with `chunky_png`
 - [ ] The frame digest
 - [ ] `exe/ruby-gbc run`: options, errors as sentences, exit codes
 

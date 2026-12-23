@@ -28,8 +28,8 @@ pixels at once when nothing changes among them, and one by one when a game chang
 
 ## Scope
 
-In: `Ppu::Renderer`, `Ppu::BackgroundFetcher`, `Ppu::Picture`, the DMG palette, a PNG reader in `spec/support/`, a
-picture comparison.
+In: `Ppu::Renderer`, `Ppu::BackgroundFetcher`, `Ppu::Picture`, the DMG palette, a picture comparison in
+`spec/support/`, with the gem `chunky_png`.
 Out: window (plan 12), objects (plan 13), exact mode 3 timing (plan 14), colour (plan 26).
 
 ## Design notes
@@ -38,11 +38,12 @@ Out: window (plan 12), objects (plan 13), exact mode 3 timing (plan 14), colour 
 - A catch-up draws whole tiles where it covers them. The per-dot path does the rest and defines what is right.
 - Two bytes of a tile become 8 colour numbers through a table indexed by byte, never by a shift of a varying amount.
 - `Ppu::Picture` holds two buffers and the colours of the current palette, recomputed when BGP is written.
-- The PNG reader supports those formats and no more, and raises on anything else (architecture decision 19).
+- The reference pictures are read with the gem `chunky_png`, a development dependency added by this plan (architecture
+  decision 19).
 
 ## Tasks
 
-- [ ] `Png::Reader` and the comparison, which reports the first pixel that differs
+- [ ] The picture comparison over `chunky_png`, which reports the first pixel that differs
 - [ ] `Ppu::Picture`
 - [ ] The fetcher and the per-dot path
 - [ ] The whole-tile path, and a spec that runs both over the same lines

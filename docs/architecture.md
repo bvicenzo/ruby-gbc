@@ -258,7 +258,7 @@ the plan in the last column.
 | 16 | raylib is the window, paced by the audio, with colours converted on the GPU | Installs with the bundle; 3.2 to 0.8 ms per presented frame | inherited, 18 |
 | 17 | The exact model is the default; a shortcut exists only as an optional fast mode the user approves | The study is about the hardware | settled |
 | 18 | Digests cover every frame and every sample of a run | ruby-nes hashed only the last frame, which hides an error in between | settled, 19 |
-| 19 | The test tooling reads ZIP and PNG with small readers of our own over Ruby's `zlib` | The user preferred it to two more gems; the formats the suites use are few | settled, 00 and 11 |
+| 19 | The test tooling reads ZIP with `rubyzip` and PNG with `chunky_png`, both development dependencies only | Two mature gems, with no dependencies of their own, instead of two readers to write and maintain; the shipped gem does not need them | settled, 00 and 11 |
 | 20 | No threads or Ractors in the core | Message passing would cost more than it saves | inherited |
 | 21 | Real time is 59.73 frames per second | The Game Boy's rate, not 60 | settled |
 | 22 | Banked memory is read through a table of window offsets | One read path for every mapper; about 3% in ruby-nes | inherited, 08 |

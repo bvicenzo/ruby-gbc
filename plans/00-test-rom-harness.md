@@ -30,16 +30,15 @@ programs and check that each file is exactly the one we expect. They will judge 
 
 ## Scope
 
-In: a manifest with pinned versions and checksums; a downloader; a small ZIP reader; `rake test_roms:fetch`; the RSpec
+In: a manifest with pinned versions and checksums; a downloader; ZIP extraction with `rubyzip`; `rake test_roms:fetch`; the RSpec
 tags `test_rom:` and `local_rom:`; a CI job with a cache.
 Out: running a ROM (plan 06), reading PNG files (plan 11), any emulator code.
 
 ## Design notes
 
 - `TestRoms` lives in `spec/support/`: test tooling, not shipped.
-- The ZIP reader handles only what the archives use: the central directory, the "stored" and "deflated" methods, and the
-  CRC-32 of each entry (architecture decision 19). Anything else raises an error naming the entry. Ruby's `zlib` does
-  the decompression.
+- ZIP files are read with the gem `rubyzip`, a development dependency added by this plan (architecture decision 19).
+  `TestRoms::ZipArchive` is a thin wrapper over it, so that the rest of the harness does not depend on the gem.
 - An entry whose path would leave the destination folder is refused.
 - A checksum that does not match stops the run and leaves no file behind.
 - Specs of the harness use tiny archives built in the spec, never the network.
