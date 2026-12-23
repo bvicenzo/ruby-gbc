@@ -38,9 +38,12 @@ module TestRoms
     end
 
     # rubyzip hands over the names as they are, and a name such as `../file` would be written outside the folder.
+    # `File.absolute_path` takes a leading `~` as part of the name, as writing the file does; `expand_path` does not.
     def safe_path(entry)
+      raise InvalidContentError, "the file name #{entry.name.inspect} has a null byte" if entry.name.include?("\0")
+
       path = entry.name.delete_prefix(@root).force_encoding(Encoding::UTF_8)
-      return path if File.expand_path(path, DESTINATION).start_with?(DESTINATION)
+      return path if File.absolute_path(path, DESTINATION).start_with?(DESTINATION)
 
       raise InvalidContentError, "#{entry.name} would be written outside the destination folder"
     end

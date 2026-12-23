@@ -30,6 +30,12 @@ RSpec.describe TestRoms::ZipArchive do
         it { expect { archive.files }.to raise_error(TestRoms::InvalidContentError) }
       end
 
+      context 'but the name of a file has a null byte' do
+        subject(:archive) { described_class.new(TestRoms::TinyArchive.build("evil\0.gb" => 'evil')) }
+
+        it { expect { archive.files }.to raise_error(TestRoms::InvalidContentError, /null byte/) }
+      end
+
       context 'but a file would land outside the destination folder' do
         context 'and its path climbs out of it' do
           subject(:archive) { described_class.new(TestRoms::TinyArchive.build('blargg/../../evil.gb' => 'evil')) }
@@ -75,6 +81,14 @@ RSpec.describe TestRoms::ZipArchive do
 
           it 'gives only the files under it, by their path from it' do
             expect(archive.files).to eq('00.json' => '[]')
+          end
+        end
+
+        context 'and a path starts with a tilde, which Ruby can take for the home folder of a user' do
+          subject(:archive) { described_class.new(TestRoms::TinyArchive.build('~nobody-here/cpu.gb' => 'cpu')) }
+
+          it 'gives the file by its path, as any other' do
+            expect(archive.files).to eq('~nobody-here/cpu.gb' => 'cpu')
           end
         end
       end
