@@ -2,6 +2,9 @@
 
 # The ranges: https://gbdev.io/pandocs/Memory_Map.html. A machine cycle is 4 dots in normal speed:
 # https://gbdev.io/pandocs/Rendering.html.
+#
+# Not facts about the hardware, but choices of plans/02-bus-and-clock.md: RAM starts with zeros (decision 2), an access
+# falls at the end of its machine cycle (decision 1), and $8000-$9FFF and $FE00-$FEFF answer $FF until plan 10.
 RSpec.describe Ruby::Gbc::Bus do
   describe '#elapsed_dots' do
     subject(:bus) { described_class.new(mapper:) }
@@ -48,6 +51,14 @@ RSpec.describe Ruby::Gbc::Bus do
     context 'when an address is $10000, past the last address' do
       it 'refuses it, because no device could answer there' do
         expect { bus.connect([0x10000], device) }.to raise_error(ArgumentError, 'no device can answer at $10000')
+      end
+    end
+
+    context 'when only one of the addresses is refused' do
+      it 'connects none of them', :aggregate_failures do
+        expect { bus.connect([0xFF05, 0xFF80], device) }.to raise_error(ArgumentError)
+
+        expect(bus.read(0xFF05)).to eq(0xFF)
       end
     end
 

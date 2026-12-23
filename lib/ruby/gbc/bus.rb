@@ -6,9 +6,10 @@ module Ruby
     # https://gbdev.io/pandocs/Memory_Map.html, and holds the console's own memories: work RAM and high RAM.
     #
     # It also keeps the time. Every machine cycle of the CPU is a `read`, a `write` or an `idle`, so counting them tells
-    # what time it is (docs/architecture.md, Clock model). The clock advances before the access, which therefore falls at
-    # the end of its cycle: the hardware reads in the last quarter of it and writes in its second half
-    # (https://gekkio.fi/files/gb-docs/gbctr.pdf, figures C.9 and C.10).
+    # what time it is (docs/architecture.md, Clock model). The clock advances before the access, which therefore falls
+    # at the end of its cycle. On the bus of the cartridge and of work RAM, the hardware reads in the last quarter of
+    # the cycle and writes in its second half (https://gekkio.fi/files/gb-docs/gbctr.pdf, figures C.9 and C.10). We
+    # assume the same for the registers, which the figures do not show.
     class Bus
       # In normal speed (https://gbdev.io/pandocs/Rendering.html).
       DOTS_PER_MACHINE_CYCLE = 4
@@ -26,7 +27,7 @@ module Ruby
 
       OBJECT_MEMORY_START = 0xFE00
       REGISTERS_START = 0xFF00
-      REGISTERS_SIZE = 256
+      DEVICE_TABLE_SIZE = 256
       HIGH_RAM_START = 0xFF80
       HIGH_RAM_SIZE = 127
       INTERRUPT_ENABLE = 0xFFFF
@@ -46,16 +47,14 @@ module Ruby
         @high_ram = Array.new(HIGH_RAM_SIZE, 0)
         @unmapped = Unmapped.new
         # One device per address from $FF00 to $FFFF. The entries of high RAM are never used.
-        @devices = Array.new(REGISTERS_SIZE, @unmapped)
+        @devices = Array.new(DEVICE_TABLE_SIZE, @unmapped)
       end
 
-      # Makes a device answer at some addresses, each an I/O register or the interrupt enable register. The device answers
-      # `read(address)` and `write(address, value)`.
+      # Makes a device answer at some addresses, each an I/O register or the interrupt enable register. The device
+      # answers `read(address)` and `write(address, value)`.
       def connect(addresses, device)
-        addresses.each do |address|
-          ensure_register(address)
-          @devices[address - REGISTERS_START] = device
-        end
+        ensure_registers(addresses)
+        addresses.each { |address| @devices[address - REGISTERS_START] = device }
       end
 
       # A machine cycle in which the CPU does not access memory.
@@ -64,6 +63,9 @@ module Ruby
       end
 
       # The byte at an address, from $0000 to $FFFF. Takes one machine cycle.
+      #
+      # The blocks are literal numbers, here and in `write`, because Ruby jumps straight to the branch of a literal,
+      # while it would compare the block with named constants one by one.
       def read(address)
         @elapsed_dots += @dots_per_machine_cycle
 
@@ -91,10 +93,15 @@ module Ruby
 
       private
 
-      def ensure_register(address)
-        return if address.between?(REGISTERS_START, INTERRUPT_ENABLE) && !HIGH_RAM_ADDRESSES.cover?(address)
+      def ensure_registers(addresses)
+        refused_address = addresses.find { |address| !register?(address) }
+        return unless refused_address
 
-        raise ArgumentError, format('no device can answer at $%04X', address)
+        raise ArgumentError, format('no device can answer at $%04X', refused_address)
+      end
+
+      def register?(address)
+        address.between?(REGISTERS_START, INTERRUPT_ENABLE) && !HIGH_RAM_ADDRESSES.cover?(address)
       end
 
       # Also reads the echo.
@@ -110,8 +117,8 @@ module Ruby
         @work_ram[@work_ram_window_offsets[window] + (address & WINDOW_ADDRESS_MASK)] = value # glossary: low-bits
       end
 
-      # Four ranges share the last 8 KiB: the echo, object memory with the area after it, the registers and high RAM. The
-      # interrupt enable register is alone after high RAM.
+      # Four ranges share the last 8 KiB: the echo, object memory with the area after it, the registers and high RAM.
+      # The interrupt enable register is alone after high RAM.
       def read_last_block(address)
         if address >= HIGH_RAM_START && address < INTERRUPT_ENABLE
           @high_ram[address - HIGH_RAM_START]
