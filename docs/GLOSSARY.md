@@ -36,11 +36,13 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | LCDC | LCD control: what is drawn, and from where | [LCDC](https://gbdev.io/pandocs/LCDC.html) |
 | LFSR | linear-feedback shift register: the noise channel's pseudo-random generator | [Audio details](https://gbdev.io/pandocs/Audio_details.html#noise-channel-ch4) |
 | LY, LYC | the line being drawn, and the line to compare it with | [STAT](https://gbdev.io/pandocs/STAT.html) |
+| Mapper | the chip of a cartridge that decides which bank is seen at each address; the smallest cartridges have none | [MBCs](https://gbdev.io/pandocs/MBCs.html) |
 | Machine cycle (M-cycle) | 4 dots, 2 in double speed: the time of one memory access | [Rendering](https://gbdev.io/pandocs/Rendering.html) |
 | MBC | memory bank controller, the mapper chip of a cartridge | [MBCs](https://gbdev.io/pandocs/MBCs.html) |
 | Mode 0-3 | the PPU's states: HBlank, VBlank, object search, drawing | [PPU modes](https://gbdev.io/pandocs/Rendering.html#ppu-modes) |
 | OAM | object attribute memory: position, tile and flags of the 40 objects | [OAM](https://gbdev.io/pandocs/OAM.html) |
 | OAM DMA | the copy of 160 bytes into OAM, started by a write to `$FF46` | [OAM DMA](https://gbdev.io/pandocs/OAM_DMA_Transfer.html) |
+| Open bus, undriven | a read that nothing answers; on the Game Boy it gives `$FF`, or nearly always | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 3.1 |
 | Object (OBJ) | a movable image, what most people call a sprite | [OAM](https://gbdev.io/pandocs/OAM.html) |
 | PPU | Pixel-Processing Unit, the picture hardware | [Rendering](https://gbdev.io/pandocs/Rendering.html) |
 | RTC | real-time clock, `TIMER` in the cartridge type table, in some MBC3 cartridges | [MBC3](https://gbdev.io/pandocs/MBC3.html) |
@@ -150,6 +152,12 @@ each helper with its first use.
 
 - Inline: `value & MASK`, the mask a run of ones from bit 0. Helper: `Bits.low_bits(value, MASK)`.
 - The bits a narrower register keeps: a 5-bit bank number.
+
+### block-number
+
+- Inline: `address >> WIDTH`, masked when the higher bits do not count. Helper: `Bits.block_number(address, WIDTH)`.
+- Which block of memory an address falls in, when the memory is split into equal blocks of 2 to the power of `WIDTH`
+  bytes: with blocks of 8 KiB (`WIDTH = 13`), `$A123` is in block 5.
 
 ### signed-byte
 

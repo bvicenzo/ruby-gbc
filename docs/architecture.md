@@ -5,7 +5,7 @@ conventions; `CLAUDE.md` only summarises it, and the plans record the history of
 decision, it updates this document and its [Decisions log](#decisions-log). New to emulators? Read
 [`how-a-game-boy-works.md`](how-a-game-boy-works.md) first. Terms are in [`GLOSSARY.md`](GLOSSARY.md).
 
-The emulator is being built plan by plan ([index](../plans/README.md)); so far it reads cartridges. Everything marked
+The emulator is being built plan by plan ([index](../plans/README.md)); so far it reads cartridges, and has the bus with its clock. Everything marked
 **(hypothesis)** is a design to be confirmed or replaced by the plan named beside it; the rest is settled.
 
 ## Purpose
@@ -89,12 +89,12 @@ Source: [Memory Map](https://gbdev.io/pandocs/Memory_Map.html).
 |---|---|---|
 | `$0000-$3FFF` | ROM bank 0 | mapper |
 | `$4000-$7FFF` | switchable ROM bank | mapper |
-| `$8000-$9FFF` | video RAM, 2 banks on CGB | PPU |
+| `$8000-$9FFF` | video RAM, 2 banks on CGB | PPU (nothing until plan 10) |
 | `$A000-$BFFF` | cartridge RAM | mapper |
 | `$C000-$CFFF` | work RAM, bank 0 | bus |
 | `$D000-$DFFF` | work RAM, banks 1-7 on CGB | bus |
 | `$E000-$FDFF` | echo of `$C000-$DDFF` | bus |
-| `$FE00-$FE9F` | object attribute memory (OAM) | PPU |
+| `$FE00-$FE9F` | object attribute memory (OAM) | PPU (nothing until plan 10) |
 | `$FEA0-$FEFF` | not usable, depends on the revision | PPU |
 | `$FF00-$FF7F` | I/O registers | each device |
 | `$FF80-$FFFE` | high RAM | bus |
@@ -102,6 +102,16 @@ Source: [Memory Map](https://gbdev.io/pandocs/Memory_Map.html).
 
 - Reads of an unlisted I/O address return `$FF`, writes are ignored, and undocumented bits of a register read 1
   ([I/O registers](https://gbdev.io/pandocs/Memory_Map.html#io-registers)).
+- The bus splits the addresses by their 3 high bits, into 8 blocks of 8 KiB. The last block mixes four ranges and has a
+  method of its own.
+- Every address of `$FF00-$FFFF` has an entry in a table of devices. `Bus::Unmapped` fills the entries with no device and
+  answers `$FF`, so no access tests whether a device is there. `Bus#connect(addresses, device)` puts a device in the
+  table after the bus is built, because most devices need the bus's clock. A device answers `read(address)` and
+  `write(address, value)`.
+- A mapper answers `read_rom`, `write_rom`, `read_ram` and `write_ram`, with the address the CPU used. `Mappers.build`
+  chooses the class by the cartridge's type.
+- Where nothing answers in the cartridge, reads give `$FF` too: resistors pull its lines to 1
+  ([gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 3.1 and 13.1).
 - Banked memory is one `Array` per memory, read through a table of window offsets (decision 22).
 - VRAM and OAM are blocked to the CPU in some PPU modes
   ([Accessing video memory](https://gbdev.io/pandocs/Accessing_VRAM_and_OAM.html)), so an access there is a sync point.
@@ -113,9 +123,11 @@ speed and 2 in double speed ([Rendering](https://gbdev.io/pandocs/Rendering.html
 
 1. **The clock advances at every bus access** (decision 6). `Bus#read` and `Bus#write` add the dots of one machine cycle
    to an Integer; `Bus#idle` does the same for a machine cycle with no access. The amount is an instance variable, 4 or
-   2, so double speed costs no test. During an access the clock says exactly when it happens. *(hypothesis: that this
-   costs little per access, plan 09; at which end of the machine cycle the access falls is calibrated by plans 06, 07
-   and 14.)*
+   2, so double speed costs no test. During an access the clock says exactly when it happens. The clock advances
+   before the access, so the access falls at the end of its machine cycle: the hardware reads in the last quarter of it
+   and writes in its second half ([gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), figures C.9 and C.10).
+   *(hypothesis: that this costs little per access, plan 09; that the end is the right place, confirmed by the test ROMs
+   of plans 06, 07 and 14.)*
 2. **Components catch up on access.** Before a device answers an access that depends on time, it runs up to the clock.
 3. **Deadlines.** Each component that can interrupt the CPU gives the dot of its next event: the PPU's next enabled
    interrupt or VBlank, the timer's overflow, the serial transfer's end; on CGB also the next HBlank of a running HDMA.
@@ -166,8 +178,8 @@ Samples are stereo and 16-bit. At 48 000 Hz a frame is about 803.6 samples, so t
 
 The console starts in the state the boot ROM leaves, at `$0100`
 ([Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html#console-state-after-boot-rom-hand-off); decision
-11). The models are DMG-CPU C and CPU CGB E (decision 12). RAM, random on the hardware, starts at a fixed value, so runs
-are reproducible.
+11). The models are DMG-CPU C and CPU CGB E (decision 12). RAM, random on the hardware, starts with zeros, so runs are
+reproducible.
 
 ## Layout and loading
 
@@ -231,6 +243,8 @@ advance.
 | Mealybug's pictures are labelled DMG-blob, DMG-CPU B, CPU CGB C and CPU CGB D, none of them our revisions | [Mealybug](https://github.com/mattcurrie/mealybug-tearoom-tests/tree/master/expected) | plans 14 and 26 |
 | A ROM with a wrong header checksum, or with the bottom half of the logo wrong on `Dmg`, is loaded; the console locks up | [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html) | not planned (plan 01, decisions 1 and 4) |
 | MMM01 cartridges, collections of games, have their real header in the last 32 KiB of the ROM; we read the first game's, at `$0100` | [MMM01](https://gbdev.io/pandocs/MMM01.html) | backlog |
+| Cartridges with RAM and no mapper (types `$08` and `$09`) get 8 KiB of it; how they really behave is unknown, and no licensed game uses them | [Cartridge type](https://gbdev.io/pandocs/The_Cartridge_Header.html#0147--cartridge-type) | not planned (plan 02, decision 3) |
+| A read that nothing answers in the cartridge gives `$FF`; on the hardware, bits that were 0 just before may still be read as 0 | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 3.1 | not planned (plan 02) |
 | The DMG's OAM corruption bug | [OAM Corruption Bug](https://gbdev.io/pandocs/OAM_Corruption_Bug.html) | backlog |
 | Super Game Boy commands, link cable, infrared | [Pan Docs](https://gbdev.io/pandocs/) | backlog |
 
@@ -250,7 +264,7 @@ the plan in the last column.
 | 3 | Memory is an `Array` of Integer | Faster than `String` and `IO::Buffer` under YJIT | inherited |
 | 4 | One boolean instance variable per CPU flag, composed into F only when needed | About +5% under YJIT | inherited |
 | 5 | Opcode dispatch is a `case` on the high nibble, then on the low one | +21% under YJIT over a single `case` | inherited |
-| 6 | The clock advances at every bus access; components catch up lazily | Exact access times without running every component every cycle | hypothesis on cost (09) |
+| 6 | The clock advances at every bus access, before it; components catch up lazily | Exact access times without running every component every cycle | hypothesis on cost (09) and on the end of the cycle (06, 07, 14) |
 | 7 | Deadlines for events, and interrupts pushed to one controller | The CPU runs undisturbed between events | settled, tuned in 10 |
 | 8 | Reading LY or STAT computes the position without drawing | Polling loops would otherwise cut every line into short runs | hypothesis (10) |
 | 9 | Models are composed at construction; no model test on hot paths | No cost per cycle, and each difference has a place of its own | settled |

@@ -2,23 +2,138 @@
 
 module Ruby
   module Gbc
-    # Keeps the time: every machine cycle of the CPU goes through here, so counting them tells what time it is
-    # (docs/architecture.md, Clock model).
+    # What the CPU talks to. It decides who answers at each of the 65 536 addresses, by the ranges of
+    # https://gbdev.io/pandocs/Memory_Map.html, and holds the console's own memories: work RAM and high RAM.
+    #
+    # It also keeps the time. Every machine cycle of the CPU is a `read`, a `write` or an `idle`, so counting them tells
+    # what time it is (docs/architecture.md, Clock model). The clock advances before the access, which therefore falls at
+    # the end of its cycle: the hardware reads in the last quarter of it and writes in its second half
+    # (https://gekkio.fi/files/gb-docs/gbctr.pdf, figures C.9 and C.10).
     class Bus
       # In normal speed (https://gbdev.io/pandocs/Rendering.html).
       DOTS_PER_MACHINE_CYCLE = 4
 
-      # The time since the console was turned on, in dots.
+      # The 3 high bits of an address say in which of the 8 blocks of 8 KiB it is.
+      BLOCK_ADDRESS_WIDTH = 13
+
+      WORK_RAM_SIZE = 8_192
+      # Work RAM is seen through windows of 4 KiB, which is the size of a bank on the Color.
+      WINDOW_ADDRESS_WIDTH = 12
+      WINDOW_ADDRESS_MASK = 0x0FFF
+      WINDOW_NUMBER_MASK = 0b11
+      # Where the windows at $C000, $D000, $E000 and $F000 start in work RAM. The last two are the echo.
+      WORK_RAM_WINDOW_OFFSETS = [0x0000, 0x1000, 0x0000, 0x1000].freeze
+
+      OBJECT_MEMORY_START = 0xFE00
+      REGISTERS_START = 0xFF00
+      REGISTERS_SIZE = 256
+      HIGH_RAM_START = 0xFF80
+      HIGH_RAM_SIZE = 127
+      INTERRUPT_ENABLE = 0xFFFF
+      HIGH_RAM_ADDRESSES = (HIGH_RAM_START...INTERRUPT_ENABLE)
+
+      # The time since the bus was built, in dots.
       attr_reader :elapsed_dots
 
-      def initialize
+      # The RAM starts with zeros, so that runs are reproducible. On the hardware it is random
+      # (https://gbdev.io/pandocs/Power_Up_Sequence.html).
+      def initialize(mapper:)
         @elapsed_dots = 0
         @dots_per_machine_cycle = DOTS_PER_MACHINE_CYCLE
+        @mapper = mapper
+        @work_ram = Array.new(WORK_RAM_SIZE, 0)
+        @work_ram_window_offsets = WORK_RAM_WINDOW_OFFSETS.dup
+        @high_ram = Array.new(HIGH_RAM_SIZE, 0)
+        @unmapped = Unmapped.new
+        # One device per address from $FF00 to $FFFF. The entries of high RAM are never used.
+        @devices = Array.new(REGISTERS_SIZE, @unmapped)
+      end
+
+      # Makes a device answer at some addresses, each an I/O register or the interrupt enable register. The device answers
+      # `read(address)` and `write(address, value)`.
+      def connect(addresses, device)
+        addresses.each do |address|
+          ensure_register(address)
+          @devices[address - REGISTERS_START] = device
+        end
       end
 
       # A machine cycle in which the CPU does not access memory.
       def idle
         @elapsed_dots += @dots_per_machine_cycle
+      end
+
+      # The byte at an address, from $0000 to $FFFF. Takes one machine cycle.
+      def read(address)
+        @elapsed_dots += @dots_per_machine_cycle
+
+        case address >> BLOCK_ADDRESS_WIDTH # glossary: block-number
+        when 0, 1, 2, 3 then @mapper.read_rom(address) # $0000-$7FFF
+        when 4 then @unmapped.read(address)            # $8000-$9FFF, video RAM
+        when 5 then @mapper.read_ram(address)          # $A000-$BFFF
+        when 6 then read_work_ram(address)             # $C000-$DFFF
+        else read_last_block(address)                  # $E000-$FFFF
+        end
+      end
+
+      # Puts a byte, from $00 to $FF, at an address, from $0000 to $FFFF. Takes one machine cycle.
+      def write(address, value)
+        @elapsed_dots += @dots_per_machine_cycle
+
+        case address >> BLOCK_ADDRESS_WIDTH # glossary: block-number
+        when 0, 1, 2, 3 then @mapper.write_rom(address, value) # $0000-$7FFF
+        when 4 then @unmapped.write(address, value)            # $8000-$9FFF, video RAM
+        when 5 then @mapper.write_ram(address, value)          # $A000-$BFFF
+        when 6 then write_work_ram(address, value)             # $C000-$DFFF
+        else write_last_block(address, value)                  # $E000-$FFFF
+        end
+      end
+
+      private
+
+      def ensure_register(address)
+        return if address.between?(REGISTERS_START, INTERRUPT_ENABLE) && !HIGH_RAM_ADDRESSES.cover?(address)
+
+        raise ArgumentError, format('no device can answer at $%04X', address)
+      end
+
+      # Also reads the echo.
+      def read_work_ram(address)
+        window = (address >> WINDOW_ADDRESS_WIDTH) & WINDOW_NUMBER_MASK # glossary: block-number
+
+        @work_ram[@work_ram_window_offsets[window] + (address & WINDOW_ADDRESS_MASK)] # glossary: low-bits
+      end
+
+      def write_work_ram(address, value)
+        window = (address >> WINDOW_ADDRESS_WIDTH) & WINDOW_NUMBER_MASK # glossary: block-number
+
+        @work_ram[@work_ram_window_offsets[window] + (address & WINDOW_ADDRESS_MASK)] = value # glossary: low-bits
+      end
+
+      # Four ranges share the last 8 KiB: the echo, object memory with the area after it, the registers and high RAM. The
+      # interrupt enable register is alone after high RAM.
+      def read_last_block(address)
+        if address >= HIGH_RAM_START && address < INTERRUPT_ENABLE
+          @high_ram[address - HIGH_RAM_START]
+        elsif address >= REGISTERS_START
+          @devices[address - REGISTERS_START].read(address)
+        elsif address >= OBJECT_MEMORY_START
+          @unmapped.read(address)
+        else
+          read_work_ram(address)
+        end
+      end
+
+      def write_last_block(address, value)
+        if address >= HIGH_RAM_START && address < INTERRUPT_ENABLE
+          @high_ram[address - HIGH_RAM_START] = value
+        elsif address >= REGISTERS_START
+          @devices[address - REGISTERS_START].write(address, value)
+        elsif address >= OBJECT_MEMORY_START
+          @unmapped.write(address, value)
+        else
+          write_work_ram(address, value)
+        end
       end
     end
   end
