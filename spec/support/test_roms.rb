@@ -3,6 +3,10 @@
 # The community's test programs, CPU cases and reference logs, fetched from pinned versions and verified by checksum.
 # They are never committed (docs/test-roms.md).
 module TestRoms
+  DIRECTORY = File.expand_path('../fixtures/test_roms', __dir__)
+  MANIFEST_FILE = File.expand_path('../fixtures/test_roms.yml', __dir__)
+
+  def self.manifest = Manifest.load(MANIFEST_FILE)
 end
 
 require_relative 'test_roms/checksums'
@@ -13,3 +17,4 @@ require_relative 'test_roms/archive_package'
 require_relative 'test_roms/file_package'
 require_relative 'test_roms/manifest'
 require_relative 'test_roms/fetcher'
+require_relative 'test_roms/requirement'

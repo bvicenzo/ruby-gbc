@@ -1,0 +1,66 @@
+# frozen_string_literal: true
+
+# Lets a spec declare, under a tag, the files it needs and that may not be there. One path or a list of them goes on a
+# group, a nested group or an example, and an example needs every file declared on it and on the groups around it:
+#
+#   RSpec.describe Ruby::Gbc::Cpu do
+#     context 'when it runs the cases of NOP', test_rom: 'sm83/00.json' do
+#       it { expect(File.size(test_rom_path('sm83/00.json'))).to be_positive }
+#     end
+#   end
+#
+# A group whose files are missing is pending before its own hooks run, with a reason that says what to do; so is an
+# example. The helper `<tag>_path` gives the path of a declared file, in examples and in hooks of the group.
+class RequiredFiles
+  # The path of a file was asked for without declaring it, so nothing checked that the file is there.
+  class UndeclaredFileError < StandardError; end
+
+  # `requirement` says which files are missing (`skip_reason`) and where a file is (`path_of`).
+  def initialize(tag:, requirement:)
+    @tag = tag
+    @requirement = requirement
+  end
+
+  def install(config)
+    required_files = self
+
+    config.include(path_helper, @tag)
+    config.before(:context, @tag) do
+      reason = required_files.skip_reason(self.class, nil)
+      skip(reason) if reason
+    end
+    config.before(:example, @tag) do |example|
+      reason = required_files.skip_reason(self.class, example)
+      skip(reason) if reason
+    end
+  end
+
+  def skip_reason(group, example) = @requirement.skip_reason(declared_paths(group, example))
+
+  def path_of(path, group, example)
+    return @requirement.path_of(path) if declared_paths(group, example).include?(path)
+
+    raise UndeclaredFileError, "#{path} is not declared with #{@tag}: on this example or its groups"
+  end
+
+  private
+
+  def path_helper
+    required_files = self
+    helper_name = :"#{@tag}_path"
+
+    Module.new do
+      define_method(helper_name) { |path| required_files.path_of(path, self.class, RSpec.current_example) }
+    end
+  end
+
+  # Metadata is inherited from the enclosing group, so each level adds its own declaration to the ones around it. The
+  # hook of a group also runs when only an example inside it declares a file; the group then has none of its own.
+  def declared_paths(group, example)
+    declarations = [example&.metadata, *group.parent_groups.map(&:metadata)].compact
+    paths = declarations.flat_map { |metadata| Array(metadata[@tag]) }.uniq
+    return paths if paths.all?(String)
+
+    raise ArgumentError, "Declare the files: #{@tag}: 'path' or #{@tag}: ['path', ...]"
+  end
+end
