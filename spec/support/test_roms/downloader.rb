@@ -14,6 +14,8 @@ module TestRoms
   class Downloader
     MAXIMUM_REDIRECTS = 5
     TIMEOUTS = { open_timeout: 10, read_timeout: 60 }.freeze
+    # By default Net::HTTP hands over a file that was cut short as if it were whole.
+    CONNECTION_OPTIONS = { **TIMEOUTS, ignore_eof: false }.freeze
     TRANSFER_FAILURES = [
       SocketError,
       SystemCallError,
@@ -47,8 +49,9 @@ module TestRoms
     def request(location)
       use_ssl = location.is_a?(URI::HTTPS)
 
-      Net::HTTP
-        .start(location.host, location.port, use_ssl:, **TIMEOUTS) { |connection| connection.get(location.request_uri) }
+      Net::HTTP.start(location.host, location.port, use_ssl:, **CONNECTION_OPTIONS) do |connection|
+        connection.get(location.request_uri)
+      end
     end
 
     def redirect_target(response)

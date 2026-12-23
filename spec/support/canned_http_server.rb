@@ -21,8 +21,9 @@ class CannedHttpServer
     @answers[path] = bytes
   end
 
-  def answer_file(path, content)
-    headers = "HTTP/1.1 200 OK\r\nContent-Length: #{content.bytesize}\r\nConnection: close\r\n\r\n"
+  # An announced size larger than the content imitates a connection that closes halfway through the file.
+  def answer_file(path, content, announced_size: content.bytesize)
+    headers = "HTTP/1.1 200 OK\r\nContent-Length: #{announced_size}\r\nConnection: close\r\n\r\n"
     answer_raw(path, headers.b + content.b)
   end
 

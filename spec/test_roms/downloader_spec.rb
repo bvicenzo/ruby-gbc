@@ -60,16 +60,26 @@ RSpec.describe TestRoms::Downloader do
       end
 
       context 'and it has the file' do
-        before do
-          allow(Net::HTTP).to receive(:start).and_call_original
-          server.answer_file('/cases.zip', "PK\x00\xFF".b)
+        context 'but the connection closes before the whole file arrives' do
+          before { server.answer_file('/cases.zip', 'archive', announced_size: 100) }
+
+          it 'says that the file ended early' do
+            expect { downloader.get(server.url('/cases.zip')) }.to raise_error(TestRoms::DownloadError, /end of file/)
+          end
         end
 
-        it 'gives its bytes, having set limits to the wait', :aggregate_failures do
-          expect(downloader.get(server.url('/cases.zip'))).to eq("PK\x00\xFF".b)
-          expect(Net::HTTP)
-            .to have_received(:start)
-            .with(anything, anything, hash_including(use_ssl: false, open_timeout: 10, read_timeout: 60))
+        context 'and the whole file arrives' do
+          before do
+            allow(Net::HTTP).to receive(:start).and_call_original
+            server.answer_file('/cases.zip', "PK\x00\xFF".b)
+          end
+
+          it 'gives its bytes, having set limits to the wait', :aggregate_failures do
+            expect(downloader.get(server.url('/cases.zip'))).to eq("PK\x00\xFF".b)
+            expect(Net::HTTP)
+              .to have_received(:start)
+              .with(anything, anything, hash_including(use_ssl: false, open_timeout: 10, read_timeout: 60))
+          end
         end
       end
     end
