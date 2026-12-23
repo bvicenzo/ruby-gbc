@@ -21,12 +21,11 @@ Gem::Specification.new do |spec|
   # Specify which files should be added to the gem when it is released.
   # The `git ls-files -z` loads the files in the RubyGem that have been added into git.
   gemspec = File.basename(__FILE__)
-  development_files = %w[
-    bin/ Gemfile .gitignore .rspec spec/ .rubocop.yml plans/ CLAUDE.md KICKOFF.md .github/ rakelib/ bench/ mise.toml roms/
-  ]
+  development_folders = %w[bin/ bench/ plans/ rakelib/ roms/ spec/ .github/]
+  development_files = %w[.gitignore .rspec .rubocop.yml CLAUDE.md Gemfile KICKOFF.md mise.toml]
   spec.files = IO.popen(%w[git ls-files -z], chdir: __dir__, err: IO::NULL) do |listing|
     listing.readlines("\x0", chomp: true).reject do |file|
-      (file == gemspec) || file.start_with?(*development_files)
+      (file == gemspec) || file.start_with?(*development_folders, *development_files)
     end
   end
   spec.bindir = 'exe'

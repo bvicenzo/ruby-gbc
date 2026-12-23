@@ -117,8 +117,8 @@ or no test could say who is right. We chose the revisions with the most evidence
 - **CPU CGB E** for the Color: the same, and some sound tests of SameSuite only pass on it.
 
 Source: the notes in [game-boy-test-roms](https://github.com/c-sp/game-boy-test-roms/tree/master/src/howto). One suite of
-test programs, Mealybug Tearoom, only has reference pictures from other revisions. Where they disagree with ours we write the
-difference down instead of guessing.
+test programs, Mealybug Tearoom, only has reference pictures from other revisions. Where they disagree with ours we
+write the difference down instead of guessing.
 
 ## How we know it is right
 

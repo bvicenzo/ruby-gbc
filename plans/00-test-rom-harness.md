@@ -30,8 +30,8 @@ programs and check that each file is exactly the one we expect. They will judge 
 
 ## Scope
 
-In: a manifest with pinned versions and checksums; a downloader; ZIP extraction with `rubyzip`; `rake test_roms:fetch`; the
-RSpec tags `test_rom:` and `local_rom:`; a CI job with a cache.
+In: a manifest with pinned versions and checksums; a downloader; ZIP extraction with `rubyzip`; `rake test_roms:fetch`;
+the RSpec tags `test_rom:` and `local_rom:`; a CI job with a cache.
 Out: running a ROM (plan 06), reading PNG files (plan 11), any emulator code.
 
 ## Design notes
