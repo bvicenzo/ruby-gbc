@@ -40,6 +40,8 @@ Out: arithmetic (plan 04), jumps, calls and interrupt instructions (plan 05).
 - Undefined opcodes lock the CPU up ([gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 7.1). They stay locked, and
   the emulator says which opcode it was.
 - `Cpu::Opcodes` (name, length, cycles) is for the tracer and the specs only.
+- The fast suite runs the first 20 cases of each opcode, the slow one all 1000 (plan 00, decision 4). A spec declares
+  the file it reads: `test_rom: 'sm83/00.json'`.
 
 ## Tasks
 

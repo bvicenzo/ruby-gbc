@@ -1,6 +1,6 @@
 # 00 — Test ROM harness
 
-**Status:** pending
+**Status:** in progress (base d74b5ab)
 **Depends on:** —
 **Loop:** plan loop
 
@@ -22,17 +22,18 @@ programs and check that each file is exactly the one we expect. They will judge 
 
 | Source | Pinned version | Format | Licence |
 |---|---|---|---|
-| [game-boy-test-roms](https://github.com/c-sp/game-boy-test-roms) | release v7.0, SHA-256 `b9a9d7a1075aa35a3d07c07c34974048672d8520dca9e07a50178f5860c3832c` | one ZIP of 3.8 MB; entries stored or deflated | each suite's own; Blargg's declares none |
-| [SingleStepTests/sm83](https://github.com/SingleStepTests/sm83) | commit `f9c30210245dd691661db39f5ace022c465ecc2f` | 500 JSON files, 1000 cases each, 167 MB in all | MIT |
-| [Gameboy Doctor](https://github.com/robert/gameboy-doctor) | commit `cc742777af7d71de3061c65733ecfa250237012b` | 11 ZIP files, one log each, 0.3 to 39 MB | MIT |
+| [game-boy-test-roms](https://github.com/c-sp/game-boy-test-roms) | release v7.0, SHA-256 `b9a9d7a1075aa35a3d07c07c34974048672d8520dca9e07a50178f5860c3832c` | one ZIP of 3.8 MB: 5100 files, 177 MB unpacked | each suite's own; Blargg's declares none |
+| [SingleStepTests/sm83](https://github.com/SingleStepTests/sm83) | commit `f9c30210245dd691661db39f5ace022c465ecc2f` | 500 JSON files, 1000 cases each: 167 MB, or 32 MB as the ZIP of the commit | MIT |
+| [Gameboy Doctor](https://github.com/robert/gameboy-doctor) | commit `cc742777af7d71de3061c65733ecfa250237012b` | 11 ZIP files, one log each: 133 MB, or 1.86 GB unpacked | MIT |
 
 - Files with no declared licence are only downloaded, never redistributed.
 
 ## Scope
 
 In: a manifest with pinned versions and checksums; a downloader; ZIP extraction with `rubyzip`; `rake test_roms:fetch`;
-the RSpec tags `test_rom:` and `local_rom:`; a CI job with a cache.
-Out: running a ROM (plan 06), reading PNG files (plan 11), any emulator code.
+the RSpec tags `test_rom:` and `local_rom:`; a CI job with a cache; public forks of sm83 and Gameboy Doctor.
+Out: running a ROM (plan 06), running the sm83 cases (plan 03), reading a log out of its ZIP (plan 06), reading PNG
+files (plan 11), any emulator code.
 
 ## Design notes
 
@@ -40,36 +41,59 @@ Out: running a ROM (plan 06), reading PNG files (plan 11), any emulator code.
 - ZIP files are read with the gem `rubyzip`, a development dependency added by this plan (architecture decision 19).
   `TestRoms::ZipArchive` is a thin wrapper over it, so that the rest of the harness does not depend on the gem.
 - An entry whose path would leave the destination folder is refused.
-- A checksum that does not match stops the run and leaves no file behind.
-- Specs of the harness use tiny archives built in the spec, never the network.
 - Fetching is split in groups (`roms`, `cpu_cases`, `cpu_logs`), so that CI's fast job downloads only what it needs.
+- There are two kinds of package. An `ArchivePackage` is one ZIP to unpack (the ROMs, the sm83 cases). A `FilePackage`
+  is a set of files kept as they come (the logs).
+- The files land in `spec/fixtures/test_roms/`: the ROM collection at its root, so that a path is the one the
+  collection uses (`blargg/cpu_instrs/cpu_instrs.gb`); the cases in `sm83/`; the logs in `gameboy-doctor/`.
+- One RSpec hook, `RequiredFiles`, serves both tags; each tag brings its own rule for what is missing.
+- Specs of the harness use tiny archives built in the spec and an HTTP server on this machine, never the network.
+
+## Decisions
+
+Settled with the user on 2026-12-23.
+
+1. **Integrity is checked on the contents, not on the ZIP.** GitHub does not promise that the ZIP of a commit keeps the
+   same bytes. For each archive we make a list of "SHA-256, path" lines, sorted by path, in the format of `sha256sum`;
+   the manifest pins only the checksum of that list. The list is written beside the files, in `.checksums/`, outside
+   git, so a spec can check the one ROM it uses without reading the other 5099.
+2. **Nothing is written before it is checked.** An archive is unpacked in memory and compared with the manifest; then
+   only the missing or damaged files are written, each to a temporary name and renamed into place.
+3. **The logs stay zipped.** Unpacked they take 1.86 GB. Each is a file of a pinned commit, so its own bytes are pinned;
+   plan 06 reads the log as a stream.
+4. **The fast suite runs 20 sm83 cases per opcode**, the slow one all 1000. Plan 03 implements it.
+5. **Public forks of sm83 and Gameboy Doctor** in the user's account are the second source of each (both are MIT). The
+   ROM collection has no fallback: a fork does not copy release files, and Blargg's ROMs have no licence that lets us
+   publish a copy.
+6. **A path no package lists is an error once every list is present**, which is always so in CI. Before the fetch it
+   cannot be told from a missing file, so the example is pending.
+7. **CI is checked on a pull request**, for this plan only. After the user approves the review, the branch is pushed
+   and a pull request opened; when CI is green the agent merges it by fast-forward and deletes the branch.
 
 ## Tasks
 
-- [ ] `TestRoms::Manifest` over `spec/fixtures/test_roms.yml`
+- [ ] `TestRoms::Checksums`: the list of a package's files; what is missing or damaged in a folder
 - [ ] `TestRoms::ZipArchive`
-- [ ] `TestRoms::Downloader` and `TestRoms::Fetcher`: skip what is intact, replace what is damaged
+- [ ] `TestRoms::ArchivePackage`, `TestRoms::FilePackage` and `TestRoms::Manifest`, over `spec/fixtures/test_roms.yml`
+- [ ] `TestRoms::Downloader` (which follows redirects: the release needs it), `TestRoms::Sources` and
+  `TestRoms::Fetcher`: skip what is intact, replace what is damaged
 - [ ] `rake test_roms:fetch` with an optional group
-- [ ] the `test_rom:` and `local_rom:` tags: a missing file makes the example pending with the command to run
+- [ ] `RequiredFiles`, the `test_rom:` and `local_rom:` tags: a missing file makes the example pending with the command
+  to run
+- [ ] The forks of sm83 and Gameboy Doctor
 - [ ] CI job for the slow suite, under YJIT, with the downloads cached by the manifest's checksum
 - [ ] `docs/test-roms.md`: each suite, its licence, how it reports a result, and the results table
 
 ## Acceptance criteria
 
 - [ ] A fresh clone gets every file with one command, and a second run downloads nothing.
-- [ ] Changing one byte of a fetched file makes the next run replace it.
+- [ ] Changing one byte of a fetched ROM, sm83 case or log makes the next run replace it.
+- [ ] With the first source out of reach, sm83 and the logs come from the forks.
+- [ ] A checksum that does not match stops the run and leaves no file behind.
+- [ ] An example whose file is missing is pending and shows the command.
 - [ ] `git status` shows nothing after a fetch.
-- [ ] `bundle exec rake` passes with and without the files fetched, and CI passes.
-
-## Open decisions
-
-1. How to fetch the sm83 cases: 500 raw files at the pinned commit, or one archive of the commit. Recommendation: one
-   archive, with one checksum computed over the extracted contents, since GitHub does not promise that the archive's own
-   bytes stay the same.
-2. How many cases per opcode the fast suite runs. Recommendation: 20, and all 1000 in the slow suite.
-3. Whether to fork the sources into the user's GitHub account as a fallback, as ruby-nes does. Recommendation: fork
-   sm83 and Gameboy Doctor, which are fetched by commit. A fork of game-boy-test-roms would not help, because forks do
-   not copy release files and we fetch its release; its Blargg ROMs have no licence that lets us publish a copy.
+- [ ] `bundle exec rake` passes with and without the files fetched, with full branch coverage of the harness.
+- [ ] Both CI jobs pass, and a second run takes the files from the cache.
 
 ## References
 
@@ -79,11 +103,13 @@ Out: running a ROM (plan 06), reading PNG files (plan 11), any emulator code.
 
 ## Manual test
 
-1. Run `bundle exec rake test_roms:fetch`. Expected: a line per file or group, no error.
-2. Run it again. Expected: it says everything is intact and finishes at once.
+1. Run `bundle exec rake test_roms:fetch`. Expected: a line per package, no error.
+2. Run it again. Expected: it says everything is up to date and finishes in a few seconds.
 3. Run `git status`. Expected: nothing new.
 
 ## Jargon
 
 - **Pinned version**: an exact release or commit, so that the files never change under us.
 - **Checksum**: a fingerprint of a file; a different byte gives a different one.
+- **Fork**: a copy of someone's repository in one's own GitHub account.
+- **Pending**: an RSpec example that is reported but not run, with the reason.

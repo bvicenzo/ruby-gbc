@@ -43,6 +43,8 @@ Out: the timer (plan 07), a real link cable (backlog).
   ([inherited findings](../docs/inherited-findings.md)).
 - A halted CPU advances the clock to the nearest deadline; until plan 10 the serial port is the only one that has any.
 - Gameboy Doctor's logs were made with LY fixed at `$90`, so its runner plugs a device that answers so.
+- The logs stay in their ZIP files, `gameboy-doctor/1.zip` to `11.zip`, because they take 1.86 GB unpacked (plan 00,
+  decision 3). The comparison reads each one line by line as a stream, never whole.
 - Mooneye and SameSuite end with `LD B, B` and pass when B, C, D, E, H and L hold 3, 5, 8, 13, 21 and 34.
 - There is no LY before plan 10. If Mooneye's ROMs wait for a line before reporting, the runner plugs a device that
   counts lines from the clock, and the plan records it.
