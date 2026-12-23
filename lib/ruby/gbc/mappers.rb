@@ -10,3 +10,4 @@ module Ruby
 end
 
 require_relative 'mappers/rom_only'
+require_relative 'mappers/rom_and_ram'
