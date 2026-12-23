@@ -25,5 +25,20 @@ RSpec.describe AllocationFreeCode do
 
       it { expect(matcher.failure_message).to eq('expected the code to create no object, but each call creates 3') }
     end
+
+    describe '#failure_message_when_negated' do
+      subject(:matcher) { described_class.new }
+
+      it 'says that no object was created' do
+        expect(matcher.failure_message_when_negated)
+          .to eq('expected the code to create an object, but it creates none')
+      end
+    end
+
+    describe '#description' do
+      subject(:matcher) { described_class.new }
+
+      it { expect(matcher.description).to eq('allocate nothing') }
+    end
   end
 end

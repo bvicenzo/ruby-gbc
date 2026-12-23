@@ -17,6 +17,10 @@ module AllocationFreeCode
 
     def failure_message = "expected the code to create no object, but each call creates #{@allocations}"
 
+    def failure_message_when_negated = 'expected the code to create an object, but it creates none'
+
+    def description = 'allocate nothing'
+
     private
 
     def allocations_of(code)
