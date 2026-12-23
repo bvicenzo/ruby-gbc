@@ -8,6 +8,16 @@ RSpec.describe Ruby::Gbc::Cartridge::Type do
     end
   end
 
+  describe '#name' do
+    context 'when the cartridge has no features' do
+      it { expect(described_class.from_code(0x00).name).to eq('ROM ONLY') }
+    end
+
+    context 'when the cartridge has features' do
+      it { expect(described_class.from_code(0x10).name).to eq('MBC3 + CLOCK + RAM + BATTERY') }
+    end
+  end
+
   describe '.from_code' do
     context 'when the table does not list the code' do
       it 'raises UnsupportedHeader naming the code' do

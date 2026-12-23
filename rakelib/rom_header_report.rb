@@ -17,7 +17,7 @@ class RomHeaderReport
     <<~REPORT
       Title:    #{@header.title}
       Color:    #{COLOR.fetch(@header.cgb_support)}
-      Mapper:   #{mapper}
+      Mapper:   #{@header.type.name}
       ROM:      #{size(@header.rom_size)}
       RAM:      #{size(@header.ram_size)}
       Checksum: #{@header.checksum_valid? ? 'right' : WRONG_CHECKSUM}
@@ -26,9 +26,6 @@ class RomHeaderReport
   end
 
   private
-
-  # As the documentation writes a cartridge type: MBC3 + RAM + BATTERY.
-  def mapper = [@header.type.mapper, *@header.type.features].join(' + ').upcase.tr('_', ' ')
 
   def size(bytes)
     return 'none' if bytes.zero?

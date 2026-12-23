@@ -47,6 +47,9 @@ module Ruby
         def self.from_code(code)
           BY_CODE.fetch(code) { raise UnsupportedHeader, format('unknown cartridge type $%02X', code) }
         end
+
+        # As the documentation writes it: MBC3 + RAM + BATTERY.
+        def name = [mapper, *features].join(' + ').upcase.tr('_', ' ')
       end
     end
   end
