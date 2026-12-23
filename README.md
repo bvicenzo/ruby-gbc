@@ -2,7 +2,7 @@
 
 A Game Boy and Game Boy Color emulator written in pure Ruby.
 
-**Status: planning.** The repository holds the skeleton, the documentation and the plans. There is no emulator code yet.
+**Status: under construction.** It reads cartridges and tells what is in them. It does not run games yet.
 
 It is a study project. It explores how the Game Boy works, and how fast an accurate emulator in modern Ruby can get,
 while the code stays readable for people who do not know the hardware. It follows
@@ -16,6 +16,7 @@ while the code stays readable for people who do not know the hardware. It follow
 - [Architecture](docs/architecture.md): components, clock model, conventions and decisions
 - [Glossary](docs/GLOSSARY.md): every term and acronym
 - [Test ROMs](docs/test-roms.md): the programs that judge the emulation, and their results
+- [Reference games](docs/reference-games.md): the four games that must run, and what their cartridges hold
 - [Inherited findings](docs/inherited-findings.md): what ruby-nes already proved about fast Ruby
 
 ## Development
@@ -27,6 +28,12 @@ mise install
 bundle install
 bundle exec rake test_roms:fetch   # test ROMs, CPU cases and logs: 170 MB to download, 480 MB on disk
 bundle exec rake                   # tests and lint
+```
+
+To see what a ROM says about itself (title, mapper, sizes, Color support):
+
+```sh
+bundle exec rake rom:header ROM='roms/game.gb'
 ```
 
 ## Legal
