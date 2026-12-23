@@ -1,0 +1,264 @@
+# Architecture
+
+How ruby-gbc is shaped and why. This document is the **single source of truth** for the architecture and the coding
+conventions; `CLAUDE.md` only summarises it, and the plans record the history of each decision. When a plan changes a
+decision, it updates this document and its [Decisions log](#decisions-log). New to emulators? Read
+[`how-a-game-boy-works.md`](how-a-game-boy-works.md) first. Terms are in [`GLOSSARY.md`](GLOSSARY.md).
+
+No emulator code exists yet. Everything marked **(hypothesis)** is a design to be confirmed or replaced by the plan
+named beside it; the rest is settled.
+
+## Purpose
+
+ruby-gbc emulates the original Game Boy (`Dmg`) and the Game Boy Color (`Cgb`) in pure Ruby. It is a study project, with
+three goals in order: learn the hardware, find out how fast an accurate emulator in Ruby can get, and keep the code
+readable for people who do not know the hardware by heart. Readable code is the default. Less readable code enters only
+with a measured gain, confined to a hot path, with its intent documented.
+
+**Speed target:** real time under YJIT, in a window with crackle-free audio, for DMG games and for CGB games in
+double-speed mode. Real time is 4 194 304 dots a second over 70 224 dots a frame, **59.73 frames per second**
+([Rendering](https://gbdev.io/pandocs/Rendering.html), [Specifications](https://gbdev.io/pandocs/Specifications.html)).
+After that, the highest multiple of real time. ZJIT and the interpreter are measured and reported, with no target.
+
+## Truth and reuse
+
+1. **Hardware facts** come from the sources in `CLAUDE.md`, never from memory and never from ruby-nes. When sources
+   disagree, the plan records the disagreement and a test ROM decides.
+2. **Architecture and method** from ruby-nes are reused where they agree with the Game Boy's documentation. What does
+   not agree is not adapted by force: it is dropped, and built from the documentation.
+3. **Ruby performance** is not something the Game Boy's documentation can settle. An inherited finding holds until a
+   measurement here contradicts it ([`inherited-findings.md`](inherited-findings.md)).
+
+## Components
+
+```text
++-----------------------------------------------------------------------------+
+| Console: builds the parts for a model (Dmg or Cgb) and runs whole frames    |
++-----------------------------------------------------------------------------+
+      |
+   +-----+  every access: +1 machine cycle   +-----------------------------+
+   | Cpu |---------------------------------->| Bus: address decoding, clock|
+   +-----+                                   +-----------------------------+
+      ^                                         |        |        |      |
+      | pending interrupts                 cartridge   VRAM    WRAM    I/O registers
+   +----------------------+                 (mapper)   OAM     HRAM      |
+   | InterruptController  |<--- requests ---------------------------+    |
+   |  IF, IE              |                                         |    |
+   +----------------------+        Ppu   Timer   Serial   Joypad ---+----+
+                                    |                        Apu --------+
+                               frame buffer                   |
+                                    |                      samples
+                                    +------> Frontend <-------+
+```
+
+| Component | Responsibility | First plan |
+|---|---|---|
+| `Cartridge`, `Cartridge::Header` | the ROM file and what its header declares | 01 |
+| `Mappers` | one class per mapper: ROM and RAM banks, cartridge RAM | 02 (none), 08, 17, 30 |
+| `Bus` | address decoding, work RAM and high RAM, the clock | 02 |
+| `Cpu` | the SM83: registers, instructions, interrupt dispatch, HALT | 03-06 |
+| `InterruptController` | the request and enable registers, IF and IE | 06 |
+| `Serial` | the link port with nothing connected | 06 |
+| `Timer` | the system counter behind DIV, TIMA and its overflow | 07 |
+| `Ppu` | modes, STAT, the picture | 10-14 |
+| `Joypad` | the button matrix and its interrupt | 15 |
+| `Apu`, `Audio` | the four channels; resampling and output filter | 21-23 |
+| `Frontends` | headless, raylib window; never loaded by the core | 16, 18 |
+
+**The APU raises no interrupt.** The five sources are VBlank, STAT, timer, serial and joypad
+([Interrupt Sources](https://gbdev.io/pandocs/Interrupt_Sources.html)). So the APU never needs a deadline: it catches up
+at accesses to its registers, at writes to DIV (which can advance its sequencer,
+[DIV-APU](https://gbdev.io/pandocs/Audio_details.html#div-apu)) and at the end of a frame.
+
+### Models
+
+`Dmg` and `Cgb` are the hardware models, chosen once, when `Console` is built. The parts that differ are different
+objects or different tables: the pixel composer, the bank windows, the set of I/O registers, the post-boot state. **No
+hot path asks which model it runs on** (decision 9). A CGB running a DMG game is in *Non-CGB mode*, which
+[Pan Docs](https://gbdev.io/pandocs/CGB_Registers.html) distinguishes from both; it is a composition of its own (plan
+27).
+
+A cartridge whose header has bit 7 of `$0143` set runs on `Cgb`; any other runs on `Dmg` unless the user asks for `Cgb`
+([CGB flag](https://gbdev.io/pandocs/The_Cartridge_Header.html#0143--cgb-flag); decision 1).
+
+## Bus
+
+Source: [Memory Map](https://gbdev.io/pandocs/Memory_Map.html).
+
+| Range | Contents | Answered by |
+|---|---|---|
+| `$0000-$3FFF` | ROM bank 0 | mapper |
+| `$4000-$7FFF` | switchable ROM bank | mapper |
+| `$8000-$9FFF` | video RAM, 2 banks on CGB | PPU |
+| `$A000-$BFFF` | cartridge RAM | mapper |
+| `$C000-$CFFF` | work RAM, bank 0 | bus |
+| `$D000-$DFFF` | work RAM, banks 1-7 on CGB | bus |
+| `$E000-$FDFF` | echo of `$C000-$DDFF` | bus |
+| `$FE00-$FE9F` | object attribute memory (OAM) | PPU |
+| `$FEA0-$FEFF` | not usable, depends on the revision | PPU |
+| `$FF00-$FF7F` | I/O registers | each device |
+| `$FF80-$FFFE` | high RAM | bus |
+| `$FFFF` | interrupt enable (IE) | interrupt controller |
+
+- Reads of an unlisted I/O address return `$FF`, writes are ignored, and undocumented bits of a register read 1
+  ([I/O registers](https://gbdev.io/pandocs/Memory_Map.html#io-registers)).
+- Banked memory is one `Array` per memory, read through a table of window offsets (decision 22).
+- VRAM and OAM are blocked to the CPU in some PPU modes
+  ([Accessing video memory](https://gbdev.io/pandocs/Accessing_VRAM_and_OAM.html)), so an access there is a sync point.
+
+## Clock model
+
+**Units.** Time is counted in **dots**: 4 194 304 a second, the same in both speeds. A machine cycle is 4 dots in normal
+speed and 2 in double speed ([Rendering](https://gbdev.io/pandocs/Rendering.html)).
+
+1. **The clock advances at every bus access** (decision 6). `Bus#read` and `Bus#write` add the dots of one machine cycle
+   to an Integer; `Bus#idle` does the same for a machine cycle with no access. The amount is an instance variable, 4 or
+   2, so double speed costs no test. During an access the clock says exactly when it happens. *(hypothesis: that this
+   costs little per access, plan 09; at which end of the machine cycle the access falls is calibrated by plans 06, 07
+   and 14.)*
+2. **Components catch up on access.** Before a device answers an access that depends on time, it runs up to the clock.
+3. **Deadlines.** Each component that can interrupt the CPU gives the dot of its next event: the PPU's next enabled
+   interrupt or VBlank, the timer's overflow, the serial transfer's end; on CGB also the next HBlank of a running HDMA.
+   `Console#run_frame` steps the CPU and compares the clock with the nearest of them. Any write that can move a deadline
+   recomputes it.
+4. **Interrupts are pushed.** Components call `InterruptController#request(source)`; the controller keeps the pending
+   set, IF & IE, up to date. The CPU reads one Integer per instruction.
+5. **HALT jumps.** A halted CPU does nothing until an interrupt is pending ([halt](https://gbdev.io/pandocs/halt.html)),
+   so the clock moves straight to the next deadline.
+6. **Reading a position does not draw** *(hypothesis, plan 10)*. Games poll LY and STAT in tight loops. Those reads need
+   the PPU's position, not its pixels, so they compute it from the clock and leave the drawing pending. Only writes that
+   change the picture (VRAM, OAM, LCDC, the scroll and window registers, the palettes) force it. The length of mode 3
+   depends on the scroll, the window and the sprites of the line
+   ([Mode 3 length](https://gbdev.io/pandocs/Rendering.html#mode-3-length)), so it is computed when the line starts and
+   again after a write that changes it.
+
+**Why ruby-nes' model is not reused as it is.** It charges an instruction's cycles at once and assumes the data access
+is on the last one. SM83 instructions access memory on several machine cycles: `INC (HL)` reads on one and writes on the
+next ([gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), "INC (HL)"), and Blargg's `mem_timing` checks it. The idea of
+catch-up agrees with the Game Boy; the shortcut does not, so it stays behind.
+
+## Rendering
+
+- A line is drawn 8 pixels at a time where a catch-up covers the whole tile and nothing changes inside it, and dot by
+  dot otherwise (decision 14). Both paths must produce the same pixels, and a spec compares them.
+- The dot-by-dot path models the [pixel FIFO](https://gbdev.io/pandocs/pixel_fifo.html).
+- Colours are precomputed into tables when a palette is written, not looked up through registers for each pixel.
+
+### Frame buffer contract
+
+- 160 × 144 Integers, row by row, each a 15-bit colour: bits 0-4 red, 5-9 green, 10-14 blue, as the CGB stores them
+  ([LCD Color Palettes](https://gbdev.io/pandocs/Palettes.html#lcd-color-palettes-cgb-only); decision 13).
+- `Dmg` turns its 4 shades into such colours through a table given to the console. The default is a neutral grey scale;
+  a green one is a matter of changing the table.
+- Two buffers alternate, so a frontend always gets a whole frame. The one it gets is valid until the next frame ends.
+- Turning colours into what the monitor shows is the frontend's job, on the GPU.
+- The expected pictures of the test suites use `#555555` and `#AAAAAA` for the middle greys, which 5-bit channels cannot
+  represent exactly, so specs map the four shades before comparing. CGB channels expand as `(x << 3) | (x >> 2)`
+  ([test ROM notes](https://github.com/c-sp/game-boy-test-roms/blob/master/src/howto/blargg.md)).
+
+## Audio
+
+Every channel says how long its output stays still, and the APU advances over that stretch at once (decision 15).
+Samples are stereo and 16-bit. At 48 000 Hz a frame is about 803.6 samples, so the count varies from frame to frame.
+
+## Boot and revisions
+
+The console starts in the state the boot ROM leaves, at `$0100`
+([Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html#console-state-after-boot-rom-hand-off); decision
+11). The models are DMG-CPU C and CPU CGB E (decision 12). RAM, random on the hardware, starts at a fixed value, so runs
+are reproducible.
+
+## Layout and loading
+
+| Path | Constant |
+|---|---|
+| `lib/ruby/gbc.rb` | `Ruby::Gbc`: requires every core file, in dependency order |
+| `lib/ruby/gbc/<component>.rb`, `<component>/` | the component and what is nested in it |
+| `lib/ruby/gbc/frontends/` | frontends; never required by `lib/ruby/gbc.rb` |
+| `exe/ruby-gbc` | the command line (plan 16) |
+| `bench/`, `rakelib/` | benchmarks and rake tasks (plan 00 on) |
+| `spec/support/` | test tooling: suites, runners, readers; not shipped |
+
+- **The path follows the constant**: `Ruby::Gbc::Cartridge::Header` is `lib/ruby/gbc/cartridge/header.rb`.
+- **Explicit `require_relative`, no autoloader, no metaprogramming in the core**, so that Spinel can compile it (plan
+  38).
+- No file or namespace is created ahead of its first behaviour.
+
+## Hot paths
+
+A **hot path** is anything called per CPU instruction, bus access, PPU dot or APU step: `Cpu#step` and the instructions,
+`Bus`, the mappers' reads and writes, the renderer, the APU's runs, and the loop in `Console` around them. Loading a
+ROM, the command line, frontends (once per frame) and specs are not.
+
+Rules on hot paths, all from [`inherited-findings.md`](inherited-findings.md):
+
+- Integers only, wrapped with named masks. Preallocated arrays; no allocation per cycle or per instruction.
+- Flag tests are inline operators, `(value & FLAG) != 0`, not `anybits?`.
+- No `define_method`, `method_missing`, `send`, `instance_variable_get`, and no exceptions for control flow.
+- No shift by a varying amount: multiply by a power of two from a table, then shift by a constant.
+- A long catch-up loop calls a method per step instead of holding the body.
+- No value changes class after boot: "never" is a large Integer, not `Float::INFINITY` or `nil`.
+
+## Readability
+
+The code mirrors hardware but must read like prose to someone who does not know the Game Boy. The rules apply to
+production code and specs alike.
+
+- No single-letter or meaningless names, block parameters included. The SM83's registers are `accumulator` and
+  `register_b`, not `a` and `b`.
+- No abbreviations, except **documented hardware names** (`Cpu`, `Ppu`, `Oam`, `LCDC`), each expanded in the
+  [glossary](GLOSSARY.md#hardware-terms). Standard computing acronyms are allowed on the same terms.
+- Register names follow Pan Docs, whose current names (`AUD1SWEEP`) differ from the historical ones (`NR10`); the
+  glossary lists both.
+- Named methods over operator-like ones: `first.intersection(second)` over `first & second`.
+- Off hot paths, flag tests use `anybits?`, `allbits?` or `nobits?`, and other bit arithmetic goes through helpers with
+  intention-revealing names in `Ruby::Gbc::Bits`.
+- On hot paths bit operations are inline, with named constants, and the line ends with a tag that names the intent:
+  `value & BYTE_MASK # glossary: wrap-to-byte`. Each tag is an entry of the [glossary](GLOSSARY.md#bit-operations).
+- Masks, flags, addresses and other magic numbers are named constants whose comment cites their source.
+- Small methods with revealing names over comments that explain a block.
+
+## Known gaps
+
+Hardware behaviour deliberately not modelled, each with its source and the plan that revisits it. Empty until there is
+code. Known in advance:
+
+| Gap | Source | Revisit in |
+|---|---|---|
+| Mealybug's pictures are labelled DMG-blob, DMG-CPU B, CPU CGB C and CPU CGB D, none of them our revisions | [Mealybug](https://github.com/mattcurrie/mealybug-tearoom-tests/tree/master/expected) | plans 14 and 26 |
+| The DMG's OAM corruption bug | [OAM Corruption Bug](https://gbdev.io/pandocs/OAM_Corruption_Bug.html) | backlog |
+| Super Game Boy commands, link cable, infrared | [Pan Docs](https://gbdev.io/pandocs/) | backlog |
+
+## Concurrency
+
+No threads and no Ractors in the core: the parts are coupled at cycle granularity (decision 20).
+
+## Decisions log
+
+"Settled" decisions were approved with the kickoff on 2026-12-23. A hypothesis is a decision whose evidence comes from
+the plan in the last column.
+
+| # | Decision | Reason | Status |
+|---|---|---|---|
+| 1 | One emulator with two models, `Dmg` first and then `Cgb`; a DMG game runs on `Dmg` by default and on `Cgb` by option | The Color extends the original, and both are worth studying; suites exist for each | settled |
+| 2 | The Game Boy's documentation is the truth; from ruby-nes only what agrees with it is reused | The two consoles differ; forcing a NES idea would build the wrong machine | settled |
+| 3 | Memory is an `Array` of Integer | Faster than `String` and `IO::Buffer` under YJIT | inherited |
+| 4 | One boolean instance variable per CPU flag, composed into F only when needed | About +5% under YJIT | inherited |
+| 5 | Opcode dispatch is a `case` on the high nibble, then on the low one | +21% under YJIT over a single `case` | inherited |
+| 6 | The clock advances at every bus access; components catch up lazily | Exact access times without running every component every cycle | hypothesis on cost (09) |
+| 7 | Deadlines for events, and interrupts pushed to one controller | The CPU runs undisturbed between events | settled, tuned in 10 |
+| 8 | Reading LY or STAT computes the position without drawing | Polling loops would otherwise cut every line into short runs | hypothesis (10) |
+| 9 | Models are composed at construction; no model test on hot paths | No cost per cycle, and each difference has a place of its own | settled |
+| 10 | Flag tests on hot paths are inline operators | `anybits?` is a C call: 23% of a frame in ruby-nes | inherited |
+| 11 | Start from the documented post-boot state; boot ROMs are optional | Nothing copyrighted needed, and runs start at the game | settled |
+| 12 | Revisions: DMG-CPU C and CPU CGB E | The revisions most test suites were verified on | settled |
+| 13 | The frame buffer holds 15-bit colours for both models | One contract, one frontend path | settled |
+| 14 | Pixels are drawn a tile at a time, with a dot-by-dot path for the rest | -15% and then -27% per frame in ruby-nes | inherited, 11 |
+| 15 | The APU advances over quiet stretches; muted channels never cut them | -18% per frame in ruby-nes | inherited, 21 |
+| 16 | raylib is the window, paced by the audio, with colours converted on the GPU | Installs with the bundle; 3.2 to 0.8 ms per presented frame | inherited, 18 |
+| 17 | The exact model is the default; a shortcut exists only as an optional fast mode the user approves | The study is about the hardware | settled |
+| 18 | Digests cover every frame and every sample of a run | ruby-nes hashed only the last frame, which hides an error in between | settled, 19 |
+| 19 | The test tooling reads ZIP and PNG with small readers of our own over Ruby's `zlib` | The user preferred it to two more gems; the formats the suites use are few | settled, 00 and 11 |
+| 20 | No threads or Ractors in the core | Message passing would cost more than it saves | inherited |
+| 21 | Real time is 59.73 frames per second | The Game Boy's rate, not 60 | settled |
+| 22 | Banked memory is read through a table of window offsets | One read path for every mapper; about 3% in ruby-nes | inherited, 08 |
