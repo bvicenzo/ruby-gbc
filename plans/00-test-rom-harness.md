@@ -67,6 +67,9 @@ Out: running a ROM (plan 06), reading PNG files (plan 11), any emulator code.
    archive, with one checksum computed over the extracted contents, since GitHub does not promise that the archive's own
    bytes stay the same.
 2. How many cases per opcode the fast suite runs. Recommendation: 20, and all 1000 in the slow suite.
+3. Whether to fork the sources into the user's GitHub account as a fallback, as ruby-nes does. Recommendation: fork
+   sm83 and Gameboy Doctor, which are fetched by commit. A fork of game-boy-test-roms would not help, because forks do
+   not copy release files and we fetch its release; its Blargg ROMs have no licence that lets us publish a copy.
 
 ## References
 
