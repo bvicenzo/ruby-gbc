@@ -134,13 +134,10 @@ Read by the global skill `/implement-plan [NN]`. Do not copy or edit the skill.
     is green, then ask the user.
   - When the plan is verified and independently reviewed, push the branch and open a pull request that fills in
     `.github/pull_request_template.md`, in English. No approval is needed for this. Give the user the link and wait: the
-    user reviews it there.
-  - The user's comments on the pull request are read with `gh`. Fixes become new commits, pushed to the same branch, and
-    each comment gets an answer that names the commit. Comments by anyone else are shown to the user, not acted on.
-  - The user says in the conversation that the pull request is approved, because GitHub does not let its author approve
-    it. Only then, with CI green, commit the plan's `done` status; when CI is green again, merge into `master` by
-    fast-forward (`git merge --ff-only`, never GitHub's button, which rewrites the commits or adds one), push `master`,
-    and delete the branch, here and on GitHub.
+    user reads the diff there and answers in the conversation. Fixes become new commits on the same branch.
+  - Only after the user's approval in the conversation, and with CI green, commit the plan's `done` status. When CI is
+    green again, merge into `master` by fast-forward (`git merge --ff-only`, never GitHub's button, which rewrites the
+    commits or adds one), push `master`, and delete the branch, here and on GitHub.
   - Never force-push or rewrite `master` unless the user asks.
   - Conventional Commits, with **no AI co-authorship**: no `Co-Authored-By: Claude` trailer and no "Generated with
     Claude Code" line.
