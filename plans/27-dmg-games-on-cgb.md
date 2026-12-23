@@ -30,6 +30,9 @@ Out: changing palettes with the buttons during the boot animation (plan 33 may).
 
 The tables come from SameBoy's open boot ROM source (Expat licence), credited in the file.
 
+The title's checksum adds the 16 raw bytes of the ROM, not `header.title`, which ends at the first `$00` (plan
+01, decision 7).
+
 ## Tasks
 
 - [ ] The mode and its registers

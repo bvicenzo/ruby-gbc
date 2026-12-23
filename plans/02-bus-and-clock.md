@@ -37,6 +37,8 @@ Out: VRAM and OAM (plan 10), the devices behind the I/O registers, OAM DMA (plan
   entries, one device per register, so a missing device needs no test: `Bus::Unmapped` answers `$FF`.
 - Work RAM is read through a table of window offsets from the start, so the CGB's banks only change a table (plan 25).
 - A mapper answers `read_rom`, `write_rom`, `read_ram` and `write_ram`. Without RAM, reads return `$FF`.
+- `Mappers.build` refuses, with one sentence, a mapper that the header may name but that we do not have yet: such a
+  cartridge loads (plan 01, decision 9).
 - Specs can plug a flat 64 KiB memory in place of the bus, because the sm83 cases assume one.
 
 ## Tasks
