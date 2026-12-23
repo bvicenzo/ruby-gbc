@@ -78,6 +78,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | Frontend | what shows the picture and plays the sound; never part of the core |
 | Hot path | code that runs per instruction, access, dot or sound step, where every call costs |
 | Judge | a test ROM or a data set, made by others, that says whether the emulation is right |
+| Mealybug Tearoom | a suite of free test programs, not a game, that change the picture in the middle of a line; `rake test_roms:fetch` downloads it |
 | Post-boot state | the registers as the boot ROM leaves them, where this emulator starts |
 | Real time | 59.73 frames per second, the console's own pace |
 | Run | a stretch over which a sound channel's output does not change, advanced at once |
