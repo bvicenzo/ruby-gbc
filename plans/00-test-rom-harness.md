@@ -1,6 +1,6 @@
 # 00 — Test ROM harness
 
-**Status:** in progress (base d74b5ab)
+**Status:** done (2026-12-23)
 **Depends on:** —
 **Loop:** plan loop
 
@@ -94,7 +94,18 @@ Settled with the user on 2026-12-23.
 - [x] An example whose file is missing is pending and shows the command.
 - [x] `git status` shows nothing after a fetch.
 - [x] `bundle exec rake` passes with and without the files fetched, with full branch coverage of the harness.
-- [ ] Both CI jobs pass, and a second run takes the files from the cache.
+- [x] Both CI jobs pass, and a second run takes the files from the cache.
+
+## What was done
+
+- `rake test_roms:fetch` brings the three packages: 5100 files of the ROM collection, 500 files of sm83 cases and 11
+  zipped logs. The harness is in `spec/support/test_roms/`, with 100% of its branches covered.
+- `test_rom:` and `local_rom:` share one RSpec hook, `RequiredFiles`. RSpec runs a `before(:context)` of the
+  configuration only for the outermost group with the tag, so the hook adds a check of its own to every group inside.
+- The independent review also found that a download cut short looked like a wrong checksum, and that a strange file name
+  inside a ZIP kept the fork from being tried. Both are fixed.
+- CI has two jobs. The slow one has no example until plan 03. A second run took every file from the cache.
+- Every plan now ends with a pull request, which follows `.github/pull_request_template.md`.
 
 ## References
 
