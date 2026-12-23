@@ -9,12 +9,24 @@ RSpec.describe Ruby::Gbc::Cartridge::Type do
   end
 
   describe '#name' do
-    context 'when the cartridge has no features' do
-      it { expect(described_class.from_code(0x00).name).to eq('ROM ONLY') }
+    context 'when the cartridge has no mapper' do
+      context 'and no features' do
+        it { expect(described_class.from_code(0x00).name).to eq('ROM ONLY') }
+      end
+
+      context 'but has features' do
+        it { expect(described_class.from_code(0x09).name).to eq('ROM + RAM + BATTERY') }
+      end
     end
 
-    context 'when the cartridge has features' do
-      it { expect(described_class.from_code(0x10).name).to eq('MBC3 + CLOCK + RAM + BATTERY') }
+    context 'when the cartridge has a mapper' do
+      context 'and no features' do
+        it { expect(described_class.from_code(0x01).name).to eq('MBC1') }
+      end
+
+      context 'and features' do
+        it { expect(described_class.from_code(0x10).name).to eq('MBC3 + CLOCK + RAM + BATTERY') }
+      end
     end
   end
 

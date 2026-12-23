@@ -48,8 +48,12 @@ module Ruby
           BY_CODE.fetch(code) { raise UnsupportedHeader, format('unknown cartridge type $%02X', code) }
         end
 
-        # As the documentation writes it: MBC3 + RAM + BATTERY.
-        def name = [mapper, *features].join(' + ').upcase.tr('_', ' ')
+        # As the table writes it, but for spaces, and for its TIMER, which is CLOCK here: MBC3 + CLOCK + RAM + BATTERY.
+        def name
+          memory_chip = mapper == :rom_only && features.any? ? :rom : mapper
+
+          [memory_chip, *features].join(' + ').upcase.tr('_', ' ')
+        end
       end
     end
   end
