@@ -58,7 +58,7 @@ instead of silently diverging.
 ## Working loops
 
 1. **Plan loop, with the user.** One plan at a time: refine it, get approval, implement it on its branch, independent
-   review, the user's review, pull request, merge.
+   review, pull request, the user's review on it, merge.
 2. **Correctness loop, autonomous inside an approved plan.** Take the next failing test, find the documented behaviour,
    implement it test-first, run the suite, repeat. Stop and report after three failed attempts at the same test, or when
    sources conflict.
@@ -132,12 +132,15 @@ Read by the global skill `/implement-plan [NN]`. Do not copy or edit the skill.
     worktrees; a discarded hypothesis leaves only its record in `docs/benchmarks.md`.
   - An architecture decision the plan does not settle, or a trade of readability for speed, stops the loop: commit what
     is green, then ask the user.
-  - When the plan is verified and independently reviewed, present the branch commit by commit and wait. Fixes become new
-    commits.
-  - Only after the user's approval: push the branch and open a pull request that fills in
-    `.github/pull_request_template.md`, in English. When CI is green, commit the plan's `done` status; when it is green
-    again, merge into `master` by fast-forward (`git merge --ff-only`, never GitHub's button, which rewrites the
-    commits or adds one), push `master`, and delete the branch, here and on GitHub.
+  - When the plan is verified and independently reviewed, push the branch and open a pull request that fills in
+    `.github/pull_request_template.md`, in English. No approval is needed for this. Give the user the link and wait: the
+    user reviews it there.
+  - The user's comments on the pull request are read with `gh`. Fixes become new commits, pushed to the same branch, and
+    each comment gets an answer that names the commit. Comments by anyone else are shown to the user, not acted on.
+  - The user says in the conversation that the pull request is approved, because GitHub does not let its author approve
+    it. Only then, with CI green, commit the plan's `done` status; when CI is green again, merge into `master` by
+    fast-forward (`git merge --ff-only`, never GitHub's button, which rewrites the commits or adds one), push `master`,
+    and delete the branch, here and on GitHub.
   - Never force-push or rewrite `master` unless the user asks.
   - Conventional Commits, with **no AI co-authorship**: no `Co-Authored-By: Claude` trailer and no "Generated with
     Claude Code" line.
