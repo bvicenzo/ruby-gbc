@@ -15,8 +15,9 @@ module Ruby
         SIZE = 0x0150
 
         LOGO_ADDRESS = 0x0104
-        # The DMG compares the whole logo and the Color only its top half, so a file that some console would start always
-        # has these bytes.
+        # The DMG compares the whole logo and the Color only its top half, so an ordinary cartridge that some console would
+        # start has these bytes. The exceptions have hardware of their own that swaps the logo while the console reads it,
+        # and we refuse them (https://gbdev.io/pandocs/Power_Up_Sequence.html#bypass).
         LOGO_TOP_HALF = ['CEED6666CC0D000B03730083000C000D0008111F8889000E'].pack('H*').freeze
 
         TITLE_ADDRESS = 0x0134
@@ -47,7 +48,7 @@ module Ruby
         CHECKSUM_ADDRESS = 0x014D
 
         # Reads the header of a ROM image, a String with its bytes. Raises InvalidImage when the image is not a Game Boy
-        # ROM, and UnsupportedHeader when a code is not documented.
+        # ROM, and UnsupportedHeader when it has a code that we do not support.
         def self.parse(image)
           ensure_game_boy_rom(image)
           cgb_flag = image.getbyte(CGB_FLAG_ADDRESS)
@@ -101,7 +102,8 @@ module Ruby
         end
         private_class_method :checksum
 
-        # Whether the console would accept the header. We load the game either way.
+        # Whether the stored checksum is the one that the boot ROM computes. The console does not start a game with a wrong
+        # one; we do.
         def checksum_valid? = checksum_valid
       end
     end

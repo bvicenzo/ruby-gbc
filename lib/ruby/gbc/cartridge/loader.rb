@@ -3,8 +3,8 @@
 module Ruby
   module Gbc
     class Cartridge
-      # Reads a ROM file into a Cartridge. The file is the contents of the ROM and nothing more, from address zero on
-      # (https://gbdev.io/pandocs/The_Cartridge_Header.html).
+      # Reads a ROM file into a Cartridge. The file is the contents of the ROM and nothing more, so the header is at the
+      # address where the console sees it. MMM01 cartridges are the exception (docs/architecture.md, Known gaps).
       module Loader
         # Raises the errors of `from_bytes`, or Ruby's own Errno error when the file cannot be read.
         def self.from_file(path) = from_bytes(File.binread(path))

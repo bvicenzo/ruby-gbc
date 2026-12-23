@@ -3,6 +3,7 @@
 # Every field: https://gbdev.io/pandocs/The_Cartridge_Header.html
 RSpec.describe Ruby::Gbc::Cartridge::Header do
   describe '.parse' do
+    # The header ends at $014F, so an image needs at least $0150 bytes, 336.
     context 'when the image ends before the header does' do
       context 'and it is empty' do
         it 'raises InvalidImage telling the sizes' do
@@ -12,7 +13,7 @@ RSpec.describe Ruby::Gbc::Cartridge::Header do
       end
 
       context 'and only its last byte is missing' do
-        let(:image) { RomImage.build.byteslice(0, 335) }
+        let(:image) { RomImage.build.byteslice(0, 0x014F) }
 
         it 'raises InvalidImage telling the sizes' do
           expect { described_class.parse(image) }
@@ -38,6 +39,16 @@ RSpec.describe Ruby::Gbc::Cartridge::Header do
           it 'raises UnsupportedHeader naming the code' do
             expect { described_class.parse(image) }
               .to raise_error(Ruby::Gbc::Cartridge::UnsupportedHeader, 'unknown cartridge type $04')
+          end
+        end
+
+        # Pan Docs lists $52 to $54 as likely inaccurate, used by no known ROM (decision 10 of plans/01-cartridge-and-header.md).
+        context 'but the ROM size is one of the codes known only from unofficial documents' do
+          let(:image) { RomImage.build(rom_size: 0x52) }
+
+          it 'raises UnsupportedHeader naming the code' do
+            expect { described_class.parse(image) }
+              .to raise_error(Ruby::Gbc::Cartridge::UnsupportedHeader, 'unknown ROM size $52')
           end
         end
 
