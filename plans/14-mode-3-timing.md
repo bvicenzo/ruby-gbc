@@ -1,0 +1,72 @@
+# 14 — Mode 3 timing
+
+**Status:** pending
+**Depends on:** [13](13-sprites-and-oam-dma.md)
+**Loop:** correctness loop
+
+## Goal
+
+The exact length of mode 3 and the exact dot at which a write in the middle of a line takes effect.
+
+## In plain words
+
+Drawing a line takes longer when it holds more things. Games that change colours or scroll in the middle of a line
+depend on that. This is the most delicate timing in the machine, so it has a plan of its own.
+
+## Context
+
+- Penalties for scroll, window and objects: [Mode 3 length](https://gbdev.io/pandocs/Rendering.html). The queue step by
+  step: [Pixel FIFO](https://gbdev.io/pandocs/pixel_fifo.html). That page marks parts of itself as unconfirmed.
+- Mealybug Tearoom has 24 pictures labelled `DMG-blob` and 2 labelled `DMG-CPU B`
+  ([Mealybug Tearoom Tests](https://github.com/mattcurrie/mealybug-tearoom-tests)). It has none labelled DMG-CPU C, our
+  revision, so a difference may be the revision's and not a fault of ours.
+- Mooneye's `intr_2_mode0_timing_sprites` checks the length with objects in many positions.
+
+## Scope
+
+In: the length of mode 3 used by STAT, the interrupt of mode 0 and the locks; register writes during mode 3 on the DMG.
+Out: the CGB's differences (plan 26).
+
+## Design notes
+
+- The length is computed when the line starts, so that the deadline of mode 0 is known. A write during mode 3 draws up
+  to its dot and computes it again.
+- The per-dot path becomes the reference model of the queue. The whole-tile path stays for what no write interrupts.
+- This plan is work for the autonomous loop: one failing ROM at a time, stopping after three failed attempts at one.
+
+## Tasks
+
+- [ ] The scroll, window and object penalties
+- [ ] Writes to SCX, SCY, WX, LCDC, BGP and OBP during mode 3
+- [ ] `rake test_roms:report`, which writes the results table of `docs/test-roms.md`
+
+## Acceptance criteria
+
+- [ ] All of Mooneye's `acceptance/ppu` for the DMG passes.
+- [ ] At least the Mealybug ROMs on BGP, OBP0, SCX, SCY and the window match the `DMG-blob` pictures. Each one that does
+  not has a known gap with what is understood of it.
+- [ ] No reference picture or expected result was edited.
+
+## Open decisions
+
+1. How many of the Mealybug pictures are required to close the plan. Recommendation: the list above, and review the rest
+   with the user.
+
+## References
+
+[Rendering](https://gbdev.io/pandocs/Rendering.html), [Pixel FIFO](https://gbdev.io/pandocs/pixel_fifo.html),
+[STAT](https://gbdev.io/pandocs/STAT.html),
+[Mealybug Tearoom Tests](https://github.com/mattcurrie/mealybug-tearoom-tests),
+[Mooneye Test Suite](https://github.com/Gekkio/mooneye-test-suite),
+[TCAGBD](https://github.com/AntonioND/giibiiadvance/blob/master/docs/TCAGBD.pdf) 8.12
+
+## Manual test
+
+1. Run `bundle exec rake test_roms:report`. Expected: the PPU table of `docs/test-roms.md`, with the passing count of
+   the plan.
+2. Run the comparison for `m3_scx_low_3_bits`. Expected: "identical".
+
+## Jargon
+
+- **Penalty**: dots during which no pixel comes out.
+- **FIFO**: a queue, first in, first out.
