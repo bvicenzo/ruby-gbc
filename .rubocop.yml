@@ -1,8 +1,34 @@
+inherit_gem:
+  rubocop-vicenzo: config/style.yml
+
+plugins:
+  - rubocop-rake
+
 AllCops:
-  TargetRubyVersion: 3.2
+  TargetRubyVersion: 4.0
+  Exclude:
+    - 'vendor/**/*'
+    - 'bin/**/*'
+    - 'tmp/**/*'
+    - 'roms/**/*'
 
-Style/StringLiterals:
-  EnforcedStyle: double_quotes
+# rubocop-vicenzo exempts any line containing a comment from the length limit. Hot-path lines end with a
+# `# glossary: <term>` tag (docs/architecture.md, Readability), so only lines that are entirely a comment are exempt.
+Layout/LineLength:
+  AllowedPatterns: ['\A\s*#']
 
-Style/StringLiteralsInInterpolation:
-  EnforcedStyle: double_quotes
+# Flag tests on hot paths are inline, `(value & FLAG) != 0 # glossary: flag-set`: the JITs compile the operator inline
+# and call `anybits?` (docs/architecture.md, decision 10). The cop is off in the directories of per-dot, per-cycle and
+# per-instruction code; load-time code in them (tables, board building) still uses the predicates.
+Style/BitwisePredicate:
+  Exclude:
+    - 'lib/ruby/gbc/apu.rb'
+    - 'lib/ruby/gbc/apu/**/*'
+    - 'lib/ruby/gbc/bus.rb'
+    - 'lib/ruby/gbc/bus/**/*'
+    - 'lib/ruby/gbc/cpu.rb'
+    - 'lib/ruby/gbc/cpu/**/*'
+    - 'lib/ruby/gbc/mappers/**/*'
+    - 'lib/ruby/gbc/ppu.rb'
+    - 'lib/ruby/gbc/ppu/**/*'
+    - 'lib/ruby/gbc/timer.rb'
