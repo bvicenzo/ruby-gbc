@@ -20,6 +20,7 @@ require 'ruby/gbc'
 require_relative 'support/local_roms'
 require_relative 'support/required_files'
 require_relative 'support/rom_image'
+require_relative 'support/task_failure'
 require_relative 'support/test_roms'
 
 RSpec.configure do |config|
@@ -32,6 +33,8 @@ RSpec.configure do |config|
   # Examples tagged with `test_rom:` or `local_rom:` are pending when the files they declare are not there.
   RequiredFiles.new(tag: :test_rom, requirement: TestRoms.requirement).install(config)
   RequiredFiles.new(tag: :local_rom, requirement: LocalRoms::Requirement.new).install(config)
+
+  config.include(TaskFailure, type: :task)
 
   # Examples tagged `slow: true` run a test ROM for seconds; they run only with SLOW=1, which one of CI's jobs sets.
   config.filter_run_excluding(slow: true) unless ENV['SLOW'] == '1'
