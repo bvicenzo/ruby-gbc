@@ -7,3 +7,4 @@ end
 
 require_relative 'test_roms/checksums'
 require_relative 'test_roms/zip_archive'
+require_relative 'test_roms/downloader'
