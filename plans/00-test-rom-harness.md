@@ -72,27 +72,27 @@ Settled with the user on 2026-12-23.
 
 ## Tasks
 
-- [ ] `TestRoms::Checksums`: the list of a package's files; what is missing or damaged in a folder
-- [ ] `TestRoms::ZipArchive`
-- [ ] `TestRoms::ArchivePackage`, `TestRoms::FilePackage` and `TestRoms::Manifest`, over `spec/fixtures/test_roms.yml`
-- [ ] `TestRoms::Downloader` (which follows redirects: the release needs it), `TestRoms::Sources` and
+- [x] `TestRoms::Checksums`: the list of a package's files; what is missing or damaged in a folder
+- [x] `TestRoms::ZipArchive`
+- [x] `TestRoms::ArchivePackage`, `TestRoms::FilePackage` and `TestRoms::Manifest`, over `spec/fixtures/test_roms.yml`
+- [x] `TestRoms::Downloader` (which follows redirects: the release needs it), `TestRoms::Sources` and
   `TestRoms::Fetcher`: skip what is intact, replace what is damaged
-- [ ] `rake test_roms:fetch` with an optional group
-- [ ] `RequiredFiles`, the `test_rom:` and `local_rom:` tags: a missing file makes the example pending with the command
+- [x] `rake test_roms:fetch` with an optional group
+- [x] `RequiredFiles`, the `test_rom:` and `local_rom:` tags: a missing file makes the example pending with the command
   to run
-- [ ] The forks of sm83 and Gameboy Doctor
-- [ ] CI job for the slow suite, under YJIT, with the downloads cached by the manifest's checksum
-- [ ] `docs/test-roms.md`: each suite, its licence, how it reports a result, and the results table
+- [x] The forks of sm83 and Gameboy Doctor
+- [x] CI job for the slow suite, under YJIT, with the downloads cached by the manifest's checksum
+- [x] `docs/test-roms.md`: each suite, its licence, how it reports a result, and the results table
 
 ## Acceptance criteria
 
-- [ ] A fresh clone gets every file with one command, and a second run downloads nothing.
-- [ ] Changing one byte of a fetched ROM, sm83 case or log makes the next run replace it.
-- [ ] With the first source out of reach, sm83 and the logs come from the forks.
-- [ ] A checksum that does not match stops the run and leaves no file behind.
-- [ ] An example whose file is missing is pending and shows the command.
-- [ ] `git status` shows nothing after a fetch.
-- [ ] `bundle exec rake` passes with and without the files fetched, with full branch coverage of the harness.
+- [x] A fresh clone gets every file with one command, and a second run downloads nothing.
+- [x] Changing one byte of a fetched ROM, sm83 case or log makes the next run replace it.
+- [x] With the first source out of reach, sm83 and the logs come from the forks.
+- [x] A checksum that does not match stops the run and leaves no file behind.
+- [x] An example whose file is missing is pending and shows the command.
+- [x] `git status` shows nothing after a fetch.
+- [x] `bundle exec rake` passes with and without the files fetched, with full branch coverage of the harness.
 - [ ] Both CI jobs pass, and a second run takes the files from the cache.
 
 ## References
