@@ -223,12 +223,14 @@ production code and specs alike.
 
 ## Known gaps
 
-Hardware behaviour deliberately not modelled, each with its source and the plan that revisits it. Empty until there is
-code. Known in advance:
+Hardware behaviour deliberately not modelled, each with its source and the plan that revisits it. Some are known in
+advance.
 
 | Gap | Source | Revisit in |
 |---|---|---|
 | Mealybug's pictures are labelled DMG-blob, DMG-CPU B, CPU CGB C and CPU CGB D, none of them our revisions | [Mealybug](https://github.com/mattcurrie/mealybug-tearoom-tests/tree/master/expected) | plans 14 and 26 |
+| A ROM with a wrong header checksum, or with the bottom half of the logo wrong on `Dmg`, is loaded; the console locks up | [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html) | not planned (plan 01, decisions 1 and 4) |
+| MMM01 cartridges, collections of games, have their real header in the last 32 KiB of the ROM; we read the first game's, at `$0100` | [MMM01](https://gbdev.io/pandocs/MMM01.html) | backlog |
 | The DMG's OAM corruption bug | [OAM Corruption Bug](https://gbdev.io/pandocs/OAM_Corruption_Bug.html) | backlog |
 | Super Game Boy commands, link cable, infrared | [Pan Docs](https://gbdev.io/pandocs/) | backlog |
 

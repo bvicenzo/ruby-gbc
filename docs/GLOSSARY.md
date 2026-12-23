@@ -10,6 +10,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | APU | Audio Processing Unit, the sound hardware | [Audio](https://gbdev.io/pandocs/Audio.html) |
 | Background (BG) | the scrolling layer made of tiles picked by a tile map | [Tile Maps](https://gbdev.io/pandocs/Tile_Maps.html) |
 | Bank | a slice of a memory too large to be visible at once, swapped into a fixed window of addresses | [MBCs](https://gbdev.io/pandocs/MBCs.html) |
+| Battery, rumble, sensor | what a cartridge may have besides its memory: a battery that keeps the RAM alive, a motor that shakes the console, and a sensor of its movement | [Cartridge type](https://gbdev.io/pandocs/The_Cartridge_Header.html#0147--cartridge-type) |
 | BGP, OBP0, OBP1 | the DMG's background palette and its two object palettes | [Palettes](https://gbdev.io/pandocs/Palettes.html) |
 | Boot ROM | the program inside the console that runs before the cartridge | [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html) |
 | `Cgb` (CGB) | the Game Boy Color, by its hardware name | [Specifications](https://gbdev.io/pandocs/Specifications.html) |
@@ -28,7 +29,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | HBlank | the rest after a line is drawn; mode 0 | [Rendering](https://gbdev.io/pandocs/Rendering.html#ppu-modes) |
 | Header | the cartridge's identity card, `$0100-$014F` of its ROM: title, mapper, sizes and Color support | [The Cartridge Header](https://gbdev.io/pandocs/The_Cartridge_Header.html) |
 | HRAM | high RAM, `$FF80-$FFFE`, reachable even during OAM DMA | [Memory Map](https://gbdev.io/pandocs/Memory_Map.html) |
-| HuC1, HuC3, MMM01, TAMA5, Pocket Camera | rarer mapper chips, by the names in the cartridge type table; none is planned here | [Cartridge type](https://gbdev.io/pandocs/The_Cartridge_Header.html#0147--cartridge-type) |
+| HuC1, HuC3, MMM01, TAMA5, Pocket Camera | rarer mapper chips, by the names in the cartridge type table; none has a plan yet, and they are in the backlog | [Cartridge type](https://gbdev.io/pandocs/The_Cartridge_Header.html#0147--cartridge-type) |
 | IE, IF | the registers of enabled and of requested interrupts | [Interrupts](https://gbdev.io/pandocs/Interrupts.html) |
 | IME | interrupt master enable, a flag inside the CPU | [Interrupts](https://gbdev.io/pandocs/Interrupts.html) |
 | JOYP | the joypad register, `$FF00`; historically P1 | [Joypad Input](https://gbdev.io/pandocs/Joypad_Input.html) |
@@ -42,7 +43,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | OAM DMA | the copy of 160 bytes into OAM, started by a write to `$FF46` | [OAM DMA](https://gbdev.io/pandocs/OAM_DMA_Transfer.html) |
 | Object (OBJ) | a movable image, what most people call a sprite | [OAM](https://gbdev.io/pandocs/OAM.html) |
 | PPU | Pixel-Processing Unit, the picture hardware | [Rendering](https://gbdev.io/pandocs/Rendering.html) |
-| RTC | real-time clock, in some MBC3 cartridges | [MBC3](https://gbdev.io/pandocs/MBC3.html) |
+| RTC | real-time clock, `TIMER` in the cartridge type table, in some MBC3 cartridges | [MBC3](https://gbdev.io/pandocs/MBC3.html) |
 | SCX, SCY | the background's horizontal and vertical scroll | [Scrolling](https://gbdev.io/pandocs/Scrolling.html) |
 | SM83 | the CPU core, a relative of the 8080 and the Z80 | [Specifications](https://gbdev.io/pandocs/Specifications.html) |
 | STAT | the LCD status register, and the interrupt it can raise | [STAT](https://gbdev.io/pandocs/STAT.html) |
@@ -91,7 +92,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 
 | Term | Meaning |
 |---|---|
-| Checksum | a fingerprint of a file; one different byte gives a different one |
+| Checksum | a number computed from some bytes, which shows whether they changed. The header's is a small sum, which two different headers can share; that of a file is a SHA-256, which in practice no two files share |
 | CI | continuous integration: the checks GitHub runs on every push |
 | Digest of a package | the checksum of the list of its files' checksums, so one value stands for all of them |
 | Fork | a copy of someone's repository in one's own GitHub account |

@@ -59,7 +59,7 @@ Out: mappers (plans 02, 08, 17), saves (plan 20), the licensee, SGB and destinat
 - The errors are `Cartridge::InvalidImage` (not a Game Boy ROM), `Cartridge::UnsupportedHeader` (an unknown code) and
   `Cartridge::TruncatedImage`. A file that cannot be read raises Ruby's own `Errno` error.
 - The ROM is an `Array` of Integer ([inherited findings](../docs/inherited-findings.md)).
-- `Cartridge#inspect` is short: the default one would print every byte of the ROM.
+- `Cartridge#inspect`, `#to_s` and `#pretty_print` are short: the default ones would print every byte of the ROM.
 
 ## Decisions
 
@@ -73,8 +73,10 @@ Settled with the user on 2026-12-23.
 3. **The rake task takes the path only from `ROM=`.** Rake splits the arguments in brackets at commas, and dumps often
    have commas in their names.
 4. **Only the top half of the logo is compared**, `$0104-$011B`. The DMG checks all of it, the CGB only that half
-   ([Nintendo logo](https://gbdev.io/pandocs/The_Cartridge_Header.html#0104-0133--nintendo-logo)), so no file that some
-   console would start is refused.
+   ([Nintendo logo](https://gbdev.io/pandocs/The_Cartridge_Header.html#0104-0133--nintendo-logo)), so an
+   ordinary cartridge that some console would start is never refused. Some cartridges start with another logo, because
+   their own hardware swaps it while the console reads it
+   ([Bypass](https://gbdev.io/pandocs/Power_Up_Sequence.html#bypass)). Their dumps may be refused.
 5. **The RAM size `$01` is 2 KiB.** The sources disagree. Pan Docs calls it unused, says that unofficial documents list
    it as 2 KiB, and that no such chip was ever used. [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/mbc.c)
    gives it 2 KiB. Plan 08 looks at it again, when these ROMs run.
@@ -84,6 +86,10 @@ Settled with the user on 2026-12-23.
    printed is shown as `?`.
 8. **The core prints nothing.** `Header#checksum_valid?` answers, and the caller warns.
 9. **A documented mapper loads even if we do not have it yet.** `Mappers.build` refuses it (plan 02).
+10. **The ROM sizes `$52` to `$54` are refused.** Pan Docs lists them as likely inaccurate, and knows no ROM that uses
+    them.
+11. **MMM01 cartridges are read wrong, on purpose for now.** Their real header is in the last 32 KiB of the ROM
+    ([MMM01](https://gbdev.io/pandocs/MMM01.html)), and we read the one of the first game. The mapper is in the backlog.
 
 ## Tasks
 
