@@ -6,3 +6,4 @@ module TestRoms
 end
 
 require_relative 'test_roms/checksums'
+require_relative 'test_roms/zip_archive'
