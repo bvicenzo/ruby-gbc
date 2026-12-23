@@ -8,3 +8,5 @@ module Ruby
   module Gbc
   end
 end
+
+require_relative 'gbc/bits'
