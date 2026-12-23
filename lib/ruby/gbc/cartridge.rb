@@ -12,14 +12,17 @@ module Ruby
       # The file is not a Game Boy ROM: it has no whole header, or no logo.
       class InvalidImage < Error; end
 
-      # The header has a code that the documentation does not list.
+      # The header has a code that we do not support: an undocumented one, or a ROM size known only from unofficial
+      # documents.
       class UnsupportedHeader < Error; end
 
       # The file is shorter than the ROM its header declares.
       class TruncatedImage < Error; end
 
-      # Without this, a console session or a failed spec would print every byte of the ROM.
+      # Without these three, a message, or a console session, which prints with `pp`, would show every byte of the ROM.
       def inspect = "#<#{self.class} #{header.title.inspect}, #{rom.size} bytes>"
+      def to_s = inspect
+      def pretty_print(printer) = printer.text(inspect)
     end
   end
 end
