@@ -67,8 +67,9 @@ Settled with the user on 2026-12-23.
    publish a copy.
 6. **A path no package lists is an error once every list is present**, which is always so in CI. Before the fetch it
    cannot be told from a missing file, so the example is pending.
-7. **CI is checked on a pull request**, for this plan only. After the user approves the review, the branch is pushed
-   and a pull request opened; when CI is green the agent merges it by fast-forward and deletes the branch.
+7. **CI is checked on a pull request**, in this plan and in every later one (`CLAUDE.md`). After the user
+   approves the review, the branch is pushed and a pull request opened; when CI is green the agent merges it by
+   fast-forward and deletes the branch.
 
 ## Tasks
 

@@ -58,7 +58,7 @@ instead of silently diverging.
 ## Working loops
 
 1. **Plan loop, with the user.** One plan at a time: refine it, get approval, implement it on its branch, independent
-   review, the user's review, merge.
+   review, the user's review, pull request, merge.
 2. **Correctness loop, autonomous inside an approved plan.** Take the next failing test, find the documented behaviour,
    implement it test-first, run the suite, repeat. Stop and report after three failed attempts at the same test, or when
    sources conflict.
@@ -134,8 +134,11 @@ Read by the global skill `/implement-plan [NN]`. Do not copy or edit the skill.
     is green, then ask the user.
   - When the plan is verified and independently reviewed, present the branch commit by commit and wait. Fixes become new
     commits.
-  - Only after the user's approval: merge into `master` by fast-forward, push `master`, and delete the branch. Never
-    push a plan's branch, force-push or rewrite `master` unless the user asks.
+  - Only after the user's approval: push the branch and open a pull request that fills in
+    `.github/pull_request_template.md`, in English. When CI is green, commit the plan's `done` status; when it is green
+    again, merge into `master` by fast-forward (`git merge --ff-only`, never GitHub's button, which rewrites the
+    commits or adds one), push `master`, and delete the branch, here and on GitHub.
+  - Never force-push or rewrite `master` unless the user asks.
   - Conventional Commits, with **no AI co-authorship**: no `Co-Authored-By: Claude` trailer and no "Generated with
     Claude Code" line.
 
