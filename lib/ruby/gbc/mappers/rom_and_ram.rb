@@ -9,7 +9,7 @@ module Ruby
       # declares.
       class RomAndRam < RomOnly
         RAM_START = 0xA000
-        RAM_SIZE = 8_192
+        RAM_SIZE = 8 * KIBIBYTE
 
         def initialize(cartridge)
           super

@@ -102,6 +102,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | HTTP, URL | the protocol of the web, and the address of a file on it |
 | JIT | just-in-time compiler: turns running code into machine code |
 | JSON, YAML | text formats for data |
+| KiB, MiB | kibibyte and mebibyte: 1024 bytes, and 1024 times that; `KIBIBYTE` in the code |
 | Manifest | the list of the packages to fetch, each with its version and checksum: `spec/fixtures/test_roms.yml` |
 | Pending | an RSpec example that is reported but not run, with the reason |
 | PNG, ZIP | an image format and an archive format; both compress with zlib |

@@ -234,6 +234,7 @@ production code and specs alike.
 - On hot paths bit operations are inline, with named constants, and the line ends with a tag that names the intent:
   `value & BYTE_MASK # glossary: wrap-to-byte`. Each tag is an entry of the [glossary](GLOSSARY.md#bit-operations).
 - Masks, flags, addresses and other magic numbers are named constants whose comment cites their source.
+- Memory sizes are in bytes and written as the documentation gives them: `8 * KIBIBYTE`, not `8_192`.
 - Small methods with revealing names over comments that explain a block.
 
 ## Known gaps

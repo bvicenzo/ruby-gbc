@@ -37,12 +37,12 @@ module Ruby
         ROM_SIZE_ADDRESS = 0x0148
         # By code, $00 to $08: 32 KiB doubled at each step. $52 to $54 are left out: Pan Docs calls them likely
         # inaccurate, and no ROM is known to use them.
-        ROM_SIZES = Array.new(9) { |code| 32_768 * (2**code) }.freeze
+        ROM_SIZES = Array.new(9) { |code| 32 * KIBIBYTE * (2**code) }.freeze
 
         RAM_SIZE_ADDRESS = 0x0149
         # By code, $00 to $05. Pan Docs calls $01 unused; the 2 KiB are those of the unofficial documents and of SameBoy
         # (plans/01-cartridge-and-header.md, decision 5).
-        RAM_SIZES = [0, 2_048, 8_192, 32_768, 131_072, 65_536].freeze
+        RAM_SIZES = [0, 2, 8, 32, 128, 64].map { |kibibytes| kibibytes * KIBIBYTE }.freeze
 
         CHECKSUMMED_ADDRESSES = (0x0134..0x014C)
         CHECKSUM_ADDRESS = 0x014D

@@ -17,7 +17,7 @@ module Ruby
       # The 3 high bits of an address say in which of the 8 blocks of 8 KiB it is.
       BLOCK_ADDRESS_WIDTH = 13
 
-      WORK_RAM_SIZE = 8_192
+      WORK_RAM_SIZE = 8 * KIBIBYTE
       # Work RAM is seen through windows of 4 KiB, which is the size of a bank on the Color.
       WINDOW_ADDRESS_WIDTH = 12
       WINDOW_ADDRESS_MASK = 0x0FFF
@@ -29,7 +29,6 @@ module Ruby
       REGISTERS_START = 0xFF00
       DEVICE_TABLE_SIZE = 256
       HIGH_RAM_START = 0xFF80
-      HIGH_RAM_SIZE = 127
       INTERRUPT_ENABLE = 0xFFFF
       HIGH_RAM_ADDRESSES = (HIGH_RAM_START...INTERRUPT_ENABLE)
 
@@ -44,7 +43,7 @@ module Ruby
         @mapper = mapper
         @work_ram = Array.new(WORK_RAM_SIZE, 0)
         @work_ram_window_offsets = WORK_RAM_WINDOW_OFFSETS.dup
-        @high_ram = Array.new(HIGH_RAM_SIZE, 0)
+        @high_ram = Array.new(HIGH_RAM_ADDRESSES.size, 0)
         @unmapped = Unmapped.new
         # One device per address from $FF00 to $FFFF. The entries of high RAM are never used.
         @devices = Array.new(DEVICE_TABLE_SIZE, @unmapped)

@@ -4,7 +4,7 @@
 class RomHeaderReport
   COLOR = { none: 'not supported', optional: 'supported, also runs on the original', required: 'required' }.freeze
   WRONG_CHECKSUM = 'wrong; a real console would not start this game'
-  KIBIBYTE = 1_024
+  KIBIBYTE = Ruby::Gbc::KIBIBYTE
   MEBIBYTE = 1_024 * KIBIBYTE
 
   # `sha256` is that of the whole file, which identifies the dump.

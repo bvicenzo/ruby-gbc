@@ -6,6 +6,8 @@ module Ruby
   # A Game Boy and Game Boy Color emulator. This file loads every component of the core, in dependency order; the
   # frontends are never loaded from here (docs/architecture.md, Layout and loading).
   module Gbc
+    # The unit of every memory size, in bytes: `8 * KIBIBYTE` is the 8 KiB of the documentation.
+    KIBIBYTE = 1_024
   end
 end
 
