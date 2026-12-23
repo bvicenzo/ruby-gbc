@@ -25,13 +25,24 @@ class RequiredFiles
     required_files = self
 
     config.include(path_helper, @tag)
-    config.before(:context, @tag) do
-      reason = required_files.skip_reason(self.class, nil)
-      skip(reason) if reason
-    end
+    config.on_example_group_definition { |outermost_group| required_files.check_groups(outermost_group) }
     config.before(:example, @tag) do |example|
       reason = required_files.skip_reason(self.class, example)
       skip(reason) if reason
+    end
+  end
+
+  # Puts a check ahead of the hooks of every group that needs files. A `before(:context, tag)` in the configuration would
+  # not do: RSpec runs it only for the outermost group with the tag, so a file that only a nested group declares would
+  # not be checked before the hooks of that group. RSpec announces the outermost group once its whole body is defined.
+  def check_groups(outermost_group)
+    required_files = self
+
+    outermost_group.descendants.select { |group| group.metadata[@tag] }.each do |group|
+      group.prepend_before(:context) do
+        reason = required_files.skip_reason(group, nil)
+        skip(reason) if reason
+      end
     end
   end
 
@@ -54,13 +65,17 @@ class RequiredFiles
     end
   end
 
-  # Metadata is inherited from the enclosing group, so each level adds its own declaration to the ones around it. The
-  # hook of a group also runs when only an example inside it declares a file; the group then has none of its own.
+  # Metadata is inherited from the enclosing group, so each level adds its own declaration to the ones around it.
   def declared_paths(group, example)
-    declarations = [example&.metadata, *group.parent_groups.map(&:metadata)].compact
-    paths = declarations.flat_map { |metadata| Array(metadata[@tag]) }.uniq
-    return paths if paths.all?(String)
+    declarations = [example, *group.parent_groups].compact.filter_map { |level| level.metadata[@tag] }
+    return declarations.flatten.uniq if declarations.all? { |declaration| paths?(declaration) }
 
     raise ArgumentError, "Declare the files: #{@tag}: 'path' or #{@tag}: ['path', ...]"
+  end
+
+  def paths?(declaration)
+    paths = Array(declaration)
+
+    paths.any? && paths.all?(String)
   end
 end

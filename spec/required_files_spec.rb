@@ -20,19 +20,32 @@ RSpec.describe RequiredFiles do
     end
 
     context 'when the tag is given without a file' do
-      subject(:sandboxed_run) { SandboxedGroup.run(group_metadata: [{ test_rom: true }], &install_hook) }
+      let(:failure) { { status: :failed, exception: having_attributes(message: /test_rom: 'path'/) } }
 
-      it 'fails the example, saying how to declare one' do
-        expect(sandboxed_run.execution_result)
-          .to have_attributes(status: :failed, exception: having_attributes(message: /test_rom: 'path'/))
+      context 'and it is given alone' do
+        subject(:sandboxed_run) { SandboxedGroup.run(group_metadata: [{ test_rom: true }], &install_hook) }
+
+        it 'fails the example, saying how to declare one' do
+          expect(sandboxed_run.execution_result).to have_attributes(failure)
+        end
+      end
+
+      context 'and it is given an empty list' do
+        subject(:sandboxed_run) { SandboxedGroup.run(group_metadata: [{ test_rom: [] }], &install_hook) }
+
+        before { allow(requirement).to receive(:skip_reason).with([]).and_return(nil) }
+
+        it 'fails the example, saying how to declare one' do
+          expect(sandboxed_run.execution_result).to have_attributes(failure)
+        end
       end
     end
 
     context 'when a group declares a file' do
-      let(:group_metadata) { [{ test_rom: 'sm83/00.json' }] }
-
       context 'but it is missing' do
-        subject(:sandboxed_run) { SandboxedGroup.run(group_metadata:, group_hook_body:, &install_hook) }
+        subject(:sandboxed_run) do
+          SandboxedGroup.run(group_metadata: [{ test_rom: 'sm83/00.json' }], group_hook_body:, &install_hook)
+        end
 
         let(:group_hook_body) { -> { raise 'the group hook ran' } }
 
@@ -44,19 +57,38 @@ RSpec.describe RequiredFiles do
       end
 
       context 'and it is there' do
-        subject(:sandboxed_run) { SandboxedGroup.run(group_metadata:, &install_hook) }
-
         before { allow(requirement).to receive(:skip_reason).with(['sm83/00.json']).and_return(nil) }
 
-        it { expect(sandboxed_run.execution_result.status).to eq(:passed) }
+        context 'but a group nested in it declares another one, which is missing' do
+          subject(:sandboxed_run) { SandboxedGroup.run(group_metadata:, group_hook_body:, &install_hook) }
+
+          let(:group_metadata) { [{ test_rom: 'sm83/00.json' }, { test_rom: 'sm83/01.json' }] }
+          let(:group_hook_body) { -> { raise 'the nested group hook ran' } }
+
+          before do
+            allow(requirement)
+              .to receive(:skip_reason)
+              .with(contain_exactly('sm83/00.json', 'sm83/01.json'))
+              .and_return('fetch it')
+          end
+
+          it 'makes the example pending with the reason, before the hooks of the nested group run' do
+            expect(sandboxed_run.execution_result).to have_attributes(status: :pending, pending_message: 'fetch it')
+          end
+        end
+
+        context 'and no other file is declared' do
+          subject(:sandboxed_run) do
+            SandboxedGroup.run(group_metadata: [{ test_rom: 'sm83/00.json' }], &install_hook)
+          end
+
+          it { expect(sandboxed_run.execution_result.status).to eq(:passed) }
+        end
       end
     end
 
     context 'when an example declares a file' do
       subject(:sandboxed_run) { SandboxedGroup.run(example_metadata: { test_rom: 'sm83/00.json' }, &install_hook) }
-
-      # The group around the example declares nothing.
-      before { allow(requirement).to receive(:skip_reason).with([]).and_return(nil) }
 
       context 'but it is missing' do
         before { allow(requirement).to receive(:skip_reason).with(['sm83/00.json']).and_return('fetch it') }
