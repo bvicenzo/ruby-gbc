@@ -1,0 +1,8 @@
+# frozen_string_literal: true
+
+# The community's test programs, CPU cases and reference logs, fetched from pinned versions and verified by checksum.
+# They are never committed (docs/test-roms.md).
+module TestRoms
+end
+
+require_relative 'test_roms/checksums'

@@ -17,6 +17,7 @@ if ENV['COVERAGE']
 end
 
 require 'ruby/gbc'
+require_relative 'support/test_roms'
 
 RSpec.configure do |config|
   # Enable flags like --only-failures and --next-failure
