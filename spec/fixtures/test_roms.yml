@@ -1,0 +1,50 @@
+# The test programs, CPU cases and reference logs the suite uses (docs/test-roms.md). `bundle exec rake test_roms:fetch`
+# puts them in spec/fixtures/test_roms/, which git ignores.
+#
+# Every package has a name, a group that can be fetched alone, and a folder of its own under that directory, ending in
+# `/` or empty for the top. There are two kinds:
+#
+#   archive: one ZIP to unpack. `urls` are its sources, tried in order; `archive_root` is the folder of the ZIP to take.
+#            `digest` pins the unpacked files, not the ZIP, whose bytes GitHub may change: it is the SHA-256 of the list
+#            the fetch writes to .checksums/<name>.sha256. A fetch that fails says which digest it found.
+#   files:   files kept as they come, each with its SHA-256. A file is fetched from <base_url>/<file>.
+#
+# The forks in github.com/bvicenzo are there in case the original repository disappears. The ROM collection has none: a
+# fork does not copy the files of a release, and Blargg's ROMs have no licence that allows a copy to be published.
+packages:
+  - name: game-boy-test-roms
+    kind: archive
+    group: roms
+    folder: ''
+    archive_root: ''
+    urls:
+      - https://github.com/c-sp/game-boy-test-roms/releases/download/v7.0/game-boy-test-roms-v7.0.zip
+    digest: 883bb398ecacd8f3af1ed7889a09c1ac47abee9924e064085827a4fa6941eeb8
+  - name: sm83
+    kind: archive
+    group: cpu_cases
+    folder: sm83/
+    archive_root: sm83-f9c30210245dd691661db39f5ace022c465ecc2f/v1/
+    urls:
+      - https://codeload.github.com/SingleStepTests/sm83/zip/f9c30210245dd691661db39f5ace022c465ecc2f
+      - https://codeload.github.com/bvicenzo/sm83/zip/f9c30210245dd691661db39f5ace022c465ecc2f
+    digest: 0446ed6f053fc88c46fd9348a545ade6f21d5a455e238d9dee4a7aceaf1d3d58
+  - name: gameboy-doctor
+    kind: files
+    group: cpu_logs
+    folder: gameboy-doctor/
+    base_urls:
+      - https://raw.githubusercontent.com/robert/gameboy-doctor/cc742777af7d71de3061c65733ecfa250237012b/truth/zipped/cpu_instrs
+      - https://raw.githubusercontent.com/bvicenzo/gameboy-doctor/cc742777af7d71de3061c65733ecfa250237012b/truth/zipped/cpu_instrs
+    files:
+      1.zip: 8e9f36db0a7196f222d7c526da4bcb73d38ce42ccef68ef1a73672db3875d32f
+      2.zip: 937ab150bb823688b4bbd1cd5740263e2855205bea5c6140dc1e5b0f87424bc5
+      3.zip: 6435e1360d32691dd77ed210b1ebe1ee2bf404911cc3d52df79c6a557563e13b
+      4.zip: 092370f82b62cc646488c4157377d1fb62851718380a25bd1f8ee1d522395d74
+      5.zip: 6e7027a872fb292535967156d16085b9b42d20ab28fd5bfc6eef870305f2389a
+      6.zip: 1642c2c15984b7cd1eade83b37cf0fe6ad334ff83f00c31ada2c323668a69116
+      7.zip: 6ea9fe9063ad0e0342c4ed129170be137924abad27fd0ade51b736c2552b2000
+      8.zip: e093c6f13a37271c357886a15b572be5be8d04a86b610fabc8e75d5bdc8aae6c
+      9.zip: 4e4df62a097ebd348877fac4dd553c541b6c873b6a31d308a85affaab1a71592
+      10.zip: d6dfd53e8df92cd07dd88f5b32e2c6b0fc4fd6777da9d2848c9aa1f010f97ac2
+      11.zip: d1eb0b504da593b68cb1d9954fcc97ec15c7d7a42a92cc61e3198c7b2c447f5b

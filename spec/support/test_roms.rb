@@ -7,6 +7,9 @@ module TestRoms
   MANIFEST_FILE = File.expand_path('../fixtures/test_roms.yml', __dir__)
 
   def self.manifest = Manifest.load(MANIFEST_FILE)
+
+  # What the tag `test_rom:` of the suite checks.
+  def self.requirement = Requirement.new(manifest:, directory: DIRECTORY)
 end
 
 require_relative 'test_roms/checksums'

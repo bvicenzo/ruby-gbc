@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'json'
 require_relative 'support/sandboxed_group'
 
 RSpec.describe RequiredFiles do
@@ -131,6 +132,19 @@ RSpec.describe RequiredFiles do
 
         it { expect(sandboxed_run.group_hook_value).to eq('/roms/sm83/00.json') }
       end
+    end
+
+    # 1000 cases per opcode: https://github.com/SingleStepTests/sm83, README.
+    context 'when the tag is the one the suite installs', test_rom: 'sm83/00.json' do
+      let(:cases) { File.read(test_rom_path('sm83/00.json')) }
+
+      it { expect(JSON.parse(cases, symbolize_names: true).size).to eq(1000) }
+    end
+  end
+
+  describe '#local_rom_path' do
+    context 'when the tag is the one the suite installs', local_rom: 'pokemon-red.gb' do
+      it { expect(File.basename(local_rom_path('pokemon-red.gb'))).to eq('pokemon-red.gb') }
     end
   end
 end

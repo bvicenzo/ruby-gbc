@@ -28,7 +28,11 @@ RSpec.configure do |config|
   # Disable RSpec exposing methods globally on `Module` and `main`
   config.disable_monkey_patching!
 
-  # Examples tagged `slow: true` run a test ROM for seconds; they run only with SLOW=1, which CI always sets.
+  # Examples tagged with `test_rom:` or `local_rom:` are pending when the files they declare are not there.
+  RequiredFiles.new(tag: :test_rom, requirement: TestRoms.requirement).install(config)
+  RequiredFiles.new(tag: :local_rom, requirement: LocalRoms::Requirement.new).install(config)
+
+  # Examples tagged `slow: true` run a test ROM for seconds; they run only with SLOW=1, which one of CI's jobs sets.
   config.filter_run_excluding(slow: true) unless ENV['SLOW'] == '1'
 
   config.expect_with :rspec do |expectations|
