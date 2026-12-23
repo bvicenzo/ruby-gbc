@@ -26,6 +26,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | GDMA, HDMA | the CGB's copies into VRAM: general-purpose (all at once) and HBlank (16 bytes a line) | [VDMA](https://gbdev.io/pandocs/VDMA.html) |
 | HALT | the instruction that stops the CPU until an interrupt is pending | [halt](https://gbdev.io/pandocs/halt.html) |
 | HBlank | the rest after a line is drawn; mode 0 | [Rendering](https://gbdev.io/pandocs/Rendering.html#ppu-modes) |
+| Header | the cartridge's identity card, `$0100-$014F` of its ROM: title, mapper, sizes and Color support | [The Cartridge Header](https://gbdev.io/pandocs/The_Cartridge_Header.html) |
 | HRAM | high RAM, `$FF80-$FFFE`, reachable even during OAM DMA | [Memory Map](https://gbdev.io/pandocs/Memory_Map.html) |
 | HuC1, HuC3, MMM01, TAMA5, Pocket Camera | rarer mapper chips, by the names in the cartridge type table; none is planned here | [Cartridge type](https://gbdev.io/pandocs/The_Cartridge_Header.html#0147--cartridge-type) |
 | IE, IF | the registers of enabled and of requested interrupts | [Interrupts](https://gbdev.io/pandocs/Interrupts.html) |
@@ -76,6 +77,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | Catch-up | running a component from where it stopped to the current time, only when someone looks at it |
 | Deadline | the time of a component's next event that the CPU must not run past |
 | Digest | a fingerprint (SHA-256) of all the pictures and samples of a run; equal digests mean equal output |
+| Dump | a copy of a cartridge's contents in a file |
 | Frontend | what shows the picture and plays the sound; never part of the core |
 | Hot path | code that runs per instruction, access, dot or sound step, where every call costs |
 | Judge | a test ROM or a data set, made by others, that says whether the emulation is right |

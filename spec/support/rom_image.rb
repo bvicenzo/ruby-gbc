@@ -1,0 +1,40 @@
+# frozen_string_literal: true
+
+# Builds small ROM images in memory, so that a spec chooses what the header says without a file of anyone's. The default
+# is the smallest valid cartridge: 32 KiB, no mapper, no RAM, a right logo and a right checksum.
+# Addresses: https://gbdev.io/pandocs/The_Cartridge_Header.html
+module RomImage
+  SMALLEST_ROM_SIZE = 32_768
+  LOGO_ADDRESS = 0x0104
+  LOGO = [
+    'CEED6666CC0D000B03730083000C000D0008111F8889000E',
+    'DCCC6EE6DDDDD999BBBB67636E0EECCCDDDC999FBBB9333E'
+  ].pack('H*H*').freeze
+  TITLE_ADDRESS = 0x0134
+  CODE_ADDRESSES = { cgb_flag: 0x0143, type: 0x0147, rom_size: 0x0148, ram_size: 0x0149 }.freeze
+  CHECKSUMMED_ADDRESSES = (0x0134..0x014C)
+  CHECKSUM_ADDRESS = 0x014D
+
+  # The bytes of an image, as a binary String. `length` is its real size, and `codes` are the header's own codes, by the
+  # names of CODE_ADDRESSES; without `cgb_flag`, $0143 is the 16th byte of the title. `replaced_bytes`, a hash of address
+  # to byte, is applied last, after the checksum is computed.
+  def self.build(title: '', length: SMALLEST_ROM_SIZE, replaced_bytes: {}, **codes)
+    image = ("\x00" * length).b
+    image[LOGO_ADDRESS, LOGO.bytesize] = LOGO
+    image[TITLE_ADDRESS, title.bytesize] = title.b
+    codes.each { |name, code| image.setbyte(CODE_ADDRESSES.fetch(name), code) }
+    image.setbyte(CHECKSUM_ADDRESS, checksum_of(image))
+    replaced_bytes.each { |address, byte| image.setbyte(address, byte) }
+
+    image
+  end
+
+  # Each of the bytes subtracts itself and 1 from a checksum that starts at zero, so all of them at once subtract their
+  # sum and their count.
+  def self.checksum_of(image)
+    checksummed_bytes = image.byteslice(CHECKSUMMED_ADDRESSES).bytes
+
+    -(checksummed_bytes.sum + checksummed_bytes.size) % 256
+  end
+  private_class_method :checksum_of
+end

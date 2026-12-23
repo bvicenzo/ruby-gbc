@@ -19,6 +19,7 @@ end
 require 'ruby/gbc'
 require_relative 'support/local_roms'
 require_relative 'support/required_files'
+require_relative 'support/rom_image'
 require_relative 'support/test_roms'
 
 RSpec.configure do |config|
