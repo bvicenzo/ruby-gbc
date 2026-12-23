@@ -17,6 +17,7 @@ if ENV['COVERAGE']
 end
 
 require 'ruby/gbc'
+require_relative 'support/allocation_free_code'
 require_relative 'support/local_roms'
 require_relative 'support/required_files'
 require_relative 'support/rom_image'
@@ -34,6 +35,7 @@ RSpec.configure do |config|
   RequiredFiles.new(tag: :test_rom, requirement: TestRoms.requirement).install(config)
   RequiredFiles.new(tag: :local_rom, requirement: LocalRoms::Requirement.new).install(config)
 
+  config.include(AllocationFreeCode)
   config.include(TaskFailure, type: :task)
 
   # Examples tagged `slow: true` run a test ROM for seconds; they run only with SLOW=1, which one of CI's jobs sets.
