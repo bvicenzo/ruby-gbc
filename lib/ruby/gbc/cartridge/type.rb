@@ -9,6 +9,9 @@ module Ruby
       # (https://gbdev.io/pandocs/The_Cartridge_Header.html#0147--cartridge-type). A feature is `:ram`, `:battery`,
       # `:clock` (TIMER in the table), `:rumble` or `:sensor`. A mapper in the table may still have no class here.
       class Type
+        # The features are frozen because every cartridge of the type shares them.
+        def initialize(mapper:, features:) = super(mapper:, features: features.dup.freeze)
+
         BY_CODE = {
           0x00 => new(mapper: :rom_only, features: []),
           0x01 => new(mapper: :mbc1, features: []),

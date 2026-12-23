@@ -2,6 +2,12 @@
 
 # The table of codes: https://gbdev.io/pandocs/The_Cartridge_Header.html#0147--cartridge-type
 RSpec.describe Ruby::Gbc::Cartridge::Type do
+  describe '#features' do
+    it 'is frozen, because every cartridge of the type shares it' do
+      expect(described_class.from_code(0x03).features).to be_frozen
+    end
+  end
+
   describe '.from_code' do
     context 'when the table does not list the code' do
       it 'raises UnsupportedHeader naming the code' do
@@ -23,7 +29,7 @@ RSpec.describe Ruby::Gbc::Cartridge::Type do
     end
 
     context 'when the code is $03, MBC1+RAM+BATTERY' do
-      it { expect(described_class.from_code(0x03)).to have_attributes(mapper: :mbc1, features: [:ram, :battery]) }
+      it { expect(described_class.from_code(0x03)).to have_attributes(mapper: :mbc1, features: %i[ram battery]) }
     end
 
     context 'when the code is $05, MBC2' do
@@ -39,7 +45,7 @@ RSpec.describe Ruby::Gbc::Cartridge::Type do
     end
 
     context 'when the code is $09, ROM+RAM+BATTERY' do
-      it { expect(described_class.from_code(0x09)).to have_attributes(mapper: :rom_only, features: [:ram, :battery]) }
+      it { expect(described_class.from_code(0x09)).to have_attributes(mapper: :rom_only, features: %i[ram battery]) }
     end
 
     context 'when the code is $0B, MMM01' do
@@ -51,11 +57,11 @@ RSpec.describe Ruby::Gbc::Cartridge::Type do
     end
 
     context 'when the code is $0D, MMM01+RAM+BATTERY' do
-      it { expect(described_class.from_code(0x0D)).to have_attributes(mapper: :mmm01, features: [:ram, :battery]) }
+      it { expect(described_class.from_code(0x0D)).to have_attributes(mapper: :mmm01, features: %i[ram battery]) }
     end
 
     context 'when the code is $0F, MBC3+TIMER+BATTERY' do
-      it { expect(described_class.from_code(0x0F)).to have_attributes(mapper: :mbc3, features: [:clock, :battery]) }
+      it { expect(described_class.from_code(0x0F)).to have_attributes(mapper: :mbc3, features: %i[clock battery]) }
     end
 
     context 'when the code is $10, MBC3+TIMER+RAM+BATTERY' do
@@ -71,7 +77,7 @@ RSpec.describe Ruby::Gbc::Cartridge::Type do
     end
 
     context 'when the code is $13, MBC3+RAM+BATTERY' do
-      it { expect(described_class.from_code(0x13)).to have_attributes(mapper: :mbc3, features: [:ram, :battery]) }
+      it { expect(described_class.from_code(0x13)).to have_attributes(mapper: :mbc3, features: %i[ram battery]) }
     end
 
     context 'when the code is $19, MBC5' do
@@ -83,7 +89,7 @@ RSpec.describe Ruby::Gbc::Cartridge::Type do
     end
 
     context 'when the code is $1B, MBC5+RAM+BATTERY' do
-      it { expect(described_class.from_code(0x1B)).to have_attributes(mapper: :mbc5, features: [:ram, :battery]) }
+      it { expect(described_class.from_code(0x1B)).to have_attributes(mapper: :mbc5, features: %i[ram battery]) }
     end
 
     context 'when the code is $1C, MBC5+RUMBLE' do
@@ -91,7 +97,7 @@ RSpec.describe Ruby::Gbc::Cartridge::Type do
     end
 
     context 'when the code is $1D, MBC5+RUMBLE+RAM' do
-      it { expect(described_class.from_code(0x1D)).to have_attributes(mapper: :mbc5, features: [:rumble, :ram]) }
+      it { expect(described_class.from_code(0x1D)).to have_attributes(mapper: :mbc5, features: %i[rumble ram]) }
     end
 
     context 'when the code is $1E, MBC5+RUMBLE+RAM+BATTERY' do
@@ -122,7 +128,7 @@ RSpec.describe Ruby::Gbc::Cartridge::Type do
     end
 
     context 'when the code is $FF, HuC1+RAM+BATTERY' do
-      it { expect(described_class.from_code(0xFF)).to have_attributes(mapper: :huc1, features: [:ram, :battery]) }
+      it { expect(described_class.from_code(0xFF)).to have_attributes(mapper: :huc1, features: %i[ram battery]) }
     end
   end
 end
