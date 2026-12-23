@@ -1,35 +1,37 @@
-# Ruby::Gbc
+# ruby-gbc
 
-TODO: Delete this and the text below, and describe your gem
+A Game Boy and Game Boy Color emulator written in pure Ruby.
 
-Welcome to your new gem! In this directory, you'll find the files you need to be able to package up your Ruby library into a gem. Put your Ruby code in the file `lib/ruby/gbc`. To experiment with that code, run `bin/console` for an interactive prompt.
+**Status: planning.** The repository holds the skeleton, the documentation and the plans. There is no emulator code yet.
 
-## Installation
+It is a study project. It explores how the Game Boy works, and how fast an accurate emulator in modern Ruby can get,
+while the code stays readable for people who do not know the hardware. It follows
+[ruby-nes](https://github.com/bvicenzo/ruby-nes), a NES emulator built the same way.
 
-TODO: Replace `UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG` with your gem name right after releasing it to RubyGems.org. Please do not do it earlier due to security reasons. Alternatively, replace this section with instructions to install your gem from git if you don't plan to release to RubyGems.org.
+## Documentation
 
-Install the gem and add to the application's Gemfile by executing:
-
-```bash
-bundle add UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG
-```
-
-If bundler is not being used to manage dependencies, install the gem by executing:
-
-```bash
-gem install UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG
-```
-
-## Usage
-
-TODO: Write usage instructions here
+- [How a Game Boy works, and how we imitate one](docs/how-a-game-boy-works.md): start here if you have never written an
+  emulator
+- [Plans](plans/README.md): the road map, the milestones and their status
+- [Architecture](docs/architecture.md): components, clock model, conventions and decisions
+- [Glossary](docs/GLOSSARY.md): every term and acronym
+- [Inherited findings](docs/inherited-findings.md): what ruby-nes already proved about fast Ruby
 
 ## Development
 
-After checking out the repo, run `bin/setup` to install dependencies. Then, run `rake spec` to run the tests. You can also run `bin/console` for an interactive prompt that will allow you to experiment.
+The Ruby version is in `mise.toml`; with [mise](https://mise.jdx.dev/) installed:
 
-To install this gem onto your local machine, run `bundle exec rake install`. To release a new version, update the version number in `version.rb`, and then run `bundle exec rake release`, which will create a git tag for the version, push git commits and the created tag, and push the `.gem` file to [rubygems.org](https://rubygems.org).
+```sh
+mise install
+bundle install
+bundle exec rake   # tests and lint
+```
 
-## Contributing
+## Legal
 
-Bug reports and pull requests are welcome on GitHub at https://github.com/[USERNAME]/ruby-gbc.
+ROMs and Nintendo's boot ROMs are copyrighted, and none is distributed here. Use dumps of cartridges you own. Game Boy
+and Game Boy Color are trademarks of Nintendo; this project is not affiliated with Nintendo.
+
+## Licence
+
+[GPL-3.0-or-later](LICENSE).
