@@ -1,6 +1,6 @@
 # 02 — Bus and clock
 
-**Status:** in progress (base ca66f17)
+**Status:** done (2026-12-23)
 **Depends on:** [01](01-cartridge-and-header.md)
 **Loop:** plan loop, correctness loop
 
@@ -103,6 +103,7 @@ Settled with the user on 2026-12-23.
 - `Cartridge::Type#name` writes a type as the table of the documentation does. It came out of the report of
   `rake rom:header`, because the message of `Mappers::Unsupported` needs it too.
 - `expect { ... }.to allocate_nothing`, in `spec/support/allocation_free_code.rb`, checks the rule of the hot paths.
+- Memory sizes are written with `KIBIBYTE`, as in `8 * KIBIBYTE`, in the cartridge's header too.
 - The architecture's Known gaps gained two entries: cartridges with RAM and no mapper, and what a read that nothing
   answers gives.
 
