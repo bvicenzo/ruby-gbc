@@ -178,6 +178,8 @@ are reproducible.
 | `exe/ruby-gbc` | the command line (plan 16) |
 | `bench/`, `rakelib/` | benchmarks and rake tasks (plan 00 on) |
 | `spec/support/` | test tooling: suites, runners, readers; not shipped |
+| `spec/support/test_roms/` | `TestRoms`: fetching the test ROMs, CPU cases and logs of `spec/fixtures/test_roms.yml` ([test ROMs](test-roms.md)) |
+| `spec/support/required_files.rb` | `RequiredFiles`: the tags `test_rom:` and `local_rom:`, which make an example pending when its files are missing |
 
 - **The path follows the constant**: `Ruby::Gbc::Cartridge::Header` is `lib/ruby/gbc/cartridge/header.rb`.
 - **Explicit `require_relative`, no autoloader, no metaprogramming in the core**, so that Spinel can compile it (plan

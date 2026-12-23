@@ -1,0 +1,86 @@
+# Test ROMs
+
+The judges of this emulator: programs, CPU cases and logs written by other people, which say whether the emulation is
+right. This page says where they come from, how to fetch them, how each suite tells its result, and which ones pass.
+Terms are in the [glossary](GLOSSARY.md).
+
+None of these files is committed. Some have no licence that allows us to publish a copy, so we only download them.
+
+## Fetching them
+
+```sh
+bundle exec rake test_roms:fetch             # everything
+bundle exec rake 'test_roms:fetch[roms]'     # one group: roms, cpu_cases or cpu_logs
+```
+
+The files go to `spec/fixtures/test_roms/`. A second run downloads nothing, and a missing or damaged file is fetched
+again. A checksum that does not match stops the run before anything is written.
+
+| Package | Group | Pinned version | Local path | Download | On disk | Fallback |
+|---|---|---|---|---:|---:|---|
+| [game-boy-test-roms](https://github.com/c-sp/game-boy-test-roms) | `roms` | release v7.0 | the top | 4 MB | 177 MB | none |
+| [SingleStepTests/sm83](https://github.com/SingleStepTests/sm83) | `cpu_cases` | commit `f9c3021` | `sm83/` | 32 MB | 167 MB | [fork](https://github.com/bvicenzo/sm83) |
+| [Gameboy Doctor](https://github.com/robert/gameboy-doctor) | `cpu_logs` | commit `cc74277` | `gameboy-doctor/` | 133 MB | 133 MB | [fork](https://github.com/bvicenzo/gameboy-doctor) |
+
+- **What is pinned** is in `spec/fixtures/test_roms.yml`, the manifest. For a ZIP that we unpack, it is the unpacked
+  files and not the ZIP, because GitHub does not promise that the ZIP of a commit keeps the same bytes.
+- **To check the files by hand:** `cd spec/fixtures/test_roms && sha256sum --check --quiet .checksums/sm83.sha256`.
+- **To move to a new version:** change the version in the manifest and fetch. The run fails and says which digest it
+  found. Look at what changed, and then write that digest down.
+- **The ROM collection has no fallback.** A fork on GitHub does not copy the files of a release, and Blargg's ROMs have
+  no licence that lets us publish a copy.
+- **The logs stay zipped.** Unpacked they take 1.86 GB, so they are read as a stream (plan 06).
+
+## Using them in a spec
+
+```ruby
+context 'when it runs the cases of NOP', test_rom: 'sm83/00.json' do
+  it { expect(Sm83Cases.load(test_rom_path('sm83/00.json'))).to all(be_passing) }
+end
+```
+
+- The tag takes one path or a list of them, on a group or on an example. `local_rom: 'pokemon-red.gb'` and
+  `local_rom_path` do the same for the user's own dumps in `roms/`.
+- When a file is missing or damaged, the example is pending and shows the command to run.
+- A path that no package has is an error, once every package is fetched. Before that it cannot be told from a missing
+  file.
+
+## The suites
+
+"Registers" means that the ROM runs the instruction `LD B, B` when it ends, and that it passed if B, C, D, E, H and L
+hold 3, 5, 8, 13, 21 and 34. "Picture" means that the screen is compared with a PNG file. The source of each row is
+the `game-boy-test-roms-howto.md` in the folder of the suite, and the licence is the one its repository declares, read
+on 2026-12-23.
+
+| Suite | Checks | Licence | How it tells its result |
+|---|---|---|---|
+| [`blargg`](https://github.com/retrio/gb-test-roms) | CPU, timing, sound, OAM bug | none declared | text through the serial port or at `$A000` (plan 06), or picture |
+| [`mooneye-test-suite`](https://github.com/Gekkio/mooneye-test-suite) | CPU, timers, interrupts, DMA, PPU timing, mappers | MIT | registers; picture for `manual-only/sprite_priority` |
+| [`mooneye-test-suite-wilbertpol`](https://github.com/wilbertpol/mooneye-gb) | an older Mooneye with more PPU tests | GPL-3.0 | the same values, but it ends with the undefined opcode `$ED` |
+| [`same-suite`](https://github.com/LIJI32/SameSuite) | sound, DMA, interrupts, PPU | X11 | registers |
+| [`dmg-acid2`](https://github.com/mattcurrie/dmg-acid2) | the picture of the DMG | MIT | picture, after `LD B, B` |
+| [`cgb-acid2`](https://github.com/mattcurrie/cgb-acid2) | the picture of the Color | MIT | picture, after `LD B, B` |
+| [`cgb-acid-hell`](https://github.com/mattcurrie/cgb-acid-hell) | a much harder picture of the Color | MIT | picture, after `LD B, B` |
+| [`mealybug-tearoom-tests`](https://github.com/mattcurrie/mealybug-tearoom-tests) | changes to the picture in the middle of a line | MIT | picture, after `LD B, B` |
+| [`age-test-roms`](https://github.com/c-sp/age-test-roms) | PPU timing, `HALT`, double speed | MIT | registers, or picture |
+| [`gambatte`](https://github.com/pokemon-speedrunning/gambatte-core) | nearly 4000 small tests of everything | GPL-2.0 | after 15 frames, a value on the screen or sound, as the file name says |
+| [`gbmicrotest`](https://github.com/aappleby/GBMicrotest) | timing, one detail per ROM | MIT | `$FF82` holds `$01` if it passed and `$FF` if it failed |
+| [`mbc3-tester`](https://github.com/EricKirschenmann/MBC3-Tester-gb) | the ROM banks of the MBC3 | none declared | picture, after 40 frames |
+| [`rtc3test`](https://github.com/aaaaaa123456789/rtc3test) | the clock of the MBC3 | Unlicense | picture, for each of three tests chosen with the buttons |
+| [`scribbltests`](https://github.com/Hacktix/scribbltests) | the scroll, LYC and the window | MIT | picture, after 10 frames; 270 for `statcount_auto` |
+| [`strikethrough`](https://github.com/Hacktix/strikethrough.gb) | a strange behaviour of OAM DMA | MIT | picture, after half a second |
+| [`turtle-tests`](https://github.com/Powerlated/TurtleTests) | on which line the window starts | none declared | picture, after half a second |
+| [`bully`](https://github.com/Hacktix/BullyGB) | assorted details | MIT | picture, after half a second |
+| [`little-things-gb`](https://github.com/pinobatch/little-things-gb) | the first frame, and LY at a button press | none declared | picture |
+| [`sm83`](https://github.com/SingleStepTests/sm83) | each opcode, 1000 cases | MIT | state after the instruction, and each bus access, compared with the case |
+| [`gameboy-doctor`](https://github.com/robert/gameboy-doctor) | the CPU over Blargg's `cpu_instrs` | MIT | our log compared with the reference, line by line |
+
+A picture made on the Color converts each 5-bit channel with `(x << 3) | (x >> 2)`
+([frame buffer contract](architecture.md#frame-buffer-contract)).
+
+## Results
+
+No emulator code runs yet. Plan 06 adds the first results, one row per ROM.
+
+| ROM | Model | Result | Plan | Notes |
+|---|---|---|---|---|

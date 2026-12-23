@@ -142,6 +142,8 @@ Read by the global skill `/implement-plan [NN]`. Do not copy or edit the skill.
 ## Commands
 
 - `bundle exec rake`: tests and lint
+- `bundle exec rake test_roms:fetch`: fetch what is missing or damaged of the test ROMs, CPU cases and logs; one group
+  alone with `'test_roms:fetch[roms]'`, `[cpu_cases]` or `[cpu_logs]`. A spec declares a file with `test_rom: 'path'`
 - `bundle exec rspec`: tests; `SLOW=1` adds the slow ones, always with `RUBYOPT=--yjit`; `COVERAGE=1` is a separate run
 - `bundle exec rubocop`: lint
 - `ruby --zjit -e 'p RubyVM::ZJIT.enabled?'`: must print `true` before ZJIT is measured

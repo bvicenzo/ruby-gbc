@@ -88,11 +88,17 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 
 | Term | Meaning |
 |---|---|
+| Checksum | a fingerprint of a file; one different byte gives a different one |
 | CI | continuous integration: the checks GitHub runs on every push |
+| Digest of a package | the checksum of the list of its files' checksums, so one value stands for all of them |
+| Fork | a copy of someone's repository in one's own GitHub account |
 | GPU | the graphics processor of the computer |
 | JIT | just-in-time compiler: turns running code into machine code |
+| HTTP, URL | the protocol of the web, and the address of a file on it |
 | JSON, YAML | text formats for data |
+| Manifest | the list of the packages to fetch, each with its version and checksum: `spec/fixtures/test_roms.yml` |
 | PNG, ZIP | an image format and an archive format; both compress with zlib |
+| Pending | an RSpec example that is reported but not run, with the reason |
 | RGB555 | a colour of 15 bits, 5 for each of red, green and blue |
 | SHA-256 | the hash used for checksums and digests |
 | Spinel | matz's ahead-of-time Ruby compiler |

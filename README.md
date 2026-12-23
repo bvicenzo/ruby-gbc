@@ -15,6 +15,7 @@ while the code stays readable for people who do not know the hardware. It follow
 - [Plans](plans/README.md): the road map, the milestones and their status
 - [Architecture](docs/architecture.md): components, clock model, conventions and decisions
 - [Glossary](docs/GLOSSARY.md): every term and acronym
+- [Test ROMs](docs/test-roms.md): the programs that judge the emulation, and their results
 - [Inherited findings](docs/inherited-findings.md): what ruby-nes already proved about fast Ruby
 
 ## Development
@@ -24,7 +25,8 @@ The Ruby version is in `mise.toml`; with [mise](https://mise.jdx.dev/) installed
 ```sh
 mise install
 bundle install
-bundle exec rake   # tests and lint
+bundle exec rake test_roms:fetch   # test ROMs, CPU cases and logs: 200 MB to download, 460 MB on disk
+bundle exec rake                   # tests and lint
 ```
 
 ## Legal
