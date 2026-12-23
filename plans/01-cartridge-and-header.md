@@ -1,6 +1,6 @@
 # 01 — Cartridge and header
 
-**Status:** in progress (base e24eb2e)
+**Status:** done (2026-12-23)
 **Depends on:** [00](00-test-rom-harness.md)
 **Loop:** plan loop, correctness loop
 
@@ -107,6 +107,19 @@ Settled with the user on 2026-12-23.
   them.
 - [x] An empty, truncated, missing or text file gives a message, not a backtrace.
 - [x] The task works with a file name that has commas, parentheses and brackets.
+
+## What was done
+
+- `Cartridge::Loader.from_file(path)` gives a `Cartridge`, with its `header` and its `rom`, a frozen `Array` of bytes.
+  `from_bytes` does the same for a `String`.
+- `Cartridge::Header` has the title, the Color support, the type, the sizes and `checksum_valid?`. `Cartridge::Type` has
+  the mapper and the features of the 28 documented codes.
+- `bundle exec rake rom:header ROM='roms/<file>'` prints a header, and the reference games' are in
+  [`docs/reference-games.md`](../docs/reference-games.md).
+- The 4510 ROMs of the test collection load, in a slow example. The dumps have an example each, pending in CI.
+- `spec/support/rom_image.rb` builds small ROM images for the specs of later plans.
+- The architecture's Known gaps gained two entries: headers that a console would refuse, and MMM01 cartridges.
+- From this plan on, the user reads the diff on the pull request (`CLAUDE.md`).
 
 ## References
 
