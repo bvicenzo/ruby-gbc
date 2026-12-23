@@ -37,7 +37,7 @@ each says what it depends on. New to emulators? Start with [`how-a-game-boy-work
 | 00 | [Test ROM harness](00-test-rom-harness.md) | — | done |
 | 01 | [Cartridge and header](01-cartridge-and-header.md) | 00 | done |
 | 02 | [Bus and clock](02-bus-and-clock.md) | 01 | done |
-| 03 | [CPU: registers and loads](03-cpu-registers-and-loads.md) | 02 | pending |
+| 03 | [CPU: registers and loads](03-cpu-registers-and-loads.md) | 02 | in progress |
 | 04 | [CPU: arithmetic and bits](04-cpu-arithmetic-and-bits.md) | 03 | pending |
 | 05 | [CPU: control flow](05-cpu-control-flow.md) | 04 | pending |
 | 06 | [Interrupts, HALT and serial](06-interrupts-halt-and-serial.md) | 05 | pending |

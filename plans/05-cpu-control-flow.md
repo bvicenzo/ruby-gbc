@@ -31,6 +31,9 @@ Out: taking interrupts and waking from `HALT` (plan 06), the speed switch (plan 
 - `CALL` and `RST` push the high byte first; the machine cycle of each write comes from
   [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 7.7.
 - `HALT` sets a state that plan 06 gives meaning to. `STOP` outside a speed switch is recorded as a gap and warns.
+- The sm83 cases also have `ime`, and `ei` after `EI`. The runner of plan 03 does not compare them; this plan makes it do
+  so.
+- With the table complete, `Cpu::UnimplementedOpcode` (plan 03) goes away.
 - `Debug::Tracer` prints the state before each instruction in Gameboy Doctor's format
   ([Gameboy Doctor](https://github.com/robert/gameboy-doctor)). It is not a hot path.
 
