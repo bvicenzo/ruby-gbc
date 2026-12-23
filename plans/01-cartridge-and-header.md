@@ -87,20 +87,20 @@ Settled with the user on 2026-12-23.
 
 ## Tasks
 
-- [ ] `Bits.wrap_to_byte`, which the checksum needs
-- [ ] `Cartridge::Type`: one example per row of the table
-- [ ] `Cartridge::Header`: each field, one example per row of the tables
-- [ ] `Cartridge::Loader` and its errors
-- [ ] `rake rom:header ROM=<path>`
-- [ ] Record the reference games' headers in `docs/reference-games.md`: mapper, sizes, flags and SHA-256, never the ROM
+- [x] `Bits.wrap_to_byte`, which the checksum needs
+- [x] `Cartridge::Type`: one example per row of the table
+- [x] `Cartridge::Header`: each field, one example per row of the tables
+- [x] `Cartridge::Loader` and its errors
+- [x] `rake rom:header ROM=<path>`
+- [x] Record the reference games' headers in `docs/reference-games.md`: mapper, sizes, flags and SHA-256, never the ROM
 
 ## Acceptance criteria
 
-- [ ] Every ROM of the test collection loads.
-- [ ] The headers of the dumps present in `roms/` are recorded, and the later plans that assume a mapper agree with
+- [x] Every ROM of the test collection loads.
+- [x] The headers of the dumps present in `roms/` are recorded, and the later plans that assume a mapper agree with
   them.
-- [ ] An empty, truncated, missing or text file gives a message, not a backtrace.
-- [ ] The task works with a file name that has commas, parentheses and brackets.
+- [x] An empty, truncated, missing or text file gives a message, not a backtrace.
+- [x] The task works with a file name that has commas, parentheses and brackets.
 
 ## References
 
