@@ -23,6 +23,7 @@ Gem::Specification.new do |spec|
   gemspec = File.basename(__FILE__)
   development_files = %w[
     bin/ Gemfile .gitignore .rspec spec/ .rubocop.yml plans/ CLAUDE.md KICKOFF.md .github/ rakelib/ bench/ mise.toml
+    roms/
   ]
   spec.files = IO.popen(%w[git ls-files -z], chdir: __dir__, err: IO::NULL) do |listing|
     listing.readlines("\x0", chomp: true).reject do |file|

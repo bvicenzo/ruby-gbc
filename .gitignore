@@ -10,8 +10,10 @@
 # rspec failure tracking
 .rspec_status
 
-# ROM images and Nintendo's boot ROMs are copyrighted: never commit them, nor the saves made from them
-/roms/
+# ROM images and Nintendo's boot ROMs are copyrighted: never commit them, nor the saves made from them.
+# Only the empty folder is kept, so that a fresh clone already has it.
+/roms/*
+!/roms/.keep
 *.gb
 *.gbc
 *.sav

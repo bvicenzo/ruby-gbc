@@ -121,7 +121,7 @@ Read by the global skill `/implement-plan [NN]`. Do not copy or edit the skill.
   - Every rule of § Readability; acronyms and glossary tags are in `docs/GLOSSARY.md`.
   - The core requires nothing from the frontends.
   - The plan's manual test works as written, and its jargon is explained.
-- **Never commit:** ROMs (`*.gb`, `*.gbc`, `roms/`), boot ROMs, saves (`*.sav`), fetched test ROMs, `coverage/`. Check
+- **Never commit:** ROMs (`*.gb`, `*.gbc`, anything in `roms/` but its `.keep`), boot ROMs, saves (`*.sav`), fetched test ROMs, `coverage/`. Check
   `git status` before each commit.
 - **Commits and branches:** this entry **replaces** what the skill's phases 3, 4, 6 and 7 say about when to commit,
   merge and push. The user's review guards `master`, not each commit.
@@ -150,6 +150,6 @@ The Ruby version comes from `mise.toml`. If the shell picks another one, prefix 
 
 ## ROMs
 
-ROMs and Nintendo's boot ROMs are copyrighted and never committed. `roms/` holds the user's own dumps: Pokémon Red, The
+ROMs and Nintendo's boot ROMs are copyrighted and never committed. `roms/` is in the repository, empty, and holds the user's own dumps: Pokémon Red, The
 King of Fighters '95 and '96 (Game Boy versions), and Pokémon Crystal (Western version). Read each cartridge's mapper,
 RAM and CGB flag from its header; do not assume them.
