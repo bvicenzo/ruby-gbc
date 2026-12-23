@@ -49,7 +49,9 @@ Out: VRAM and OAM (plan 10), the devices behind the I/O registers and IE (plan 0
   RAM is an `Array` answered before the table.
 - `Bus#connect(addresses, device)` puts a device in the table after the bus is built, because a device such as the timer
   needs the bus's clock. A device answers `read(address)` and `write(address, value)`.
-- `Bus::Unmapped` also answers for VRAM and OAM until plan 10.
+- `Bus::Unmapped` also answers for VRAM, OAM and `$FEA0-$FEFF` until plan 10. For the last one `$FF` is provisional: out
+  of the times when OAM is blocked, the DMG gives `$00`
+  ([Memory Map](https://gbdev.io/pandocs/Memory_Map.html)).
 - A mapper answers `read_rom`, `write_rom`, `read_ram` and `write_ram`, with the address the CPU used. Without RAM,
   reads return `$FF`.
 - Cartridges with and without RAM are two classes, so no access tests whether there is RAM.
@@ -62,7 +64,8 @@ Settled with the user on 2026-12-23.
 
 1. **An access falls at the end of its machine cycle**: the clock advances first. In
    [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), figures C.9 and C.10, a read is sampled in the last quarter of
-   the cycle and a write happens in its second half. `mem_timing` and Mooneye confirm it in plans 06, 07 and 14.
+   the cycle and a write happens in its second half. The figures show the bus of the cartridge and of work RAM; we
+   assume the same for the registers. `mem_timing` and Mooneye confirm it in plans 06, 07 and 14.
 2. **RAM starts with zeros**, so runs are reproducible. On the hardware it is random
    ([Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html)).
 3. **The cartridge types `$08` and `$09` get 8 KiB of RAM**, the whole window, whatever size the header declares.
@@ -97,8 +100,8 @@ Settled with the user on 2026-12-23.
   `connect(addresses, device)`.
 - `Mappers.build(cartridge)` gives a `Mappers::RomOnly` or a `Mappers::RomAndRam`, and raises `Mappers::Unsupported` for
   the rest.
-- `Cartridge::Type#name` writes a type as the documentation does. It came out of the report of `rake rom:header`, because
-  the message of `Mappers::Unsupported` needs it too.
+- `Cartridge::Type#name` writes a type as the table of the documentation does. It came out of the report of
+  `rake rom:header`, because the message of `Mappers::Unsupported` needs it too.
 - `expect { ... }.to allocate_nothing`, in `spec/support/allocation_free_code.rb`, checks the rule of the hot paths.
 - The architecture's Known gaps gained two entries: cartridges with RAM and no mapper, and what a read that nothing
   answers gives.
@@ -130,5 +133,6 @@ Settled with the user on 2026-12-23.
 ## Jargon
 
 - **Echo RAM**: a range of addresses that shows the same memory as another.
+- **Dot**: the unit of time of the emulator, about a quarter of a millionth of a second.
 - **Machine cycle**: the time of one memory access.
 - **Mapper**: the chip in a cartridge that decides which part of its memory the console sees.

@@ -48,6 +48,9 @@ Out: pixels (plans 11 to 13), mode 3 longer than its minimum (plan 14), the OAM 
 - [ ] `Ppu::FrameTiming`: line, dot and mode at a dot
 - [ ] `Ppu::StatInterrupt`: sources, blocking, the DMG's spurious request
 - [ ] VRAM and OAM with their locks
+- [ ] `$FEA0-$FEFF`: `$FF` while OAM is blocked and `$00` otherwise on the DMG
+  ([Memory Map](https://gbdev.io/pandocs/Memory_Map.html)), in place of the `$FF` that `bus_spec.rb` expects since plan
+  02; the Color's values are for plan 25
 - [ ] The registers, LCD on and off, the first line after turning it on
 - [ ] Deadlines and `Console#run_frame`
 

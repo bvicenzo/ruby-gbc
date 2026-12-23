@@ -33,6 +33,7 @@ Out: colours (plan 26), DMG games on the Color (plan 27), speed (plan 28), infra
 
 - [ ] The model as a composition, chosen by the header or by option
 - [ ] VRAM and WRAM banks
+- [ ] `$FEA0-$FEFF` as revision E answers it ([Memory Map](https://gbdev.io/pandocs/Memory_Map.html))
 - [ ] Registers and post-boot state
 
 ## Acceptance criteria

@@ -5,8 +5,9 @@ conventions; `CLAUDE.md` only summarises it, and the plans record the history of
 decision, it updates this document and its [Decisions log](#decisions-log). New to emulators? Read
 [`how-a-game-boy-works.md`](how-a-game-boy-works.md) first. Terms are in [`GLOSSARY.md`](GLOSSARY.md).
 
-The emulator is being built plan by plan ([index](../plans/README.md)); so far it reads cartridges, and has the bus with its clock. Everything marked
-**(hypothesis)** is a design to be confirmed or replaced by the plan named beside it; the rest is settled.
+The emulator is being built plan by plan ([index](../plans/README.md)); so far it reads cartridges,
+and has the bus with its clock. Everything marked **(hypothesis)** is a design to be confirmed or replaced by the plan
+named beside it; the rest is settled.
 
 ## Purpose
 
@@ -95,7 +96,7 @@ Source: [Memory Map](https://gbdev.io/pandocs/Memory_Map.html).
 | `$D000-$DFFF` | work RAM, banks 1-7 on CGB | bus |
 | `$E000-$FDFF` | echo of `$C000-$DDFF` | bus |
 | `$FE00-$FE9F` | object attribute memory (OAM) | PPU (nothing until plan 10) |
-| `$FEA0-$FEFF` | not usable, depends on the revision | PPU |
+| `$FEA0-$FEFF` | not usable, depends on the revision | PPU (nothing until plan 10) |
 | `$FF00-$FF7F` | I/O registers | each device |
 | `$FF80-$FFFE` | high RAM | bus |
 | `$FFFF` | interrupt enable (IE) | interrupt controller |
@@ -104,8 +105,8 @@ Source: [Memory Map](https://gbdev.io/pandocs/Memory_Map.html).
   ([I/O registers](https://gbdev.io/pandocs/Memory_Map.html#io-registers)).
 - The bus splits the addresses by their 3 high bits, into 8 blocks of 8 KiB. The last block mixes four ranges and has a
   method of its own.
-- Every address of `$FF00-$FFFF` has an entry in a table of devices. `Bus::Unmapped` fills the entries with no device and
-  answers `$FF`, so no access tests whether a device is there. `Bus#connect(addresses, device)` puts a device in the
+- Every address of `$FF00-$FFFF` has an entry in a table of devices. `Bus::Unmapped` fills the entries with no device
+  and answers `$FF`, so no access tests whether a device is there. `Bus#connect(addresses, device)` puts a device in the
   table after the bus is built, because most devices need the bus's clock. A device answers `read(address)` and
   `write(address, value)`.
 - A mapper answers `read_rom`, `write_rom`, `read_ram` and `write_ram`, with the address the CPU used. `Mappers.build`
@@ -124,8 +125,10 @@ speed and 2 in double speed ([Rendering](https://gbdev.io/pandocs/Rendering.html
 1. **The clock advances at every bus access** (decision 6). `Bus#read` and `Bus#write` add the dots of one machine cycle
    to an Integer; `Bus#idle` does the same for a machine cycle with no access. The amount is an instance variable, 4 or
    2, so double speed costs no test. During an access the clock says exactly when it happens. The clock advances
-   before the access, so the access falls at the end of its machine cycle: the hardware reads in the last quarter of it
-   and writes in its second half ([gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), figures C.9 and C.10).
+   before the access, so the access falls at the end of its machine cycle. On the bus of the cartridge and of work RAM,
+   the hardware reads in the last quarter of the cycle and writes in its second half
+   ([gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), figures C.9 and C.10). We assume the same for the registers,
+   which the figures do not show.
    *(hypothesis: that this costs little per access, plan 09; that the end is the right place, confirmed by the test ROMs
    of plans 06, 07 and 14.)*
 2. **Components catch up on access.** Before a device answers an access that depends on time, it runs up to the clock.
