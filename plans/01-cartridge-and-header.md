@@ -27,6 +27,15 @@ a Color game. We read it instead of guessing from the file name.
 | `$0149` | RAM size: 0, 8, 32, 128 or 64 KiB for `$00`, `$02`, `$03`, `$04`, `$05` |
 | `$014D` | header checksum |
 
+The reference games' headers, read with a throwaway script on 2026-12-23, to compare with what this plan's code reads:
+
+| Game | `$0143` | `$0147` | ROM | RAM |
+|---|---|---|---|---|
+| Pokémon Red | `$00`, DMG | `$13`, MBC3 + RAM + battery | 1 MiB | 32 KiB |
+| The King of Fighters '95 (USA) | `$00`, DMG | `$01`, MBC1 | 512 KiB | none |
+| Nettou The King of Fighters '96 (Japan) | `$00`, DMG | `$01`, MBC1 | 512 KiB | none |
+| Pokémon Crystal (USA, Europe, version 1.1) | `$C0`, Color-only | `$10`, MBC3 + clock + RAM + battery | 2 MiB | 32 KiB |
+
 ## Scope
 
 In: `Cartridge`, `Cartridge::Header`, `Cartridge::Loader`, their errors, and a rake task that prints a header.
@@ -40,6 +49,8 @@ Out: mappers (plans 02, 08, 17), saves (plan 20).
   cartridge type.
 - A wrong header checksum is a warning, not a refusal: the real console would lock up
   ([Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html)), but we skip its boot ROM.
+- Real file names have commas, quotes and brackets, and rake splits its arguments at commas. The header task must work
+  with them, for example by taking the path from an environment variable.
 - The ROM is an `Array` of Integer ([inherited findings](../docs/inherited-findings.md)).
 
 ## Tasks

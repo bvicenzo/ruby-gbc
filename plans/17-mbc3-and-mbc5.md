@@ -11,8 +11,8 @@ reference game uses.
 
 ## In plain words
 
-Two newer versions of the page-swapping chip. With them and MBC1, most cartridges run, our reference games among them if
-their headers say what we expect.
+Two newer versions of the page-swapping chip. With them and MBC1, most cartridges run, all our reference games
+among them.
 
 ## Context
 
@@ -20,8 +20,8 @@ their headers say what we expect.
   the RAM's window.
 - [MBC5](https://gbdev.io/pandocs/MBC5.html): 9-bit ROM bank, where 0 stays 0; up to 16 RAM banks; on rumble cartridges
   bit 3 drives the motor.
-- The mappers of the reference games are **not verified yet**: plan 01 reads them from the user's dumps. If one uses
-  another mapper, this plan gains it.
+- The reference games' headers, read on 2026-12-23: Pokémon Red (`$13`) and Pokémon Crystal (`$10`) use MBC3; The King
+  of Fighters '95 and '96 (`$01`) use MBC1, from plan 08. None uses MBC5, which is here for the rest of the library.
 
 ## Scope
 
