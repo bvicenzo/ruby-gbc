@@ -70,24 +70,38 @@ Settled with the user on 2026-12-23.
    uses them and that their exact behaviour is unknown, and [No MBC](https://gbdev.io/pandocs/nombc.html) that up to
    8 KiB could be connected. No test ROM uses them, so nothing judges this: it is a known gap.
 4. **The flat memory moves to plan 03 and the switch to double speed to plan 28**, beside the code that uses them.
+5. **`Bus#connect` refuses an address where no device could answer**, with an `ArgumentError`: outside `$FF00-$FFFF`, or
+   in high RAM. Only our own code calls it, so a wrong address is a mistake to show at once. Decided while implementing.
 
 ## Tasks
 
-- [ ] `Mappers::RomOnly` and `Mappers::RomAndRam`
-- [ ] `Mappers.build(cartridge)`
-- [ ] `Bus::Unmapped`
-- [ ] `Bus`: the clock, each range, its edges, the echo, and `connect`
-- [ ] A check in `spec/support/` that a piece of code allocates nothing
+- [x] `Mappers::RomOnly` and `Mappers::RomAndRam`
+- [x] `Mappers.build(cartridge)`
+- [x] `Bus::Unmapped`
+- [x] `Bus`: the clock, each range, its edges, the echo, and `connect`
+- [x] A check in `spec/support/` that a piece of code allocates nothing
 
 ## Acceptance criteria
 
-- [ ] Every range of the memory map has an example at both edges.
-- [ ] A write to `$C000` is read at `$E000`, and the other way round.
-- [ ] `read`, `write` and `idle` advance the clock by 4 dots, and a device that answers an access already sees it
+- [x] Every range of the memory map has an example at both edges.
+- [x] A write to `$C000` is read at `$E000`, and the other way round.
+- [x] `read`, `write` and `idle` advance the clock by 4 dots, and a device that answers an access already sees it
   advanced.
-- [ ] A connected device answers for its addresses, `$FFFF` included, and the others still read `$FF`.
-- [ ] A cartridge whose mapper we do not have is refused with one sentence.
-- [ ] Reads and writes allocate nothing.
+- [x] A connected device answers for its addresses, `$FFFF` included, and the others still read `$FF`.
+- [x] A cartridge whose mapper we do not have is refused with one sentence.
+- [x] Reads and writes allocate nothing.
+
+## What was done
+
+- `Bus.new(mapper:)` answers `read`, `write` and `idle`, tells the time in `elapsed_dots`, and takes devices through
+  `connect(addresses, device)`.
+- `Mappers.build(cartridge)` gives a `Mappers::RomOnly` or a `Mappers::RomAndRam`, and raises `Mappers::Unsupported` for
+  the rest.
+- `Cartridge::Type#name` writes a type as the documentation does. It came out of the report of `rake rom:header`, because
+  the message of `Mappers::Unsupported` needs it too.
+- `expect { ... }.to allocate_nothing`, in `spec/support/allocation_free_code.rb`, checks the rule of the hot paths.
+- The architecture's Known gaps gained two entries: cartridges with RAM and no mapper, and what a read that nothing
+  answers gives.
 
 ## References
 
@@ -99,10 +113,22 @@ Settled with the user on 2026-12-23.
 
 ## Manual test
 
-1. Run `bin/console` and build a bus from a test ROM, as shown in the plan's "What was done". Expected:
-   `bus.read(0x0104)` is `$CE`, the first byte of the logo, and the clock has gone up by 4.
+1. Run `bin/console` and type the lines below. If the file is missing, run `bundle exec rake test_roms:fetch` first.
+
+   ```ruby
+   cartridge = Ruby::Gbc::Cartridge::Loader.from_file('spec/fixtures/test_roms/dmg-acid2/dmg-acid2.gb')
+   bus = Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge))
+   bus.read(0x0104).to_s(16)
+   bus.elapsed_dots
+   ```
+
+   Expected: `"ce"`, the first byte of the logo, and then `4`, the dots of one machine cycle.
+2. Type `bus.write(0xC000, 0x12)` and then `bus.read(0xE000)`. Expected: `18`, which is `$12`, read through the echo.
+3. Do step 1 with `spec/fixtures/test_roms/blargg/cpu_instrs/cpu_instrs.gb`. Expected: the second line fails with
+   "cartridges of type MBC1 are not supported yet".
 
 ## Jargon
 
 - **Echo RAM**: a range of addresses that shows the same memory as another.
 - **Machine cycle**: the time of one memory access.
+- **Mapper**: the chip in a cartridge that decides which part of its memory the console sees.
