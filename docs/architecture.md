@@ -5,8 +5,8 @@ conventions; `CLAUDE.md` only summarises it, and the plans record the history of
 decision, it updates this document and its [Decisions log](#decisions-log). New to emulators? Read
 [`how-a-game-boy-works.md`](how-a-game-boy-works.md) first. Terms are in [`GLOSSARY.md`](GLOSSARY.md).
 
-No emulator code exists yet. Everything marked **(hypothesis)** is a design to be confirmed or replaced by the plan
-named beside it; the rest is settled.
+The emulator is being built plan by plan ([index](../plans/README.md)); so far it reads cartridges. Everything marked
+**(hypothesis)** is a design to be confirmed or replaced by the plan named beside it; the rest is settled.
 
 ## Purpose
 
@@ -177,7 +177,7 @@ are reproducible.
 | `lib/ruby/gbc/<component>.rb`, `<component>/` | the component and what is nested in it |
 | `lib/ruby/gbc/frontends/` | frontends; never required by `lib/ruby/gbc.rb` |
 | `exe/ruby-gbc` | the command line (plan 16) |
-| `bench/`, `rakelib/` | benchmarks and rake tasks (plan 00 on) |
+| `bench/`, `rakelib/` | benchmarks, and rake tasks with the classes that only they use (plan 00 on) |
 | `spec/support/` | test tooling: suites, runners, readers; not shipped |
 | `spec/support/test_roms/` | `TestRoms`: fetching the test ROMs, CPU cases and logs of `spec/fixtures/test_roms.yml` ([test ROMs](test-roms.md)) |
 | `spec/support/required_files.rb` | `RequiredFiles`: the tags `test_rom:` and `local_rom:`, which make an example pending when its files are missing |
