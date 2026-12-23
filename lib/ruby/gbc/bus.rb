@@ -27,10 +27,11 @@ module Ruby
 
       OBJECT_MEMORY_START = 0xFE00
       REGISTERS_START = 0xFF00
-      DEVICE_TABLE_SIZE = 256
       HIGH_RAM_START = 0xFF80
       INTERRUPT_ENABLE = 0xFFFF
       HIGH_RAM_ADDRESSES = (HIGH_RAM_START...INTERRUPT_ENABLE)
+      # Each has an entry in the table of devices. Those of high RAM, in the middle, are never used.
+      DEVICE_TABLE_ADDRESSES = (REGISTERS_START..INTERRUPT_ENABLE)
 
       # The time since the bus was built, in dots.
       attr_reader :elapsed_dots
@@ -45,8 +46,7 @@ module Ruby
         @work_ram_window_offsets = WORK_RAM_WINDOW_OFFSETS.dup
         @high_ram = Array.new(HIGH_RAM_ADDRESSES.size, 0)
         @unmapped = Unmapped.new
-        # One device per address from $FF00 to $FFFF. The entries of high RAM are never used.
-        @devices = Array.new(DEVICE_TABLE_SIZE, @unmapped)
+        @devices = Array.new(DEVICE_TABLE_ADDRESSES.size, @unmapped)
       end
 
       # Makes a device answer at some addresses, each an I/O register or the interrupt enable register. The device
@@ -99,9 +99,7 @@ module Ruby
         raise ArgumentError, format('no device can answer at $%04X', refused_address)
       end
 
-      def register?(address)
-        address.between?(REGISTERS_START, INTERRUPT_ENABLE) && !HIGH_RAM_ADDRESSES.cover?(address)
-      end
+      def register?(address) = DEVICE_TABLE_ADDRESSES.cover?(address) && !HIGH_RAM_ADDRESSES.cover?(address)
 
       # Also reads the echo.
       def read_work_ram(address)
