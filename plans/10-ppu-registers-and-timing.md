@@ -39,6 +39,8 @@ Out: pixels (plans 11 to 13), mode 3 longer than its minimum (plan 14), the OAM 
 - The STAT interrupt is one line, the OR of its enabled sources; a rising edge requests it.
 - The PPU's deadline is the earliest of VBlank and the next rising edge of the STAT line under the current settings.
 - Mode 3 lasts 172 dots here, behind a method that plan 14 replaces.
+- `Ppu::VideoMemory` and `Ppu::ObjectMemory` take the place of `Bus::Unmapped`, which answers for `$8000-$9FFF` and
+  `$FE00-$FEFF` since plan 02.
 - `run_frame` returns at VBlank. With the LCD off there is none, so it returns after 70 224 dots.
 
 ## Tasks

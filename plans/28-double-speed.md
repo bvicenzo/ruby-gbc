@@ -26,11 +26,13 @@ Out: VRAM DMA (plan 29).
 
 ## Design notes
 
-- The bus changes one variable (architecture decision 6). The timer's rates per dot double.
+- The bus changes one variable (architecture decision 6), `@dots_per_machine_cycle`, through a method that this plan
+  adds. The timer's rates per dot double.
 - Pan Docs says that it is unknown whether interrupts can happen during the pause. A gap, unless a ROM decides.
 
 ## Tasks
 
+- [ ] The method of the bus that changes the dots per machine cycle
 - [ ] SPD and the switch
 - [ ] Timer, serial, OAM DMA and DIV-APU at both speeds
 - [ ] The video locks during the pause, as documented

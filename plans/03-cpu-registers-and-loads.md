@@ -25,7 +25,8 @@ examples for each instruction, giving the state before, the state after, and wha
 
 ## Scope
 
-In: `Cpu`, `Cpu::Flags`, `Cpu::Dispatch`, the loads, `PUSH` and `POP`, `NOP`, the opcode table, the sm83 case runner.
+In: `Cpu`, `Cpu::Flags`, `Cpu::Dispatch`, the loads, `PUSH` and `POP`, `NOP`, the opcode table, the sm83 case runner and
+its flat memory.
 Out: arithmetic (plan 04), jumps, calls and interrupt instructions (plan 05).
 
 ## Design notes
@@ -35,6 +36,10 @@ Out: arithmetic (plan 04), jumps, calls and interrupt instructions (plan 05).
   and what a reader can compare with the reference.
 - One Integer instance variable per 8-bit register and one boolean per flag, all set at construction, so no value
   changes class later.
+- The sm83 cases assume a flat 64 KiB memory, so `FlatBus`, in `spec/support/`, takes the place of the bus. It has the
+  bus's `read`, `write` and `idle`, and keeps a log of them (moved here from plan 02).
+- A cycle with no access still has an address and a value in the cases, as in `[49030, 3, "---"]`. `idle` knows neither,
+  so only the kind of such a cycle is compared.
 - Each instruction makes its accesses in the documented order through the bus. `idle` covers cycles with no access, so
   no table of cycles is needed at run time.
 - Undefined opcodes lock the CPU up ([gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 7.1). They stay locked, and
@@ -46,6 +51,7 @@ Out: arithmetic (plan 04), jumps, calls and interrupt instructions (plan 05).
 ## Tasks
 
 - [ ] `Cpu::Flags`: composing and splitting F, whose low 4 bits are always 0
+- [ ] `FlatBus` in `spec/support/`: 64 KiB with no ranges, and a log of the machine cycles
 - [ ] `Sm83Cases` in `spec/support/`: load a file, run a case, compare registers, memory and accesses
 - [ ] Fetch, dispatch and the undefined opcodes
 - [ ] 8-bit loads, 16-bit loads, `PUSH` and `POP`
