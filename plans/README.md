@@ -47,7 +47,7 @@ each says what it depends on. New to emulators? Start with [`how-a-game-boy-work
 | 10 | [PPU registers and timing](10-ppu-registers-and-timing.md) | 07 | done |
 | 11 | [Background](11-background.md) | 10 | done |
 | 12 | [Window](12-window.md) | 11 | done |
-| 13 | [Sprites and OAM DMA](13-sprites-and-oam-dma.md) | 12 | in progress |
+| 13 | [Sprites and OAM DMA](13-sprites-and-oam-dma.md) | 12 | done |
 | 14 | [Mode 3 timing](14-mode-3-timing.md) | 13 | pending |
 | 15 | [Joypad](15-joypad.md) | 10 | pending |
 | 16 | [Headless frontend](16-headless-frontend.md) | 13, 15 | pending |

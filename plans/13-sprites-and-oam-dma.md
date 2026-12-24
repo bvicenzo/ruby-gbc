@@ -1,6 +1,6 @@
 # 13 — Sprites and OAM DMA
 
-**Status:** in progress (base d5728b4)
+**Status:** done (2026-12-24)
 **Depends on:** [12](12-window.md)
 **Loop:** plan loop, correctness loop
 
