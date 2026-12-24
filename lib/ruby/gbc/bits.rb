@@ -19,6 +19,8 @@ module Ruby
       BIT_5 = 0b0010_0000
       BIT_6 = 0b0100_0000
       BIT_7 = 0b1000_0000
+      # How many places the highest bit of a byte is above the lowest.
+      HIGHEST_BIT_POSITION = 7
       # The highest bit of a byte, which is its sign when it has one.
       SIGN_BIT = BIT_7
       # Where a carry out of the low 4 bits arrives.

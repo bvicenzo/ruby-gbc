@@ -39,7 +39,8 @@ Out: control flow, the 34 opcodes that are left (plan 05).
 
 ## Design notes
 
-- One method per operation taking and returning a byte; the dispatch reads the operand and writes the result.
+- One method per operation; the dispatch reads the operand. An operation that always writes to A, HL or SP does it
+  itself, and the others return the result, which the dispatch writes.
 - `Cpu::Arithmetic`, `Cpu::Logic`, `Cpu::Rotations` and `Cpu::SingleBits` hold the operations, and
   `Cpu::PrefixedDispatch` the `$CB` table.
 - `ADD SP, e8` makes the same sum as `LD HL, SP+e8`, in 4 machine cycles instead of 3, so both use
@@ -91,6 +92,6 @@ Settled with the user on 2026-12-24.
 - **Half-carry**: a carry between the lower and upper 4 bits of a byte.
 - **DAA**: corrects a sum so that each half of the byte is a decimal digit; scores use it.
 - **BCD**, binary-coded decimal: a byte that holds two decimal digits, one in each half; `$42` stands for 42.
-- **Rotate and shift**: move every bit one place to a side. A rotate brings the bit that falls out back in at the other
-  end, and a shift drops it.
+- **Rotate and shift**: move every bit one place to a side. The bit that falls out goes to the carry flag. A circular
+  rotate also brings it back in at the other end, a plain rotate brings in the old carry, and a shift does neither.
 - **Prefix**: a byte, `$CB`, that says that the next one is an opcode of a second table.

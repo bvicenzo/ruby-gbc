@@ -10,25 +10,28 @@ module Ruby
         private
 
         def rotate_left_circular(byte)
-          highest_bit = byte >> 7 # glossary: outer-bit
+          highest_bit = byte >> Bits::HIGHEST_BIT_POSITION # glossary: outer-bit
           note_rotation(((byte << 1) & Bits::BYTE_MASK) | highest_bit, highest_bit) # glossary: move-bits
         end
 
         def rotate_right_circular(byte)
           lowest_bit = byte & Bits::BIT_0 # glossary: outer-bit
-          note_rotation((byte >> 1) | (lowest_bit << 7), lowest_bit) # glossary: move-bits
+          note_rotation((byte >> 1) | (lowest_bit << Bits::HIGHEST_BIT_POSITION), lowest_bit) # glossary: move-bits
         end
 
         def rotate_left(byte)
-          note_rotation(((byte << 1) & Bits::BYTE_MASK) | carry_as_number, byte >> 7) # glossary: move-bits, outer-bit
+          highest_bit = byte >> Bits::HIGHEST_BIT_POSITION # glossary: outer-bit
+          note_rotation(((byte << 1) & Bits::BYTE_MASK) | carry_as_number, highest_bit) # glossary: move-bits
         end
 
         def rotate_right(byte)
-          note_rotation((byte >> 1) | (carry_as_number << 7), byte & Bits::BIT_0) # glossary: move-bits, outer-bit
+          lowest_bit = byte & Bits::BIT_0 # glossary: outer-bit
+          note_rotation((byte >> 1) | (carry_as_number << Bits::HIGHEST_BIT_POSITION), lowest_bit) # glossary: move-bits
         end
 
         def shift_left(byte)
-          note_rotation((byte << 1) & Bits::BYTE_MASK, byte >> 7) # glossary: move-bits, outer-bit
+          highest_bit = byte >> Bits::HIGHEST_BIT_POSITION # glossary: outer-bit
+          note_rotation((byte << 1) & Bits::BYTE_MASK, highest_bit) # glossary: move-bits
         end
 
         # SRL, in which a zero comes in.
@@ -43,7 +46,8 @@ module Ruby
 
         # Nothing falls out, so the carry flag goes off.
         def swap_nibbles(byte)
-          note_rotation(((byte << 4) & Bits::BYTE_MASK) | (byte >> 4), 0) # glossary: swap-nibbles
+          low_half_moved_up = (byte << Bits::NIBBLE_WIDTH) & Bits::BYTE_MASK # glossary: swap-nibbles
+          note_rotation(low_half_moved_up | (byte >> Bits::NIBBLE_WIDTH), 0) # glossary: swap-nibbles
         end
 
         # Sets the flags of a byte whose bits have moved, and gives it back.

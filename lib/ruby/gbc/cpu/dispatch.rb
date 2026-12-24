@@ -23,7 +23,7 @@ module Ruby
             when 0x00 then nil # NOP
             when 0x01 then load_bc(fetch_word) # LD BC, nn
             when 0x02 then @bus.write(address_in_bc, @accumulator) # LD (BC), A
-            when 0x03 then increment_bc # INC BC
+            when 0x03 then load_bc(increment_word(address_in_bc)) # INC BC
             when 0x04 then @register_b = increment(@register_b) # INC B
             when 0x05 then @register_b = decrement(@register_b) # DEC B
             when 0x06 then @register_b = fetch_byte # LD B, n
@@ -31,7 +31,7 @@ module Ruby
             when 0x08 then store_stack_pointer(fetch_word) # LD (nn), SP
             when 0x09 then add_to_hl(address_in_bc) # ADD HL, BC
             when 0x0A then @accumulator = @bus.read(address_in_bc) # LD A, (BC)
-            when 0x0B then decrement_bc # DEC BC
+            when 0x0B then load_bc(decrement_word(address_in_bc)) # DEC BC
             when 0x0C then @register_c = increment(@register_c) # INC C
             when 0x0D then @register_c = decrement(@register_c) # DEC C
             when 0x0E then @register_c = fetch_byte # LD C, n
@@ -41,14 +41,14 @@ module Ruby
             case opcode
             when 0x11 then load_de(fetch_word) # LD DE, nn
             when 0x12 then @bus.write(address_in_de, @accumulator) # LD (DE), A
-            when 0x13 then increment_de # INC DE
+            when 0x13 then load_de(increment_word(address_in_de)) # INC DE
             when 0x14 then @register_d = increment(@register_d) # INC D
             when 0x15 then @register_d = decrement(@register_d) # DEC D
             when 0x16 then @register_d = fetch_byte # LD D, n
             when 0x17 then keep_rotated_accumulator(rotate_left(@accumulator)) # RLA
             when 0x19 then add_to_hl(address_in_de) # ADD HL, DE
             when 0x1A then @accumulator = @bus.read(address_in_de) # LD A, (DE)
-            when 0x1B then decrement_de # DEC DE
+            when 0x1B then load_de(decrement_word(address_in_de)) # DEC DE
             when 0x1C then @register_e = increment(@register_e) # INC E
             when 0x1D then @register_e = decrement(@register_e) # DEC E
             when 0x1E then @register_e = fetch_byte # LD E, n
@@ -59,14 +59,14 @@ module Ruby
             case opcode
             when 0x21 then load_hl(fetch_word) # LD HL, nn
             when 0x22 then @bus.write(address_in_hl_then_increment, @accumulator) # LD (HL+), A
-            when 0x23 then increment_hl # INC HL
+            when 0x23 then load_hl(increment_word(address_in_hl)) # INC HL
             when 0x24 then @register_h = increment(@register_h) # INC H
             when 0x25 then @register_h = decrement(@register_h) # DEC H
             when 0x26 then @register_h = fetch_byte # LD H, n
             when 0x27 then decimal_adjust # DAA
             when 0x29 then add_to_hl(address_in_hl) # ADD HL, HL
             when 0x2A then @accumulator = @bus.read(address_in_hl_then_increment) # LD A, (HL+)
-            when 0x2B then decrement_hl # DEC HL
+            when 0x2B then load_hl(decrement_word(address_in_hl)) # DEC HL
             when 0x2C then @register_l = increment(@register_l) # INC L
             when 0x2D then @register_l = decrement(@register_l) # DEC L
             when 0x2E then @register_l = fetch_byte # LD L, n
@@ -77,14 +77,14 @@ module Ruby
             case opcode
             when 0x31 then @stack_pointer = fetch_word # LD SP, nn
             when 0x32 then @bus.write(address_in_hl_then_decrement, @accumulator) # LD (HL-), A
-            when 0x33 then increment_stack_pointer # INC SP
+            when 0x33 then @stack_pointer = increment_word(@stack_pointer) # INC SP
             when 0x34 then @bus.write(address_in_hl, increment(@bus.read(address_in_hl))) # INC (HL)
             when 0x35 then @bus.write(address_in_hl, decrement(@bus.read(address_in_hl))) # DEC (HL)
             when 0x36 then @bus.write(address_in_hl, fetch_byte) # LD (HL), n
             when 0x37 then set_carry_flag # SCF
             when 0x39 then add_to_hl(@stack_pointer) # ADD HL, SP
             when 0x3A then @accumulator = @bus.read(address_in_hl_then_decrement) # LD A, (HL-)
-            when 0x3B then decrement_stack_pointer # DEC SP
+            when 0x3B then @stack_pointer = decrement_word(@stack_pointer) # DEC SP
             when 0x3C then @accumulator = increment(@accumulator) # INC A
             when 0x3D then @accumulator = decrement(@accumulator) # DEC A
             when 0x3E then @accumulator = fetch_byte # LD A, n

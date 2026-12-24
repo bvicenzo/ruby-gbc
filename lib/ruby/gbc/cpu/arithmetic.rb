@@ -98,45 +98,17 @@ module Ruby
           @accumulator = (@accumulator - correction) & Bits::BYTE_MASK # glossary: wrap-to-byte
         end
 
-        # The pairs count without touching any flag. The machine cycle with no access is the one in which they do it.
-        def increment_bc
+        # INC and DEC of a pair or of the stack pointer touch no flag. They take a machine cycle with no access.
+        def increment_word(word)
           @bus.idle
-          load_bc((address_in_bc + 1) & Bits::WORD_MASK) # glossary: wrap-to-word
+
+          (word + 1) & Bits::WORD_MASK # glossary: wrap-to-word
         end
 
-        def increment_de
+        def decrement_word(word)
           @bus.idle
-          load_de((address_in_de + 1) & Bits::WORD_MASK) # glossary: wrap-to-word
-        end
 
-        def increment_hl
-          @bus.idle
-          load_hl((address_in_hl + 1) & Bits::WORD_MASK) # glossary: wrap-to-word
-        end
-
-        def increment_stack_pointer
-          @bus.idle
-          @stack_pointer = (@stack_pointer + 1) & Bits::WORD_MASK # glossary: wrap-to-word
-        end
-
-        def decrement_bc
-          @bus.idle
-          load_bc((address_in_bc - 1) & Bits::WORD_MASK) # glossary: wrap-to-word
-        end
-
-        def decrement_de
-          @bus.idle
-          load_de((address_in_de - 1) & Bits::WORD_MASK) # glossary: wrap-to-word
-        end
-
-        def decrement_hl
-          @bus.idle
-          load_hl((address_in_hl - 1) & Bits::WORD_MASK) # glossary: wrap-to-word
-        end
-
-        def decrement_stack_pointer
-          @bus.idle
-          @stack_pointer = (@stack_pointer - 1) & Bits::WORD_MASK # glossary: wrap-to-word
+          (word - 1) & Bits::WORD_MASK # glossary: wrap-to-word
         end
 
         # The hardware adds the low bytes and then the high ones, so the half-carry and the carry are those of the high

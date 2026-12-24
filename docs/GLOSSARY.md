@@ -52,7 +52,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | Prefix | the opcode `$CB`, which says that the next byte is an opcode of a second table | [CPU Instruction Set](https://gbdev.io/pandocs/CPU_Instruction_Set.html) |
 | PPU | Pixel-Processing Unit, the picture hardware | [Rendering](https://gbdev.io/pandocs/Rendering.html) |
 | Register pair | two 8-bit registers used as one 16-bit number: BC, DE, HL, and AF on the stack | [CPU registers](https://gbdev.io/pandocs/CPU_Registers_and_Flags.html) |
-| Rotate, shift | the instructions that move every bit of a byte one place to a side; a rotate brings a bit in at the other end, and a shift drops the one that falls out | [RGBDS gbz80(7)](https://rgbds.gbdev.io/docs/gbz80.7) |
+| Rotate, shift | the instructions that move every bit of a byte one place to a side; the one that falls out goes to the carry flag, and a rotate brings that bit or the old carry in at the other end, while a shift does not | [RGBDS gbz80(7)](https://rgbds.gbdev.io/docs/gbz80.7) |
 | RTC | real-time clock, `TIMER` in the cartridge type table, in some MBC3 cartridges | [MBC3](https://gbdev.io/pandocs/MBC3.html) |
 | SCX, SCY | the background's horizontal and vertical scroll | [Scrolling](https://gbdev.io/pandocs/Scrolling.html) |
 | SM83 | the CPU core, a relative of the 8080 and the Z80 | [Specifications](https://gbdev.io/pandocs/Specifications.html) |
@@ -193,25 +193,25 @@ each helper with its first use.
 ### move-bits
 
 - Inline: `(byte << 1) & BYTE_MASK` and `byte >> 1`, joined with `|` to the bit that comes in, if any: `| 1` at the
-  low end, `| (1 << 7)` at the high one. Nothing off the hot paths needs it so far.
+  low end, `| (1 << HIGHEST_BIT_POSITION)` at the high one. Nothing off the hot paths needs it so far.
 - Every bit of a byte goes one place to the left or to the right, as in the rotates and shifts: `$81` moved to the right
   gives `$40`.
 
 ### outer-bit
 
-- Inline: `byte >> 7` and `byte & BIT_0` (`BIT_0 = 0x01`). Nothing off the hot paths needs it so far.
+- Inline: `byte >> HIGHEST_BIT_POSITION` (`HIGHEST_BIT_POSITION = 7`) and `byte & BIT_0` (`BIT_0 = 0x01`).
+  Nothing off the hot paths needs it so far.
 - The bit at one end of a byte, as 0 or 1: the one that falls out when the bits move to that side.
 
 ### swap-nibbles
 
-- Inline: `((byte << 4) & BYTE_MASK) | (byte >> 4)`. Nothing off the hot paths needs it so far.
+- Inline: `((byte << NIBBLE_WIDTH) & BYTE_MASK) | (byte >> NIBBLE_WIDTH)`. Nothing off the hot paths needs it so far.
 - The two halves of a byte change places, as `SWAP` does: `$1F` gives `$F1`.
 
 ### bits-off, bits-on
 
-- Inline: `(byte | MASK) ^ MASK` and `byte | MASK`. Nothing off the hot paths needs it so far.
-- The bits of the mask go off, or on, and the others stay. To turn them off, they are first all turned on and then
-  flipped.
+- Inline: `byte & ~MASK` and `byte | MASK`. Nothing off the hot paths needs it so far.
+- The bits of the mask go off, or on, and the others stay. `~` flips every bit of the mask.
 
 ### flag-set, flag-clear
 

@@ -128,9 +128,10 @@ Sources: [CPU Registers and Flags](https://gbdev.io/pandocs/CPU_Registers_and_Fl
   one method, with a line per opcode, to be compared with the published one.
 - The opcode `$CB` is a prefix: the byte after it is an opcode of a second table, `Cpu::PrefixedDispatch`, with the same
   shape (decision 26).
-- A line of the table reads the operand, calls an operation and keeps the result, as in
-  `@register_b = increment(@register_b)`. The operations are in `Cpu::Loads`, `Cpu::Arithmetic`, `Cpu::Logic`,
-  `Cpu::Rotations` and `Cpu::SingleBits`, and set the flags.
+- A line of the table reads the operand and calls an operation, which sets the flags that it changes. When the result can
+  go to any register, the line keeps it, as in `@register_b = increment(@register_b)`; when it always goes to the same
+  one, the operation does, as in `add(@register_b)`, whose sum goes to A. The operations are in `Cpu::Loads`,
+  `Cpu::Arithmetic`, `Cpu::Logic`, `Cpu::Rotations` and `Cpu::SingleBits`.
 - An instruction takes its time from its accesses: each machine cycle is one `read`, `write` or `idle` of the bus, in
   the documented order. There is no table of cycles.
 - The CPU keeps each 8-bit register in a variable of its own, and each flag in a boolean of `Cpu::Flags`. A pair such as

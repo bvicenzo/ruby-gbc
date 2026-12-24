@@ -17,7 +17,7 @@ module Ruby
 
         # RES. No flag changes.
         def reset_bit(byte, mask)
-          (byte | mask) ^ mask # glossary: bits-off
+          byte & ~mask # glossary: bits-off
         end
 
         # SET. No flag changes.
