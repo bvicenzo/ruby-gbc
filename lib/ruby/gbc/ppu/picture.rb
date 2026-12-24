@@ -8,7 +8,7 @@ module Ruby
       # that is being drawn.
       class Picture
         WIDTH = 160
-        HEIGHT = 144
+        HEIGHT = FrameTiming::VISIBLE_LINES
         # A palette has 2 bits for each of the 4 colour numbers (https://gbdev.io/pandocs/Palettes.html).
         SHADE_MASK = 0b11
         WHITE = 0

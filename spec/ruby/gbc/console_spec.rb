@@ -178,8 +178,8 @@ RSpec.describe Ruby::Gbc::Console do
     end
   end
 
-  # A frame has 70 224 dots, and VBlank starts at the line 144: https://gbdev.io/pandocs/Rendering.html
-  # The boot ROM leaves its logo in video RAM, and we do not have it: the first picture is white.
+  # Video RAM starts empty, without the logo that the boot ROM leaves there, so the first picture is white
+  # (docs/architecture.md, Known gaps).
   describe '#frame_buffer' do
     let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
 
@@ -204,6 +204,7 @@ RSpec.describe Ruby::Gbc::Console do
     end
   end
 
+  # A frame has 70 224 dots, and VBlank starts at the line 144: https://gbdev.io/pandocs/Rendering.html
   describe '#run_frame' do
     subject(:console) { described_class.new(cartridge:) }
 

@@ -5,9 +5,10 @@
 # of plans/10-ppu-registers-and-timing.md.
 RSpec.describe Ruby::Gbc::Ppu do
   describe '#read' do
-    subject(:ppu) { described_class.new(clock:, interrupts: Ruby::Gbc::InterruptController.new, position: 0, shades: [0, 1, 2, 3]) }
+    subject(:ppu) { described_class.new(clock:, interrupts:, position: 0, shades: [0, 1, 2, 3]) }
 
     let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: (2 * 456) + 100) }
+    let(:interrupts) { Ruby::Gbc::InterruptController.new }
 
     context 'when the register is LY' do
       it('is the line') { expect(ppu.read(0xFF44)).to eq(2) }
@@ -194,15 +195,27 @@ RSpec.describe Ruby::Gbc::Ppu do
     end
   end
 
-  # A frame ends when VBlank starts, 2 dots after the line 144 does. The background is all of the tile 0, which here goes from the
-  # colour number 0 to the 3.
+  # A frame ends when VBlank starts, 2 dots after the line 144 does. The background is all of the tile 0, which here
+  # goes from the colour number 0 to the 3.
   describe '#frame_buffer' do
-    subject!(:ppu) { described_class.new(clock:, interrupts:, position: 0, registers:, shades: [0, 1, 2, 3]) }
+    subject!(:ppu) { described_class.new(clock:, interrupts:, position:, registers:, shades: [0, 1, 2, 3]) }
 
     let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 0) }
     let(:interrupts) { Ruby::Gbc::InterruptController.new }
 
+    # The palette makes all of a drawn frame black.
+    context 'when the clock started in the middle of a frame' do
+      let(:position) { 100 * 456 }
+      let(:registers) { { 0xFF40 => 0b1001_0001, 0xFF47 => 0b11_11_11_11 } }
+
+      it 'has nothing at the end of that frame, and the picture at the end of the next', :aggregate_failures do
+        expect { ppu.catch_up((44 * 456) + 4) }.not_to(change { ppu.frame_buffer.uniq })
+        expect { ppu.catch_up((44 * 456) + 70_224 + 4) }.to change { ppu.frame_buffer.uniq }.from([0]).to([3])
+      end
+    end
+
     context 'when no frame ended' do
+      let(:position) { 0 }
       let(:registers) { { 0xFF40 => 0b1001_0001, 0xFF47 => 0b11_10_01_00 } }
 
       it('is all white') { expect(ppu.frame_buffer).to all(eq(0)).and have_attributes(size: 160 * 144) }
@@ -210,6 +223,7 @@ RSpec.describe Ruby::Gbc::Ppu do
 
     # The end of the line 9, after its mode 3.
     context 'when video RAM changes in the middle of the frame' do
+      let(:position) { 0 }
       let(:registers) { { 0xFF40 => 0b1001_0001, 0xFF47 => 0b11_10_01_00 } }
 
       before { allow(clock).to receive(:elapsed_dots).and_return((9 * 456) + 300) }
@@ -224,6 +238,7 @@ RSpec.describe Ruby::Gbc::Ppu do
     end
 
     context 'when a register of the picture changes in the middle of the frame' do
+      let(:position) { 0 }
       let(:registers) { { 0xFF40 => 0b1001_0001, 0xFF47 => 0b11_10_01_00 } }
 
       before { allow(clock).to receive(:elapsed_dots).and_return((9 * 456) + 300) }
@@ -268,19 +283,26 @@ RSpec.describe Ruby::Gbc::Ppu do
     # https://gbdev.io/pandocs/LCDC.html#lcdc7--lcd-enable: the screen is blank while the LCD is off, and in the first
     # frame after it goes on. The palette makes all of a drawn frame black.
     context 'when the LCD is off' do
+      let(:position) { 0 }
       let(:registers) { { 0xFF40 => 0b1001_0001, 0xFF47 => 0b11_11_11_11 } }
 
-      it 'goes white when the time of the frame passes', :aggregate_failures do
-        expect { ppu.catch_up((144 * 456) + 4) }.to change { ppu.frame_buffer.uniq }.from([0]).to([3])
+      # Two frames are drawn first, so that no white is left in any buffer.
+      before do
+        ppu.catch_up((144 * 456) + 70_224 + 4)
+        allow(clock).to receive(:elapsed_dots).and_return((144 * 456) + 70_224 + 100)
+      end
 
-        allow(clock).to receive(:elapsed_dots).and_return((144 * 456) + 100)
+      it 'goes white when the time of the frame passes, and stays so', :aggregate_failures do
         ppu.write(0xFF40, 0)
 
-        expect { ppu.catch_up((144 * 456) + 70_224 + 4) }.to change { ppu.frame_buffer.uniq }.from([3]).to([0])
+        expect { ppu.catch_up((144 * 456) + (2 * 70_224) + 4) }.to change { ppu.frame_buffer.uniq }.from([3]).to([0])
+        expect { ppu.catch_up((144 * 456) + (3 * 70_224) + 4) }.not_to(change { ppu.frame_buffer.uniq })
+        expect { ppu.catch_up((144 * 456) + (4 * 70_224) + 4) }.not_to(change { ppu.frame_buffer.uniq })
       end
     end
 
     context 'when the LCD goes on again' do
+      let(:position) { 0 }
       let(:registers) { { 0xFF40 => 0, 0xFF47 => 0b11_11_11_11 } }
 
       it 'has nothing in the first frame, and the picture in the second', :aggregate_failures do

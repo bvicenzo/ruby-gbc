@@ -96,7 +96,7 @@ channels mixes the three colours: red is `(R * 13 + G * 2 + B) / 2`, green is `(
 
 `TestRoms::PictureComparison` runs a ROM until its picture is ready, and compares it with the PNG file of its suite, as
 shades and not as colours. `rake test_roms:compare ROM='<path>'` does it by hand, and leaves both pictures in
-`tmp/pictures/`. When a picture is ready comes from the notes of each suite, in the table above.
+`tmp/pictures/`. When a picture is ready comes from the `game-boy-test-roms-howto.md` in the folder of each suite.
 
 The `sm83` cases pass for 499 of the 500 opcodes that have them. They compare the registers, the memory, each machine
 cycle, and whether interrupts are enabled or about to be. They also give the interrupt enable register, but only before

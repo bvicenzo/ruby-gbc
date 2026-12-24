@@ -190,6 +190,12 @@ each helper with its first use.
 - Inline: `value & MASK`, the mask a run of ones from bit 0. Helper: `Bits.low_bits(value, MASK)`.
 - The bits a narrower register keeps: a 5-bit bank number.
 
+### bit-field
+
+- Inline: `(value >> SHIFT) & MASK`, with no mask when nothing is above the field. Nothing off the hot paths needs it
+  so far.
+- A small number kept in some bits in the middle of a larger one: the colour of one pixel among the 8 of a tile's row.
+
 ### lowest-bit
 
 - Inline: `value & -value`. Nothing off the hot paths needs it so far.
@@ -222,6 +228,8 @@ each helper with its first use.
   low end, `| (1 << HIGHEST_BIT_POSITION)` at the high one. Nothing off the hot paths needs it so far.
 - Every bit of a byte goes one place to the left or to the right, as in the rotates and shifts: `$81` moved to the right
   gives `$40`.
+- A queue of pixels in one Integer moves by the size of a pixel, `(queue << BITS_PER_PIXEL) & QUEUE_MASK`: the first
+  one falls out, and the next takes its place.
 
 ### outer-bit
 

@@ -111,7 +111,8 @@ in each round, in millions of machine cycles a second:
 | interpreter | 4.1, 4.1, 4.2 | 2.6, 2.6, 2.6 |
 
 Under YJIT a frame went from about 0.55 to 1.15 ms, and the 0.6 ms between them is what drawing takes when it is
-measured alone. These ROMs do almost nothing in a frame but run instructions. There are 16.7 ms for a frame in real time.
+measured alone. These ROMs do almost nothing in a frame but run instructions. Real time allows 16.7 ms for
+a frame.
 
 Drawing alone, a whole frame of random tiles, the median of 5 times 200 frames, in ms a frame:
 
@@ -123,9 +124,9 @@ Drawing alone, a whole frame of random tiles, the median of 5 times 200 frames, 
 | dot by dot, and asked to catch up at every dot | 1.68 | 5.06 | not measured |
 
 - **The whole-tile path takes a third less time under YJIT**, and less than half with no JIT. It stays.
-- **ZJIT gains almost nothing over no JIT here.** Its own statistics say why it is slow: 98% of the calls that it could
-  not make directly had no profile, the record of which objects a call has met. It was not looked into further (plan
-  24).
+- **With whole tiles, ZJIT gains almost nothing over no JIT**; dot by dot, it takes half of the time. Its own
+  statistics say why it is slow: 98% of the calls that it could not make directly had no profile, the record of which
+  objects a call has met. It was not looked into further (plan 24).
 
 ### Verdicts on the variants
 

@@ -92,8 +92,7 @@ module Ruby
 
       private
 
-      # Video RAM starts with zeros, which is what the boot ROM leaves in most of it
-      # (https://gbdev.io/pandocs/Power_Up_Sequence.html). When the clock starts in the middle of a frame, the first to
+      # Video RAM starts with zeros, without the logo of the boot ROM (docs/architecture.md, Known gaps). When the clock starts in the middle of a frame, the first to
       # be drawn is the next.
       def connect_renderer(shades)
         video_bytes = Array.new(VideoMemory::SIZE, 0)
@@ -102,7 +101,7 @@ module Ruby
         @video_memory = VideoMemory.new(bytes: video_bytes, clock: @clock, timing: @timing, renderer: @renderer)
         [LCD_CONTROL, SCROLL_Y, SCROLL_X, BACKGROUND_PALETTE]
           .each { |address| change_picture(address, @registers[address - FIRST_REGISTER]) }
-        @blank = !@timing.running?
+        @blank = false
         @renderer.start(@timing.next_dot_at(0, after: @clock.elapsed_dots - 1))
       end
 

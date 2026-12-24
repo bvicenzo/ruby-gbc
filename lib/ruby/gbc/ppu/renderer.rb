@@ -33,9 +33,10 @@ module Ruby
         # The queue is one Integer with 2 bits for each pixel, the first to come out at the top. A row that the fetcher
         # read goes into it as it is.
         TILE_WIDTH = BackgroundFetcher::TILE_WIDTH
-        FIRST_PIXEL_SHIFT = 14
-        QUEUE_MASK = 0xFFFF
-        PIXEL_MASK = 0b11
+        BITS_PER_PIXEL = 2
+        PIXEL_MASK = (1 << BITS_PER_PIXEL) - 1
+        FIRST_PIXEL_SHIFT = (TILE_WIDTH - 1) * BITS_PER_PIXEL
+        QUEUE_MASK = (1 << (TILE_WIDTH * BITS_PER_PIXEL)) - 1
 
         # The dots of the three reads of a tile, from when the fetcher starts with it. After them it waits for the queue
         # to be empty.
@@ -76,7 +77,7 @@ module Ruby
         end
 
         # Each of these takes the dot in which the CPU ended a write, draws what comes before it, and changes what the
-        # register does. The test ROMs say that the new value counts from that dot on (plan 11).
+        # register does: the new value counts from that dot on. Plan 11 says what judges each register, and how closely.
         def change_scroll_x(dot, value)
           catch_up(dot)
           @scroll_x = value
@@ -170,7 +171,7 @@ module Ruby
 
         def take_pixel
           pixel = @queue >> FIRST_PIXEL_SHIFT # glossary: bit-field
-          @queue = (@queue << 2) & QUEUE_MASK # glossary: move-bits
+          @queue = (@queue << BITS_PER_PIXEL) & QUEUE_MASK # glossary: move-bits
           @queued -= 1
           return drop_pixel if @position < FIRST_COLUMN
 

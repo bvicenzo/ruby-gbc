@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# The dots are those of plan 10 and plan 11: the line starts at dot 0, mode 3 at 84, the first tile is read at 86, and the
-# first pixel comes out at 94.
+# The dots are those of plan 10 and plan 11: the line starts at dot 0, mode 3 at 84, the first tile is read at 86, and
+# the first pixel comes out at 94.
 # The shades here are the numbers 0 to 3, and the screen has stripes of 8 pixels: white, light, dark, black, and again.
 RSpec.describe Ruby::Gbc::Ppu::Renderer do
   # https://gbdev.io/pandocs/pixel_fifo.html#fifo-pixel-fetcher
@@ -53,7 +53,18 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
         expect { renderer.catch_up(1000 + 70_224 + 103) }.to change { picture.drawn_frame.sum }.from(0).to(1)
       end
 
-      it('creates no object') { expect { renderer.catch_up(1000 + (144 * 456)) }.to allocate_nothing }
+      # Each call has a frame of its own to draw.
+      it 'creates no object, a tile at a time' do
+        dot = 1000
+
+        expect { renderer.catch_up(dot += 70_224) }.to allocate_nothing
+      end
+
+      it 'creates no object, dot by dot' do
+        dot = 1000
+
+        expect { 456.times { renderer.catch_up(dot += 1) } }.to allocate_nothing
+      end
     end
 
     # The pixels before the first column are dropped, one in each dot (https://gbdev.io/pandocs/Rendering.html).
@@ -133,7 +144,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
     end
   end
 
-  # Gambatte's `scx_during_m3` judges both parts:
+  # Gambatte's `scx_during_m3` judges both parts, but allows the first one to count a dot later (plan 11):
   # https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/scx_during_m3
   describe '#change_scroll_x' do
     context 'when only the tile changes' do
@@ -189,10 +200,11 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
       # stops when it comes to it again, 8 dots later. SameBoy does this too
       # (https://github.com/LIJI32/SameBoy/blob/master/Core/display.c).
       it 'makes the line start 8 dots later when the count has passed it', :aggregate_failures do
+        renderer.change_background_palette(0, 0b11_11_11_11)
         renderer.change_scroll_x(89, 1)
 
-        expect { renderer.catch_up(94 + 8 + 1 + 7) }.not_to(change { picture.drawn_frame.sum })
-        expect { renderer.catch_up(94 + 8 + 1 + 8) }.to(change { picture.drawn_frame.sum })
+        expect { renderer.catch_up(94 + 8 + 1) }.not_to(change { picture.drawn_frame[0] })
+        expect { renderer.catch_up(94 + 8 + 1 + 1) }.to change { picture.drawn_frame[0] }.from(0).to(3)
       end
     end
   end
@@ -309,6 +321,13 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
         renderer.catch_up(456)
 
         expect(picture.drawn_frame[8, 16]).to eq(([0] * 8) + ([1] * 8))
+      end
+
+      it 'does not count for the tile that was read 1 dot before' do
+        renderer.change_control(103, 0b1001_1001)
+        renderer.catch_up(456)
+
+        expect(picture.drawn_frame[16, 16]).to eq(([0] * 8) + ([1] * 8))
       end
     end
   end

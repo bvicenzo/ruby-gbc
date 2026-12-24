@@ -19,14 +19,16 @@ module TestRoms
     # picture is of any model.
     DMG_ENDINGS = %w[_dmg08 _dmg08_cgb04c _dmg_blob -dmg -dmg-cgb -cgb-dmg] + ['']
 
-    # After how many frames the picture is ready, for the ROMs that do not say it. The notes of the suites give the
-    # times, some of them in seconds.
+    # After how many frames the picture is ready, for the ROMs that do not say it. The `game-boy-test-roms-howto.md` of
+    # each suite gives the times, some of them in seconds, which are 59.73 frames and are rounded up here.
+    FRAMES_PER_SECOND = 60
     FRAMES = {
-      'blargg/cpu_instrs/' => 55 * 60,
-      'blargg/halt_bug' => 2 * 60,
-      'blargg/instr_timing/' => 1 * 60,
-      'blargg/mem_timing/' => 3 * 60,
-      'blargg/mem_timing-2/' => 4 * 60,
+      'blargg/cpu_instrs/' => 55 * FRAMES_PER_SECOND,
+      'blargg/halt_bug' => 2 * FRAMES_PER_SECOND,
+      'blargg/instr_timing/' => 1 * FRAMES_PER_SECOND,
+      'blargg/interrupt_time/' => 2 * FRAMES_PER_SECOND,
+      'blargg/mem_timing/' => 3 * FRAMES_PER_SECOND,
+      'blargg/mem_timing-2/' => 4 * FRAMES_PER_SECOND,
       'bully/' => 30,
       'gambatte/' => 15,
       'little-things-gb/' => 30,

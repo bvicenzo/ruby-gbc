@@ -23,8 +23,8 @@ pixels at once when nothing changes among them, and one by one when a game chang
 - ruby-nes rebuilt its renderer several times before it was fast. Its final shape is the starting point here
   ([inherited findings](../docs/inherited-findings.md)): unrolled code for 8 pixels, tables computed when a register is
   written, the frame index handed in.
-- The references are PNG files of 160 × 144: grey, RGB, indexed and RGBA, with 1, 2, 4 or 8 bits, none interlaced (all
-  542 in the collection were checked on 2026-12-23).
+- The references are PNG files of 160 × 144: grey, RGB, indexed and RGBA, with 1, 2, 4 or 8 bits, none interlaced (541
+  of the 542 in the collection, checked on 2026-12-23; the other is a logo in the folder of `bully`).
 
 ## Scope
 
@@ -50,8 +50,8 @@ These are SameBoy's dots. When the CPU ends a write at the dot `d`, the new valu
 
 | Register | Judge | If it counted from another dot |
 |---|---|---|
-| SCX | the 39 pictures of Gambatte's `scx_during_m3` with no objects | from `d` - 1, as SameBoy does, 2 of them fail |
-| SCY | the 12 of Gambatte's `scy` with no objects | they allow `d` - 1 too. SameBoy says `d` |
+| SCX | the 39 pictures of Gambatte's `scx_during_m3` with no objects | from `d` - 1, as SameBoy does, 2 of them fail; from `d` + 2, 6. They allow `d` + 1 too, and `d` is the nearest to SameBoy |
+| SCY | the 12 of Gambatte's `scy` with no objects | from `d` + 1, 6 of them fail. They allow `d` - 1 too. SameBoy says `d` |
 | BGP | Mealybug's `m3_bgp_change` | it fails. At `d` - 1 the screen has the old value and the new one joined by OR (decision 4) |
 | LCDC | none yet: the ROMs about it have objects (plans 13 and 14) | SameBoy says `d`, and joins the values of bit 0 at `d` - 1 as with BGP |
 
@@ -98,6 +98,10 @@ These are SameBoy's dots. When the CPU ends a write at the dot `d`, the new valu
 5. **The rake task takes the ROM from `ROM='...'`**, like the others, and not between brackets.
 6. **`bully` does not pass, on purpose.** It asks for a RAM with random values at power on. Ours always starts the same,
    so that two runs are equal.
+7. **SCX is compared with the count of dropped pixels in each dot, and not read once.** Pan Docs says that its low 3
+   bits are only read when the line starts ([Scrolling](https://gbdev.io/pandocs/Scrolling.html)). SameBoy compares them
+   in each of the first dots, and starts the count again if it passed the value. Gambatte's `scx_during_m3` decides for
+   SameBoy: without that second count, some of its pictures are not the same.
 
 ## What was done
 
@@ -117,8 +121,7 @@ These are SameBoy's dots. When the CPU ends a write at the dot `d`, the new valu
 ## Manual test
 
 1. Run `RUBYOPT=--yjit bundle exec rake test_roms:compare ROM='blargg/cpu_instrs/cpu_instrs.gb'`. Expected: "identical",
-   and two PNG files under
-   `tmp/pictures/` that look the same.
+   and two PNG files under `tmp/pictures/` that look the same.
 
 ## Jargon
 
