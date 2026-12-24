@@ -138,16 +138,16 @@ module Ruby
         step
       end
 
-      # Takes 5 machine cycles. IE counts as it is after the first push, which may have written to it, and IF as it is
-      # after the second (plans/06-interrupts-halt-and-serial.md, decision 3).
+      # Takes 5 machine cycles. The interrupt is chosen between the two pushes, so the first may still change what is
+      # pending, and the second may not (plans/06-interrupts-halt-and-serial.md, decision 3).
       def call_interrupt_handler
         @interrupts_enabled = false
         3.times { @bus.idle }
         push_byte(@program_counter >> 8) # glossary: high-byte
-        enabled = @interrupts.enabled
+        source = @interrupts.highest_priority
         push_byte(@program_counter & Bits::BYTE_MASK) # glossary: low-byte
 
-        @program_counter = @interrupts.acknowledge(enabled)
+        @program_counter = @interrupts.acknowledge(source)
       end
 
       # EI. The next step does the rest.

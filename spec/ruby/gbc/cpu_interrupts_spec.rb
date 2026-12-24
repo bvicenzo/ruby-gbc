@@ -141,6 +141,32 @@ RSpec.describe Ruby::Gbc::Cpu do
       end
     end
 
+    # SameBoy, GB_cpu_run and cycle_write_if: https://github.com/LIJI32/SameBoy/blob/master/Core/sm83_cpu.c. No test ROM
+    # that we found judges it.
+    context 'when the push of the low byte changes IF' do
+      subject(:cpu) { described_class.new(bus:, interrupts:, registers:, interrupts_enabled: true) }
+
+      let(:registers) { described_class::Registers.new(program_counter: 0xC100, stack_pointer: 0xFF11) }
+      let(:bus) do
+        cartridge = Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build)
+
+        Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge))
+      end
+
+      before do
+        bus.connect(Ruby::Gbc::InterruptController::ADDRESSES, interrupts)
+        interrupts.write(0xFFFF, 0b0_0100)
+        interrupts.write(0xFF0F, 0b0_0100)
+      end
+
+      it 'calls the handler of the interrupt requested before, and leaves in IF what was pushed', :aggregate_failures do
+        cpu.step
+
+        expect(cpu.registers.program_counter).to eq(0x0050)
+        expect(interrupts.read(0xFF0F)).to eq(0b1110_0000)
+      end
+    end
+
     context 'when the CPU is halted' do
       context 'and an interrupt is requested, but not enabled' do
         subject(:cpu) { described_class.new(bus: FlatBus.new(0x0000 => 0x76), interrupts:, interrupts_enabled: true) }

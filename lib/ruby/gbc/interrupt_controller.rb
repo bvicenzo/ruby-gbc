@@ -17,17 +17,20 @@ module Ruby
       SERIAL = Bits::BIT_3
       JOYPAD = Bits::BIT_4
 
-      # Where the routine of each source is (https://gbdev.io/pandocs/Interrupt_Sources.html).
+      # What `highest_priority` gives when there is none.
+      NO_SOURCE = 0
+
+      # Where the routine of each source is (https://gbdev.io/pandocs/Interrupt_Sources.html). With no source, the CPU
+      # was about to run a handler, and there is none to run any more: it goes to $0000
+      # (https://github.com/Gekkio/mooneye-test-suite/blob/main/acceptance/interrupts/ie_push.s, round 1).
       HANDLER_ADDRESSES = {
+        NO_SOURCE => 0x0000,
         VBLANK => 0x0040,
         STAT => 0x0048,
         TIMER => 0x0050,
         SERIAL => 0x0058,
         JOYPAD => 0x0060
       }.freeze
-      # Where the CPU goes when it was about to run a handler, and there is none to run any more
-      # (https://github.com/Gekkio/mooneye-test-suite/blob/main/acceptance/interrupts/ie_push.s, round 1).
-      NO_HANDLER = 0x0000
 
       SOURCES_MASK = VBLANK | STAT | TIMER | SERIAL | JOYPAD
       # The bits of IF with no source read 1
@@ -36,9 +39,6 @@ module Ruby
 
       # The interrupts that are both requested and enabled, one bit for each source.
       attr_reader :pending
-
-      # The byte of IE. Its 3 high bits hold what was written, and have no source.
-      attr_reader :enabled
 
       # `requested` has the bits of the interrupts that are requested from the start.
       def initialize(requested: 0)
@@ -55,15 +55,16 @@ module Ruby
       end
 
       def request(source)
-        @requested |= source
+        @requested |= source # glossary: bits-on
         @pending = @requested & @enabled
       end
 
       def read(address)
+        # Its 3 high bits hold what was written, and have no source.
         return @enabled if address == INTERRUPT_ENABLE
 
         catch_up_devices
-        @requested | UNUSED_FLAG_BITS
+        @requested | UNUSED_FLAG_BITS # glossary: bits-on
       end
 
       def write(address, value)
@@ -71,20 +72,22 @@ module Ruby
           @enabled = value
         else
           catch_up_devices
-          @requested = value & SOURCES_MASK
+          @requested = value & SOURCES_MASK # glossary: low-bits
         end
 
         @pending = @requested & @enabled
       end
 
-      # Chooses the requested interrupt of highest priority among those that are on in `enabled`. Discards its request,
-      # and gives the address of its handler.
-      def acknowledge(enabled)
+      # The source of the pending interrupt that goes first, or 0 when there is none.
+      def highest_priority
         catch_up_devices
-        source = HANDLER_ADDRESSES.each_key.find { |candidate| (@requested & enabled).anybits?(candidate) }
-        return NO_HANDLER unless source
 
-        @requested &= ~source
+        @pending & -@pending # glossary: lowest-bit
+      end
+
+      # Discards the request of a source, and gives the address of its handler.
+      def acknowledge(source)
+        @requested &= ~source # glossary: bits-off
         @pending = @requested & @enabled
 
         HANDLER_ADDRESSES.fetch(source)

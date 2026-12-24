@@ -151,74 +151,111 @@ RSpec.describe Ruby::Gbc::InterruptController do
     end
   end
 
-  # The addresses: https://gbdev.io/pandocs/Interrupt_Sources.html
-  describe '#acknowledge' do
+  # "Bit 0 (VBlank) has the highest priority": https://gbdev.io/pandocs/Interrupts.html#interrupt-priorities
+  describe '#highest_priority' do
     subject(:interrupts) { described_class.new }
 
-    context 'when none of the requested interrupts is among the enabled ones' do
-      before { interrupts.write(0xFF0F, 0b0_0100) }
-
-      it 'gives $0000, and keeps the requests', :aggregate_failures do
-        expect(interrupts.acknowledge(0b1_1011)).to eq(0x0000)
-        expect(interrupts.read(0xFF0F)).to eq(0b1110_0100)
-      end
-    end
-
-    context 'when all of the interrupts are requested and enabled' do
+    context 'when no interrupt is pending' do
       before { interrupts.write(0xFF0F, 0b1_1111) }
 
-      it 'gives the handler of VBlank, and discards only its request', :aggregate_failures do
-        expect(interrupts.acknowledge(0b1_1111)).to eq(0x0040)
-        expect(interrupts.read(0xFF0F)).to eq(0b1111_1110)
-      end
+      it { expect(interrupts.highest_priority).to eq(0) }
     end
 
-    context 'when all but VBlank are enabled' do
-      before { interrupts.write(0xFF0F, 0b1_1111) }
-
-      it 'gives the handler of STAT, and discards only its request', :aggregate_failures do
-        expect(interrupts.acknowledge(0b1_1110)).to eq(0x0048)
-        expect(interrupts.read(0xFF0F)).to eq(0b1111_1101)
+    context 'when one interrupt is pending' do
+      before do
+        interrupts.write(0xFFFF, 0b1_0000)
+        interrupts.write(0xFF0F, 0b1_1111)
       end
+
+      it { expect(interrupts.highest_priority).to eq(described_class::JOYPAD) }
     end
 
-    context 'when the timer, the serial port and the joypad are enabled' do
-      before { interrupts.write(0xFF0F, 0b1_1111) }
-
-      it 'gives the handler of the timer, and discards only its request', :aggregate_failures do
-        expect(interrupts.acknowledge(0b1_1100)).to eq(0x0050)
-        expect(interrupts.read(0xFF0F)).to eq(0b1111_1011)
+    context 'when several interrupts are pending' do
+      before do
+        interrupts.write(0xFFFF, 0b1_1010)
+        interrupts.write(0xFF0F, 0b1_1111)
       end
-    end
 
-    context 'when the serial port and the joypad are enabled' do
-      before { interrupts.write(0xFF0F, 0b1_1111) }
-
-      it 'gives the handler of the serial port, and discards only its request', :aggregate_failures do
-        expect(interrupts.acknowledge(0b1_1000)).to eq(0x0058)
-        expect(interrupts.read(0xFF0F)).to eq(0b1111_0111)
-      end
-    end
-
-    context 'when only the joypad is enabled' do
-      before { interrupts.write(0xFF0F, 0b1_1111) }
-
-      it 'gives the handler of the joypad, and discards only its request', :aggregate_failures do
-        expect(interrupts.acknowledge(0b1_0000)).to eq(0x0060)
-        expect(interrupts.read(0xFF0F)).to eq(0b1110_1111)
-      end
+      it('is the one of the lowest bit') { expect(interrupts.highest_priority).to eq(described_class::STAT) }
     end
 
     context 'when a device has an interrupt to request, but did not catch up yet' do
       let(:device) { instance_double(Ruby::Gbc::Serial) }
 
       before do
+        interrupts.write(0xFFFF, 0b1_1111)
         interrupts.write(0xFF0F, 0b1_0000)
         interrupts.attach(device)
         allow(device).to receive(:catch_up) { interrupts.request(described_class::SERIAL) }
       end
 
-      it('counts it') { expect(interrupts.acknowledge(0b1_1111)).to eq(0x0058) }
+      it('counts it') { expect(interrupts.highest_priority).to eq(described_class::SERIAL) }
+    end
+
+    context 'when it is asked many times' do
+      it('creates no object') { expect { interrupts.highest_priority }.to allocate_nothing }
+    end
+  end
+
+  # The addresses: https://gbdev.io/pandocs/Interrupt_Sources.html
+  describe '#acknowledge' do
+    subject(:interrupts) { described_class.new(requested: 0b1_1111) }
+
+    # https://github.com/Gekkio/mooneye-test-suite/blob/main/acceptance/interrupts/ie_push.s, round 1
+    context 'when there is no source' do
+      it 'gives $0000, and keeps the requests', :aggregate_failures do
+        expect(interrupts.acknowledge(0)).to eq(0x0000)
+        expect(interrupts.read(0xFF0F)).to eq(0b1111_1111)
+      end
+    end
+
+    context 'when the source is VBlank' do
+      it 'gives the address of its handler, and discards only its request', :aggregate_failures do
+        expect(interrupts.acknowledge(described_class::VBLANK)).to eq(0x0040)
+        expect(interrupts.read(0xFF0F)).to eq(0b1111_1110)
+      end
+    end
+
+    context 'when the source is STAT' do
+      it 'gives the address of its handler, and discards only its request', :aggregate_failures do
+        expect(interrupts.acknowledge(described_class::STAT)).to eq(0x0048)
+        expect(interrupts.read(0xFF0F)).to eq(0b1111_1101)
+      end
+    end
+
+    context 'when the source is the timer' do
+      it 'gives the address of its handler, and discards only its request', :aggregate_failures do
+        expect(interrupts.acknowledge(described_class::TIMER)).to eq(0x0050)
+        expect(interrupts.read(0xFF0F)).to eq(0b1111_1011)
+      end
+    end
+
+    context 'when the source is the serial port' do
+      it 'gives the address of its handler, and discards only its request', :aggregate_failures do
+        expect(interrupts.acknowledge(described_class::SERIAL)).to eq(0x0058)
+        expect(interrupts.read(0xFF0F)).to eq(0b1111_0111)
+      end
+    end
+
+    context 'when the source is the joypad' do
+      it 'gives the address of its handler, and discards only its request', :aggregate_failures do
+        expect(interrupts.acknowledge(described_class::JOYPAD)).to eq(0x0060)
+        expect(interrupts.read(0xFF0F)).to eq(0b1110_1111)
+      end
+    end
+
+    context 'when the interrupt was pending' do
+      before { interrupts.write(0xFFFF, 0b0_0011) }
+
+      it 'is not pending any more' do
+        interrupts.acknowledge(described_class::VBLANK)
+
+        expect(interrupts.pending).to eq(0b0_0010)
+      end
+    end
+
+    context 'when it is called many times' do
+      it('creates no object') { expect { interrupts.acknowledge(described_class::TIMER) }.to allocate_nothing }
     end
   end
 end
