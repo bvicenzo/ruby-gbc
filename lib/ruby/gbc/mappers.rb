@@ -21,6 +21,7 @@ module Ruby
         case type.mapper
         when :rom_only then type.features.include?(:ram) ? RomAndRam.new(cartridge) : RomOnly.new(cartridge)
         when :mbc1 then Mbc1.new(cartridge)
+        when :mbc3 then Mbc3.new(cartridge)
         else raise Unsupported, "cartridges of type #{type.name} are not supported yet"
         end
       end
@@ -32,3 +33,4 @@ require_relative 'mappers/rom_only'
 require_relative 'mappers/rom_and_ram'
 require_relative 'mappers/bank_windows'
 require_relative 'mappers/mbc1'
+require_relative 'mappers/mbc3'

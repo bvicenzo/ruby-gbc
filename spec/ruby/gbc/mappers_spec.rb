@@ -5,11 +5,11 @@ RSpec.describe Ruby::Gbc::Mappers do
     let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(image) }
 
     context 'when we do not have the mapper of the cartridge' do
-      let(:image) { RomImage.build(type: 0x13) }
+      let(:image) { RomImage.build(type: 0x06) }
 
       it 'raises Unsupported naming the type of the cartridge' do
         expect { described_class.build(cartridge) }
-          .to raise_error(described_class::Unsupported, 'cartridges of type MBC3 + RAM + BATTERY are not supported yet')
+          .to raise_error(described_class::Unsupported, 'cartridges of type MBC2 + BATTERY are not supported yet')
       end
     end
 
@@ -50,6 +50,12 @@ RSpec.describe Ruby::Gbc::Mappers do
       let(:image) { RomImage.build(type: 0x03) }
 
       it { expect(described_class.build(cartridge)).to be_an_instance_of(described_class::Mbc1) }
+    end
+
+    context 'when the mapper of the cartridge is MBC3' do
+      let(:image) { RomImage.build(type: 0x13) }
+
+      it { expect(described_class.build(cartridge)).to be_an_instance_of(described_class::Mbc3) }
     end
   end
 end

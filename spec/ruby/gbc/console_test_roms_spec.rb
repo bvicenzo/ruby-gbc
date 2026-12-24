@@ -901,6 +901,12 @@ RSpec.describe Ruby::Gbc::Console do
       it { expect(comparison.difference).to be_nil }
     end
 
+    context 'when it runs the MBC3 Bank Tester', test_rom: 'mbc3-tester/mbc3-tester.gb' do
+      subject(:comparison) { TestRoms::PictureComparison.of(test_rom_path('mbc3-tester/mbc3-tester.gb')) }
+
+      it { expect(comparison.difference).to be_nil }
+    end
+
     context 'when it runs the ROM halt_bug of Blargg', test_rom: 'blargg/halt_bug.gb' do
       subject(:comparison) { TestRoms::PictureComparison.of(test_rom_path('blargg/halt_bug.gb')) }
 
