@@ -55,9 +55,14 @@ module Ruby
           compare_line
         end
 
-        def window_y=(value)
-          @window_y = value
-          compare_line
+        # The new value is compared with the line a dot later, and the renderer says when, by `compare_line`.
+        attr_writer :window_y
+
+        # Whether the line is that of WY. The answer is kept until the frame ends. SameBoy and Gambatte ask for the
+        # window to be on here, and Pan Docs does not (plan 12, decision 3).
+        def compare_line
+          @frame_reached ||= @enabled && @window_y == @line
+          find_start_column
         end
 
         def window_x=(value)
@@ -65,12 +70,36 @@ module Ruby
           find_start_column
         end
 
-        # LCDC says whether the window is on.
+        # LCDC says whether the window is on. If it goes on, the line is compared with WY a dot later, as above.
         def control=(value)
           was_enabled = @enabled
           @enabled = value.anybits?(ENABLE)
           next_row if @waiting && @enabled && !was_enabled
-          compare_line
+          find_start_column
+        end
+
+        # The next three are the rules of plan 14, "Three more rules of the window". `position` is the column of the
+        # screen whose pixel is about to come out.
+
+        # Whether the window should have started one column before.
+        def late_at?(position) = position == @start_column + 1 && @window_x.positive?
+
+        # Whether the pixel would be the first of the window, whatever the window is doing.
+        def first_column_at?(position) = @window_x == position + COLUMNS_BEFORE_SCREEN
+
+        # Whether the window is off, and would have started here. The positions that no WX has count as that of WX = 0.
+        def gap_at?(position)
+          return false if @enabled || !@frame_reached
+
+          position < -COLUMNS_BEFORE_SCREEN ? @window_x.zero? : first_column_at?(position)
+        end
+
+        # Whether any of the rules may have something to do in the 8 pixels from this position on, or right after them.
+        # It may say yes when none has.
+        def near?(position)
+          distance = @window_x - COLUMNS_BEFORE_SCREEN - position
+
+          @frame_reached && distance >= -1 && distance <= BackgroundFetcher::TILE_WIDTH
         end
 
         # The window starts in a line, so one more of its rows is used.
@@ -99,12 +128,6 @@ module Ruby
         def start_frame
           @row = BEFORE_FIRST_ROW
           @frame_reached = false
-        end
-
-        # SameBoy and Gambatte ask for the window to be on here, and Pan Docs does not (plan 12, decision 3).
-        def compare_line
-          @frame_reached ||= @enabled && @window_y == @line
-          find_start_column
         end
 
         def find_start_column

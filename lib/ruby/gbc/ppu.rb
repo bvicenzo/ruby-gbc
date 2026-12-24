@@ -59,10 +59,9 @@ module Ruby
         @interrupts = interrupts
         @registers = Array.new(LAST_REGISTER - FIRST_REGISTER + 1, 0)
         registers.each { |address, value| @registers[address - FIRST_REGISTER] = value }
-        @timing = FrameTiming.new(position:)
-        @stat = StatInterrupt.new(timing: @timing, interrupts:)
         @picture = Picture.new(shades:)
-        connect_renderer
+        build_parts(position)
+        start_drawing
         @frames = 0
         @last_frame_end = clock.elapsed_dots
         wait_for_vblank(clock.elapsed_dots)
@@ -81,8 +80,9 @@ module Ruby
       end
 
       def write(address, value)
-        catch_up
+        # The picture first: what this draws may not go past the dot in which the value counts.
         change_picture(address, value)
+        catch_up
 
         case address
         when LCD_CONTROL then write_lcd_control(value)
@@ -107,19 +107,30 @@ module Ruby
       private
 
       # The two memories start with zeros, so that runs are reproducible. On the hardware OAM is random
-      # (https://gbdev.io/pandocs/Power_Up_Sequence.html), and video RAM has what the boot ROM left. When the clock
-      # starts in the middle of a frame, the first to be drawn is the next.
-      def connect_renderer
+      # (https://gbdev.io/pandocs/Power_Up_Sequence.html), and video RAM has what the boot ROM left.
+      def build_parts(position)
         video_bytes = Array.new(VideoMemory::SIZE, 0)
         object_bytes = Array.new(ObjectMemory::SIZE, 0)
-        @renderer = Renderer.new(
-          fetcher: BackgroundFetcher.new(video_bytes),
-          object_search: ObjectSearch.new(object_bytes),
-          object_line: ObjectLine.new(video_bytes:, object_bytes:),
-          picture: @picture
-        )
+        @renderer = build_renderer(video_bytes, object_bytes)
+        @timing = FrameTiming.new(position:, renderer: @renderer)
+        @stat = StatInterrupt.new(timing: @timing, interrupts: @interrupts)
         @video_memory = VideoMemory.new(bytes: video_bytes, clock: @clock, timing: @timing, renderer: @renderer)
         @object_memory = ObjectMemory.new(bytes: object_bytes, clock: @clock, timing: @timing, renderer: @renderer)
+      end
+
+      def build_renderer(video_bytes, object_bytes)
+        object_line = ObjectLine.new
+
+        Renderer.new(
+          fetcher: BackgroundFetcher.new(video_bytes),
+          object_search: ObjectSearch.new(object_bytes),
+          object_reader: ObjectReader.new(video_bytes:, object_bytes:, line: object_line),
+          mixer: PixelMixer.new(picture: @picture, object_line:)
+        )
+      end
+
+      # When the clock starts in the middle of a frame, the first to be drawn is the next.
+      def start_drawing
         PICTURE_REGISTERS.each { |address| change_picture(address, @registers[address - FIRST_REGISTER]) }
         @blank = false
         @renderer.start(@timing.next_dot_at(0, after: @clock.elapsed_dots - 1))
@@ -156,12 +167,12 @@ module Ruby
         turn_off if was_running && !runs
       end
 
-      # The screen stays blank in the first frame, so that one is not drawn
+      # The screen stays blank in the first frame. It is drawn all the same, because its lines take the same time
       # (https://gbdev.io/pandocs/LCDC.html#lcdc7--lcd-enable).
       def turn_on
         dot = @clock.elapsed_dots
         @timing.start(dot)
-        @renderer.start(@timing.next_dot_at(0, after: dot))
+        @renderer.start_with_lcd(dot - FrameTiming::LINE_SETTLED)
         @stat.lcd_started(dot)
         wait_for_vblank(dot)
       end
@@ -210,8 +221,11 @@ require_relative 'ppu/video_memory'
 require_relative 'ppu/window_position'
 require_relative 'ppu/picture'
 require_relative 'ppu/background_fetcher'
+require_relative 'ppu/pixel_queue'
 require_relative 'ppu/object_memory'
 require_relative 'ppu/object_search'
 require_relative 'ppu/object_line'
+require_relative 'ppu/object_reader'
 require_relative 'ppu/pixel_mixer'
+require_relative 'ppu/line_drawer'
 require_relative 'ppu/renderer'

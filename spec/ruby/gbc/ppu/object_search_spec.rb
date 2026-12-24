@@ -144,18 +144,18 @@ RSpec.describe Ruby::Gbc::Ppu::ObjectSearch do
       end
     end
 
-    # SameBoy looks at the object `n` in the dot 3 + 2n of a line (GB_display_run,
-    # https://github.com/LIJI32/SameBoy/blob/master/Core/display.c).
+    # SameBoy looks at the object `n` in the dot 2 + 2n of a line (GB_display_run,
+    # https://github.com/LIJI32/SameBoy/blob/master/Core/display.c), and Gambatte's `sprites/late_sizechange*` judge it.
     context 'when the search is in the middle' do
       subject(:search) { described_class.new(ObjectMemoryImage.with(*Array.new(5) { [16 + 1, 80, 0, 0] })) }
 
       it 'has the objects whose dot is over', :aggregate_failures do
         search.start(1, 456)
 
-        expect { search.catch_up(456 + 3) }.not_to change(search, :size).from(0)
-        expect { search.catch_up(456 + 4) }.to change(search, :size).to(1)
-        expect { search.catch_up(456 + 5) }.not_to change(search, :size)
-        expect { search.catch_up(456 + 6) }.to change(search, :size).to(2)
+        expect { search.catch_up(456 + 2) }.not_to change(search, :size).from(0)
+        expect { search.catch_up(456 + 3) }.to change(search, :size).to(1)
+        expect { search.catch_up(456 + 4) }.not_to change(search, :size)
+        expect { search.catch_up(456 + 5) }.to change(search, :size).to(2)
       end
 
       it 'does nothing before the line starts' do
@@ -176,6 +176,20 @@ RSpec.describe Ruby::Gbc::Ppu::ObjectSearch do
 
         expect(search.addresses.first(search.size)).to eq([4])
       end
+    end
+  end
+
+  # The first line after the LCD goes on has no mode 2 (plan 10).
+  describe '#skip_line' do
+    subject(:search) { described_class.new(ObjectMemoryImage.with([16, 80, 0, 0])) }
+
+    it 'finds nothing in this line, and goes on in the next', :aggregate_failures do
+      search.start(0, 0)
+      search.skip_line
+
+      expect { search.catch_up(84) }.not_to change(search, :size).from(0)
+      search.start(1, 456)
+      expect { search.catch_up(456 + 84) }.to change(search, :size).to(1)
     end
   end
 

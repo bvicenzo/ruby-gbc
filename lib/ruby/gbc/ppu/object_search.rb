@@ -18,8 +18,9 @@ module Ruby
         X = 1
 
         # From the start of a line, the dot in which the first object is looked at. SameBoy does it then
-        # (GB_display_run, https://github.com/LIJI32/SameBoy/blob/master/Core/display.c).
-        FIRST_LOOK = 3
+        # (GB_display_run, https://github.com/LIJI32/SameBoy/blob/master/Core/display.c), and Gambatte's
+        # `sprites/late_sizechange*` judge it.
+        FIRST_LOOK = 2
         DOTS_PER_OBJECT = 2
 
         # Y has the line plus 16.
@@ -60,6 +61,11 @@ module Ruby
         end
 
         def tall? = @height == TALL_HEIGHT
+
+        # The first line after the LCD goes on has no mode 2, and so no objects.
+        def skip_line
+          @looked_at = OBJECTS
+        end
 
         # While an OAM DMA runs, the PPU finds nothing (https://gbdev.io/pandocs/OAM_DMA_Transfer.html).
         def hide_objects(after_dot, until_dot)

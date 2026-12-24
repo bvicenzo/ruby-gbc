@@ -24,6 +24,7 @@ module Ruby
           @object_pixels = object_line.pixels
           @colours = picture.background_colours
           @object_colours = picture.object_colours
+          @columns_behind = 0
           self.control = control
           self.background_palette = SHADES_IN_ORDER
           @object_palettes = Array.new(Picture::OBJECT_PALETTES, SHADES_IN_ORDER)
@@ -46,13 +47,17 @@ module Ruby
           @picture.change_object_palette(number, value)
         end
 
-        # For one dot, a new value and the old one are on the wires together, and the picture has the bits of both
-        # (plan 11, decision 4). The value itself comes after it, by the methods above. In LCDC, only the bit of the
-        # background is like that.
-        def join_control(value)
-          @background = true if (value & BACKGROUND_ENABLE) != 0 # glossary: flag-set
+        # In some moments one of the two goes off a dot before the rest of LCDC counts. The renderer says when.
+        def turn_background_off
+          @background = false
         end
 
+        def turn_objects_off
+          @objects = false
+        end
+
+        # For one dot, a new value and the old one are on the wires together, and the picture has the bits of both
+        # (plan 11, decision 4). The value itself comes after it, by the methods above.
         def join_background_palette(value)
           @picture.background_palette = @background_palette | value # glossary: bits-on
         end
@@ -61,8 +66,26 @@ module Ruby
           @picture.change_object_palette(number, @object_palettes[number] | value) # glossary: bits-on
         end
 
-        # Whether no object is in the 8 columns from this one on, so that `put_tile` can be used.
-        def free_tile?(column) = @object_line.empty? || @object_line.free?(column)
+        # From here to the end of the line, the screen shows each pixel one column before its own (plan 14, "Three more
+        # rules of the window").
+        def fall_behind
+          @columns_behind += 1
+        end
+
+        # When the last pixel comes, the screen may still have columns to fill, and repeats it.
+        def finish_line(line)
+          return if @columns_behind.zero?
+
+          last_place = ((line + 1) * Picture::WIDTH) - 1
+          last_colour = @picture.drawn_frame[last_place - @columns_behind]
+          while @columns_behind.positive?
+            @columns_behind -= 1
+            @picture.drawn_frame[last_place - @columns_behind] = last_colour
+          end
+        end
+
+        # Whether `put_tile` can be used: no object is in the 8 columns from this one on, and the screen is not behind.
+        def free_tile?(column) = (@object_line.empty? || @object_line.free?(column)) && @columns_behind.zero?
 
         # Takes the colour number of the background. The object's pixel goes in its place, unless there is none or the
         # background goes over it (https://gbdev.io/pandocs/OAM.html#byte-3--attributesflags).
@@ -73,7 +96,7 @@ module Ruby
 
           colour = hidden ? @colours[colour_number] : @object_colours[object_pixel & ObjectLine::COLOUR_MASK]
 
-          @picture.drawn_frame[(line * Picture::WIDTH) + column] = colour
+          @picture.drawn_frame[(line * Picture::WIDTH) + column - @columns_behind] = colour
         end
 
         # Takes 8 pixels of the background, with 2 bits for each, the leftmost at the top.

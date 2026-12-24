@@ -13,11 +13,11 @@ RSpec.describe Ruby::Gbc::Ppu::WindowPosition do
       end
 
       # Mealybug's `m2_win_en_toggle` needs this one and the next: https://github.com/mattcurrie/mealybug-tearoom-tests
-      it 'is the column of WX once the line is written to WY' do
+      it 'is the column of WX once the line is written to WY, and compared again', :aggregate_failures do
         window.reach_line(9)
-        window.window_y = 9
 
-        expect(window.start_column).to eq(20)
+        expect { window.window_y = 9 }.not_to change(window, :start_column)
+        expect { window.compare_line }.to change(window, :start_column).to(20)
       end
     end
 
@@ -28,15 +28,15 @@ RSpec.describe Ruby::Gbc::Ppu::WindowPosition do
 
       it('is nowhere') { expect(window.start_column).to eq(described_class::NOWHERE) }
 
-      it 'is the column of WX if the window goes on in that line' do
-        window.control = 0b0010_0000
-
-        expect(window.start_column).to eq(20)
+      it 'is the column of WX if the window goes on in that line, once it is compared again', :aggregate_failures do
+        expect { window.control = 0b0010_0000 }.not_to change(window, :start_column)
+        expect { window.compare_line }.to change(window, :start_column).to(20)
       end
 
       it 'is nowhere if the window goes on in a line after it' do
         window.reach_line(11)
         window.control = 0b0010_0000
+        window.compare_line
 
         expect(window.start_column).to eq(described_class::NOWHERE)
       end
@@ -88,6 +88,110 @@ RSpec.describe Ruby::Gbc::Ppu::WindowPosition do
 
         expect(window.start_column).to eq(described_class::NOWHERE)
       end
+    end
+  end
+
+  # The three rules of plans/14-mode-3-timing.md, "Three more rules of the window". The window starts in the column 20.
+  describe '#late_at?' do
+    context 'when the frame reached the window' do
+      subject(:window) { described_class.new(window_x: 7 + 20, window_y: 0, control: 0b0010_0000) }
+
+      before { window.reach_line(0) }
+
+      it('is true one column after its first, and only there') do
+        expect([19, 20, 21, 22].map { |position| window.late_at?(position) }).to eq([false, false, true, false])
+      end
+    end
+
+    context 'when WX is 0' do
+      subject(:window) { described_class.new(window_x: 0, window_y: 0, control: 0b0010_0000) }
+
+      before { window.reach_line(0) }
+
+      it('is never true') { expect(window).not_to be_late_at(-6) }
+    end
+
+    context 'when the frame did not reach the window' do
+      subject(:window) { described_class.new(window_x: 7 + 20, window_y: 100, control: 0b0010_0000) }
+
+      before { window.reach_line(0) }
+
+      it('is false') { expect(window).not_to be_late_at(21) }
+    end
+  end
+
+  describe '#first_column_at?' do
+    subject(:window) { described_class.new(window_x: 7 + 20) }
+
+    it 'is true in the column of WX, even with the window off', :aggregate_failures do
+      expect(window).to be_first_column_at(20)
+      expect(window).not_to be_first_column_at(21)
+    end
+  end
+
+  describe '#gap_at?' do
+    context 'when the frame reached the window, and then it went off' do
+      subject(:window) { described_class.new(window_x: 7 + 20, window_y: 0, control: 0b0010_0000) }
+
+      before { window.reach_line(0) }
+
+      it 'is true only in the column where it would start', :aggregate_failures do
+        window.control = 0
+
+        expect(window).to be_gap_at(20)
+        expect(window).not_to be_gap_at(21)
+      end
+    end
+
+    context 'when the window is on' do
+      subject(:window) { described_class.new(window_x: 7 + 20, window_y: 0, control: 0b0010_0000) }
+
+      before { window.reach_line(0) }
+
+      it('is false') { expect(window).not_to be_gap_at(20) }
+    end
+
+    context 'when the frame did not reach the window' do
+      subject(:window) { described_class.new(window_x: 7 + 20, window_y: 0, control: 0) }
+
+      before { window.reach_line(0) }
+
+      it('is false') { expect(window).not_to be_gap_at(20) }
+    end
+
+    context 'when WX is 0' do
+      subject(:window) { described_class.new(window_x: 0, window_y: 0, control: 0b0010_0000) }
+
+      before { window.reach_line(0) }
+
+      it 'is also true before the first position that exists', :aggregate_failures do
+        window.control = 0
+
+        expect(window).to be_gap_at(-7)
+        expect(window).to be_gap_at(-8)
+        expect(window).not_to be_gap_at(0)
+      end
+    end
+  end
+
+  describe '#near?' do
+    context 'when the frame reached the window' do
+      subject(:window) { described_class.new(window_x: 7 + 20, window_y: 0, control: 0b0010_0000) }
+
+      before { window.reach_line(0) }
+
+      it 'is true for the tiles in which the window starts, or in which it is one column late', :aggregate_failures do
+        expect([11, 12, 20, 21].map { |position| window.near?(position) }).to eq([false, true, true, true])
+        expect(window).not_to be_near(22)
+      end
+    end
+
+    context 'when the frame did not reach the window' do
+      subject(:window) { described_class.new(window_x: 7 + 20, window_y: 100, control: 0b0010_0000) }
+
+      before { window.reach_line(0) }
+
+      it('is false') { expect(window).not_to be_near(20) }
     end
   end
 

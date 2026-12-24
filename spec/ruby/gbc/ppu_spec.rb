@@ -74,7 +74,7 @@ RSpec.describe Ruby::Gbc::Ppu do
       it 'tells the interrupt controller when the interrupt will come' do
         ppu.write(0xFF41, 0b0000_1000)
 
-        expect(interrupts.next_deadline).to eq((2 * 456) + 255)
+        expect(interrupts.next_deadline).to eq((2 * 456) + 254)
       end
     end
 
@@ -159,7 +159,7 @@ RSpec.describe Ruby::Gbc::Ppu do
       it 'requests its interrupt, and ends no frame', :aggregate_failures do
         expect { ppu.catch_up(255) }.not_to change(ppu, :frames)
         expect(interrupts.read(0xFF0F)).to eq(0b1110_0010)
-        expect(ppu.deadline).to eq(456 + 255)
+        expect(ppu.deadline).to eq(456 + 254)
       end
     end
 

@@ -36,7 +36,6 @@ module Ruby
         # The start of VBlank also counts as a mode 2, and before VBlank itself.
         OBJECT_SCAN_START_IN_VBLANK = 2
         VBLANK_START = 5
-        HBLANK_START = FrameTiming::DRAWING_END + 2
         SAME_LINE_START = 4
         # The line 0 starts to be compared with LYC in the line before.
         FIRST_LINE_START_IN_LAST_LINE = 12
@@ -61,6 +60,8 @@ module Ruby
           @sources = 0
           @compared_line = 0
           @deadline = NEVER
+          # Whether the deadline is there only for mode 0.
+          @only_hblank_expected = false
           # The last write to LYC while nothing was compared: when, and what the wire still compares with in that dot.
           @unnoticed_at = nil
           @line_still_compared = 0
@@ -114,7 +115,7 @@ module Ruby
 
         def catch_up(dot)
           while dot >= @deadline
-            request unless high?(@deadline - 1)
+            request if source_starts?(@deadline)
             find_deadline(@deadline)
           end
         end
@@ -122,6 +123,14 @@ module Ruby
         private
 
         def request = @interrupts.request(InterruptController::STAT)
+
+        # The dot of mode 0 is the first in which the line can end, and it may not have ended. The others always come,
+        # but in the line 0 mode 2 is only an instant, which `high?` does not see.
+        def source_starts?(dot)
+          return false if high?(dot - 1)
+
+          !@only_hblank_expected || high?(dot)
+        end
 
         def high?(dot)
           (@sources & holding_sources(dot)) != 0 # glossary: flag-set
@@ -134,7 +143,7 @@ module Ruby
           position = @timing.position(dot + DOTS_AHEAD)
           line = position / FrameTiming::DOTS_PER_LINE
           dot_in_line = position - (line * FrameTiming::DOTS_PER_LINE)
-          mode_source = mode_source(line, dot_in_line)
+          mode_source = mode_source(dot, line, dot_in_line)
 
           compared_with = dot == @unnoticed_at ? @line_still_compared : @compared_line
           return mode_source unless line_on_the_wire(line, dot_in_line) == compared_with
@@ -142,9 +151,10 @@ module Ruby
           mode_source | LINE_SOURCE # glossary: bits-on
         end
 
-        def mode_source(line, dot_in_line)
+        # `dot` is that of the clock, and `dot_in_line` that of the PPU itself.
+        def mode_source(dot, line, dot_in_line)
           return source_in_vblank(line, dot_in_line) if line >= FrameTiming::VISIBLE_LINES
-          return HBLANK_SOURCE if dot_in_line >= HBLANK_START
+          return HBLANK_SOURCE if dot_in_line >= DOTS_AHEAD && @timing.hblank_requested?(dot, dot_in_line - DOTS_AHEAD)
           return 0 if dot_in_line >= OBJECT_SCAN_PULSE_END
           # Until the change, the mode of the line before still holds. In line 0 mode 2 is only an instant, right at the
           # end of mode 1: it requests its interrupt, and nobody can find the wire high because of it.
@@ -171,19 +181,17 @@ module Ruby
           return @deadline = NEVER if @sources.zero? || !@timing.running?
 
           own_dot = dot + DOTS_AHEAD
-          start = [next_hblank(own_dot), next_vblank(own_dot), next_object_scan(own_dot), next_same_line(own_dot)].min
-          @deadline = start == NEVER ? NEVER : start - DOTS_AHEAD
+          hblank = next_hblank(dot)
+          start = [next_vblank(own_dot), next_object_scan(own_dot), next_same_line(own_dot)].min
+          others = start == NEVER ? NEVER : start - DOTS_AHEAD
+          @only_hblank_expected = hblank < others
+          @deadline = [hblank, others].min
         end
 
         def next_hblank(dot)
           return NEVER if (@sources & HBLANK_SOURCE).zero? # glossary: flag-clear
 
-          position = @timing.position(dot)
-          line = position / FrameTiming::DOTS_PER_LINE
-          line += 1 if position - (line * FrameTiming::DOTS_PER_LINE) >= HBLANK_START
-          line = 0 if line >= FrameTiming::VISIBLE_LINES
-
-          @timing.next_dot_at((line * FrameTiming::DOTS_PER_LINE) + HBLANK_START, after: dot)
+          @timing.next_hblank_request(dot)
         end
 
         def next_vblank(dot)

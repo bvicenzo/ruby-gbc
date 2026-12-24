@@ -5,7 +5,7 @@
 # 8.11 (https://github.com/AntonioND/giibiiadvance/blob/master/docs/TCAGBD.pdf).
 RSpec.describe Ruby::Gbc::Ppu::FrameTiming do
   describe '#position' do
-    subject(:timing) { described_class.new(position: 1000) }
+    subject(:timing) { described_class.new(position: 1000, renderer: FixedLineEnds.new) }
 
     it('counts from where the frame was at the start of the clock') { expect(timing.position(5)).to eq(1005) }
 
@@ -13,7 +13,7 @@ RSpec.describe Ruby::Gbc::Ppu::FrameTiming do
   end
 
   describe '#line' do
-    subject(:timing) { described_class.new(position: 0) }
+    subject(:timing) { described_class.new(position: 0, renderer: FixedLineEnds.new) }
 
     context 'when the LCD is off' do
       before { timing.stop }
@@ -46,7 +46,7 @@ RSpec.describe Ruby::Gbc::Ppu::FrameTiming do
   end
 
   describe '#compared_line' do
-    subject(:timing) { described_class.new(position: 0) }
+    subject(:timing) { described_class.new(position: 0, renderer: FixedLineEnds.new) }
 
     context 'when a line starts' do
       it 'is none for 4 dots', :aggregate_failures do
@@ -70,7 +70,7 @@ RSpec.describe Ruby::Gbc::Ppu::FrameTiming do
   end
 
   describe '#mode' do
-    subject(:timing) { described_class.new(position: 0) }
+    subject(:timing) { described_class.new(position: 0, renderer: FixedLineEnds.new) }
 
     context 'when the LCD is off' do
       before { timing.stop }
@@ -79,7 +79,7 @@ RSpec.describe Ruby::Gbc::Ppu::FrameTiming do
     end
 
     context 'when a line is drawn' do
-      it 'is 0 for 4 dots, 2 for 80, 3 for 172, and 0 to the end', :aggregate_failures do
+      it 'is 0 for 4 dots, 2 for 80, 3 until the line is drawn, and 0 to the end', :aggregate_failures do
         expect(timing.mode(456)).to eq(0)
         expect(timing.mode(456 + 4)).to eq(2)
         expect(timing.mode(456 + 83)).to eq(2)
@@ -116,9 +116,51 @@ RSpec.describe Ruby::Gbc::Ppu::FrameTiming do
     end
   end
 
+  # Asking the renderer makes it draw, and games ask for the mode in tight loops.
+  describe '#hblank_requested?' do
+    context 'when the line cannot be over yet' do
+      subject(:timing) { described_class.new(position: 0, renderer:) }
+
+      let(:renderer) { instance_double(Ruby::Gbc::Ppu::Renderer, line_drawn?: true) }
+
+      it 'is false, and the renderer is not asked', :aggregate_failures do
+        expect(timing).not_to be_hblank_requested(456 + 253, 253)
+        expect(renderer).not_to have_received(:line_drawn?)
+      end
+    end
+
+    # SameBoy (GB_display_run, https://github.com/LIJI32/SameBoy/blob/master/Core/display.c), and GBMicrotest's
+    # `hblank_int_*`.
+    context 'when the line may be over' do
+      subject(:timing) { described_class.new(position: 0, renderer: FixedLineEnds.new(260)) }
+
+      it 'is true one dot after the line is drawn', :aggregate_failures do
+        expect(timing).not_to be_hblank_requested(456 + 260, 260)
+        expect(timing).to be_hblank_requested(456 + 261, 261)
+      end
+    end
+  end
+
+  describe '#next_hblank_request' do
+    subject(:timing) { described_class.new(position: 0, renderer: FixedLineEnds.new(260)) }
+
+    it 'is the first dot in which a line can end, before it is near', :aggregate_failures do
+      expect(timing.next_hblank_request(456 + 100)).to eq(456 + 254)
+      expect(timing.next_hblank_request((143 * 456) + 300)).to eq(70_224 + 254)
+      expect(timing.next_hblank_request((150 * 456) + 100)).to eq(70_224 + 254)
+    end
+
+    it 'is what the renderer says near the end, and never in the past', :aggregate_failures do
+      expect(timing.next_hblank_request(456 + 254)).to eq(456 + 261)
+      expect(timing.next_hblank_request(456 + 260)).to eq(456 + 261)
+    end
+
+    it('is in the next line after that') { expect(timing.next_hblank_request(456 + 261)).to eq((2 * 456) + 254) }
+  end
+
   # The PPU reads VRAM in mode 3, and OAM in modes 2 and 3: https://gbdev.io/pandocs/Accessing_VRAM_and_OAM.html
   describe '#object_memory_readable?' do
-    subject(:timing) { described_class.new(position: 0) }
+    subject(:timing) { described_class.new(position: 0, renderer: FixedLineEnds.new) }
 
     context 'when a line is drawn' do
       it 'is not from the start of the line to the end of mode 3', :aggregate_failures do
@@ -150,7 +192,7 @@ RSpec.describe Ruby::Gbc::Ppu::FrameTiming do
   end
 
   describe '#object_memory_writable?' do
-    subject(:timing) { described_class.new(position: 0) }
+    subject(:timing) { described_class.new(position: 0, renderer: FixedLineEnds.new) }
 
     context 'when a line is drawn' do
       it 'is in the first 4 dots, and in 4 more between modes 2 and 3', :aggregate_failures do
@@ -181,7 +223,7 @@ RSpec.describe Ruby::Gbc::Ppu::FrameTiming do
   end
 
   describe '#video_memory_readable?' do
-    subject(:timing) { described_class.new(position: 0) }
+    subject(:timing) { described_class.new(position: 0, renderer: FixedLineEnds.new) }
 
     context 'when a line is drawn' do
       it 'is not from 4 dots before mode 3 to its end', :aggregate_failures do
@@ -213,7 +255,7 @@ RSpec.describe Ruby::Gbc::Ppu::FrameTiming do
   end
 
   describe '#video_memory_writable?' do
-    subject(:timing) { described_class.new(position: 0) }
+    subject(:timing) { described_class.new(position: 0, renderer: FixedLineEnds.new) }
 
     context 'when a line is drawn' do
       it 'is not in mode 3', :aggregate_failures do
@@ -232,7 +274,7 @@ RSpec.describe Ruby::Gbc::Ppu::FrameTiming do
   end
 
   describe '#next_dot_at' do
-    subject(:timing) { described_class.new(position: 100) }
+    subject(:timing) { described_class.new(position: 100, renderer: FixedLineEnds.new) }
 
     context 'when the position is still to come in this frame' do
       it { expect(timing.next_dot_at(456, after: 0)).to eq(356) }

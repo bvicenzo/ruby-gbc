@@ -127,44 +127,72 @@ RSpec.describe Ruby::Gbc::Ppu::PixelMixer do
     end
   end
 
-  describe '#join_control' do
-    context 'when the background is off in both values' do
-      subject(:mixer) { described_class.new(picture:, object_line: ObjectLineImage.with_no_object, control: 0b00) }
+  # SameBoy (GB_CONFLICT_DMG_LCDC, https://github.com/LIJI32/SameBoy/blob/master/Core/sm83_cpu.c), and Mealybug's
+  # `m3_lcdc_bg_en_change` and `m3_lcdc_obj_en_change`: in some moments a layer goes off before the rest of LCDC counts.
+  describe '#turn_background_off' do
+    subject(:mixer) { described_class.new(picture:, object_line:, control: 0b11) }
 
-      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+    let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+    let(:object_line) { ObjectLineImage.with_one_object(column: 8) }
 
-      it 'has no background' do
-        mixer.join_control(0b10)
+    it 'leaves the objects on', :aggregate_failures do
+      mixer.turn_background_off
 
-        expect { mixer.put_pixel(0, 0, 1) }.not_to(change { picture.drawn_frame[0] })
-      end
-    end
-
-    context 'when the background goes on' do
-      subject(:mixer) { described_class.new(picture:, object_line: ObjectLineImage.with_no_object, control: 0b00) }
-
-      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
-
-      it 'has it already' do
-        mixer.join_control(0b01)
-
-        expect { mixer.put_pixel(0, 0, 1) }.to change { picture.drawn_frame[0] }.from(0).to(1)
-      end
-    end
-
-    context 'when the background goes off' do
-      subject(:mixer) { described_class.new(picture:, object_line: ObjectLineImage.with_no_object, control: 0b01) }
-
-      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
-
-      it 'still has it' do
-        mixer.join_control(0b00)
-
-        expect { mixer.put_pixel(0, 0, 1) }.to change { picture.drawn_frame[0] }.from(0).to(1)
-      end
+      expect { mixer.put_pixel(0, 0, 3) }.not_to(change { picture.drawn_frame[0] })
+      expect { mixer.put_pixel(0, 8, 3) }.to change { picture.drawn_frame[8] }.from(0).to(1)
     end
   end
 
+  describe '#turn_objects_off' do
+    subject(:mixer) { described_class.new(picture:, object_line:, control: 0b11) }
+
+    let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+    let(:object_line) { ObjectLineImage.with_one_object(column: 8) }
+
+    it 'leaves the background on' do
+      mixer.turn_objects_off
+
+      expect { mixer.put_pixel(0, 8, 3) }.to change { picture.drawn_frame[8] }.from(0).to(3)
+    end
+  end
+
+  # The object is in the columns 8 to 15. Plan 14, "Three more rules of the window".
+  describe '#fall_behind' do
+    subject(:mixer) { described_class.new(picture:, object_line:, control: 0b11) }
+
+    let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+    let(:object_line) { ObjectLineImage.with_one_object(column: 8) }
+
+    it 'puts the pixels one column before theirs, until the line ends', :aggregate_failures do
+      mixer.fall_behind
+
+      expect { mixer.put_pixel(2, 8, 3) }.to change { picture.drawn_frame[(2 * 160) + 7] }.from(0).to(1)
+      mixer.finish_line(2)
+      expect { mixer.put_pixel(3, 8, 3) }.to change { picture.drawn_frame[(3 * 160) + 8] }.from(0).to(1)
+    end
+  end
+
+  describe '#finish_line' do
+    subject(:mixer) { described_class.new(picture:, object_line: ObjectLineImage.with_no_object) }
+
+    let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+
+    it 'repeats the last pixel in the columns that are missing' do
+      mixer.fall_behind
+      mixer.put_pixel(2, 159, 3)
+      mixer.finish_line(2)
+
+      expect(picture.drawn_frame[(2 * 160) + 157, 4]).to eq([0, 3, 3, 0])
+    end
+
+    it 'changes nothing in a line that is whole' do
+      mixer.put_pixel(2, 158, 3)
+
+      expect { mixer.finish_line(2) }.not_to(change { picture.drawn_frame.sum })
+    end
+  end
+
+  # A tile goes to the screen at once, so nothing may be in its way.
   describe '#free_tile?' do
     context 'when the line has no object' do
       subject(:mixer) { described_class.new(picture:, object_line: ObjectLineImage.with_no_object) }
@@ -172,6 +200,17 @@ RSpec.describe Ruby::Gbc::Ppu::PixelMixer do
       let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
 
       it('is true') { expect(mixer).to be_free_tile(0) }
+    end
+
+    context 'when the screen is behind' do
+      subject(:mixer) { described_class.new(picture:, object_line: ObjectLineImage.with_no_object) }
+
+      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+
+      it 'is false until the line ends', :aggregate_failures do
+        expect { mixer.fall_behind }.to change { mixer.free_tile?(0) }.from(true).to(false)
+        expect { mixer.finish_line(0) }.to change { mixer.free_tile?(0) }.to(true)
+      end
     end
 
     context 'when the line has an object' do

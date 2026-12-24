@@ -21,14 +21,20 @@ module Ruby
 
         # A line that is no line, and that no register can hold.
         NO_LINE = 0x100
+        # Stands for the dot of a line that is not drawn. No line has it.
+        NOT_DRAWN = DOTS_PER_LINE
 
         # Dots of a line. LY changes at its start, and what depends on it 4 dots later.
         LINE_SETTLED = 4
         # Before mode 3 is seen in STAT, the PPU already took VRAM, and let OAM go for 4 dots.
         OBJECT_SCAN_END = 80
         DRAWING_START = 84
-        # The shortest mode 3 has 172 dots. Plan 14 makes it longer.
-        DRAWING_END = DRAWING_START + 172
+        # No line is drawn before this dot, so until then nobody has to be asked. It is the end of a line with no
+        # scroll, no window and no objects.
+        EARLIEST_DRAWING_END = DRAWING_START + 169
+        # The interrupt of mode 0 comes this long after mode 0 is seen in STAT.
+        HBLANK_REQUEST_DELAY = 1
+        EARLIEST_HBLANK_REQUEST = EARLIEST_DRAWING_END + HBLANK_REQUEST_DELAY
         # Dots of the last line, in which LY is 0 from `LINE_SETTLED` on.
         LAST_LINE_COMPARED_UNTIL = 8
         FIRST_LINE_COMPARED_FROM = 12
@@ -40,7 +46,9 @@ module Ruby
         DRAWING = 3
 
         # `position` is where the frame is at the dot 0 of the clock, counted in dots from the start of line 0.
-        def initialize(position:)
+        # `renderer` says when each line is drawn.
+        def initialize(position:, renderer:)
+          @renderer = renderer
           @running = true
           @frame_start = -position
           @short_line_end = 0
@@ -99,7 +107,28 @@ module Ruby
           return VBLANK if line > VISIBLE_LINES || (line == VISIBLE_LINES && dot_in_line >= LINE_SETTLED)
           return HBLANK if dot_in_line < DRAWING_START && short_line?(dot)
 
-          mode_in_drawn_line(dot_in_line)
+          mode_in_drawn_line(dot, dot_in_line)
+        end
+
+        # Whether the interrupt of mode 0 was already requested in the line of this dot, which is one that is drawn.
+        def hblank_requested?(dot, dot_in_line)
+          line_drawn?(dot - HBLANK_REQUEST_DELAY, dot_in_line - HBLANK_REQUEST_DELAY)
+        end
+
+        # The next dot in which mode 0 may request its interrupt. The line may turn out to be longer, and then there is
+        # another after it.
+        def next_hblank_request(dot)
+          position = position(dot)
+          line = position / DOTS_PER_LINE
+          dot_in_line = position - (line * DOTS_PER_LINE)
+          if line < VISIBLE_LINES && dot_in_line >= EARLIEST_HBLANK_REQUEST
+            return next_guess(dot) unless hblank_requested?(dot, dot_in_line)
+
+            line += 1
+          end
+          line = 0 if line >= VISIBLE_LINES
+
+          next_dot_at((line * DOTS_PER_LINE) + EARLIEST_HBLANK_REQUEST, after: dot)
         end
 
         # OAM is taken as soon as LY changes, before STAT says so.
@@ -107,14 +136,14 @@ module Ruby
           return true unless @running
 
           dot_in_line = dot_in_drawn_line(dot)
-          dot_in_line >= DRAWING_END || (dot_in_line < DRAWING_START && short_line?(dot))
+          line_drawn?(dot, dot_in_line) || (dot_in_line < DRAWING_START && short_line?(dot))
         end
 
         def object_memory_writable?(dot)
           return true unless @running
 
           dot_in_line = dot_in_drawn_line(dot)
-          return true if dot_in_line >= DRAWING_END || dot_in_line < LINE_SETTLED
+          return true if dot_in_line < LINE_SETTLED || line_drawn?(dot, dot_in_line)
           return false if dot_in_line >= DRAWING_START
 
           dot_in_line >= OBJECT_SCAN_END || short_line?(dot)
@@ -124,7 +153,7 @@ module Ruby
           return true unless @running
 
           dot_in_line = dot_in_drawn_line(dot)
-          dot_in_line < OBJECT_SCAN_END || dot_in_line >= DRAWING_END ||
+          dot_in_line < OBJECT_SCAN_END || line_drawn?(dot, dot_in_line) ||
             (dot_in_line < DRAWING_START && short_line?(dot))
         end
 
@@ -132,22 +161,32 @@ module Ruby
           return true unless @running
 
           dot_in_line = dot_in_drawn_line(dot)
-          dot_in_line < DRAWING_START || dot_in_line >= DRAWING_END
+          dot_in_line < DRAWING_START || line_drawn?(dot, dot_in_line)
         end
 
         private
 
-        def mode_in_drawn_line(dot_in_line)
-          return HBLANK if dot_in_line < LINE_SETTLED || dot_in_line >= DRAWING_END
+        # When the line that is being drawn can end, as far as the renderer knows.
+        def next_guess(dot) = [@renderer.earliest_line_end + HBLANK_REQUEST_DELAY, dot + 1].max
+
+        # Asking the renderer makes it draw, so it is done only near the end of a line. In VBlank there is no line.
+        def line_drawn?(dot, dot_in_line)
+          return true if dot_in_line == NOT_DRAWN
+
+          dot_in_line >= EARLIEST_DRAWING_END && @renderer.line_drawn?(dot - dot_in_line, dot)
+        end
+
+        def mode_in_drawn_line(dot, dot_in_line)
+          return HBLANK if dot_in_line < LINE_SETTLED || line_drawn?(dot, dot_in_line)
 
           dot_in_line < DRAWING_START ? OBJECT_SCAN : DRAWING
         end
 
-        # In VBlank the PPU draws nothing, as at the end of a line.
+        # Or `NOT_DRAWN`, in VBlank.
         def dot_in_drawn_line(dot)
           position = position(dot)
 
-          position >= VISIBLE_LINES * DOTS_PER_LINE ? DRAWING_END : position % DOTS_PER_LINE
+          position >= VISIBLE_LINES * DOTS_PER_LINE ? NOT_DRAWN : position % DOTS_PER_LINE
         end
 
         def compared_line_at_the_end(dot_in_line)

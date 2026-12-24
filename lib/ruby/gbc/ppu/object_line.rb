@@ -3,19 +3,14 @@
 module Ruby
   module Gbc
     class Ppu
-      # The pixels of the objects of one line, laid over each other (https://gbdev.io/pandocs/OAM.html). The renderer
-      # mixes them with the background.
+      # The pixels of the objects of one line, laid over each other (https://gbdev.io/pandocs/OAM.html). The mixer puts
+      # them over the background.
       #
       # Who is in front is decided among the objects alone. A pixel that has to stay behind the background still hides
       # those of the other objects (https://gbdev.io/pandocs/OAM.html#interaction-with-bg-over-obj-flag).
       class ObjectLine
-        # Where they are in the 4 bytes of an object, after Y and X.
-        TILE = 2
-        ATTRIBUTES = 3
-
         # https://gbdev.io/pandocs/OAM.html#byte-3--attributesflags
         BEHIND_BACKGROUND = Bits::BIT_7
-        UPSIDE_DOWN = Bits::BIT_6
         SIDE_TO_SIDE = Bits::BIT_5
 
         # A pixel is the colour number in the 2 lowest bits, 0 where there is no object, and above it the palette. So
@@ -37,21 +32,10 @@ module Ruby
         BLOCK_SHIFT = 3
         LAST_IN_BLOCK = WIDTH - 1
 
-        TILE_SHIFT = 4
-        BYTES_PER_ROW = 2
-        ROW_MASK = ObjectSearch::HEIGHT - 1
-        TALL_ROW_MASK = ObjectSearch::TALL_HEIGHT - 1
-        # The number of the first tile of a tall object is even. If its lowest bit is on, the console ignores it
-        # (https://gbdev.io/pandocs/OAM.html#byte-2--tile-index).
-        EVEN_TILE_MASK = 0xFE
-
-        # One for each X. It is always the same list, so that the renderer can keep it.
+        # One for each X. It is always the same list, so that the mixer can keep it.
         attr_reader :pixels
 
-        def initialize(video_bytes:, object_bytes:)
-          @video_bytes = video_bytes
-          @object_bytes = object_bytes
-          @tall = false
+        def initialize
           @pixels = Array.new(PAST_SCREEN + WIDTH, 0)
           @used_blocks = Array.new(@pixels.size >> BLOCK_SHIFT, false)
           @empty = true
@@ -68,61 +52,39 @@ module Ruby
             !@used_blocks[(pixel + LAST_IN_BLOCK) >> BLOCK_SHIFT] # glossary: block-number
         end
 
-        # Lays the objects that a search found, from the last to the first, so that the one in front stays on top. They
-        # have the size that the search says now.
-        def lay(search)
-          clear unless @empty
-          @tall = search.tall?
-
-          place = search.size
-          while place.positive?
-            place -= 1
-            column = search.columns[place]
-            lay_object(column, search.rows[place], search.addresses[place]) if column < PAST_SCREEN
-          end
-        end
-
-        private
-
         def clear
+          return if @empty
+
           @pixels.fill(0)
           @used_blocks.fill(false)
           @empty = true
         end
 
-        def lay_object(column, row, address)
-          attributes = @object_bytes[address + ATTRIBUTES]
+        # Lays the 8 pixels of an object under those that are already there. They come with 2 bits for each colour
+        # number, as `BackgroundFetcher#row` has them. `column` is the X, up to 167.
+        def lay(column, colour_numbers, attributes)
           @used_blocks[column >> BLOCK_SHIFT] = true # glossary: block-number
           @used_blocks[(column + LAST_IN_BLOCK) >> BLOCK_SHIFT] = true # glossary: block-number
           @empty = false
 
-          row ^= TALL_ROW_MASK if (attributes & UPSIDE_DOWN) != 0 # glossary: flag-set
-          lay_pixels(column, tile_row(@object_bytes[address + TILE], row), attributes)
-        end
-
-        # The colour numbers of 8 pixels, as `BackgroundFetcher#row` has them. The tiles are always those of $8000.
-        def tile_row(tile, row)
-          if @tall
-            tile &= EVEN_TILE_MASK # glossary: bits-off
-          else
-            row &= ROW_MASK # glossary: low-bits
-          end
-          address = (tile << TILE_SHIFT) + (row * BYTES_PER_ROW) # glossary: move-bits
-
-          BackgroundFetcher::LOW_BITS[@video_bytes[address]] + BackgroundFetcher::HIGH_BITS[@video_bytes[address + 1]]
-        end
-
-        def lay_pixels(column, colour_numbers, attributes)
           palette_and_priority = (attributes >> PALETTE_SHIFT) & PALETTE_MASK # glossary: bit-field
           palette_and_priority |= BEHIND if (attributes & BEHIND_BACKGROUND) != 0 # glossary: flag-set
           flipped = (attributes & SIDE_TO_SIDE) != 0 # glossary: flag-set
-          # The last pixel of the tile is in the lowest bits.
+          lay_pixels(column, colour_numbers, flipped, palette_and_priority)
+        end
+
+        private
+
+        # The last pixel of the tile is in the lowest bits.
+        def lay_pixels(column, colour_numbers, flipped, palette_and_priority)
           pixel = flipped ? column : column + WIDTH - 1
           step = flipped ? 1 : -1
 
           while colour_numbers != 0
             colour_number = colour_numbers & BackgroundFetcher::PIXEL_MASK # glossary: low-bits
-            @pixels[pixel] = palette_and_priority | colour_number if colour_number != 0 # glossary: bits-on
+            if colour_number != 0 && @pixels[pixel].zero?
+              @pixels[pixel] = palette_and_priority | colour_number # glossary: bits-on
+            end
             colour_numbers >>= BackgroundFetcher::BITS_PER_PIXEL # glossary: move-bits
             pixel += step
           end

@@ -8,7 +8,7 @@ RSpec.describe Ruby::Gbc::Ppu::VideoMemory do
     subject(:video_memory) { described_class.new(bytes:, clock:, timing:, renderer:) }
 
     let(:bytes) { Array.new(0x2000, 9) }
-    let(:timing) { Ruby::Gbc::Ppu::FrameTiming.new(position: 0) }
+    let(:timing) { Ruby::Gbc::Ppu::FrameTiming.new(position: 0, renderer: FixedLineEnds.new) }
     let(:renderer) { instance_double(Ruby::Gbc::Ppu::Renderer) }
     let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 100) }
 
@@ -23,7 +23,7 @@ RSpec.describe Ruby::Gbc::Ppu::VideoMemory do
     subject(:video_memory) { described_class.new(bytes:, clock:, timing:, renderer:) }
 
     let(:bytes) { Array.new(0x2000, 0) }
-    let(:timing) { Ruby::Gbc::Ppu::FrameTiming.new(position: 0) }
+    let(:timing) { Ruby::Gbc::Ppu::FrameTiming.new(position: 0, renderer: FixedLineEnds.new) }
     let(:renderer) { instance_double(Ruby::Gbc::Ppu::Renderer, catch_up: nil) }
     let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 0) }
 
@@ -49,7 +49,7 @@ RSpec.describe Ruby::Gbc::Ppu::VideoMemory do
     subject(:video_memory) { described_class.new(bytes:, clock:, timing:, renderer:) }
 
     let(:bytes) { Array.new(0x2000, 0) }
-    let(:timing) { Ruby::Gbc::Ppu::FrameTiming.new(position: 0) }
+    let(:timing) { Ruby::Gbc::Ppu::FrameTiming.new(position: 0, renderer: FixedLineEnds.new) }
     let(:renderer) { instance_double(Ruby::Gbc::Ppu::Renderer, catch_up: nil) }
     let(:clock) { instance_double(Ruby::Gbc::Bus) }
 

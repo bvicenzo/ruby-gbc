@@ -64,7 +64,7 @@ The CPU ends a write in a dot, and the PPU sees the new value near it:
 |---|---|
 | SCX, SCY, LCDC, BGP, OBP0, OBP1 | 1 before the end of the write |
 | WX, WY | the end of the write |
-| WY and the window bit of LCDC, for the frame to reach the window | 1 after they count |
+| WY and the window bit of LCDC, for the frame to reach the window | 1 after the end of the write |
 
 - In the dot before a palette counts, the screen has the bits of the old value and of the new one.
 - The background and the objects go off a dot sooner if the first pixel of the line is about to come out. So do the

@@ -11,7 +11,7 @@ RSpec.describe Ruby::Gbc::Ppu::StatInterrupt do
   describe '#read' do
     subject(:stat) { described_class.new(timing:, interrupts: Ruby::Gbc::InterruptController.new) }
 
-    let(:timing) { Ruby::Gbc::Ppu::FrameTiming.new(position: 0) }
+    let(:timing) { Ruby::Gbc::Ppu::FrameTiming.new(position: 0, renderer: FixedLineEnds.new(254)) }
 
     # "Bit 7 is unused and always returns '1'": TCAGBD, 8.5.
     context 'when no source is selected' do
@@ -63,7 +63,7 @@ RSpec.describe Ruby::Gbc::Ppu::StatInterrupt do
   describe '#deadline' do
     subject(:stat) { described_class.new(timing:, interrupts: Ruby::Gbc::InterruptController.new) }
 
-    let(:timing) { Ruby::Gbc::Ppu::FrameTiming.new(position: 0) }
+    let(:timing) { Ruby::Gbc::Ppu::FrameTiming.new(position: 0, renderer: FixedLineEnds.new(254)) }
 
     context 'when no source is selected' do
       it { expect(stat.deadline).to eq(Ruby::Gbc::NEVER) }
@@ -80,13 +80,13 @@ RSpec.describe Ruby::Gbc::Ppu::StatInterrupt do
     end
 
     context 'when the source is mode 0' do
-      it 'is the end of mode 3, in this line or in the next that is drawn', :aggregate_failures do
+      it 'is the first dot in which it may come, in this line or in the next that is drawn', :aggregate_failures do
         stat.write(100, 0b0000_1000)
-        expect(stat.deadline).to eq(255)
+        expect(stat.deadline).to eq(254)
         stat.write(300, 0b0000_1000)
-        expect(stat.deadline).to eq(456 + 255)
+        expect(stat.deadline).to eq(456 + 254)
         stat.write((143 * 456) + 300, 0b0000_1000)
-        expect(stat.deadline).to eq(70_224 + 255)
+        expect(stat.deadline).to eq(70_224 + 254)
       end
     end
 
@@ -132,14 +132,14 @@ RSpec.describe Ruby::Gbc::Ppu::StatInterrupt do
     context 'when there are several sources' do
       before { stat.write(100, 0b0010_1000) }
 
-      it('is the nearest') { expect(stat.deadline).to eq(255) }
+      it('is the nearest') { expect(stat.deadline).to eq(254) }
     end
   end
 
   describe '#catch_up' do
     subject(:stat) { described_class.new(timing:, interrupts:) }
 
-    let(:timing) { Ruby::Gbc::Ppu::FrameTiming.new(position: 0) }
+    let(:timing) { Ruby::Gbc::Ppu::FrameTiming.new(position: 0, renderer: FixedLineEnds.new(254)) }
     let(:interrupts) { Ruby::Gbc::InterruptController.new }
 
     before { stat.compare_with(0, 200) }
@@ -161,7 +161,22 @@ RSpec.describe Ruby::Gbc::Ppu::StatInterrupt do
         stat.catch_up(255)
 
         expect(interrupts.read(0xFF0F)).to eq(0b1110_0010)
-        expect(stat.deadline).to eq(456 + 255)
+        expect(stat.deadline).to eq(456 + 254)
+      end
+    end
+
+    # The scroll, the window and the objects make a line longer, and nobody knows it before it is drawn.
+    context 'when the line goes on after the first dot in which mode 0 could come' do
+      let(:long_lines) { Ruby::Gbc::Ppu::FrameTiming.new(position: 0, renderer: FixedLineEnds.new(270)) }
+
+      it 'requests nothing then, and waits for the end that the renderer sees', :aggregate_failures do
+        patient_stat = described_class.new(timing: long_lines, interrupts:)
+        patient_stat.compare_with(0, 200)
+        patient_stat.write(100, 0b0000_1000)
+
+        expect { patient_stat.catch_up(254) }.not_to(change { interrupts.read(0xFF0F) }.from(0xE0))
+        expect(patient_stat.deadline).to eq(271)
+        expect { patient_stat.catch_up(271) }.to change { interrupts.read(0xFF0F) }.to(0xE2)
       end
     end
 
@@ -177,7 +192,7 @@ RSpec.describe Ruby::Gbc::Ppu::StatInterrupt do
         stat.catch_up(456)
 
         expect(interrupts.read(0xFF0F)).to eq(0b1110_0000)
-        expect(stat.deadline).to eq(456 + 255)
+        expect(stat.deadline).to eq(456 + 254)
       end
     end
 
@@ -257,7 +272,7 @@ RSpec.describe Ruby::Gbc::Ppu::StatInterrupt do
   describe '#write' do
     subject(:stat) { described_class.new(timing:, interrupts:) }
 
-    let(:timing) { Ruby::Gbc::Ppu::FrameTiming.new(position: 0) }
+    let(:timing) { Ruby::Gbc::Ppu::FrameTiming.new(position: 0, renderer: FixedLineEnds.new(254)) }
     let(:interrupts) { Ruby::Gbc::InterruptController.new }
 
     before { stat.compare_with(0, 7) }
@@ -355,7 +370,7 @@ RSpec.describe Ruby::Gbc::Ppu::StatInterrupt do
   describe '#compare_with' do
     subject(:stat) { described_class.new(timing:, interrupts:) }
 
-    let(:timing) { Ruby::Gbc::Ppu::FrameTiming.new(position: 0) }
+    let(:timing) { Ruby::Gbc::Ppu::FrameTiming.new(position: 0, renderer: FixedLineEnds.new(254)) }
     let(:interrupts) { Ruby::Gbc::InterruptController.new }
 
     before do
@@ -425,7 +440,7 @@ RSpec.describe Ruby::Gbc::Ppu::StatInterrupt do
   describe '#lcd_started' do
     subject(:stat) { described_class.new(timing:, interrupts:) }
 
-    let(:timing) { Ruby::Gbc::Ppu::FrameTiming.new(position: 0) }
+    let(:timing) { Ruby::Gbc::Ppu::FrameTiming.new(position: 0, renderer: FixedLineEnds.new(254)) }
     let(:interrupts) { Ruby::Gbc::InterruptController.new }
 
     before do
