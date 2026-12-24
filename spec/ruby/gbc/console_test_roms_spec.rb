@@ -243,6 +243,125 @@ RSpec.describe Ruby::Gbc::Console do
     end
 
     context(
+      'when it runs the ROM mbc1/bits_bank1 of Mooneye',
+      test_rom: 'mooneye-test-suite/emulator-only/mbc1/bits_bank1.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/emulator-only/mbc1/bits_bank1.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM mbc1/bits_bank2 of Mooneye',
+      test_rom: 'mooneye-test-suite/emulator-only/mbc1/bits_bank2.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/emulator-only/mbc1/bits_bank2.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM mbc1/bits_mode of Mooneye',
+      test_rom: 'mooneye-test-suite/emulator-only/mbc1/bits_mode.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/emulator-only/mbc1/bits_mode.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM mbc1/bits_ramg of Mooneye',
+      test_rom: 'mooneye-test-suite/emulator-only/mbc1/bits_ramg.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/emulator-only/mbc1/bits_ramg.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM mbc1/multicart_rom_8Mb of Mooneye',
+      test_rom: 'mooneye-test-suite/emulator-only/mbc1/multicart_rom_8Mb.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/emulator-only/mbc1/multicart_rom_8Mb.gb'))
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM mbc1/ram_256kb of Mooneye',
+      test_rom: 'mooneye-test-suite/emulator-only/mbc1/ram_256kb.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/emulator-only/mbc1/ram_256kb.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM mbc1/ram_64kb of Mooneye',
+      test_rom: 'mooneye-test-suite/emulator-only/mbc1/ram_64kb.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/emulator-only/mbc1/ram_64kb.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM mbc1/rom_16Mb of Mooneye',
+      test_rom: 'mooneye-test-suite/emulator-only/mbc1/rom_16Mb.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/emulator-only/mbc1/rom_16Mb.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM mbc1/rom_1Mb of Mooneye',
+      test_rom: 'mooneye-test-suite/emulator-only/mbc1/rom_1Mb.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/emulator-only/mbc1/rom_1Mb.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM mbc1/rom_2Mb of Mooneye',
+      test_rom: 'mooneye-test-suite/emulator-only/mbc1/rom_2Mb.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/emulator-only/mbc1/rom_2Mb.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM mbc1/rom_4Mb of Mooneye',
+      test_rom: 'mooneye-test-suite/emulator-only/mbc1/rom_4Mb.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/emulator-only/mbc1/rom_4Mb.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM mbc1/rom_512kb of Mooneye',
+      test_rom: 'mooneye-test-suite/emulator-only/mbc1/rom_512kb.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/emulator-only/mbc1/rom_512kb.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM mbc1/rom_8Mb of Mooneye',
+      test_rom: 'mooneye-test-suite/emulator-only/mbc1/rom_8Mb.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/emulator-only/mbc1/rom_8Mb.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
       'when it runs the ROM 01-special of Blargg',
       :slow,
       test_rom: 'blargg/cpu_instrs/individual/01-special.gb'
@@ -372,6 +491,18 @@ RSpec.describe Ruby::Gbc::Console do
       test_rom: 'blargg/mem_timing/individual/03-modify_timing.gb'
     ) do
       subject(:run) { TestRoms::RomRun.from_file(test_rom_path('blargg/mem_timing/individual/03-modify_timing.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context 'when it runs the ROM cpu_instrs of Blargg', :slow, test_rom: 'blargg/cpu_instrs/cpu_instrs.gb' do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('blargg/cpu_instrs/cpu_instrs.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context 'when it runs the ROM mem_timing of Blargg', :slow, test_rom: 'blargg/mem_timing/mem_timing.gb' do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('blargg/mem_timing/mem_timing.gb')) }
 
       it { expect(run.result).to be_passed }
     end
