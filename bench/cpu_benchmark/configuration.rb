@@ -9,10 +9,9 @@ module CpuBenchmark
 
   # The ways of running Ruby. Every benchmark compares the first three.
   #
-  # A JIT normally starts after the emulator has run interpreted for a while. When a method that reads a constant is
-  # called for the first time by code that is already compiled, the JIT gives up on it, and from then on it runs
-  # interpreted (docs/benchmarks.md, "The JIT starts late"). The configurations "at start" are there to show how much
-  # that costs.
+  # A JIT normally starts after the emulator has run interpreted for a while. With YJIT on from the start, a method that
+  # reads a constant, and is called for the first time by code already compiled, may stay interpreted for good
+  # (docs/benchmarks.md, "The JIT starts late"). The configurations "at start" are there to show how much that costs.
   module Configuration
     JITS = { 'yjit' => RubyVM::YJIT, 'zjit' => RubyVM::ZJIT }.freeze
     FLAGS = {

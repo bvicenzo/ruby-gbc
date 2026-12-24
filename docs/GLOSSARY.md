@@ -117,11 +117,13 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | Term | Meaning |
 |---|---|
 | Checksum | a number computed from some bytes, which shows whether they changed. The header's is a small sum, which two different headers can share; that of a file is a SHA-256, which in practice no two files share |
+| Baseline | the code as it is, to which a variant is compared |
 | CI | continuous integration: the checks GitHub runs on every push |
 | Digest of a package | the checksum of the list of its files' checksums, so one value stands for all of them |
 | Fork | a copy of someone's repository in one's own GitHub account |
 | GPU | the graphics processor of the computer |
 | HTTP, URL | the protocol of the web, and the address of a file on it |
+| Interpreter | the part of Ruby that runs a program step by step, without turning it into machine code |
 | JIT | just-in-time compiler: turns running code into machine code |
 | JSON, YAML | text formats for data |
 | KiB, MiB | kibibyte and mebibyte: 1024 bytes, and 1024 times that; `KIBIBYTE` in the code |
@@ -132,6 +134,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | SHA-256 | the hash used for checksums and digests |
 | Spinel | matz's ahead-of-time Ruby compiler |
 | TDD | test-driven development: the test is written, and seen failing, before the code |
+| Variant | the same code written another way, only to compare speeds |
 | YJIT, ZJIT | the two JITs of CRuby; YJIT is this project's target |
 
 ## Bit operations

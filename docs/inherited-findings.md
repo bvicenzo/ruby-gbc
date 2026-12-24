@@ -63,9 +63,9 @@ at every commit.
 | Finding | Evidence | Source | Conditions | Status | Reopened by |
 |---|---|---|---|---|---|
 | Flag tests on hot paths are inline operators; `anybits?` and `nobits?` elsewhere | The predicates are C calls: a frame went from 70.9 to 54.5 ms (-23%) | plan 25, decision 72 | Mac, frames, YJIT | adopted; plan 25 as a whole repeated here | a Ruby that inlines them |
-| Opcode dispatch is a two-level `case`, on the high nibble and then the low one | Against one 256-way `case`: +21% YJIT, +261% ZJIT, -6% no JIT. A table of lambdas: -16% under YJIT | plan 10 | Mac, CPU | adopted; on the i7 the lambdas are -12.7% YJIT, +8.3% ZJIT, +1.6% no JIT (plan 48) | the SM83's second table, `$CB`, measured in plan 09 |
+| Opcode dispatch is a two-level `case`, on the high nibble and then the low one | Against one 256-way `case`: +21% YJIT, +261% ZJIT, -6% no JIT. A table of lambdas: -16% under YJIT | plan 10 | Mac, CPU | adopted; on the i7 the lambdas are -12.7% YJIT, +8.3% ZJIT, +1.6% no JIT (plan 48) | the SM83's second table, `$CB`: decoded by fields it is no faster (plan 09) |
 | Memory is an `Array` of Integer | Under YJIT a binary `String` is -3.6% and `IO::Buffer` -24% | plan 10, decision 2 | Mac, CPU | adopted; on the i7 `String` is -4.7% and `IO::Buffer` -21.3% (plan 48) | |
-| One boolean instance variable per flag, composed into a byte only when needed | About +5% under YJIT | plan 10, decision 6 | Mac, CPU | adopted | the SM83 computes H often: plan 09's profile |
+| One boolean instance variable per flag, composed into a byte only when needed | About +5% under YJIT | plan 10, decision 6 | Mac, CPU | adopted | the SM83 computes H often: a profile that shows it |
 | Banked memory is read through a table of window offsets | About 3%, kept for the flexibility | plan 19, decisions 46 and 52 | Mac, CPU | adopted | |
 | Components push their interrupts; the CPU does not query them | A query per step cost about 8% under YJIT | decision 25 | Mac, CPU | adopted | |
 | Components catch up only at register accesses and at the next predictable event | About -7% per frame for the PPU; with runs of quiet cycles, -18% for the APU | plans 28 and 29, decisions 74, 78 and 79 | Mac, frames, YJIT | adopted, with the Game Boy's exact access times (architecture decision 6); both plans repeated here | games that poll or write in the middle of lines more than expected |
@@ -84,14 +84,21 @@ at every commit.
 | Question | What ruby-nes found | Settled by |
 |---|---|---|
 | The default JIT | YJIT led on every workload. The gap did not close steadily: see below | plan 24 |
-| Readable `Bits` helpers on per-instruction paths | Nothing measurable under YJIT (+3.1% on the Mac, +2.2% on the i7, within the noise); -14% and -9.3% without a JIT, -6.4% under ZJIT on the i7. "Readable is slow" was true of flag predicates and per-pixel calls, not of every helper | plan 09 |
-| The cost of checking interrupts at every instruction | Inlining it gave 14% to 16% on the CPU alone, but skipping it at rest only about 1% on frames | plan 09, then 19 |
+| Readable `Bits` helpers on per-instruction paths. **Settled: not on hot paths**, they cost 7% under YJIT, 9% under ZJIT and 8% with no JIT here ([benchmarks](benchmarks.md)) | Nothing measurable under YJIT (+3.1% on the Mac, +2.2% on the i7, within the noise); -14% and -9.3% without a JIT, -6.4% under ZJIT on the i7. "Readable is slow" was true of flag predicates and per-pixel calls, not of every helper | plan 09 |
+| The cost of checking interrupts at every instruction. **On the CPU alone:** asking the devices was the cost, 14%, and is gone; one flag for the rare states gives 3% to 4%, not kept | Inlining it gave 14% to 16% on the CPU alone, but skipping it at rest only about 1% on frames | plan 09, then 19 |
 | ZJIT's profiling depth | `--zjit-num-profiles=50` gave +13.2% | plan 24 |
 
 **A correction to the kickoff brief.** It says that YJIT led "by less with each round", with ZJIT reaching 85% of it.
 The benchmarks show an oscillation: ZJIT's speed on frames as a share of YJIT's was 66% after plan 25, 70% after 28, 89%
 after 29, 85% after 30, 72% after 31, 80% in plan 48 and 85% after plan 51. The first five are from the Mac. Each
 optimisation helped one JIT more than the other, so the question stays open for this workload.
+
+## Found here
+
+| Finding | Evidence | Source |
+|---|---|---|
+| YJIT must start after some interpreted frames | The CPU alone went from 9.1 to 31.8 million machine cycles a second. ruby-nes measures with the JIT on from the start, so its numbers may hide the same | [benchmarks](benchmarks.md#the-jit-starts-late) |
+| A pull toward the next event, kept as one number, beats asking each device | +14% under YJIT | [benchmarks](benchmarks.md#the-devices-called-by-deadline) |
 
 ## Tried and discarded
 

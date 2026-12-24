@@ -26,6 +26,7 @@ Out: optimisations (plan 24).
 
 ## Design notes
 
+- The JIT starts after some interpreted frames, as in plan 09. How many are enough for the picture is measured here.
 - Workloads: one free test ROM that scrolls or draws sprites, and one per reference game present, each with an input
   script.
 - `rake bench:compare[base]` runs the base commit from a worktree, alternating with the current one.

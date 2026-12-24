@@ -18,6 +18,7 @@ while the code stays readable for people who do not know the hardware. It follow
 - [Glossary](docs/GLOSSARY.md): every term and acronym
 - [Test ROMs](docs/test-roms.md): the programs that judge the emulation, and their results
 - [Reference games](docs/reference-games.md): the four games that must run, and what their cartridges hold
+- [Benchmarks](docs/benchmarks.md): how fast it is, and what each attempt to make it faster gave
 - [Inherited findings](docs/inherited-findings.md): what ruby-nes already proved about fast Ruby
 
 ## Development
@@ -41,6 +42,12 @@ To see what the CPU does with it, one instruction to a line:
 
 ```sh
 bundle exec rake cpu:trace ROM='roms/game.gb' COUNT=10
+```
+
+To measure the CPU alone (about a minute and a half):
+
+```sh
+bundle exec rake bench:cpu
 ```
 
 ## Legal

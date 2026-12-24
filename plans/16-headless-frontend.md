@@ -36,6 +36,10 @@ Out: the window (plan 18), WAV output (plan 23).
   needs only Ruby's `zlib`, so the emulator gains no runtime dependency.
 - `--model dmg|cgb` overrides the choice made from the header. `cgb` says it is not available until plan 25.
 
+- Whoever starts the emulator turns YJIT on, after some interpreted frames, and not with `--yjit`: plan 09 found the CPU
+  three times slower when the JIT is on from the start ([benchmarks](../docs/benchmarks.md#the-jit-starts-late)). Ten
+  frames were enough for the CPU alone.
+
 ## Tasks
 
 - [ ] The interface, `Driver` and `Frontends::Headless`
@@ -53,6 +57,8 @@ Out: the window (plan 18), WAV output (plan 23).
 
 1. The command's shape: subcommands or options only. Recommendation: `ruby-gbc run <rom>` for headless and
    `ruby-gbc <rom>` for the window.
+2. When the JIT starts, and how to ask for another one. Recommendation: the `Driver` turns YJIT on after 60 frames, one
+   second of the game, and `--jit yjit|zjit|none` chooses. The digest cannot depend on it.
 
 ## References
 

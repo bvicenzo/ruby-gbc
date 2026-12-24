@@ -169,13 +169,14 @@ speed and 2 in double speed ([Rendering](https://gbdev.io/pandocs/Rendering.html
    the hardware reads in the last quarter of the cycle and writes in its second half
    ([gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), figures C.9 and C.10). We assume the same for the registers,
    which the figures do not show.
-   *(hypothesis: that this costs little per access, plan 09; that the end is the right place, confirmed by the test ROMs
-   of plans 06, 07 and 14.)*
+   *(Plan 09 measured the cost: keeping the clock in the CPU instead is no faster. Hypothesis: that the end is the right
+   place, confirmed by the test ROMs of plans 06, 07 and 14.)*
 2. **Components catch up on access.** Before a device answers an access that depends on time, it runs up to the clock.
 3. **Deadlines.** Each component that can interrupt the CPU gives the dot of its next event: the PPU's next enabled
    interrupt or VBlank, the timer's overflow, the serial transfer's end; on CGB also the next HBlank of a running HDMA.
-   `Console#run_frame` steps the CPU and compares the clock with the nearest of them. Any write that can move a deadline
-   recomputes it.
+   The interrupt controller keeps the nearest of them, `next_deadline`, and a component calls `deadline_changed` when
+   its own moves. After each instruction the console only compares that number with the clock, and calls the components
+   when it comes (+14% on the CPU alone, plan 09).
 4. **Interrupts are pushed.** Components call `InterruptController#request(source)`; the controller keeps the pending
    set, IF & IE, up to date. The CPU reads one Integer per instruction. A program can read IF in the middle of an
    instruction, when a component is still behind the clock, so the controller lets those that `attach` gave it catch up
@@ -267,6 +268,11 @@ Rules on hot paths, all from [`inherited-findings.md`](inherited-findings.md):
 - A long catch-up loop calls a method per step instead of holding the body.
 - No value changes class after boot: "never" is a large Integer, not `Float::INFINITY` or `nil`.
 
+One more rule is about running the code, not writing it. **The JIT starts after some interpreted frames**, never with
+Ruby. With YJIT, a method that reads a constant, and that is called for the first time by code already compiled, may
+stay interpreted for good; with the JIT on from the start, the CPU was three times slower
+([benchmarks](benchmarks.md#the-jit-starts-late)). So whoever starts the emulator calls `RubyVM::YJIT.enable` itself.
+
 ## Readability
 
 The code mirrors hardware but must read like prose to someone who does not know the Game Boy. The rules apply to
@@ -321,8 +327,8 @@ the plan in the last column.
 | 3 | Memory is an `Array` of Integer | Faster than `String` and `IO::Buffer` under YJIT | inherited |
 | 4 | One boolean instance variable per CPU flag, composed into F only when needed | About +5% under YJIT | inherited |
 | 5 | Opcode dispatch is a `case` on the high nibble, then on the low one | +21% under YJIT over a single `case` | inherited |
-| 6 | The clock advances at every bus access, before it; components catch up lazily | Exact access times without running every component every cycle | hypothesis on cost (09) and on the end of the cycle (06, 07, 14) |
-| 7 | Deadlines for events, and interrupts pushed to one controller | The CPU runs undisturbed between events | settled, tuned in 10 |
+| 6 | The clock advances at every bus access, before it; components catch up lazily | Exact access times without running every component every cycle | cost settled in 09; hypothesis on the end of the cycle (06, 07, 14) |
+| 7 | Deadlines for events, and interrupts pushed to one controller | The CPU runs undisturbed between events | settled; the nearest one kept in one number since 09; tuned in 10 |
 | 8 | Reading LY or STAT computes the position without drawing | Polling loops would otherwise cut every line into short runs | hypothesis (10) |
 | 9 | Models are composed at construction; no model test on hot paths | No cost per cycle, and each difference has a place of its own | settled |
 | 10 | Flag tests on hot paths are inline operators | `anybits?` is a C call: 23% of a frame in ruby-nes | inherited |
@@ -338,12 +344,13 @@ the plan in the last column.
 | 20 | No threads or Ractors in the core | Message passing would cost more than it saves | inherited |
 | 21 | Real time is 59.73 frames per second | The Game Boy's rate, not 60 | settled |
 | 22 | Banked memory is read through a table of window offsets | One read path for every mapper; about 3% in ruby-nes | inherited, 08 |
-| 23 | A register pair is two 8-bit variables, combined when it is needed | Most loads use one half, and the code reads as the opcode table | hypothesis on cost (09) |
+| 23 | A register pair is two 8-bit variables, combined when it is needed Most loads use one half, and the code reads as the opcode table; pairs of 16 bits gave +3% under YJIT and lost in the others | settled, 09
 | 24 | An instruction starts by reading its own opcode, though the hardware reads it while the previous one ends | The same accesses on the same cycles, and simpler; interrupts may need more | settled, interrupts in 06 |
 | 25 | An undefined opcode locks the CPU up, which is a state to ask about and not an error; time goes on | It is what the console does, and one test suite ends that way on purpose | settled |
-| 26 | The `$CB` table is a two-level `case` of 256 lines, like the main one, and not decoded by fields | It is compared with the published table line by line, and the shape is the one that ran best | hypothesis on cost (09) |
+| 26 | The `$CB` table is a two-level `case` of 256 lines, like the main one, and not decoded by fields | It is compared with the published table line by line, and the shape is the one that ran best; by fields it is no faster | settled, 09 |
 | 27 | `STOP` has 2 bytes, as Pan Docs, gb-opcodes and SameBoy say, though the sm83 cases say 1, so the file `10.json` is not run | The documentation is the truth, and the cases come from another emulator | settled; 1 byte with an interrupt pending, since 06 |
 | 28 | The call of an interrupt's handler pushes the program counter on its fourth and fifth machine cycles, and chooses the interrupt between them | Pan Docs' list of the 5 cycles is a presumption; the notes that it links and SameBoy agree on the order, `ie_push` judges the first push, and no ROM the second | settled |
 | 29 | `HALT` ends in no time of its own | A Mooneye test verified on the DMG says so for VBlank. TCAGBD's extra 4 clocks are right for the timer, and decision 31 explains them | hypothesis, 10 |
 | 30 | The system counter is a component of its own, and tells those that watch its bits when a program resets it | The timer, the serial port and the sound share it | settled |
 | 31 | A CPU that runs sees the interrupts requested until the end of the next fetch; one at rest, only those requested until now | Mooneye's `rapid_toggle`, Gambatte's `tima` and GBMicrotest's `int_timer` ROMs measure it | settled |
+| 32 | YJIT is turned on by the program, after some interpreted frames | With the JIT on from the start the CPU alone is about three times slower | settled for benchmarks (09); 16 and 18 for the frontends |
