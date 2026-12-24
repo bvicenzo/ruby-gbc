@@ -41,8 +41,8 @@ Out: taking interrupts and waking from `HALT` (plan 06), the button that wakes f
 - A CPU that is locked up, halted or stopped lets one machine cycle pass at each `step`. One boolean covers the three on
   the hot path; `locked?`, `halted?` and `stopped?` tell which one it is. The core prints nothing, so `STOP` does not
   warn: whoever runs the CPU asks.
-- The sm83 cases also have `ime`, and `ei` after `EI`. The runner of plan 03 does not compare them; this plan makes it do
-  so. They also have `ie`, but only before the instruction, so there is nothing to compare it with.
+- The sm83 cases also have `ime`, and `ei` after `EI`. The runner of plan 03 does not compare them, and this plan makes
+  it do so. They also have `ie`, but only before the instruction, so there is nothing to compare it with.
 - With the table complete, `Cpu::UnimplementedOpcode` (plan 03) goes away.
 - `Debug::Tracer` gives the state before each instruction in Gameboy Doctor's format
   ([Gameboy Doctor](https://github.com/robert/gameboy-doctor)). It is not a hot path.
@@ -57,8 +57,8 @@ Settled with the user on 2026-12-24.
 
 1. **`STOP` has 2 bytes, and the second is read and ignored.** The sources disagree. Pan Docs, gb-opcodes and SameBoy
    say 2, while the sm83 case file `10.json` moves the program counter by 1. The documentation is the truth, and the
-   cases were translated from another emulator, so **`10.json` is not run**. No test ROM that we found decides it for the
-   DMG. Pan Docs also has the exception, 1 byte when an interrupt is pending, which plan 06 adds.
+   cases were translated from another emulator, so **`10.json` is not run**. No test ROM that we found decides it for
+   the DMG. Pan Docs also has the exception, 1 byte when an interrupt is pending, which plan 06 adds.
 2. **The sm83 cases of `HALT` have 3 machine cycles: the instruction takes 1, and the CPU rests for the other 2.** The
    runner lets a halted CPU rest until the cycles of the case have passed. It looks at the state of the CPU, not at the
    opcode.

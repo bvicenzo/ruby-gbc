@@ -1,0 +1,35 @@
+# frozen_string_literal: true
+
+module Ruby
+  module Gbc
+    class Cpu
+      # The instructions that choose where the program goes on. The order of the accesses is that of
+      # https://gekkio.fi/files/gb-docs/gbctr.pdf, 7.7. One with a condition reads its operand even when the condition is
+      # false, and none of them changes a flag.
+      module ControlFlow
+        private
+
+        def jump(address)
+          @bus.idle
+          @program_counter = address
+        end
+
+        def jump_if(condition)
+          address = fetch_word
+          jump(address) if condition
+        end
+
+        # The offset has a sign, and counts from the instruction after this one.
+        def jump_relative(offset)
+          signed_offset = (offset ^ Bits::SIGN_BIT) - Bits::SIGN_BIT # glossary: signed-byte
+          jump((@program_counter + signed_offset) & Bits::WORD_MASK) # glossary: wrap-to-word
+        end
+
+        def jump_relative_if(condition)
+          offset = fetch_byte
+          jump_relative(offset) if condition
+        end
+      end
+    end
+  end
+end

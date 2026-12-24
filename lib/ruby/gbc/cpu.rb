@@ -7,6 +7,7 @@ require_relative 'cpu/arithmetic'
 require_relative 'cpu/logic'
 require_relative 'cpu/rotations'
 require_relative 'cpu/single_bits'
+require_relative 'cpu/control_flow'
 require_relative 'cpu/dispatch'
 require_relative 'cpu/prefixed_dispatch'
 
@@ -26,6 +27,7 @@ module Ruby
       include Logic
       include Rotations
       include SingleBits
+      include ControlFlow
       include Dispatch
       include PrefixedDispatch
 

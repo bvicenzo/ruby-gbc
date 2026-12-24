@@ -46,6 +46,7 @@ module Ruby
             when 0x15 then @register_d = decrement(@register_d) # DEC D
             when 0x16 then @register_d = fetch_byte # LD D, n
             when 0x17 then keep_rotated_accumulator(rotate_left(@accumulator)) # RLA
+            when 0x18 then jump_relative(fetch_byte) # JR e
             when 0x19 then add_to_hl(address_in_de) # ADD HL, DE
             when 0x1A then @accumulator = @bus.read(address_in_de) # LD A, (DE)
             when 0x1B then load_de(decrement_word(address_in_de)) # DEC DE
@@ -57,6 +58,7 @@ module Ruby
             end
           when 0x2
             case opcode
+            when 0x20 then jump_relative_if(!@flags.zero?) # JR NZ, e
             when 0x21 then load_hl(fetch_word) # LD HL, nn
             when 0x22 then @bus.write(address_in_hl_then_increment, @accumulator) # LD (HL+), A
             when 0x23 then load_hl(increment_word(address_in_hl)) # INC HL
@@ -64,17 +66,18 @@ module Ruby
             when 0x25 then @register_h = decrement(@register_h) # DEC H
             when 0x26 then @register_h = fetch_byte # LD H, n
             when 0x27 then decimal_adjust # DAA
+            when 0x28 then jump_relative_if(@flags.zero?) # JR Z, e
             when 0x29 then add_to_hl(address_in_hl) # ADD HL, HL
             when 0x2A then @accumulator = @bus.read(address_in_hl_then_increment) # LD A, (HL+)
             when 0x2B then load_hl(decrement_word(address_in_hl)) # DEC HL
             when 0x2C then @register_l = increment(@register_l) # INC L
             when 0x2D then @register_l = decrement(@register_l) # DEC L
             when 0x2E then @register_l = fetch_byte # LD L, n
-            when 0x2F then complement_accumulator # CPL
-            else refuse(opcode)
+            else complement_accumulator # $2F, CPL
             end
           when 0x3
             case opcode
+            when 0x30 then jump_relative_if(!@flags.carry?) # JR NC, e
             when 0x31 then @stack_pointer = fetch_word # LD SP, nn
             when 0x32 then @bus.write(address_in_hl_then_decrement, @accumulator) # LD (HL-), A
             when 0x33 then @stack_pointer = increment_word(@stack_pointer) # INC SP
@@ -82,14 +85,14 @@ module Ruby
             when 0x35 then @bus.write(address_in_hl, decrement(@bus.read(address_in_hl))) # DEC (HL)
             when 0x36 then @bus.write(address_in_hl, fetch_byte) # LD (HL), n
             when 0x37 then set_carry_flag # SCF
+            when 0x38 then jump_relative_if(@flags.carry?) # JR C, e
             when 0x39 then add_to_hl(@stack_pointer) # ADD HL, SP
             when 0x3A then @accumulator = @bus.read(address_in_hl_then_decrement) # LD A, (HL-)
             when 0x3B then @stack_pointer = decrement_word(@stack_pointer) # DEC SP
             when 0x3C then @accumulator = increment(@accumulator) # INC A
             when 0x3D then @accumulator = decrement(@accumulator) # DEC A
             when 0x3E then @accumulator = fetch_byte # LD A, n
-            when 0x3F then complement_carry_flag # CCF
-            else refuse(opcode)
+            else complement_carry_flag # $3F, CCF
             end
           when 0x4
             case opcode
@@ -246,8 +249,11 @@ module Ruby
           when 0xC
             case opcode
             when 0xC1 then load_bc(pop_word) # POP BC
+            when 0xC2 then jump_if(!@flags.zero?) # JP NZ, nn
+            when 0xC3 then jump(fetch_word) # JP nn
             when 0xC5 then push(@register_b, @register_c) # PUSH BC
             when 0xC6 then add(fetch_byte) # ADD n
+            when 0xCA then jump_if(@flags.zero?) # JP Z, nn
             when 0xCB then execute_prefixed(fetch_byte) # the prefix of the second table
             when 0xCE then add_with_carry(fetch_byte) # ADC n
             else refuse(opcode)
@@ -255,8 +261,10 @@ module Ruby
           when 0xD
             case opcode
             when 0xD1 then load_de(pop_word) # POP DE
+            when 0xD2 then jump_if(!@flags.carry?) # JP NC, nn
             when 0xD5 then push(@register_d, @register_e) # PUSH DE
             when 0xD6 then subtract(fetch_byte) # SUB n
+            when 0xDA then jump_if(@flags.carry?) # JP C, nn
             when 0xDE then subtract_with_carry(fetch_byte) # SBC n
             when 0xD3, 0xDB, 0xDD then lock_up(opcode) # undefined
             else refuse(opcode)
@@ -269,6 +277,7 @@ module Ruby
             when 0xE5 then push(@register_h, @register_l) # PUSH HL
             when 0xE6 then and_with(fetch_byte) # AND n
             when 0xE8 then add_to_stack_pointer # ADD SP, e
+            when 0xE9 then @program_counter = address_in_hl # JP HL
             when 0xEA then @bus.write(fetch_word, @accumulator) # LD (nn), A
             when 0xEE then exclusive_or_with(fetch_byte) # XOR n
             when 0xE3, 0xE4, 0xEB, 0xEC, 0xED then lock_up(opcode) # undefined
