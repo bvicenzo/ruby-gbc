@@ -1,6 +1,6 @@
 # 14 — Mode 3 timing
 
-**Status:** pending
+**Status:** in progress (base 3c04e0e)
 **Depends on:** [13](13-sprites-and-oam-dma.md)
 **Loop:** correctness loop
 
@@ -15,8 +15,9 @@ depend on that. This is the most delicate timing in the machine, so it has a pla
 
 ## Context
 
-- Penalties for scroll, window and objects: [Mode 3 length](https://gbdev.io/pandocs/Rendering.html). The queue step by
-  step: [Pixel FIFO](https://gbdev.io/pandocs/pixel_fifo.html). That page marks parts of itself as unconfirmed.
+- Penalties for scroll, window and objects: [Mode 3 length](https://gbdev.io/pandocs/Rendering.html#mode-3-length). The
+  queue step by step: [Pixel FIFO](https://gbdev.io/pandocs/pixel_fifo.html). That page marks parts of itself as
+  unconfirmed.
 - Mealybug Tearoom has 24 pictures labelled `DMG-blob` and 2 labelled `DMG-CPU B`
   ([Mealybug Tearoom Tests](https://github.com/mattcurrie/mealybug-tearoom-tests)). It has none labelled DMG-CPU C, our
   revision, so a difference may be the revision's and not a fault of ours.
@@ -24,70 +25,126 @@ depend on that. This is the most delicate timing in the machine, so it has a pla
 
 ## Scope
 
-In: the length of mode 3 used by STAT, the interrupt of mode 0 and the locks; register writes during mode 3 on the DMG.
+In: the length of mode 3 used by STAT, the interrupt of mode 0 and the locks; register writes during mode 3 on the DMG;
+what the boot ROM leaves in video RAM.
 Out: the CGB's differences (plan 26).
+
+## How the PPU knows when a line ends
+
+It does not compute it. A formula would have to repeat all that delays a pixel: the scroll, the window, up to 10
+objects, and every write in the middle of the line. The renderer already does all that, so it is the one that is asked.
+
+- A read of STAT, or an access to video RAM or OAM, before the dot 252 of a line needs no answer: no line is shorter.
+  After it, the renderer draws up to that dot, and says whether the line is over.
+- The interrupt of mode 0 needs the answer before it happens. So the PPU sets its next event for the first dot in which
+  the line could end, as if nothing else would delay it. If by then something has, it sets another. An object or a
+  window costs one more event, and most lines need one.
+
+## When a tile and an object are read
+
+The dots count from the one in which the fetcher starts. Each read takes two dots, and what counts is the second.
+
+| Dot | Tile of the background or of the window | Object, from when the queue has pixels and the tile is ready |
+|---|---|---|
+| 0 | | |
+| 1 | its number, from the map | the number of its tile and its attributes |
+| 3 | its low byte | |
+| 4 | | its low byte |
+| 5 | its high byte | |
+| 6 | the row goes into the queue, if this is empty | its high byte, and the next pixel comes out |
+
+An object stops the pixels when the next one to come out is its first column. First the fetcher finishes its tile, and
+then the object takes 6 dots.
+
+## When a write counts
+
+The CPU ends a write in a dot, and the PPU sees the new value near it:
+
+| Register | From which dot on |
+|---|---|
+| SCX, SCY, LCDC, BGP, OBP0, OBP1 | 1 before the end of the write |
+| WX, WY | the end of the write |
+| WY and the window bit of LCDC, for the frame to reach the window | 1 after they count |
+
+- In the dot before a palette counts, the screen has the bits of the old value and of the new one.
+- The background and the objects go off a dot sooner if the first pixel of the line is about to come out. So do the
+  objects while one is being read, and that one is given up.
+
+These are the instants of SameBoy ([sm83_cpu.c](https://github.com/LIJI32/SameBoy/blob/master/Core/sm83_cpu.c),
+`cycle_write`), but for SCX, which it has a dot sooner, and for the background's bit, which it has as a palette. There
+the pictures decided.
+
+## Three more rules of the window
+
+All of them are SameBoy's, and each has a picture of Mealybug that needs it:
+
+- **A window that is one column late starts all the same**, unless WX was written in the dot before. The screen then
+  goes a pixel behind the PPU until the end of the line (`m3_lcdc_win_en_change_multiple_wx`).
+- **When WX comes to be the next column with the window already there**, and a tile is about to start, a pixel of the
+  colour number 0 enters the line (`m3_wx_4_change`, `m3_wx_5_change`).
+- **When the window is off in LCDC, and a tile ends just where it would start**, a pixel of the colour number 0 enters
+  too ([Window](https://gbdev.io/pandocs/Window.html)), unless it went off while its first tile was being read.
 
 ## Design notes
 
-- The length is computed when the line starts, so that the deadline of mode 0 is known. A write during mode 3 draws up
-  to its dot and computes it again.
-- The per-dot path becomes the reference model of the queue. The whole-tile path stays for what no write interrupts.
-- This plan is work for the autonomous loop: one failing ROM at a time, stopping after three failed attempts at one.
-- Most of Mealybug's `m3_*` ROMs put an object in every line to move the timing, so what they say of SCX, SCY and LCDC
-  counts only after plan 13. Plan 11 has the dots to confirm: SameBoy says that SCX is seen a dot before ours, and
-  Gambatte's pictures say that it is not.
-- Plan 12 left three rules of SameBoy about the window for this plan, with the judges found by a prototype:
-  - when WX comes to be the next column while the window is already there, and a tile is about to start, a pixel of the
-    colour number 0 enters the line, and moves the rest (`m3_wx_4_change`, `m3_wx_5_change`);
-  - the window also starts if WX is one less than the next column, unless WX was written in the dot before
-    (`m3_lcdc_win_en_change_multiple_wx`);
-  - with the window off in LCDC, a pixel of the colour number 0 enters where the window would have started at the start
-    of a tile ([Window](https://gbdev.io/pandocs/Window.html); the same ROM).
-
-  Even with the three, `m3_lcdc_win_en_change_multiple_wx` differed in 45 pixels. SameBoy also drops one pixel fewer when
-  the fine scroll is 7 and a write makes the window start in the last of the dots that look for it, and says that it does
-  not know why. No picture judges that. With WX = 0 all the time the rule does not apply, and `m3_window_timing_wx_0`
-  shows it.
-- No picture judges the dot in which a line is compared with WY, which is the 1 of SameBoy.
-- Plan 13 left what the objects do to the time of a line, and what depends on it: all of Mealybug's pictures with
-  objects, Gambatte's `*spx*` pictures, and 45 of its `sprites` ROMs. So do writes to LCDC and to the palettes of the
-  objects in the middle of a line, and what the PPU reads if an OAM DMA runs in mode 3 (`strikethrough`, which differs
-  in 7 pixels; [OAM DMA](https://gbdev.io/pandocs/OAM_DMA_Transfer.html)). Gambatte's `oamdma/late_sp*` judge from which
-  dot on the PPU finds no object.
-- Gambatte's `window/arg/late_wy_*` judge the exact dot at which WY counts, through the length of mode 3.
+- The dot-by-dot path is the model of the queue. The whole-tile path stays for what no write, object or window
+  interrupts.
+- The renderer becomes three: the queue with its fetcher, the reading of the objects, and the line that joins them.
+- The first line after the LCD goes on is drawn too, though nobody sees it, because a program can measure it.
 
 ## Tasks
 
-- [ ] The scroll, window and object penalties
-- [ ] Writes to SCX, SCY, WX, LCDC, BGP and OBP during mode 3
+- [ ] What the boot ROM leaves in video RAM
+- [ ] The queue and its fetcher, with the reads in their second dot
+- [ ] The reading of the objects, and the time it takes
+- [ ] When each write counts
+- [ ] The rules of the window
+- [ ] The end of the line in STAT, in the locks and in the interrupt of mode 0
+- [ ] The first line after the LCD goes on
 - [ ] `rake test_roms:report`, which writes the results table of `docs/test-roms.md`
   - Gambatte's `tima`, `div` and `serial` and GBMicrotest's timer ROMs, which plan 07 tried by hand, are in it
 
 ## Acceptance criteria
 
-- [ ] All of Mooneye's `acceptance/ppu` for the DMG passes.
-- [ ] At least the Mealybug ROMs on BGP, OBP0, SCX, SCY and the window match the `DMG-blob` pictures. Each one that does
-  not has a known gap with what is understood of it.
-- [ ] No reference picture or expected result was edited.
+- [ ] All of Mooneye's `acceptance/ppu` for the DMG passes, and the ROMs of wilbertpol's older Mooneye about it.
+- [ ] GBMicrotest's ROMs about mode 0, the objects and the window pass.
+- [ ] 23 of the 24 `DMG-blob` pictures of Mealybug match. The other has a known gap.
+- [ ] Gambatte's `*spx*` pictures for the DMG match.
+- [ ] Both drawing paths agree with a write at every dot, with objects and the window.
+- [ ] No reference picture or expected result was edited, and drawing allocates nothing.
 
-## Open decisions
+## Decisions
 
-1. How many of the Mealybug pictures are required to close the plan. Recommendation: the list above, and review the rest
-   with the user.
+1. **The renderer says when a line ends**, and there is no formula. The architecture had it as a hypothesis that the
+   length would be computed when the line starts. A read of STAT near the end of a line now draws up to it.
+2. **23 of Mealybug's 24 pictures are required.** The plan asked how many. In the last one, 3 pixels differ.
+3. **What the boot ROM leaves in video RAM comes from plan 33 to here.** The ROMs of Mealybug with objects use one of
+   its tiles. It is the logo, which we unpack from the header of the cartridge as the boot ROM does, and the 8 bytes of
+   the sign after it ([Bootstrap ROM](https://gbdev.gg8.se/wiki/articles/Gameboy_Bootstrap_ROM)).
+4. **The first line after the LCD goes on starts to be drawn 2 dots later than the others.** GBMicrotest's
+   `int_hblank_*` measure that line, and `hblank_int_*` the others; no other value suits both.
+5. **What is left are limits of one dot between two events of the CPU**, and they stay as known gaps: a write to IF, or a
+   HALT, in the machine cycle in which mode 0 starts. In a prototype, the rules of SameBoy for them gained as many ROMs
+   of Gambatte as they lost.
+6. **`strikethrough` stays a known gap.** An object that reads what an OAM DMA is copying, as Pan Docs says
+   ([OAM DMA](https://gbdev.io/pandocs/OAM_DMA_Transfer.html)), did not change its picture in a prototype.
 
 ## References
 
 [Rendering](https://gbdev.io/pandocs/Rendering.html), [Pixel FIFO](https://gbdev.io/pandocs/pixel_fifo.html),
-[STAT](https://gbdev.io/pandocs/STAT.html),
+[STAT](https://gbdev.io/pandocs/STAT.html), [Window](https://gbdev.io/pandocs/Window.html),
+[SameBoy](https://github.com/LIJI32/SameBoy/tree/master/Core),
 [Mealybug Tearoom Tests](https://github.com/mattcurrie/mealybug-tearoom-tests),
 [Mooneye Test Suite](https://github.com/Gekkio/mooneye-test-suite),
+[GBMicrotest](https://github.com/aappleby/GBMicrotest),
 [TCAGBD](https://github.com/AntonioND/giibiiadvance/blob/master/docs/TCAGBD.pdf) 8.12
 
 ## Manual test
 
 1. Run `bundle exec rake test_roms:report`. Expected: the PPU table of `docs/test-roms.md`, with the passing count of
    the plan.
-2. Run the comparison for `m3_scx_low_3_bits`. Expected: "identical".
+2. Run `bundle exec rake test_roms:compare ROM='mealybug-tearoom-tests/ppu/m3_scx_low_3_bits.gb'`. Expected:
+   "identical".
 
 ## Jargon
 
