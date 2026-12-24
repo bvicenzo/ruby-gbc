@@ -28,6 +28,8 @@ Out: colours (plan 26), DMG games on the Color (plan 27), speed (plan 28), infra
 
 - `Dmg` must not slow down: this plan measures it before and after.
 - Banks only change entries of the window tables of plan 02.
+- The CGB's timer may differ from the DMG's when TAC is written, and the sources disagree about how (plan 07, decision
+  2). Gambatte's `tima` ROMs marked `cgb04c` can judge it.
 
 ## Tasks
 
@@ -35,6 +37,7 @@ Out: colours (plan 26), DMG games on the Color (plan 27), speed (plan 28), infra
 - [ ] VRAM and WRAM banks
 - [ ] `$FEA0-$FEFF` as revision E answers it ([Memory Map](https://gbdev.io/pandocs/Memory_Map.html))
 - [ ] Registers and post-boot state
+- [ ] The CGB's rule for writes to TAC
 
 ## Acceptance criteria
 

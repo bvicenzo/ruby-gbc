@@ -1,6 +1,6 @@
 # 07 — Timer and divider
 
-**Status:** pending
+**Status:** in progress (base 7375732)
 **Depends on:** [06](06-interrupts-halt-and-serial.md)
 **Loop:** plan loop, correctness loop
 
@@ -24,25 +24,29 @@ we know what time it is, so we compute what the counter must show and when it wi
 
 ## Scope
 
-In: `Timer`, its deadline, the DMG and CGB rules for writes to TAC.
-Out: the sound's use of DIV (plan 21), double speed (plan 28), beyond leaving room for both.
+In: the system counter with DIV, `Timer` with its deadline, the DMG's rule for writes to TAC, and the serial port
+following the same counter.
+Out: the CGB's rule for writes to TAC (plan 25), DIV during `STOP` (plan 15), the sound's use of DIV (plan 21), double
+speed (plan 28).
 
 ## Design notes
 
-- The system counter is the clock minus the dot of its last reset. TIMA is brought up to date by counting the edges
-  between two dots, with one division, not a loop.
-- The deadline is the dot of the next interrupt, recomputed on each write and overflow; a stopped timer answers a large
-  Integer.
-- The model's TAC rule is an object given at construction.
-- `STOP` resets DIV, which only ticks again when the console wakes
-  ([Timer](https://gbdev.io/pandocs/Timer_and_Divider_Registers.html)); since plan 05 it does neither.
+- `SystemCounter` answers for DIV. It is the clock minus the dot of its last reset, plus what the boot ROM left. A write
+  to DIV resets it, and tells the devices that `attach` gave it, because the reset can turn off a bit that they watch.
+  The APU joins them in plan 21.
+- `Timer` answers for TIMA, TMA and TAC. TIMA is brought up to date by counting the edges between two values of the
+  counter, with one division each and no loop.
+- The deadline is the dot of the next interrupt, recomputed on each write and overflow; a stopped timer answers a time
+  that never comes.
+- `Serial` watches the same counter instead of counting from the write to SC.
 
 ## Tasks
 
-- [ ] The system counter and DIV
-- [ ] TIMA: edges, overflow, the delayed reload, writes during it
+- [ ] `SystemCounter`: DIV, its reset, and the value that the boot ROM leaves
+- [ ] `Timer`: edges, overflow, the delayed reload, writes during it
 - [ ] TAC and DIV writes that tick
 - [ ] The deadline, connected to the console's loop
+- [ ] `Serial` on the system counter
 
 ## Acceptance criteria
 
@@ -53,9 +57,20 @@ Out: the sound's use of DIV (plan 21), double speed (plan 28), beyond leaving ro
 - [ ] Mooneye's remaining CPU timing ROMs (`call_timing`, `push_timing`, `intr_timing` and so on) pass, or each has a
   recorded reason.
 
-## Open decisions
+## Decisions
 
-None.
+1. **The system counter is a part of its own.** The timer, the serial port and later the sound watch its bits, so none of
+   them owns it.
+2. **The CGB's rule for writes to TAC waits for the CGB (plan 25).** The sources disagree about it. Pan Docs and TCAGBD
+   5.5 say that disabling the timer never ticks it on the CGB; Mooneye's `rapid_toggle`, which needs that tick, is
+   recorded as passing there too. There is no CGB to test yet, so a rule object now would have a single use.
+3. **DIV during `STOP` waits for the button that ends it (plan 15).** Nothing runs during `STOP`, so until a button wakes
+   the console nobody can see whether DIV stopped.
+4. **A write to TMA in the cycle of the reload also reaches TIMA.** Pan Docs says both things: "the old value is
+   transferred" in its page on the registers, and the new one in the page on obscure behaviour. TCAGBD 5.6 and Mooneye's
+   `tma_write_reloading`, verified on consoles, say the new one.
+5. **The serial clock comes from the system counter.** TCAGBD 5.1 says that a write to DIV does not affect it. Gambatte's
+   `serial/start_late_div_write_wait_read_if` ROMs, verified on a DMG and a CGB, say that it does, and so does SameBoy.
 
 ## References
 

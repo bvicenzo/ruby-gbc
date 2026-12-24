@@ -32,7 +32,7 @@ Out: wave and noise (plan 22), the sound card (plan 23), the CGB's differences (
 - The APU catches up on register accesses, on writes to DIV and at the end of a frame.
 - Each channel says for how many dots its output stays still. The APU adds level times duration, which gives an average
   per sample at once.
-- A write to DIV can clock the sequencer, so the timer tells the APU before it resets.
+- A write to DIV can clock the sequencer, so `SystemCounter` tells the APU, as it tells the timer and the serial port.
 
 ## Tasks
 

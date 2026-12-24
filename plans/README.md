@@ -41,7 +41,7 @@ each says what it depends on. New to emulators? Start with [`how-a-game-boy-work
 | 04 | [CPU: arithmetic and bits](04-cpu-arithmetic-and-bits.md) | 03 | done |
 | 05 | [CPU: control flow](05-cpu-control-flow.md) | 04 | done |
 | 06 | [Interrupts, HALT and serial](06-interrupts-halt-and-serial.md) | 05 | done |
-| 07 | [Timer and divider](07-timer-and-divider.md) | 06 | pending |
+| 07 | [Timer and divider](07-timer-and-divider.md) | 06 | in progress |
 | 08 | [MBC1](08-mbc1.md) | 07 | pending |
 | 09 | [CPU benchmark](09-cpu-benchmark.md) | 08 | pending |
 | 10 | [PPU registers and timing](10-ppu-registers-and-timing.md) | 07 | pending |
