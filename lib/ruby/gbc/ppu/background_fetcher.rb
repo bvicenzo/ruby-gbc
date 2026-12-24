@@ -30,7 +30,6 @@ module Ruby
         # https://gbdev.io/pandocs/LCDC.html
         MAP_SELECT = Bits::BIT_3
         TILES_SELECT = Bits::BIT_4
-        WINDOW_ENABLE = Bits::BIT_5
         WINDOW_MAP_SELECT = Bits::BIT_6
 
         # The 8 bits of a byte spread over a row, which has 2 bits for each pixel. The first byte of a tile's row has
@@ -59,7 +58,7 @@ module Ruby
 
         # LCDC says which maps and which tiles.
         def control=(value)
-          @window_enabled = (value & WINDOW_ENABLE) != 0 # glossary: flag-set
+          @window_enabled = (value & WindowPosition::ENABLE) != 0 # glossary: flag-set
           @window_map = (value & WINDOW_MAP_SELECT) == 0 ? FIRST_MAP : SECOND_MAP # glossary: flag-clear
           @map = (value & MAP_SELECT) == 0 ? FIRST_MAP : SECOND_MAP # glossary: flag-clear
           @first_tiles = (value & TILES_SELECT) == 0 ? OTHER_FIRST_TILES : 0 # glossary: flag-clear

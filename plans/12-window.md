@@ -32,7 +32,8 @@ Three things decide it, all in `Ppu::WindowPosition`:
 1. **The frame reached the window.** At the dot 1 of each line, and at each write to WY or LCDC, the PPU compares WY
    with the line. If they are equal and the window is on in LCDC, the answer is yes until the frame ends.
 2. **The line reached the window.** The next pixel to come out is the one of the column WX - 7, and the window is on.
-3. **It did not start in this line yet.**
+3. **The window is not being drawn already.** Turned off and on, it can start again in the same line, at a new WX, and
+   uses one more row.
 
 Then the queue is emptied, the fetcher starts again with the first tile of the window, and the next pixel comes out 6
 dots later. The window counts one more row. From there to the end of the line the fetcher reads the window, unless a
@@ -84,8 +85,9 @@ Two values of WX are special:
    (`winDrawState`), whose authors wrote those ROMs.
 3. **The frame reaches the window only while the window is on in LCDC.** Pan Docs does not ask for that
    ([Window](https://gbdev.io/pandocs/Window.html)); SameBoy and Gambatte do. No picture that we have tells them apart.
-4. **WY is compared at a write too, and not only when a line starts**, as Pan Docs has it. Mealybug's
-   `m2_win_en_toggle` fails without it. SameBoy does the same.
+4. **WY is compared at a write too.** Pan Docs has the comparison only when a line starts. Mealybug's `m2_win_en_toggle`
+   fails without the other, and SameBoy does the same. The exact dot at the start of a line, 1, is SameBoy's; no picture
+   judges it.
 5. **A write to WX counts one dot later than the other registers.** Mealybug's `m3_wx_6_change` fails with a dot more
    and with a dot less.
 6. **With WX = 0, a fine scroll of `n` cuts `n` + 1 pixels more, and not `n`.** Pan Docs says that the window goes

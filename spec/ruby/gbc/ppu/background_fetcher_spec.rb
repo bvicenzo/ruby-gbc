@@ -135,7 +135,7 @@ RSpec.describe Ruby::Gbc::Ppu::BackgroundFetcher do
     context 'when the window is on' do
       subject(:fetcher) do
         tiles = VideoMemoryImage.tile(0xFF, 0x00) + VideoMemoryImage.tile(0x00, 0xFF)
-        video_bytes = VideoMemoryImage.with(0x8000 => [0xFF] * 16, 0x8010 => tiles, 0x9840 => [1, 2], 0x985F => [2, 1])
+        video_bytes = VideoMemoryImage.with(0x8000 => [0xFF] * 16, 0x8010 => tiles, 0x9840 => [1, 2], 0x985F => [2])
 
         described_class.new(video_bytes, scroll_x: 50, scroll_y: 60, control: 0b0011_0000)
       end
@@ -164,10 +164,12 @@ RSpec.describe Ruby::Gbc::Ppu::BackgroundFetcher do
 
     context 'when the row is not the first of its tiles' do
       subject(:fetcher) do
-        described_class.new(VideoMemoryImage.with(0x8000 => ([0] * 10) + [0xFF, 0x00]), control: 0b0011_0000)
+        video_bytes = VideoMemoryImage.with(0x8000 => ([0] * 10) + [0xFF, 0x00])
+
+        described_class.new(video_bytes, scroll_y: 1, control: 0b0011_0000)
       end
 
-      it 'reads that row of the tile' do
+      it 'reads that row of the tile, whatever the scroll' do
         fetcher.show_window(5)
         fetcher.fetch_row(0, 20)
 

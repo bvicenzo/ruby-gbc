@@ -42,13 +42,15 @@ module Ruby
         QUEUE_MASK = (1 << (TILE_WIDTH * BITS_PER_PIXEL)) - 1
 
         # The dots of the three reads of a tile, from when the fetcher starts with it, and the first in which the row
-        # may go into the queue, if it is empty.
+        # may go into the queue, if it is empty. That is why the window takes 6 dots to start
+        # (https://gbdev.io/pandocs/Rendering.html#mode-3-length).
         TILE_READ = 0
         LOW_READ = 2
         HIGH_READ = 4
         ROW_READY = 6
 
-        # From the start of a line, the dot in which it is compared with WY. SameBoy does it then (GB_display_run).
+        # From the start of a line, the dot in which it is compared with WY. SameBoy does it then
+        # (GB_display_run, https://github.com/LIJI32/SameBoy/blob/master/Core/display.c). No picture judges it.
         LINE_COMPARED = 1
         # A window that waited since the line before starts with its second tile. The first would have been behind the
         # pixels that nobody sees.

@@ -113,6 +113,13 @@ RSpec.describe Ruby::Gbc::Ppu::WindowPosition do
       expect(window.next_row).to eq(0)
     end
 
+    it 'goes on from the same row after a line that did not have the window' do
+      window.next_row
+      window.finish_line(false)
+
+      expect(window.next_row).to eq(1)
+    end
+
     # With a WX of 166, two rows can go in each line.
     it 'goes back to 0 after 255' do
       256.times { window.next_row }
@@ -129,6 +136,17 @@ RSpec.describe Ruby::Gbc::Ppu::WindowPosition do
       before do
         window.reach_line(0)
         window.finish_line(true)
+      end
+
+      it('has no window from the start') { expect(window.start_drawing).to be(false) }
+    end
+
+    context 'when a line ended with a WX of 167' do
+      subject(:window) { described_class.new(window_x: 167, window_y: 0, control: 0b0010_0000) }
+
+      before do
+        window.reach_line(0)
+        window.finish_line(false)
       end
 
       it('has no window from the start') { expect(window.start_drawing).to be(false) }
@@ -226,6 +244,14 @@ RSpec.describe Ruby::Gbc::Ppu::WindowPosition do
         expect(window.start_drawing).to be(false)
       end
 
+      it 'uses no row while the window stays off' do
+        window.control = 0
+        window.finish_line(false)
+        window.control = 0b1000_0000
+
+        expect(window.next_row).to eq(0)
+      end
+
       it 'has the window if it went on, and in its second row', :aggregate_failures do
         window.control = 0
         window.finish_line(false)
@@ -237,18 +263,48 @@ RSpec.describe Ruby::Gbc::Ppu::WindowPosition do
     end
   end
 
+  # The LCD goes on again in the line 0, which may be the one in which it went off.
   describe '#restart' do
-    subject(:window) { described_class.new(window_x: 7 + 20, window_y: 0, control: 0b0010_0000) }
+    context 'when the line 0 is not that of WY any more' do
+      subject(:window) { described_class.new(window_x: 7 + 20, window_y: 0, control: 0b0010_0000) }
 
-    # The LCD goes on again in the line 0, which may be the one in which it went off.
-    it 'forgets the frame, so that the next line 0 starts another', :aggregate_failures do
-      window.reach_line(0)
-      window.next_row
-      window.window_y = 50
+      before { window.reach_line(0) }
 
-      expect { window.restart }.to change(window, :start_column).from(20).to(described_class::NOWHERE)
-      expect { window.reach_line(0) }.not_to change(window, :start_column)
-      expect(window.next_row).to eq(0)
+      it 'forgets that the frame had reached the window', :aggregate_failures do
+        window.window_y = 50
+
+        expect { window.restart }.to change(window, :start_column).from(20).to(described_class::NOWHERE)
+        expect { window.reach_line(0) }.not_to change(window, :start_column)
+      end
+    end
+
+    context 'when the line 0 is that of WY' do
+      subject(:window) { described_class.new(window_x: 7 + 20, window_y: 0, control: 0b0010_0000) }
+
+      before { window.reach_line(0) }
+
+      it 'compares that line again, and counts the rows from 0', :aggregate_failures do
+        window.next_row
+        window.restart
+        window.reach_line(0)
+
+        expect(window).to have_attributes(start_column: 20, next_row: 0)
+      end
+    end
+
+    context 'when the window waited for the next line' do
+      subject(:window) { described_class.new(window_x: 166, window_y: 0, control: 0b0010_0000) }
+
+      before do
+        window.reach_line(0)
+        window.finish_line(true)
+      end
+
+      it 'does not wait any more' do
+        window.restart
+
+        expect(window.start_drawing).to be(false)
+      end
     end
   end
 end

@@ -157,7 +157,8 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
         expect(picture.drawn_frame[2 * 160, 160]).to eq(([3] * 20) + window_pixels.first(140))
       end
 
-      # Without the window, the pixel of the column 20 comes out at the dot 114.
+      # https://gbdev.io/pandocs/Rendering.html#mode-3-length. Without the window, the pixel of the column 20 comes out at
+      # the dot 114.
       it 'draws the pixel of its first column 6 dots later', :aggregate_failures do
         expect { renderer.catch_up((2 * 456) + 120) }.not_to(change { picture.drawn_frame[(2 * 160) + 20] })
         expect { renderer.catch_up((2 * 456) + 121) }.to change { picture.drawn_frame[(2 * 160) + 20] }.from(0).to(1)
@@ -214,6 +215,23 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
 
         expect(picture.drawn_frame.first(14)).to eq(([2] * 5) + ([1] * 8) + [2])
       end
+
+      # The same ROM judges this one. The first pixel comes out at the dot 94 with no window, 6 later with it, and 3 more
+      # for the scroll.
+      it 'takes 1 dot more than the window and the scroll take', :aggregate_failures do
+        renderer.change_scroll_x(0, 3)
+
+        expect { renderer.catch_up(94 + 6 + 3 + 1) }.not_to(change { picture.drawn_frame.first })
+        expect { renderer.catch_up(94 + 6 + 3 + 2) }.to(change { picture.drawn_frame.first })
+      end
+
+      it 'does not start again in a line where the window went off and on' do
+        renderer.change_control(140, 0b1101_0001)
+        renderer.change_control(160, 0b1111_0001)
+        renderer.catch_up(456)
+
+        expect(picture.drawn_frame[80, 80]).to all(eq(3))
+      end
     end
 
     # Plan 12, decision 2.
@@ -234,6 +252,30 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
 
         expect(picture.drawn_frame.first(160)).to all(eq(3))
         expect(picture.drawn_frame[160, 160]).to eq((([2] * 8) + ([1] * 8)) * 10)
+      end
+    end
+
+    # Each row of the window's tile has a colour of its own. Plan 12, decision 2: the first line uses the first row,
+    # though it does not have the window.
+    context 'when WX is 166 in many lines' do
+      subject(:renderer) { described_class.new(fetcher:, picture:) }
+
+      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+      let(:fetcher) do
+        rows = [[0xFF, 0x00], [0x00, 0xFF], [0xFF, 0xFF]].flatten
+        Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.with(0x8010 => rows, 0x9C00 => [1] * 32))
+      end
+
+      before do
+        renderer.change_control(0, 0b1111_0001)
+        renderer.change_window_x(0, 166)
+        renderer.start(0)
+      end
+
+      it 'has one more row of the window in each line, from the second on' do
+        renderer.catch_up(3 * 456)
+
+        expect(picture.drawn_frame.each_slice(160).first(3).map(&:first)).to eq([0, 2, 3])
       end
     end
 
@@ -259,6 +301,16 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
         renderer.catch_up(6 * 456)
 
         expect(picture.drawn_frame.each_slice(160).first(6).map(&:first)).to eq([1, 0, 0, 0, 2, 3])
+      end
+
+      # https://gbdev.io/pandocs/Window.html: it can happen more than once in a line.
+      it 'starts again in the same line, with the next row, at a new WX' do
+        renderer.change_control(120, 0b1101_0001)
+        renderer.change_window_x(124, 7 + 80)
+        renderer.change_control(128, 0b1111_0001)
+        renderer.catch_up(456)
+
+        expect(picture.drawn_frame.values_at(0, 79, 80, 159)).to eq([1, 0, 2, 2])
       end
     end
 
@@ -321,6 +373,31 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
       end
 
       it('draws the same as dot by dot') { expect(paths.differences).to be_empty }
+    end
+  end
+
+  # Each row of the window's tile has a colour of its own. The LCD goes off and on in the first line.
+  describe '#start' do
+    subject(:renderer) { described_class.new(fetcher:, picture:) }
+
+    let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+    let(:fetcher) do
+      rows = [[0xFF, 0x00], [0x00, 0xFF], [0xFF, 0xFF]].flatten
+      Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.with(0x8010 => rows, 0x9C00 => [1] * 32))
+    end
+
+    before do
+      renderer.change_control(0, 0b1111_0001)
+      renderer.change_window_x(0, 7)
+      renderer.start(0)
+    end
+
+    it 'draws the window from its first row again' do
+      renderer.catch_up(300)
+      renderer.start(1000)
+      renderer.catch_up(1000 + 456)
+
+      expect(picture.drawn_frame.first(160)).to all(eq(1))
     end
   end
 
@@ -491,6 +568,24 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
       expect(picture.drawn_frame[160, 9]).to eq(([1] * 8) + [2])
     end
 
+    # SameBoy compares WY at the dot 1 of a line (GB_display_run,
+    # https://github.com/LIJI32/SameBoy/blob/master/Core/display.c). No picture judges it.
+    it 'does not show it in a line that has another WY before its dot 1 ends' do
+      renderer.change_window_y(300, 1)
+      renderer.change_window_y(456 + 1, 100)
+      renderer.catch_up(2 * 456)
+
+      expect(picture.drawn_frame[160, 9]).to all(eq(3))
+    end
+
+    it 'shows it in a line that has another WY only after its dot 1' do
+      renderer.change_window_y(300, 1)
+      renderer.change_window_y(456 + 2, 100)
+      renderer.catch_up(2 * 456)
+
+      expect(picture.drawn_frame[160, 9]).to eq(([1] * 8) + [2])
+    end
+
     # The PPU compares WY when the line starts, before this write.
     it 'keeps the window of a line that it no longer has' do
       renderer.change_window_y(300, 1)
@@ -598,6 +693,29 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
         renderer.catch_up(456)
 
         expect(picture.drawn_frame[16, 16]).to eq(([0] * 8) + ([1] * 8))
+      end
+    end
+
+    # The line is that of WY, and the PPU compares them when it starts, before this write.
+    context 'when the window goes off before the first pixel, and on again in another line' do
+      subject(:renderer) { described_class.new(fetcher:, picture:) }
+
+      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+      let(:fetcher) { Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.black_under_stripes) }
+
+      before do
+        renderer.change_control(0, 0b1111_0001)
+        renderer.change_window_x(0, 7)
+        renderer.start(0)
+      end
+
+      it 'has the window in the lines after it goes on', :aggregate_failures do
+        renderer.change_control(40, 0b1101_0001)
+        renderer.change_control(456 + 300, 0b1111_0001)
+        renderer.catch_up(3 * 456)
+
+        expect(picture.drawn_frame.first(2 * 160)).to all(eq(3))
+        expect(picture.drawn_frame[2 * 160, 9]).to eq(([1] * 8) + [2])
       end
     end
   end

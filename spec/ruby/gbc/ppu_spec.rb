@@ -221,6 +221,20 @@ RSpec.describe Ruby::Gbc::Ppu do
       it('is all white') { expect(ppu.frame_buffer).to all(eq(0)).and have_attributes(size: 160 * 144) }
     end
 
+    # The only black tile of the map is in its second row and second column.
+    context 'when the clock started with a scroll' do
+      let(:position) { 0 }
+      let(:registers) { { 0xFF40 => 0b1001_0001, 0xFF42 => 8, 0xFF43 => 8, 0xFF47 => 0b11_10_01_00 } }
+
+      it 'has the picture moved by it' do
+        (0x8010..0x801F).each { |address| ppu.video_memory.write(address, 0xFF) }
+        ppu.video_memory.write(0x9821, 1)
+        ppu.catch_up((144 * 456) + 4)
+
+        expect(ppu.frame_buffer.first(9)).to eq(([3] * 8) + [0])
+      end
+    end
+
     # The end of the line 9, after its mode 3.
     context 'when video RAM changes in the middle of the frame' do
       let(:position) { 0 }

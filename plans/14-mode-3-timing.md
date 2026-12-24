@@ -44,8 +44,11 @@ Out: the CGB's differences (plan 26).
   - with the window off in LCDC, a pixel of the colour number 0 enters where the window would have started at the start
     of a tile ([Window](https://gbdev.io/pandocs/Window.html); the same ROM).
 
-  Even with the three, `m3_lcdc_win_en_change_multiple_wx` differed in 45 pixels. SameBoy also drops 6 pixels and not 7
-  with WX = 0 and a fine scroll of 7, and says that it does not know why; no picture judges it.
+  Even with the three, `m3_lcdc_win_en_change_multiple_wx` differed in 45 pixels. SameBoy also drops one pixel fewer when
+  the fine scroll is 7 and a write makes the window start in the last of the dots that look for it, and says that it does
+  not know why. No picture judges that. With WX = 0 all the time the rule does not apply, and `m3_window_timing_wx_0`
+  shows it.
+- No picture judges the dot in which a line is compared with WY, which is the 1 of SameBoy.
 - Gambatte's `window/arg/late_wy_*` judge the exact dot at which WY counts, through the length of mode 3.
 
 ## Tasks
