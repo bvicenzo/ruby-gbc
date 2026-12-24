@@ -77,6 +77,13 @@ module Ruby
         end
       end
 
+      # The byte that `read` would give now, with no time passing, for whoever looks at the console from outside. The
+      # clock goes back first, so that the machine cycle of the read ends at the present.
+      def peek(address)
+        @elapsed_dots -= @dots_per_machine_cycle
+        read(address)
+      end
+
       # Puts a byte, from $00 to $FF, at an address, from $0000 to $FFFF. Takes one machine cycle.
       def write(address, value)
         @elapsed_dots += @dots_per_machine_cycle

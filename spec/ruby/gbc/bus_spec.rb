@@ -363,6 +363,34 @@ RSpec.describe Ruby::Gbc::Bus do
     end
   end
 
+  describe '#peek' do
+    subject(:bus) { described_class.new(mapper:) }
+
+    context 'when the address is in work RAM' do
+      let(:mapper) { instance_double(Ruby::Gbc::Mappers::RomAndRam) }
+
+      before { bus.write(0xC000, 0x12) }
+
+      it 'gives the byte, and lets no time pass', :aggregate_failures do
+        expect(bus.peek(0xC000)).to eq(0x12)
+        expect { bus.peek(0xC000) }.not_to change(bus, :elapsed_dots)
+      end
+    end
+
+    context 'when a device looks at the clock during the access' do
+      let(:mapper) { instance_double(Ruby::Gbc::Mappers::RomAndRam) }
+      let(:device) { instance_double(Ruby::Gbc::Bus::Unmapped) }
+
+      before do
+        allow(device).to receive(:read) { throw :clock_seen, bus.elapsed_dots }
+        bus.connect([0xFF04], device)
+        bus.idle
+      end
+
+      it('sees the present time') { expect { bus.peek(0xFF04) }.to throw_symbol(:clock_seen, 4) }
+    end
+  end
+
   describe '#write' do
     subject(:bus) { described_class.new(mapper:) }
 
