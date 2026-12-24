@@ -189,7 +189,7 @@ RSpec.describe Ruby::Gbc::Cpu do
       end
     end
 
-    # The 35 opcodes of plans 04 and 05. None may pass in silence or lock the CPU up, or a gap of ours would look like
+    # The 34 opcodes of plan 05. None may pass in silence or lock the CPU up, or a gap of ours would look like
     # the hardware.
     context 'when the opcode is any of those not implemented yet' do
       subject(:steps) { opcodes.map { |opcode| -> { described_class.new(bus: FlatBus.new(0x0000 => opcode)).step } } }
@@ -199,9 +199,11 @@ RSpec.describe Ruby::Gbc::Cpu do
           *(0x10..0x30).step(0x10), # STOP, JR NZ and JR NC
           *(0x18..0x38).step(0x10), # JR, JR Z and JR C
           0x76, # HALT
-          0xC0, # from here on: jumps, calls, returns, RST, DI, EI and the prefix $CB
+          0xC0, # from here on: jumps, calls, returns, RST, DI and EI
           *0xC2..0xC4,
-          *0xC7..0xCD,
+          *0xC7..0xCA,
+          0xCC,
+          0xCD,
           0xCF,
           0xD0,
           0xD2,

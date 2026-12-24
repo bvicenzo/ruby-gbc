@@ -3,9 +3,9 @@
 module Ruby
   module Gbc
     class Cpu
-      # The instructions that move every bit of a byte one place to a side (https://rgbds.gbdev.io/docs/gbz80.7). The bit
-      # that falls out always goes to the carry flag. In a circular rotate it also comes back in at the other end, and in
-      # a plain one what comes in is the old carry.
+      # The instructions that move every bit of a byte one place to a side, and SWAP, which exchanges its halves
+      # (https://rgbds.gbdev.io/docs/gbz80.7). The bit that falls out always goes to the carry flag. In a circular rotate
+      # it also comes back in at the other end, in a plain rotate what comes in is the old carry, and in a shift neither.
       module Rotations
         private
 
@@ -25,6 +25,25 @@ module Ruby
 
         def rotate_right(byte)
           note_rotation((byte >> 1) | (carry_as_number << 7), byte & Bits::BIT_0) # glossary: move-bits, outer-bit
+        end
+
+        def shift_left(byte)
+          note_rotation((byte << 1) & Bits::BYTE_MASK, byte >> 7) # glossary: move-bits, outer-bit
+        end
+
+        # SRL, in which a zero comes in.
+        def shift_right(byte)
+          note_rotation(byte >> 1, byte & Bits::BIT_0) # glossary: move-bits, outer-bit
+        end
+
+        # SRA, which halves a number with a sign: the highest bit is the sign, and stays.
+        def shift_right_keeping_sign(byte)
+          note_rotation((byte >> 1) | (byte & Bits::SIGN_BIT), byte & Bits::BIT_0) # glossary: move-bits, outer-bit
+        end
+
+        # Nothing falls out, so the carry flag goes off.
+        def swap_nibbles(byte)
+          note_rotation(((byte << 4) & Bits::BYTE_MASK) | (byte >> 4), 0) # glossary: swap-nibbles
         end
 
         # Sets the flags of a byte whose bits have moved, and gives it back.

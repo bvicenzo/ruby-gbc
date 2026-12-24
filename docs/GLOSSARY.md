@@ -198,6 +198,17 @@ each helper with its first use.
 - Inline: `byte >> 7` and `byte & BIT_0` (`BIT_0 = 0x01`). Nothing off the hot paths needs it so far.
 - The bit at one end of a byte, as 0 or 1: the one that falls out when the bits move to that side.
 
+### swap-nibbles
+
+- Inline: `((byte << 4) & BYTE_MASK) | (byte >> 4)`. Nothing off the hot paths needs it so far.
+- The two halves of a byte change places, as `SWAP` does: `$1F` gives `$F1`.
+
+### bits-off, bits-on
+
+- Inline: `(byte | MASK) ^ MASK` and `byte | MASK`. Nothing off the hot paths needs it so far.
+- The bits of the mask go off, or on, and the others stay. To turn them off, they are first all turned on and then
+  flipped.
+
 ### flag-set, flag-clear
 
 - Inline: `(value & FLAG) != 0` and `(value & FLAG) == 0`. Off hot paths: `anybits?` and `nobits?`.

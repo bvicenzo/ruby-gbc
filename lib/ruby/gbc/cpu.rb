@@ -6,7 +6,9 @@ require_relative 'cpu/loads'
 require_relative 'cpu/arithmetic'
 require_relative 'cpu/logic'
 require_relative 'cpu/rotations'
+require_relative 'cpu/single_bits'
 require_relative 'cpu/dispatch'
+require_relative 'cpu/prefixed_dispatch'
 
 module Ruby
   module Gbc
@@ -23,7 +25,9 @@ module Ruby
       include Arithmetic
       include Logic
       include Rotations
+      include SingleBits
       include Dispatch
+      include PrefixedDispatch
 
       def initialize(bus:, registers: Registers.new)
         @bus = bus

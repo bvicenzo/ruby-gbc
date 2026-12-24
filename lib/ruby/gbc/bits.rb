@@ -10,10 +10,17 @@ module Ruby
       # Half a byte, in bits.
       NIBBLE_WIDTH = 4
       LOW_NIBBLE_MASK = 0x0F
-      # The lowest bit of a byte.
+      # Each bit of a byte alone, from the lowest to the highest.
       BIT_0 = 0b0000_0001
+      BIT_1 = 0b0000_0010
+      BIT_2 = 0b0000_0100
+      BIT_3 = 0b0000_1000
+      BIT_4 = 0b0001_0000
+      BIT_5 = 0b0010_0000
+      BIT_6 = 0b0100_0000
+      BIT_7 = 0b1000_0000
       # The highest bit of a byte, which is its sign when it has one.
-      SIGN_BIT = 0b1000_0000
+      SIGN_BIT = BIT_7
       # Where a carry out of the low 4 bits arrives.
       HALF_CARRY_BIT = 0b0001_0000
       # The same place in the high byte of a 16-bit number.

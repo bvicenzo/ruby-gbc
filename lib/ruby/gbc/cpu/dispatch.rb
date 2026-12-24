@@ -248,6 +248,7 @@ module Ruby
             when 0xC1 then load_bc(pop_word) # POP BC
             when 0xC5 then push(@register_b, @register_c) # PUSH BC
             when 0xC6 then add(fetch_byte) # ADD n
+            when 0xCB then execute_prefixed(fetch_byte) # the prefix of the second table
             when 0xCE then add_with_carry(fetch_byte) # ADC n
             else refuse(opcode)
             end
