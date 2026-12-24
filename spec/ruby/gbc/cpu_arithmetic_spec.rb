@@ -4,6 +4,12 @@ RSpec.describe Ruby::Gbc::Cpu do
   describe '#step' do
     # What each opcode is: https://gekkio.fi/files/gb-docs/gbctr.pdf, table A.1. What it does: the cases of
     # https://github.com/SingleStepTests/sm83.
+    context 'when the opcode is $03, INC BC', test_rom: 'sm83/03.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/03.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/03.json'))).to agree_with_the_cpu }
+    end
+
     context 'when the opcode is $04, INC B', test_rom: 'sm83/04.json' do
       it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/04.json'))).to agree_with_the_cpu }
 
@@ -14,6 +20,18 @@ RSpec.describe Ruby::Gbc::Cpu do
       it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/05.json'))).to agree_with_the_cpu }
 
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/05.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $09, ADD HL, BC', test_rom: 'sm83/09.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/09.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/09.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $0B, DEC BC', test_rom: 'sm83/0b.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/0b.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/0b.json'))).to agree_with_the_cpu }
     end
 
     context 'when the opcode is $0C, INC C', test_rom: 'sm83/0c.json' do
@@ -28,6 +46,12 @@ RSpec.describe Ruby::Gbc::Cpu do
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/0d.json'))).to agree_with_the_cpu }
     end
 
+    context 'when the opcode is $13, INC DE', test_rom: 'sm83/13.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/13.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/13.json'))).to agree_with_the_cpu }
+    end
+
     context 'when the opcode is $14, INC D', test_rom: 'sm83/14.json' do
       it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/14.json'))).to agree_with_the_cpu }
 
@@ -40,6 +64,18 @@ RSpec.describe Ruby::Gbc::Cpu do
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/15.json'))).to agree_with_the_cpu }
     end
 
+    context 'when the opcode is $19, ADD HL, DE', test_rom: 'sm83/19.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/19.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/19.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $1B, DEC DE', test_rom: 'sm83/1b.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/1b.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/1b.json'))).to agree_with_the_cpu }
+    end
+
     context 'when the opcode is $1C, INC E', test_rom: 'sm83/1c.json' do
       it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/1c.json'))).to agree_with_the_cpu }
 
@@ -50,6 +86,12 @@ RSpec.describe Ruby::Gbc::Cpu do
       it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/1d.json'))).to agree_with_the_cpu }
 
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/1d.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $23, INC HL', test_rom: 'sm83/23.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/23.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/23.json'))).to agree_with_the_cpu }
     end
 
     context 'when the opcode is $24, INC H', test_rom: 'sm83/24.json' do
@@ -70,6 +112,18 @@ RSpec.describe Ruby::Gbc::Cpu do
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/27.json'))).to agree_with_the_cpu }
     end
 
+    context 'when the opcode is $29, ADD HL, HL', test_rom: 'sm83/29.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/29.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/29.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $2B, DEC HL', test_rom: 'sm83/2b.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/2b.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/2b.json'))).to agree_with_the_cpu }
+    end
+
     context 'when the opcode is $2C, INC L', test_rom: 'sm83/2c.json' do
       it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/2c.json'))).to agree_with_the_cpu }
 
@@ -88,6 +142,12 @@ RSpec.describe Ruby::Gbc::Cpu do
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/2f.json'))).to agree_with_the_cpu }
     end
 
+    context 'when the opcode is $33, INC SP', test_rom: 'sm83/33.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/33.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/33.json'))).to agree_with_the_cpu }
+    end
+
     context 'when the opcode is $34, INC (HL)', test_rom: 'sm83/34.json' do
       it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/34.json'))).to agree_with_the_cpu }
 
@@ -104,6 +164,18 @@ RSpec.describe Ruby::Gbc::Cpu do
       it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/37.json'))).to agree_with_the_cpu }
 
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/37.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $39, ADD HL, SP', test_rom: 'sm83/39.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/39.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/39.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $3B, DEC SP', test_rom: 'sm83/3b.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/3b.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/3b.json'))).to agree_with_the_cpu }
     end
 
     context 'when the opcode is $3C, INC A', test_rom: 'sm83/3c.json' do
@@ -538,6 +610,12 @@ RSpec.describe Ruby::Gbc::Cpu do
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/e6.json'))).to agree_with_the_cpu }
     end
 
+    context 'when the opcode is $E8, ADD SP, e', test_rom: 'sm83/e8.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/e8.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/e8.json'))).to agree_with_the_cpu }
+    end
+
     context 'when the opcode is $EE, XOR n', test_rom: 'sm83/ee.json' do
       it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/ee.json'))).to agree_with_the_cpu }
 
@@ -959,6 +1037,193 @@ RSpec.describe Ruby::Gbc::Cpu do
       end
     end
 
+    context 'when INC BC goes past $FFFF' do
+      subject(:cpu) { described_class.new(bus: FlatBus.new(0xC000 => 0x03), registers:) }
+
+      context 'and every flag was off' do
+        let(:registers) do
+          described_class::Registers.new(program_counter: 0xC000, register_b: 0xFF, register_c: 0xFF, flags: 0x00)
+        end
+
+        it 'gives zero, and leaves them off' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(register_b: 0x00, register_c: 0x00, flags: 0x00)
+        end
+      end
+
+      context 'and every flag was on' do
+        let(:registers) do
+          described_class::Registers.new(program_counter: 0xC000, register_b: 0xFF, register_c: 0xFF, flags: 0xF0)
+        end
+
+        it 'gives zero, and leaves them on' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(register_b: 0x00, register_c: 0x00, flags: 0xF0)
+        end
+      end
+    end
+
+    context 'when DEC BC goes below $0000' do
+      subject(:cpu) { described_class.new(bus: FlatBus.new(0xC000 => 0x0B), registers:) }
+
+      context 'and every flag was off' do
+        let(:registers) do
+          described_class::Registers.new(program_counter: 0xC000, register_b: 0x00, register_c: 0x00, flags: 0x00)
+        end
+
+        it 'gives $FFFF, and leaves them off' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(register_b: 0xFF, register_c: 0xFF, flags: 0x00)
+        end
+      end
+
+      context 'and every flag was on' do
+        let(:registers) do
+          described_class::Registers.new(program_counter: 0xC000, register_b: 0x00, register_c: 0x00, flags: 0xF0)
+        end
+
+        it 'gives $FFFF, and leaves them on' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(register_b: 0xFF, register_c: 0xFF, flags: 0xF0)
+        end
+      end
+    end
+
+    # The half-carry is the carry out of bit 11, and the carry that out of bit 15.
+    context 'when ADD HL, BC adds' do
+      subject(:cpu) { described_class.new(bus: FlatBus.new(0xC000 => 0x09), registers:) }
+
+      context 'and only bits 3 and 7 carry' do
+        let(:registers) do
+          described_class::Registers.new(
+            program_counter: 0xC000,
+            register_h: 0x01,
+            register_l: 0xFF,
+            register_b: 0x00,
+            register_c: 0x01,
+            flags: 0x70
+          )
+        end
+
+        it 'turns the subtraction, the half-carry and the carry flags off' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(register_h: 0x02, register_l: 0x00, flags: 0x00)
+        end
+      end
+
+      context 'and bit 11 carries' do
+        let(:registers) do
+          described_class::Registers.new(
+            program_counter: 0xC000,
+            register_h: 0x0F,
+            register_l: 0xFF,
+            register_b: 0x00,
+            register_c: 0x01,
+            flags: 0x00
+          )
+        end
+
+        it 'turns the half-carry flag on alone' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(register_h: 0x10, register_l: 0x00, flags: 0x20)
+        end
+      end
+
+      context 'and bit 15 carries, with a result of zero' do
+        let(:registers) do
+          described_class::Registers.new(
+            program_counter: 0xC000,
+            register_h: 0x80,
+            register_l: 0x00,
+            register_b: 0x80,
+            register_c: 0x00,
+            flags: 0x00
+          )
+        end
+
+        it 'turns the carry flag on, and leaves the zero flag off' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(register_h: 0x00, register_l: 0x00, flags: 0x10)
+        end
+      end
+
+      context 'and the zero flag was on' do
+        let(:registers) do
+          described_class::Registers.new(
+            program_counter: 0xC000,
+            register_h: 0x12,
+            register_l: 0x34,
+            register_b: 0x00,
+            register_c: 0x01,
+            flags: 0x80
+          )
+        end
+
+        it 'leaves it on, even with another result' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(register_h: 0x12, register_l: 0x35, flags: 0x80)
+        end
+      end
+    end
+
+    # The half-carry and the carry come from the low byte of the stack pointer plus the operand, as if both had no sign:
+    # https://gekkio.fi/files/gb-docs/gbctr.pdf, 7.5, "ADD SP, e".
+    context 'when ADD SP, e adds to the stack pointer' do
+      subject(:cpu) { described_class.new(bus:, registers:) }
+
+      context 'and only bit 3 carries' do
+        let(:bus) { FlatBus.new(0xC000 => 0xE8, 0xC001 => 0x01) }
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, stack_pointer: 0xC00F, flags: 0xD0) }
+
+        it 'turns the half-carry flag on alone' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(stack_pointer: 0xC010, flags: 0x20)
+        end
+      end
+
+      context 'and only bit 7 carries' do
+        let(:bus) { FlatBus.new(0xC000 => 0xE8, 0xC001 => 0x10) }
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, stack_pointer: 0xC0F0, flags: 0xE0) }
+
+        it 'turns the carry flag on alone' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(stack_pointer: 0xC100, flags: 0x10)
+        end
+      end
+
+      context 'and the operand is negative, with no carry' do
+        let(:bus) { FlatBus.new(0xC000 => 0xE8, 0xC001 => 0xFF) }
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, stack_pointer: 0xC000, flags: 0xF0) }
+
+        it 'subtracts, and turns every flag off' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(stack_pointer: 0xBFFF, flags: 0x00)
+        end
+      end
+
+      context 'and the result is zero' do
+        let(:bus) { FlatBus.new(0xC000 => 0xE8, 0xC001 => 0x01) }
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, stack_pointer: 0xFFFF, flags: 0x80) }
+
+        it 'turns the zero flag off' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(stack_pointer: 0x0000, flags: 0x30)
+        end
+      end
+    end
+
     # The rule of the hot paths (docs/architecture.md). Each opcode is followed by a zero, which is its operand or
     # a NOP. The program is in ROM, so its own writes cannot change it, and it is long enough for every step to run it.
     context 'when a program with every arithmetic instruction runs on the real bus' do
@@ -973,8 +1238,10 @@ RSpec.describe Ruby::Gbc::Cpu do
       end
       let(:opcodes) do
         [
+          *(0x03..0x3B).step(0x08), # INC and DEC of pairs
           *(0x04..0x3C).step(0x08), # INC
           *(0x05..0x3D).step(0x08), # DEC
+          *(0x09..0x39).step(0x10), # ADD to HL
           0x27, # DAA
           0x2F, # CPL
           0x37, # SCF
@@ -984,6 +1251,7 @@ RSpec.describe Ruby::Gbc::Cpu do
           *0xB8..0xBF, # CP
           *(0xC6..0xDE).step(0x08), # ADD, ADC, SUB and SBC with an operand
           *(0xE6..0xF6).step(0x08), # AND, XOR and OR with an operand
+          0xE8, # ADD SP, e
           0xFE # CP with an operand
         ]
       end

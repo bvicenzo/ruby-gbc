@@ -14,6 +14,8 @@ module Ruby
       SIGN_BIT = 0b1000_0000
       # Where a carry out of the low 4 bits arrives.
       HALF_CARRY_BIT = 0b0001_0000
+      # The same place in the high byte of a 16-bit number.
+      WORD_HALF_CARRY_BIT = HALF_CARRY_BIT << 8
 
       # What an 8-bit register holds after the value is put in it: $100 becomes $00, and -1 becomes $FF.
       def self.wrap_to_byte(value) = value & BYTE_MASK

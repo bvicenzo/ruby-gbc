@@ -97,6 +97,80 @@ module Ruby
 
           @accumulator = (@accumulator - correction) & Bits::BYTE_MASK # glossary: wrap-to-byte
         end
+
+        # The pairs count without touching any flag. The machine cycle with no access is the one in which they do it.
+        def increment_bc
+          @bus.idle
+          load_bc((address_in_bc + 1) & Bits::WORD_MASK) # glossary: wrap-to-word
+        end
+
+        def increment_de
+          @bus.idle
+          load_de((address_in_de + 1) & Bits::WORD_MASK) # glossary: wrap-to-word
+        end
+
+        def increment_hl
+          @bus.idle
+          load_hl((address_in_hl + 1) & Bits::WORD_MASK) # glossary: wrap-to-word
+        end
+
+        def increment_stack_pointer
+          @bus.idle
+          @stack_pointer = (@stack_pointer + 1) & Bits::WORD_MASK # glossary: wrap-to-word
+        end
+
+        def decrement_bc
+          @bus.idle
+          load_bc((address_in_bc - 1) & Bits::WORD_MASK) # glossary: wrap-to-word
+        end
+
+        def decrement_de
+          @bus.idle
+          load_de((address_in_de - 1) & Bits::WORD_MASK) # glossary: wrap-to-word
+        end
+
+        def decrement_hl
+          @bus.idle
+          load_hl((address_in_hl - 1) & Bits::WORD_MASK) # glossary: wrap-to-word
+        end
+
+        def decrement_stack_pointer
+          @bus.idle
+          @stack_pointer = (@stack_pointer - 1) & Bits::WORD_MASK # glossary: wrap-to-word
+        end
+
+        # The hardware adds the low bytes and then the high ones, so the half-carry and the carry are those of the high
+        # byte (https://gekkio.fi/files/gb-docs/gbctr.pdf, 7.5, "ADD HL, rr"). The zero flag is left alone.
+        def add_to_hl(operand)
+          @bus.idle
+          augend = address_in_hl
+          sum = augend + operand
+          @flags.subtraction = false
+          @flags.half_carry = ((augend ^ operand ^ sum) & Bits::WORD_HALF_CARRY_BIT) != 0 # glossary: half-carry
+          @flags.carry = sum > Bits::WORD_MASK
+          load_hl(sum & Bits::WORD_MASK) # glossary: wrap-to-word
+        end
+
+        def add_to_stack_pointer
+          offset = fetch_byte
+          @bus.idle
+          @bus.idle
+          @stack_pointer = adjusted_stack_pointer(offset)
+        end
+
+        # The stack pointer plus a byte with a sign, for an instruction to put in a register, and the flags of that sum.
+        # The half-carry and the carry are those of the low byte plus the operand, as if neither had a sign. The zero flag
+        # goes off even when the result is zero.
+        def adjusted_stack_pointer(offset)
+          low_sum = (@stack_pointer & Bits::BYTE_MASK) + offset # glossary: low-byte
+          @flags.zero = false
+          @flags.subtraction = false
+          @flags.half_carry = ((@stack_pointer ^ offset ^ low_sum) & Bits::HALF_CARRY_BIT) != 0 # glossary: half-carry
+          @flags.carry = low_sum > Bits::BYTE_MASK
+          signed_offset = (offset ^ Bits::SIGN_BIT) - Bits::SIGN_BIT # glossary: signed-byte
+
+          (@stack_pointer + signed_offset) & Bits::WORD_MASK # glossary: wrap-to-word
+        end
       end
     end
   end

@@ -202,3 +202,4 @@ each helper with its first use.
 - Inline: `((left ^ right ^ result) & HALF_CARRY_BIT) != 0` (`HALF_CARRY_BIT = 0x10`).
 - Whether an 8-bit addition or subtraction carried between bits 3 and 4, the SM83's H flag
   ([CPU registers and flags](https://gbdev.io/pandocs/CPU_Registers_and_Flags.html)).
+- In a 16-bit addition the bit is `WORD_HALF_CARRY_BIT`, 0x1000, the same place in the high byte.

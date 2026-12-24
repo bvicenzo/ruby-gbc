@@ -71,20 +71,6 @@ module Ruby
           load_hl(adjusted_stack_pointer(offset))
         end
 
-        # The stack pointer plus a byte with a sign, for an instruction to put in a register, and the flags of that sum.
-        # The half-carry and the carry are those of the low byte plus the operand, as if neither had a sign. The zero flag
-        # goes off even when the result is zero.
-        def adjusted_stack_pointer(offset)
-          low_sum = (@stack_pointer & Bits::BYTE_MASK) + offset # glossary: low-byte
-          @flags.zero = false
-          @flags.subtraction = false
-          @flags.half_carry = ((@stack_pointer ^ offset ^ low_sum) & Bits::HALF_CARRY_BIT) != 0 # glossary: half-carry
-          @flags.carry = low_sum > Bits::BYTE_MASK
-          signed_offset = (offset ^ Bits::SIGN_BIT) - Bits::SIGN_BIT # glossary: signed-byte
-
-          (@stack_pointer + signed_offset) & Bits::WORD_MASK # glossary: wrap-to-word
-        end
-
         # The low byte goes first. The timing figure of gb-ctr says the opposite of its own pseudocode; the sm83 cases
         # agree with the pseudocode (plans/03-cpu-registers-and-loads.md, Context).
         def store_stack_pointer(address)
