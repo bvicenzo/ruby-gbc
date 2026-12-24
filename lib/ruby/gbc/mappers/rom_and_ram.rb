@@ -9,11 +9,10 @@ module Ruby
       # declares.
       class RomAndRam < RomOnly
         RAM_START = 0xA000
-        RAM_SIZE = 8 * KIBIBYTE
 
         def initialize(cartridge)
           super
-          @ram = Array.new(RAM_SIZE, 0)
+          @ram = Array.new(RAM_WINDOW_SIZE, 0)
         end
 
         def read_ram(address) = @ram[address - RAM_START]

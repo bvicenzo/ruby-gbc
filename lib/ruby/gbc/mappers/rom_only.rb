@@ -6,11 +6,6 @@ module Ruby
       # A cartridge with no mapper and no RAM: its ROM is directly at $0000-$7FFF
       # (https://gbdev.io/pandocs/nombc.html). Writes reach no chip, so they do nothing.
       class RomOnly
-        # What the CPU reads when nothing answers: resistors pull the lines of the cartridge to 1. Bits that were 0 just
-        # before may still be read as 0, which we do not model (https://gekkio.fi/files/gb-docs/gbctr.pdf, 3.1 and
-        # 13.1).
-        NOTHING_ANSWERS = 0xFF
-
         def initialize(cartridge)
           @rom = cartridge.rom
         end

@@ -8,6 +8,12 @@ module Ruby
       # The header names a mapper that has no class here yet.
       class Unsupported < Gbc::Error; end
 
+      # What the CPU reads when nothing answers: resistors pull the lines of the cartridge to 1. Bits that were 0 just
+      # before may still be read as 0, which we do not model (https://gekkio.fi/files/gb-docs/gbctr.pdf, 3.1 and 13.1).
+      NOTHING_ANSWERS = 0xFF
+      # The addresses for the RAM of a cartridge, $A000-$BFFF.
+      RAM_WINDOW_SIZE = 8 * KIBIBYTE
+
       # The mapper for a cartridge. Raises Unsupported when we do not have it yet.
       def self.build(cartridge)
         type = cartridge.header.type
@@ -24,4 +30,5 @@ end
 
 require_relative 'mappers/rom_only'
 require_relative 'mappers/rom_and_ram'
+require_relative 'mappers/bank_windows'
 require_relative 'mappers/mbc1'
