@@ -82,6 +82,9 @@ module Ruby
       # Whether the last instruction was EI, whose effect waits for one more instruction.
       def enabling_interrupts? = @enabling_interrupts
 
+      # Whether the next step runs an instruction. A CPU that does not is halted, stopped or locked up.
+      def running? = @running
+
       # Whether HALT put the CPU to rest until an interrupt (https://gbdev.io/pandocs/halt.html).
       def halted? = @halted
 

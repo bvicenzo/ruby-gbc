@@ -52,6 +52,13 @@ RSpec.describe Ruby::Gbc::Cpu do
     it('is false in a new CPU') { expect(cpu).not_to be_enabling_interrupts }
   end
 
+  # The examples of what puts a CPU to rest are those of `#step`.
+  describe '#running?' do
+    subject(:cpu) { described_class.new(bus: FlatBus.new({})) }
+
+    it('is true in a new CPU') { expect(cpu).to be_running }
+  end
+
   describe '#halted?' do
     subject(:cpu) { described_class.new(bus: FlatBus.new({})) }
 
@@ -210,6 +217,7 @@ RSpec.describe Ruby::Gbc::Cpu do
         expect { 2.times { cpu.step } }.not_to change(cpu, :registers)
         expect(bus.cycles).to eq([[0x0000, 0xD3, 'r-m'], [nil, nil, '---'], [nil, nil, '---']])
         expect(cpu).to be_locked
+        expect(cpu).not_to be_running
       end
     end
 

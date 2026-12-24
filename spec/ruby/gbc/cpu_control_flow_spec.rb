@@ -404,6 +404,7 @@ RSpec.describe Ruby::Gbc::Cpu do
         expect { 2.times { cpu.step } }.not_to change(cpu, :registers)
         expect(bus.cycles).to eq([[0x0000, 0x76, 'r-m'], [nil, nil, '---'], [nil, nil, '---']])
         expect(cpu).to be_halted
+        expect(cpu).not_to be_running
       end
     end
 
@@ -426,6 +427,7 @@ RSpec.describe Ruby::Gbc::Cpu do
         expect { 2.times { cpu.step } }.not_to change(cpu, :registers)
         expect(bus.cycles.last(2)).to eq([[nil, nil, '---'], [nil, nil, '---']])
         expect(cpu).to be_stopped
+        expect(cpu).not_to be_running
       end
     end
 
