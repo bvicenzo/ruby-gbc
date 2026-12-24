@@ -1,6 +1,6 @@
 # 09 — CPU benchmark
 
-**Status:** pending
+**Status:** in progress (base fbce5e3)
 **Depends on:** [08](08-mbc1.md)
 **Loop:** performance loop
 
@@ -24,24 +24,37 @@ a few ways of writing the same thing.
 ## Scope
 
 In: `bench/cpu.rb`, the variants, `rake bench:cpu` and `rake bench:variants`, `docs/benchmarks.md`.
-Out: whole frames (plan 19), changes to the core beyond what a variant proves.
+Out: whole frames (plan 19), changes to the core beyond what a variant proves, a rake task for profiles (plan 19).
+
+"The CPU alone" is the console as it is: the CPU, the bus, the cartridge, the timer and the serial port, with no picture
+and no sound.
 
 ## Design notes
 
-- Workload: `cpu_instrs` individual ROMs run to the end, checked for "Passed", so a broken variant aborts instead of
-  being measured.
+- Workload: the individual ROMs of `cpu_instrs`. A process first runs all 11 once, to check that the CPU is right and to
+  warm the JIT up. Then it measures several passes over the first 8, which are short and have much the same mix of
+  instructions. Each ROM runs until it says "Passed", so a broken variant aborts instead of being measured.
+- A pass takes the same number of machine cycles whatever the code, so a variant that changes it is broken too.
 - Each configuration and variant runs in a process of its own. A variant reopens a class only there.
-- Every run records the Ruby version, the CPU model, the power profile and the load. Check first that
-  `ruby --zjit -e 'p RubyVM::ZJIT.enabled?'` prints `true`.
-- Rounds alternate, the baseline beside each variant.
+- Every table says the Ruby version, the CPU model, the power profile and the load of the machine.
+- Rounds visit the baseline and every variant in turn, and every second round goes the other way, so that a machine that
+  gets slower with time does not favour anyone. A variant is compared with the baseline of its own round.
+- Limit of the workload: less than 3% of its instructions have the prefix `$CB`, so a change in how those are decoded
+  shows little.
+
+A first profile under YJIT said that every call is already compiled inline or as a direct jump, with no exits to the
+interpreter. What is left is how many calls and reads an instruction makes, about 15 calls. It added the last two
+variants.
 
 | Variant | Question |
 |---|---|
-| clock in the CPU instead of the bus | what the exact clock costs, and where it is cheapest |
-| pairs as one 16-bit value | architecture decision and plan 03, open decision 1 |
-| `$CB` decoded by fields | plan 04, decision 1 |
-| `Bits` helpers on per-instruction paths | whether readable helpers are affordable, one of the findings to settle here |
-| interrupt check inlined | what the check costs per instruction |
+| `clock_in_cpu`: the clock in the CPU instead of the bus | what the exact clock costs, and where it is cheapest |
+| `register_pairs`: pairs as one 16-bit value | architecture decision and plan 03, open decision 1 |
+| `prefixed_by_fields`: `$CB` decoded by fields | plan 04, decision 1 |
+| `bits_helpers`: `Bits` helpers on per-instruction paths | whether readable helpers are affordable, one of the findings to settle here |
+| `interrupt_check_in_console`: the check inlined, made before the CPU is called | what the check costs per instruction |
+| `devices_by_deadline`: the devices are only called when the nearest deadline comes | what it costs to ask them after each instruction |
+| `flat_work_ram`: work RAM with no table of windows | what the table costs, which only the Color needs |
 
 ## Tasks
 
@@ -56,9 +69,13 @@ Out: whole frames (plan 19), changes to the core beyond what a variant proves.
 - [ ] Each variant has a recorded result, discarded ones included.
 - [ ] A kept variant is rebuilt test-first, with all the ROMs still passing.
 
-## Open decisions
+## Decisions
 
-1. Which variants to keep: the user decides any that trades readability for speed.
+1. **A variant is kept by the rule of the performance loop**: at least 3% under YJIT, with the same results. If it also
+   makes the code harder to read, or changes the architecture, it is only recorded here with a recommendation, and the
+   user decides.
+2. **The tasks print the table**, and append it to `docs/benchmarks.md` only when asked with `RECORD='<title>'`, so that
+   trying the benchmark does not change a file.
 
 ## References
 
