@@ -1,6 +1,6 @@
 # 04 — CPU: arithmetic and bits
 
-**Status:** in progress (base 608696f)
+**Status:** done (2026-12-24)
 **Depends on:** [03](03-cpu-registers-and-loads.md)
 **Loop:** plan loop, correctness loop
 
@@ -75,6 +75,18 @@ Settled with the user on 2026-12-24.
 - [x] The 34 opcodes of plan 05 are still refused with one sentence.
 - [x] No instruction of this plan allocates, on the real bus.
 - [x] Branch coverage of the new files is complete.
+
+## What was done
+
+- The 109 instructions of arithmetic, logic and rotation in the main table, and the 256 of the `$CB` table, which is
+  `Cpu::PrefixedDispatch`. The operations are in `Cpu::Arithmetic`, `Cpu::Logic`, `Cpu::Rotations` and
+  `Cpu::SingleBits`.
+- The 34 opcodes of plan 05 still raise `Cpu::UnimplementedOpcode`.
+- Every row of the main table has an instruction now, so its outer `case` ends in the row `$F` and has no `else` that
+  refuses.
+- `Bits` has a constant for each bit of a byte, `BIT_0` to `BIT_7`.
+- `RomImage.with_program`, in `spec/support/`, which the plan did not have, builds a cartridge with a small program. The
+  examples that check that no instruction allocates use it.
 
 ## References
 
