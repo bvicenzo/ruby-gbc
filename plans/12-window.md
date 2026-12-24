@@ -54,7 +54,7 @@ Out: writes in the middle of a line beyond those rules (plan 14).
 
 ## Manual test
 
-1. Run `bundle exec rake 'test_roms:compare[mealybug-tearoom-tests/ppu/m2_win_en_toggle.gb]'`. Expected: "identical".
+1. Run `bundle exec rake test_roms:compare ROM='mealybug-tearoom-tests/ppu/m2_win_en_toggle.gb'`. Expected: "identical".
 
 ## Jargon
 

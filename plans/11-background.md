@@ -1,6 +1,6 @@
 # 11 — Background
 
-**Status:** pending
+**Status:** in progress (base eb4e94f)
 **Depends on:** [10](10-ppu-registers-and-timing.md)
 **Loop:** plan loop, correctness loop, performance loop for the tile path
 
@@ -28,36 +28,75 @@ pixels at once when nothing changes among them, and one by one when a game chang
 
 ## Scope
 
-In: `Ppu::Renderer`, `Ppu::BackgroundFetcher`, `Ppu::Picture`, the DMG palette, a picture comparison in
-`spec/support/`, with the gem `chunky_png`.
+In: `Ppu::Renderer`, `Ppu::BackgroundFetcher`, `Ppu::Picture`, the DMG palette, the blank picture of an LCD that is off,
+a picture comparison in `spec/support/` with the gem `chunky_png`, and a rake task for it.
 Out: window (plan 12), objects (plan 13), exact mode 3 timing (plan 14), colour (plan 26).
+
+## When each thing happens in a line
+
+With no window and no objects, the PPU does the same thing at the same dot of every line. "Dot" is that of the line, as
+in [plan 10](10-ppu-registers-and-timing.md), and `n` is the fine scroll, the low 3 bits of SCX.
+
+| Dot | What happens |
+|---|---|
+| 84 | mode 3 starts. The queue has 8 pixels that nobody will see |
+| 84 + 8k | the fetcher reads the number of the tile `k` from the map |
+| 84 + 8k + 2, + 4 | it reads the two bytes of that tile's row |
+| 84 + 8k + 7 | the queue is empty, and the 8 new pixels go into it |
+| 92 + n + x | the pixel of column `x` comes out; the `n` before column 0 are dropped |
+
+A write that the CPU finishes at the dot `d` counts from:
+
+| Register | Dot | Judge |
+|---|---|---|
+| SCX | `d` + 1 | 39 pictures of Gambatte's `scx_during_m3`; `d` + 2 suits them too |
+| SCY | `d` | 12 pictures of Gambatte's `scy`; `d` + 1 suits them too, and SameBoy chooses between them |
+| BGP | `d`, and at `d` - 1 the old and the new value joined by OR | Mealybug's `m3_bgp_change` (decision 4) |
+| LCDC | `d`, and its bit 0 also at `d` - 1 if it goes on | SameBoy. The ROMs about it have objects (plans 13 and 14) |
 
 ## Design notes
 
-- Drawing happens when a write would change the picture, and at the end of each line.
+- **Drawing happens when a write would change the picture, and when the frame ends** (decision 2).
 - A catch-up draws whole tiles where it covers them. The per-dot path does the rest and defines what is right.
-- Two bytes of a tile become 8 colour numbers through a table indexed by byte, never by a shift of a varying amount.
+- Two bytes of a tile become 8 colour numbers through a table indexed by byte, never by a shift of a varying amount. The
+  queue is one Integer, with 2 bits for each pixel.
 - `Ppu::Picture` holds two buffers and the colours of the current palette, recomputed when BGP is written.
+- `Ppu::Renderer` knows at which dot each write counts, so the `Ppu` only passes the write on, with its dot.
 - The reference pictures are read with the gem `chunky_png`, a development dependency added by this plan (architecture
   decision 19).
 
 ## Tasks
 
-- [ ] The picture comparison over `chunky_png`, which reports the first pixel that differs
+- [ ] The picture comparison over `chunky_png`, which reports the first pixel that differs, and `test_roms:compare`
 - [ ] `Ppu::Picture`
-- [ ] The fetcher and the per-dot path
+- [ ] `Ppu::BackgroundFetcher`: SCX, SCY, both tile maps and both ways of numbering tiles
+- [ ] `Ppu::Renderer`: the per-dot path, `LCDC.0` off, and the dot of each write
 - [ ] The whole-tile path, and a spec that runs both over the same lines
-- [ ] SCX, SCY, both tile maps and both tile addressing modes; `LCDC.0` off
+- [ ] The `Ppu` and the `Console`: the frame buffer, and the blank pictures
+- [ ] The ROMs in the suite
 
 ## Acceptance criteria
 
 - [ ] Blargg's `halt_bug` and `cpu_instrs` match their reference pictures.
+- [ ] So do `instr_timing` and both `mem_timing`, `firstwhite`, the 5 of scribbltests with a picture for the DMG,
+      Mealybug's `m3_bgp_change`, and Gambatte's `scy` and `scx_during_m3` with no objects.
 - [ ] The two paths draw the same pixels for every fine scroll and for register writes at every dot of a line.
 - [ ] The whole-tile path is measured against the per-dot one and recorded.
+- [ ] Drawing allocates nothing.
 
-## Open decisions
+## Decisions
 
-1. The DMG's shades. Recommendation: neutral greys by default.
+1. **The DMG's shades are neutral greys.** They are a table given to the console, so another one needs no other change.
+2. **Nothing is drawn at the end of each line.** The plan had that too. A frame with no writes is the same picture if
+   all its lines are drawn at the end, and 144 events less.
+3. **The first picture after the LCD is turned on is blank**, and so are all while it is off
+   ([LCDC.7](https://gbdev.io/pandocs/LCDC.html#lcdc7--lcd-enable)). `firstwhite` judges it.
+4. **For one dot, a write to BGP joins the old value and the new one.** The judges disagree here. Mealybug's pictures,
+   which come with photographs of a console, and SameBoy have that dot. Eight of Gambatte's 17 `dmgpalette_during_m3`
+   do not, and they differ from ours in that pixel of each line, and in nothing else. We follow the two that agree.
+5. **The rake task takes the ROM from `ROM='...'`**, like the others, and not between brackets.
+6. **`bully` does not pass, on purpose.** It asks for a RAM with random values at power on. Ours always starts the same,
+   so that two runs are equal.
 
 ## References
 
@@ -67,10 +106,12 @@ Out: window (plan 12), objects (plan 13), exact mode 3 timing (plan 14), colour 
 
 ## Manual test
 
-1. Run `bundle exec rake 'test_roms:compare[blargg/cpu_instrs/cpu_instrs.gb]'`. Expected: "identical", and two PNG files
-   under `tmp/` that look the same.
+1. Run `RUBYOPT=--yjit bundle exec rake test_roms:compare ROM='blargg/cpu_instrs/cpu_instrs.gb'`. Expected: "identical",
+   and two PNG files under `tmp/` that look the same.
 
 ## Jargon
 
 - **Tile map**: the table that says which tile goes in each place.
 - **Fine scroll**: the 0 to 7 pixels by which the first tile is cut.
+- **Fetcher**: the part of the PPU that reads tiles ahead of the pixels.
+- **Pixel queue (FIFO)**: the pixels already read that wait for their turn to go to the screen.
