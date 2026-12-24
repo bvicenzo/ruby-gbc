@@ -42,16 +42,16 @@ Out: the window (plan 18), sound of any kind (plan 23).
 
 ## Tasks
 
-- [ ] The interface, `Driver` and `Frontends::Headless`
-- [ ] The PNG writer, checked by reading its files back with `chunky_png`
-- [ ] The frame digest
-- [ ] `exe/ruby-gbc run`: options, errors as sentences, exit codes
+- [x] The interface, `Driver` and `Frontends::Headless`
+- [x] The PNG writer, checked by reading its files back with `chunky_png`
+- [x] The frame digest
+- [x] `exe/ruby-gbc run`: options, errors as sentences, exit codes
 
 ## Acceptance criteria
 
-- [ ] Two runs of the same ROM and script print the same digest, with and without a JIT.
-- [ ] Changing one pixel of one frame in the middle changes the digest.
-- [ ] A bad path, a bad option and a ROM that is not one each give a sentence and a non-zero exit code.
+- [x] Two runs of the same ROM and script print the same digest, with and without a JIT.
+- [x] Changing one pixel of one frame in the middle changes the digest.
+- [x] A bad path, a bad option and a ROM that is not one each give a sentence and a non-zero exit code.
 
 ## Decisions
 
@@ -61,6 +61,13 @@ Out: the window (plan 18), sound of any kind (plan 23).
 3. **The core does not know the frontends**, and neither do they join it: `lib/ruby/gbc.rb` loads none of them, and
    `lib/ruby/gbc/command_line.rb` loads those that it needs.
 4. **Every failure ends in one sentence and the exit code 1**, and Ctrl+C in 130, as shells give it.
+
+## What was done
+
+- `ruby-gbc run` plays a ROM with no window, with the buttons of a script, and saves the last picture.
+- The title screens of The King of Fighters '95 and '96 come out right, seen by eye. The two Pokémon games wait for their
+  mapper, in plan 17, and the program says so.
+- The benchmark of the CPU now uses `Frontends::Jit` instead of code of its own.
 
 ## References
 

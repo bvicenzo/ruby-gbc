@@ -69,7 +69,9 @@ After that, the highest multiple of real time. ZJIT and the interpreter are meas
 | `Joypad`, `Joypad::Script` | the button matrix and its interrupt; the buttons of a whole run, written down before it | 15 |
 | `Apu`, `Audio` | the four channels; resampling and output filter | 21-23 |
 | `Debug` | looking at a run from outside: `Debug::Tracer` writes the CPU's state before each instruction, and `Debug::Stepper` tells what the next step will do | 05 |
-| `Frontends` | headless, raylib window; never loaded by the core | 16, 18 |
+| `Frontends::Driver` | runs the console frame by frame for a frontend: buttons in, picture out; starts the JIT | 16 |
+| `Frontends::Headless`, and later the window | the frontends; never loaded by the core | 16, 18 |
+| `CommandLine` | what `ruby-gbc` does with its arguments; every failure ends in one sentence | 16 |
 
 **The APU raises no interrupt.** The five sources are VBlank, STAT, timer, serial and joypad
 ([Interrupt Sources](https://gbdev.io/pandocs/Interrupt_Sources.html)). So the APU never needs a deadline: it catches up
@@ -267,7 +269,7 @@ reproducible.
 | `lib/ruby/gbc.rb` | `Ruby::Gbc`: requires every core file, in dependency order |
 | `lib/ruby/gbc/<component>.rb`, `<component>/` | the component and what is nested in it |
 | `lib/ruby/gbc/frontends/` | frontends; never required by `lib/ruby/gbc.rb` |
-| `exe/ruby-gbc` | the command line (plan 16) |
+| `lib/ruby/gbc/command_line.rb`, `exe/ruby-gbc` | the command line, which loads the core and the frontends; the program only calls it |
 | `bench/`, `rakelib/` | benchmarks, and rake tasks with the classes that only they use (plan 00 on) |
 | `spec/support/` | test tooling: suites, runners, readers; not shipped |
 | `spec/support/test_roms/` | `TestRoms`: fetching the test ROMs, CPU cases and logs of `spec/fixtures/test_roms.yml` ([test ROMs](test-roms.md)) |
@@ -374,7 +376,7 @@ the plan in the last column.
 | 15 | The APU advances over quiet stretches; muted channels never cut them | -18% per frame in ruby-nes | inherited, 21 |
 | 16 | raylib is the window, paced by the audio, with colours converted on the GPU | Installs with the bundle; 3.2 to 0.8 ms per presented frame | inherited, 18 |
 | 17 | The exact model is the default; a shortcut exists only as an optional fast mode the user approves | The study is about the hardware | settled |
-| 18 | Digests cover every frame and every sample of a run | ruby-nes hashed only the last frame, which hides an error in between | settled, 19 |
+| 18 | Digests cover every frame and every sample of a run | ruby-nes hashed only the last frame, which hides an error in between | settled; frames since 16 |
 | 19 | The test tooling reads ZIP with `rubyzip` and PNG with `chunky_png`, both development dependencies only | Two mature gems, with no dependencies of their own, instead of two readers to write and maintain; the shipped gem does not need them | settled, 00 and 11 |
 | 20 | No threads or Ractors in the core | Message passing would cost more than it saves | inherited |
 | 21 | Real time is 59.73 frames per second | The Game Boy's rate, not 60 | settled |
@@ -388,6 +390,6 @@ the plan in the last column.
 | 29 | `HALT` ends in no time of its own | A Mooneye test verified on the DMG says so for VBlank. TCAGBD's extra 4 clocks are right for the timer, and decision 31 explains them | settled (10) |
 | 30 | The system counter is a component of its own, and tells those that watch its bits when a program resets it | The timer, the serial port and the sound share it | settled |
 | 31 | A CPU that runs sees the interrupts requested until the end of the next fetch; one at rest, those requested until the middle of its machine cycle | Mooneye's `rapid_toggle`, Gambatte's `tima` and GBMicrotest's `int_timer` ROMs measure it for the timer; Mooneye's `halt_ime1_timing2-GS` and GBMicrotest's `int_*_halt` for the PPU | settled |
-| 32 | YJIT is turned on by the program, after some interpreted frames | With the JIT on from the start the CPU alone is about three times slower | settled for benchmarks (09); 16 and 18 for the frontends |
+| 32 | YJIT is turned on by the program, after some interpreted frames | With the JIT on from the start the CPU alone is about three times slower | settled for benchmarks (09) and frontends (16), after 60 frames |
 | 33 | The wire of the STAT interrupt is computed from the position and the registers, and looked at only when a selected source starts to hold | Nothing has to run at each dot, and a frame with no source selected costs one event | settled (10) |
 | 34 | The renderer says when mode 3 ends, and no formula does | A formula would repeat all that delays a pixel, and every write in the middle of a line would change it | settled, 14 |

@@ -114,6 +114,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | Digest | a fingerprint (SHA-256) of all the pictures and samples of a run; equal digests mean equal output |
 | Dump | a copy of a cartridge's contents in a file |
 | Frontend | what shows the picture and plays the sound; never part of the core |
+| Headless | with no window: the emulator runs, and leaves pictures and a digest |
 | Hot path | code that runs per instruction, access, dot or sound step, where every call costs |
 | Judge | a test ROM or a data set, made by others, that says whether the emulation is right |
 | Mealybug Tearoom | a suite of free test programs, not a game, that change the picture in the middle of a line; `rake test_roms:fetch` downloads it |
