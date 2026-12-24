@@ -24,6 +24,31 @@ RSpec.describe Ruby::Gbc::Bus do
     it('creates no object') { expect { bus.idle }.to allocate_nothing }
   end
 
+  describe '#idle_until' do
+    subject(:bus) { described_class.new(mapper:) }
+
+    let(:mapper) { instance_double(Ruby::Gbc::Mappers::RomAndRam) }
+
+    before { bus.idle }
+
+    context 'when the time has passed' do
+      it('lets no time pass') { expect { bus.idle_until(3) }.not_to change(bus, :elapsed_dots) }
+    end
+
+    context 'when the time is now' do
+      it('lets no time pass') { expect { bus.idle_until(4) }.not_to change(bus, :elapsed_dots) }
+    end
+
+    # The CPU does nothing in less than a machine cycle.
+    context 'when the time is in the middle of a machine cycle' do
+      it('goes to the end of that cycle') { expect { bus.idle_until(9) }.to change(bus, :elapsed_dots).to(12) }
+    end
+
+    context 'when the time is at the end of a machine cycle' do
+      it('goes to it') { expect { bus.idle_until(12) }.to change(bus, :elapsed_dots).to(12) }
+    end
+  end
+
   describe '#connect' do
     subject(:bus) { described_class.new(mapper:) }
 

@@ -61,6 +61,12 @@ module Ruby
         @elapsed_dots += @dots_per_machine_cycle
       end
 
+      # As many machine cycles with no access as it takes to reach a time, given in dots.
+      def idle_until(dot)
+        machine_cycles = (dot - @elapsed_dots).ceildiv(@dots_per_machine_cycle)
+        @elapsed_dots += machine_cycles * @dots_per_machine_cycle if machine_cycles.positive?
+      end
+
       # The byte at an address, from $0000 to $FFFF. Takes one machine cycle.
       #
       # The blocks are literal numbers, here and in `write`, because Ruby jumps straight to the branch of a literal,
