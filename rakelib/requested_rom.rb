@@ -6,9 +6,11 @@ require_relative '../lib/ruby/gbc'
 # rake splits at commas.
 module RequestedRom
   # Gives the path and the cartridge to the block. `usage` is an example of the task's command, for whoever forgets the
-  # ROM. What is wrong with the ROM, found here or in the block, ends the task with one sentence.
-  def self.open(usage:)
-    path = path_of_rom(usage)
+  # ROM. A relative path starts from `directory`: when nobody says, the folder where rake was called, and not that of
+  # the Rakefile, where rake moves to. What is wrong with the ROM, found here or in the block, ends the task with one
+  # sentence.
+  def self.open(usage:, directory: Rake.original_dir)
+    path = path_of_rom(usage, directory)
 
     yield path, load_cartridge(path)
   rescue Ruby::Gbc::Error => error
@@ -17,12 +19,11 @@ module RequestedRom
     # Who was reading the output, such as `head`, has read enough.
   end
 
-  def self.path_of_rom(usage)
+  def self.path_of_rom(usage, directory)
     rom = ENV.fetch('ROM', '')
     abort "Which ROM? #{usage}" if rom.empty?
 
-    # Rake moved to the folder of the Rakefile, and the path is relative to the one where it was called.
-    File.expand_path(rom, Rake.original_dir)
+    File.expand_path(rom, directory)
   end
   private_class_method :path_of_rom
 
