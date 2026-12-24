@@ -134,8 +134,9 @@ RSpec.describe Ruby::Gbc::Serial do
 
   # When something will happen that the CPU has to know about, in dots of the clock.
   describe '#deadline' do
-    subject(:serial) { described_class.new(clock: bus, system_counter:, interrupts: Ruby::Gbc::InterruptController.new) }
+    subject(:serial) { described_class.new(clock: bus, system_counter:, interrupts:) }
 
+    let(:interrupts) { Ruby::Gbc::InterruptController.new }
     let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge)) }
     let(:system_counter) { Ruby::Gbc::SystemCounter.new(clock: bus) }
     let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
@@ -176,6 +177,24 @@ RSpec.describe Ruby::Gbc::Serial do
       end
 
       it { expect(serial.deadline).to eq(Ruby::Gbc::NEVER) }
+    end
+
+    context 'when the interrupt controller knows the port' do
+      before { interrupts.attach(serial) }
+
+      it 'tells it each time that the deadline changes', :aggregate_failures do
+        serial.write(0xFF02, 0x81)
+        expect(interrupts.next_deadline).to eq(4096)
+        serial.write(0xFF02, 0x01)
+        expect(interrupts.next_deadline).to eq(Ruby::Gbc::NEVER)
+      end
+
+      it 'tells it when a transfer ends' do
+        serial.write(0xFF02, 0x81)
+        serial.catch_up(4096)
+
+        expect(interrupts.next_deadline).to eq(Ruby::Gbc::NEVER)
+      end
     end
   end
 

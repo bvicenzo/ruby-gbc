@@ -525,5 +525,18 @@ RSpec.describe Ruby::Gbc::Timer do
         it('is one machine cycle after the next overflow') { expect(timer.deadline).to eq(52) }
       end
     end
+
+    context 'when the interrupt controller knows the timer' do
+      before { interrupts.attach(timer) }
+
+      it 'tells it each time that the deadline changes', :aggregate_failures do
+        timer.write(0xFF07, 0b101)
+        expect(interrupts.next_deadline).to eq(4100)
+        timer.write(0xFF05, 0xFF)
+        expect(interrupts.next_deadline).to eq(20)
+        timer.write(0xFF07, 0b000)
+        expect(interrupts.next_deadline).to eq(Ruby::Gbc::NEVER)
+      end
+    end
   end
 end

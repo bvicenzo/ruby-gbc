@@ -84,7 +84,7 @@ RSpec.describe Ruby::Gbc::InterruptController do
       end
 
       context 'and a device has an interrupt to request, but did not catch up yet' do
-        let(:device) { instance_double(Ruby::Gbc::Serial) }
+        let(:device) { instance_double(Ruby::Gbc::Serial, deadline: Ruby::Gbc::NEVER) }
 
         before do
           allow(device).to receive(:catch_up) { interrupts.request(described_class::SERIAL) }
@@ -125,7 +125,7 @@ RSpec.describe Ruby::Gbc::InterruptController do
 
       # "If IF is written the same cycle one of its flags is set to '1', the written value is saved": TCAGBD, 4.7.
       context 'and a device has an interrupt to request, but did not catch up yet' do
-        let(:device) { instance_double(Ruby::Gbc::Serial) }
+        let(:device) { instance_double(Ruby::Gbc::Serial, deadline: Ruby::Gbc::NEVER) }
 
         before do
           allow(device).to receive(:catch_up).and_invoke(-> { interrupts.request(described_class::SERIAL) }, -> {})
@@ -180,7 +180,7 @@ RSpec.describe Ruby::Gbc::InterruptController do
     end
 
     context 'when a device has an interrupt to request, but did not catch up yet' do
-      let(:device) { instance_double(Ruby::Gbc::Serial) }
+      let(:device) { instance_double(Ruby::Gbc::Serial, deadline: Ruby::Gbc::NEVER) }
 
       before do
         interrupts.write(0xFFFF, 0b1_1111)
@@ -247,7 +247,7 @@ RSpec.describe Ruby::Gbc::InterruptController do
     # The request goes at the end of the last machine cycle of the call. Gambatte's ROMs
     # `tima/tc00_irq_late_retrigger` judge it: https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test
     context 'when a device requests the same interrupt again, but did not catch up yet' do
-      let(:device) { instance_double(Ruby::Gbc::Timer) }
+      let(:device) { instance_double(Ruby::Gbc::Timer, deadline: Ruby::Gbc::NEVER) }
 
       before do
         interrupts.write(0xFF0F, 0b0_0100)
@@ -274,6 +274,66 @@ RSpec.describe Ruby::Gbc::InterruptController do
 
     context 'when it is called many times' do
       it('creates no object') { expect { interrupts.acknowledge(described_class::TIMER) }.to allocate_nothing }
+    end
+  end
+
+  describe '#next_deadline' do
+    subject(:interrupts) { described_class.new }
+
+    context 'when no device was attached' do
+      it('never comes') { expect(interrupts.next_deadline).to eq(Ruby::Gbc::NEVER) }
+    end
+
+    context 'when several devices were attached' do
+      let(:timer) { instance_double(Ruby::Gbc::Timer, deadline: 300) }
+      let(:serial) { instance_double(Ruby::Gbc::Serial, deadline: 200) }
+
+      before do
+        interrupts.attach(serial)
+        interrupts.attach(timer)
+      end
+
+      context 'and none of them moved its deadline' do
+        it('is the nearest of theirs') { expect(interrupts.next_deadline).to eq(200) }
+      end
+
+      context 'and one of them says that its deadline changed' do
+        before do
+          allow(serial).to receive(:deadline).and_return(400)
+          interrupts.deadline_changed
+        end
+
+        it('looks for the nearest again') { expect(interrupts.next_deadline).to eq(300) }
+      end
+    end
+  end
+
+  describe '#deadline_changed' do
+    subject(:interrupts) { Ruby::Gbc::Console.new(cartridge:).interrupts }
+
+    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
+
+    context 'when it is called many times' do
+      it('creates no object') { expect { interrupts.deadline_changed }.to allocate_nothing }
+    end
+  end
+
+  describe '#catch_up_devices' do
+    subject(:interrupts) { described_class.new }
+
+    let(:timer) { instance_double(Ruby::Gbc::Timer, deadline: 300, catch_up: nil) }
+    let(:serial) { instance_double(Ruby::Gbc::Serial, deadline: 200, catch_up: nil) }
+
+    before do
+      interrupts.attach(timer)
+      interrupts.attach(serial)
+    end
+
+    it 'lets every device catch up with the dot', :aggregate_failures do
+      interrupts.catch_up_devices(250)
+
+      expect(timer).to have_received(:catch_up).with(250)
+      expect(serial).to have_received(:catch_up).with(250)
     end
   end
 end

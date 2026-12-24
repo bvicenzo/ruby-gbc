@@ -40,18 +40,34 @@ module Ruby
       # The interrupts that are both requested and enabled, one bit for each source.
       attr_reader :pending
 
+      # The nearest of the deadlines of the devices, in dots of the clock. Nobody has to catch up before it comes, so
+      # the console only compares it with the clock after each instruction.
+      attr_reader :next_deadline
+
       # `requested` has the bits of the interrupts that are requested from the start.
       def initialize(requested: 0)
         @requested = requested
         @enabled = 0
         @pending = 0
         @devices = []
+        @next_deadline = NEVER
       end
 
       # Tells which device requests interrupts by the clock. It catches up before a program sees IF, or its request
-      # could still be missing.
+      # could still be missing. The device answers `deadline`, and calls `deadline_changed` when it moves.
       def attach(device)
         @devices << device
+        deadline_changed
+      end
+
+      def deadline_changed
+        @next_deadline = NEVER
+        @devices.each { |device| @next_deadline = device.deadline if device.deadline < @next_deadline }
+      end
+
+      # Lets every device request what it has to request by some dot.
+      def catch_up_devices(dot)
+        @devices.each { |device| device.catch_up(dot) }
       end
 
       def request(source)
@@ -63,7 +79,7 @@ module Ruby
         # Its 3 high bits hold what was written, and have no source.
         return @enabled if address == INTERRUPT_ENABLE
 
-        catch_up_devices
+        catch_up_devices_until_now
         @requested | UNUSED_FLAG_BITS # glossary: bits-on
       end
 
@@ -71,7 +87,7 @@ module Ruby
         if address == INTERRUPT_ENABLE
           @enabled = value
         else
-          catch_up_devices
+          catch_up_devices_until_now
           @requested = value & SOURCES_MASK # glossary: low-bits
         end
 
@@ -80,7 +96,7 @@ module Ruby
 
       # The source of the pending interrupt that goes first, or 0 when there is none.
       def highest_priority
-        catch_up_devices
+        catch_up_devices_until_now
 
         @pending & -@pending # glossary: lowest-bit
       end
@@ -88,7 +104,7 @@ module Ruby
       # Discards the request of a source, and gives the address of its handler. A request that comes in this very
       # machine cycle goes too.
       def acknowledge(source)
-        catch_up_devices
+        catch_up_devices_until_now
         @requested &= ~source # glossary: bits-off
         @pending = @requested & @enabled
 
@@ -97,7 +113,7 @@ module Ruby
 
       private
 
-      def catch_up_devices
+      def catch_up_devices_until_now
         @devices.each(&:catch_up)
       end
     end

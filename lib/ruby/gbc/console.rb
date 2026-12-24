@@ -26,7 +26,8 @@ module Ruby
       # Runs one instruction, or one machine cycle of a CPU at rest.
       def step
         @cpu.step
-        catch_up_devices(next_look_at_interrupts)
+        dot = next_look_at_interrupts
+        @interrupts.catch_up_devices(dot) if dot >= @interrupts.next_deadline
       end
 
       # Runs for the time of one frame. The last instruction may go past the end, and the next frame is shorter by that.
@@ -48,12 +49,6 @@ module Ruby
         @interrupts.attach(@serial)
       end
 
-      # The devices that may have an interrupt to request by some dot.
-      def catch_up_devices(dot)
-        @timer.catch_up(dot)
-        @serial.catch_up(dot)
-      end
-
       # A CPU that runs looks at the interrupts at the end of the machine cycle that fetches the next instruction, and
       # gives that instruction up if there is one. So the devices tell now what they will request until then. No program
       # can see it too early, because the first access of an instruction comes after its fetch. A CPU at rest fetches
@@ -68,8 +63,8 @@ module Ruby
       def step_or_rest
         return step if @cpu.running? || @interrupts.pending != 0
 
-        @bus.idle_until([@timer.deadline, @serial.deadline, @frame_end].min)
-        catch_up_devices(@bus.elapsed_dots)
+        @bus.idle_until([@interrupts.next_deadline, @frame_end].min)
+        @interrupts.catch_up_devices(@bus.elapsed_dots)
       end
     end
   end

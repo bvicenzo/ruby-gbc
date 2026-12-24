@@ -137,14 +137,19 @@ module Ruby
       def count_until_reload(count, since:, deadline:)
         @count = count
         @counted_until = since
-        @deadline = deadline
+        move_deadline(deadline)
       end
 
       # Sets the count that goes with a value of the system counter, and finds when it will overflow.
       def count_from(count, since:)
         @count = count
         @counted_until = since
-        @deadline = @running ? reload_after(count, since) : NEVER
+        move_deadline(@running ? reload_after(count, since) : NEVER)
+      end
+
+      def move_deadline(dot)
+        @deadline = dot
+        @interrupts.deadline_changed
       end
 
       def reload_after(count, counter_value)

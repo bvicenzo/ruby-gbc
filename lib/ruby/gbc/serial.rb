@@ -64,7 +64,7 @@ module Ruby
 
         @data = @received
         @control &= ~TRANSFER_ENABLE # glossary: bits-off
-        @deadline = NEVER
+        move_deadline(NEVER)
         @interrupts.request(InterruptController::SERIAL)
       end
 
@@ -86,7 +86,7 @@ module Ruby
       def write_control(value)
         @data = data_now
         @control = value & (TRANSFER_ENABLE | CLOCK_SELECT)
-        @deadline = NEVER
+        move_deadline(NEVER)
         start_transfer if @control.allbits?(TRANSFER_ENABLE | CLOCK_SELECT)
       end
 
@@ -100,7 +100,12 @@ module Ruby
         @edges = edges
         @counted_until = since
         last_edge = (since / DOTS_PER_EDGE) + EDGES_PER_TRANSFER - edges
-        @deadline = @system_counter.dot_of(last_edge * DOTS_PER_EDGE)
+        move_deadline(@system_counter.dot_of(last_edge * DOTS_PER_EDGE))
+      end
+
+      def move_deadline(dot)
+        @deadline = dot
+        @interrupts.deadline_changed
       end
 
       def edges_at(counter_value)
