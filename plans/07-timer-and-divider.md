@@ -1,6 +1,6 @@
 # 07 — Timer and divider
 
-**Status:** in progress (base 7375732)
+**Status:** done (2026-12-24)
 **Depends on:** [06](06-interrupts-halt-and-serial.md)
 **Loop:** plan loop, correctness loop
 
