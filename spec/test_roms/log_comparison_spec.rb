@@ -49,15 +49,14 @@ RSpec.describe TestRoms::LogComparison do
       end
     end
 
-    # The ROM needs the timer after this line. The first interrupt is at line 151 347, and the first read of IF that
-    # matters ten lines later.
+    # The whole log, because the interrupts and the timer are at its end.
     context(
       'when it is the log 2',
       :slow,
       test_rom: ['blargg/cpu_instrs/individual/02-interrupts.gb', 'gameboy-doctor/2.zip']
     ) do
-      it 'agrees with its first 152 007 lines' do
-        expect(described_class.of(2).result(limit: 152_007)).to be_match
+      it 'agrees with all of it' do
+        expect(described_class.of(2).result).to have_attributes(match?: true, lines: 161_057)
       end
     end
 

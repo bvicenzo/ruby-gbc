@@ -19,10 +19,25 @@ RSpec.describe Ruby::Gbc::Console do
     end
 
     context(
+      'when it runs the ROM boot_div-dmgABCmgb of Mooneye',
+      test_rom: 'mooneye-test-suite/acceptance/boot_div-dmgABCmgb.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/boot_div-dmgABCmgb.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
       'when it runs the ROM boot_regs-dmgABC of Mooneye',
       test_rom: 'mooneye-test-suite/acceptance/boot_regs-dmgABC.gb'
     ) do
       subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/boot_regs-dmgABC.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context 'when it runs the ROM div_timing of Mooneye', test_rom: 'mooneye-test-suite/acceptance/div_timing.gb' do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/div_timing.gb')) }
 
       it { expect(run.result).to be_passed }
     end
@@ -35,6 +50,15 @@ RSpec.describe Ruby::Gbc::Console do
 
     context 'when it runs the ROM ei_timing of Mooneye', test_rom: 'mooneye-test-suite/acceptance/ei_timing.gb' do
       subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/ei_timing.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM halt_ime1_timing of Mooneye',
+      test_rom: 'mooneye-test-suite/acceptance/halt_ime1_timing.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/halt_ime1_timing.gb')) }
 
       it { expect(run.result).to be_passed }
     end
@@ -63,6 +87,18 @@ RSpec.describe Ruby::Gbc::Console do
       it { expect(run.result).to be_passed }
     end
 
+    context 'when it runs the ROM intr_timing of Mooneye', test_rom: 'mooneye-test-suite/acceptance/intr_timing.gb' do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/intr_timing.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context 'when it runs the ROM pop_timing of Mooneye', test_rom: 'mooneye-test-suite/acceptance/pop_timing.gb' do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/pop_timing.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
     context 'when it runs the ROM rapid_di_ei of Mooneye', test_rom: 'mooneye-test-suite/acceptance/rapid_di_ei.gb' do
       subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/rapid_di_ei.gb')) }
 
@@ -79,11 +115,149 @@ RSpec.describe Ruby::Gbc::Console do
     end
 
     context(
+      'when it runs the ROM serial/boot_sclk_align-dmgABCmgb of Mooneye',
+      test_rom: 'mooneye-test-suite/acceptance/serial/boot_sclk_align-dmgABCmgb.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/serial/boot_sclk_align-dmgABCmgb.gb'))
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM timer/div_write of Mooneye',
+      test_rom: 'mooneye-test-suite/acceptance/timer/div_write.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/timer/div_write.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM timer/rapid_toggle of Mooneye',
+      test_rom: 'mooneye-test-suite/acceptance/timer/rapid_toggle.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/timer/rapid_toggle.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context 'when it runs the ROM timer/tim00 of Mooneye', test_rom: 'mooneye-test-suite/acceptance/timer/tim00.gb' do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/timer/tim00.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM timer/tim00_div_trigger of Mooneye',
+      test_rom: 'mooneye-test-suite/acceptance/timer/tim00_div_trigger.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/timer/tim00_div_trigger.gb'))
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context 'when it runs the ROM timer/tim01 of Mooneye', test_rom: 'mooneye-test-suite/acceptance/timer/tim01.gb' do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/timer/tim01.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM timer/tim01_div_trigger of Mooneye',
+      test_rom: 'mooneye-test-suite/acceptance/timer/tim01_div_trigger.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/timer/tim01_div_trigger.gb'))
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context 'when it runs the ROM timer/tim10 of Mooneye', test_rom: 'mooneye-test-suite/acceptance/timer/tim10.gb' do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/timer/tim10.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM timer/tim10_div_trigger of Mooneye',
+      test_rom: 'mooneye-test-suite/acceptance/timer/tim10_div_trigger.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/timer/tim10_div_trigger.gb'))
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context 'when it runs the ROM timer/tim11 of Mooneye', test_rom: 'mooneye-test-suite/acceptance/timer/tim11.gb' do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/timer/tim11.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM timer/tim11_div_trigger of Mooneye',
+      test_rom: 'mooneye-test-suite/acceptance/timer/tim11_div_trigger.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/timer/tim11_div_trigger.gb'))
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM timer/tima_reload of Mooneye',
+      test_rom: 'mooneye-test-suite/acceptance/timer/tima_reload.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/timer/tima_reload.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM timer/tima_write_reloading of Mooneye',
+      test_rom: 'mooneye-test-suite/acceptance/timer/tima_write_reloading.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/timer/tima_write_reloading.gb'))
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM timer/tma_write_reloading of Mooneye',
+      test_rom: 'mooneye-test-suite/acceptance/timer/tma_write_reloading.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/timer/tma_write_reloading.gb'))
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
       'when it runs the ROM 01-special of Blargg',
       :slow,
       test_rom: 'blargg/cpu_instrs/individual/01-special.gb'
     ) do
       subject(:run) { TestRoms::RomRun.from_file(test_rom_path('blargg/cpu_instrs/individual/01-special.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM 02-interrupts of Blargg',
+      :slow,
+      test_rom: 'blargg/cpu_instrs/individual/02-interrupts.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('blargg/cpu_instrs/individual/02-interrupts.gb')) }
 
       it { expect(run.result).to be_passed }
     end
@@ -162,6 +336,42 @@ RSpec.describe Ruby::Gbc::Console do
       test_rom: 'blargg/cpu_instrs/individual/11-op a,(hl).gb'
     ) do
       subject(:run) { TestRoms::RomRun.from_file(test_rom_path('blargg/cpu_instrs/individual/11-op a,(hl).gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context 'when it runs the ROM instr_timing of Blargg', :slow, test_rom: 'blargg/instr_timing/instr_timing.gb' do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('blargg/instr_timing/instr_timing.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM mem_timing 01-read_timing of Blargg',
+      :slow,
+      test_rom: 'blargg/mem_timing/individual/01-read_timing.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('blargg/mem_timing/individual/01-read_timing.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM mem_timing 02-write_timing of Blargg',
+      :slow,
+      test_rom: 'blargg/mem_timing/individual/02-write_timing.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('blargg/mem_timing/individual/02-write_timing.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM mem_timing 03-modify_timing of Blargg',
+      :slow,
+      test_rom: 'blargg/mem_timing/individual/03-modify_timing.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('blargg/mem_timing/individual/03-modify_timing.gb')) }
 
       it { expect(run.result).to be_passed }
     end
