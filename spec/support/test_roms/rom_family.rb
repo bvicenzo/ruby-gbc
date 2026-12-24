@@ -8,17 +8,23 @@ module TestRoms
     LIMIT_IN_FRAMES = 30
 
     def initialize(*patterns, directory: DIRECTORY, limit_in_frames: LIMIT_IN_FRAMES)
-      @paths = Dir.glob(patterns, base: directory).map { |path| File.join(directory, path) }
+      names = Dir.glob(patterns, base: directory)
+      @paths = names.to_h { |name| [name.delete_suffix(File.extname(name)), File.join(directory, name)] }
       @limit_in_frames = limit_in_frames
     end
 
     def size = @paths.size
 
-    # What the ROMs that did not pass said, by their names.
+    # What the ROMs that did not pass said, by their paths with no extension.
     def failures
-      results = @paths.to_h { |path| [File.basename(path, '.gb'), result_of(path)] }
+      results = @paths.transform_values { |path| result_of(path) }
 
       results.reject { |_name, result| result.passed? }.transform_values(&:details)
+    end
+
+    # How the screens that are not as expected differ from their pictures, by the paths of the ROMs.
+    def picture_differences
+      @paths.transform_values { |path| PictureComparison.of(path).difference }.compact
     end
 
     private

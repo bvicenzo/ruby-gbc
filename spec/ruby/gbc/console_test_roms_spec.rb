@@ -795,4 +795,133 @@ RSpec.describe Ruby::Gbc::Console do
       it { expect(run.result).to be_passed }
     end
   end
+
+  # The screen, compared with the picture that the suite expects.
+  describe '#frame_buffer' do
+    context 'when it runs the ROM cpu_instrs of Blargg', :slow, test_rom: 'blargg/cpu_instrs/cpu_instrs.gb' do
+      subject(:comparison) { TestRoms::PictureComparison.of(test_rom_path('blargg/cpu_instrs/cpu_instrs.gb')) }
+
+      it { expect(comparison.difference).to be_nil }
+    end
+
+    context 'when it runs the ROM halt_bug of Blargg', test_rom: 'blargg/halt_bug.gb' do
+      subject(:comparison) { TestRoms::PictureComparison.of(test_rom_path('blargg/halt_bug.gb')) }
+
+      it { expect(comparison.difference).to be_nil }
+    end
+
+    context 'when it runs the ROM instr_timing of Blargg', test_rom: 'blargg/instr_timing/instr_timing.gb' do
+      subject(:comparison) { TestRoms::PictureComparison.of(test_rom_path('blargg/instr_timing/instr_timing.gb')) }
+
+      it { expect(comparison.difference).to be_nil }
+    end
+
+    context 'when it runs the ROM mem_timing of Blargg', test_rom: 'blargg/mem_timing/mem_timing.gb' do
+      subject(:comparison) { TestRoms::PictureComparison.of(test_rom_path('blargg/mem_timing/mem_timing.gb')) }
+
+      it { expect(comparison.difference).to be_nil }
+    end
+
+    context 'when it runs the ROM mem_timing-2 of Blargg', test_rom: 'blargg/mem_timing-2/mem_timing.gb' do
+      subject(:comparison) { TestRoms::PictureComparison.of(test_rom_path('blargg/mem_timing-2/mem_timing.gb')) }
+
+      it { expect(comparison.difference).to be_nil }
+    end
+
+    context(
+      'when it runs the ROM firstwhite, which turns the LCD off and on',
+      test_rom: 'little-things-gb/firstwhite.gb'
+    ) do
+      subject(:comparison) { TestRoms::PictureComparison.of(test_rom_path('little-things-gb/firstwhite.gb')) }
+
+      it { expect(comparison.difference).to be_nil }
+    end
+
+    context 'when it runs the ROM lycscx of Scribbltests', test_rom: 'scribbltests/lycscx/lycscx.gb' do
+      subject(:comparison) { TestRoms::PictureComparison.of(test_rom_path('scribbltests/lycscx/lycscx.gb')) }
+
+      it { expect(comparison.difference).to be_nil }
+    end
+
+    context 'when it runs the ROM lycscy of Scribbltests', test_rom: 'scribbltests/lycscy/lycscy.gb' do
+      subject(:comparison) { TestRoms::PictureComparison.of(test_rom_path('scribbltests/lycscy/lycscy.gb')) }
+
+      it { expect(comparison.difference).to be_nil }
+    end
+
+    context 'when it runs the ROM palettely of Scribbltests', test_rom: 'scribbltests/palettely/palettely.gb' do
+      subject(:comparison) { TestRoms::PictureComparison.of(test_rom_path('scribbltests/palettely/palettely.gb')) }
+
+      it { expect(comparison.difference).to be_nil }
+    end
+
+    context 'when it runs the ROM scxly of Scribbltests', test_rom: 'scribbltests/scxly/scxly.gb' do
+      subject(:comparison) { TestRoms::PictureComparison.of(test_rom_path('scribbltests/scxly/scxly.gb')) }
+
+      it { expect(comparison.difference).to be_nil }
+    end
+
+    context(
+      'when it runs the ROM statcount-auto of Scribbltests',
+      test_rom: 'scribbltests/statcount/statcount-auto.gb'
+    ) do
+      subject(:comparison) { TestRoms::PictureComparison.of(test_rom_path('scribbltests/statcount/statcount-auto.gb')) }
+
+      it { expect(comparison.difference).to be_nil }
+    end
+
+    context 'when it runs the ROM m3_bgp_change of Mealybug', test_rom: 'mealybug-tearoom-tests/ppu/m3_bgp_change.gb' do
+      subject(:comparison) do
+        TestRoms::PictureComparison
+          .of(test_rom_path('mealybug-tearoom-tests/ppu/m3_bgp_change.gb'))
+      end
+
+      it { expect(comparison.difference).to be_nil }
+    end
+
+    context(
+      'when it runs the ROMs of Gambatte that change SCX in the middle of a line',
+      :slow,
+      test_rom: 'gambatte/scx_during_m3/scx_0060c0/scx_during_m3_1.gbc'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new(
+          'gambatte/scx_during_m3/scx_0*/scx_during_m3_?.gbc',
+          'gambatte/scx_during_m3/scx?_scx?_during_m3_1.gbc'
+        )
+      end
+
+      it { expect(family).to have_attributes(size: 39, picture_differences: {}) }
+    end
+
+    context(
+      'when it runs the ROMs of Gambatte that change SCY in the middle of a line',
+      test_rom: 'gambatte/scy/scy_during_m3_1.gbc'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new(
+          'gambatte/scy/scy_during_m3_?.gbc',
+          'gambatte/scy/scx3/scy_during_m3_?.gbc'
+        )
+      end
+
+      it { expect(family).to have_attributes(size: 12, picture_differences: {}) }
+    end
+
+    # The other 8 of these ROMs disagree with those of Mealybug (plan 11, decision 4).
+    context(
+      'when it runs the ROMs of Gambatte that change the palette in the middle of a line',
+      test_rom: 'gambatte/dmgpalette_during_m3/dmgpalette_during_m3_1.gb'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new(
+          'gambatte/dmgpalette_during_m3/dmgpalette_during_m3_{1,2,scx1_1,scx2_1}.gb',
+          'gambatte/dmgpalette_during_m3/lycint_dmgpalette_during_m3_[12].gb',
+          'gambatte/dmgpalette_during_m3/scx3/dmgpalette_during_m3_[123].gb'
+        )
+      end
+
+      it { expect(family).to have_attributes(size: 9, picture_differences: {}) }
+    end
+  end
 end

@@ -6,6 +6,7 @@ source 'https://rubygems.org'
 gemspec
 
 group :development, :test do
+  gem 'chunky_png', '~> 1.4', require: false
   gem 'irb'
   gem 'rake', '>= 13.0'
   gem 'rspec', '~> 3.13'

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'chunky_png'
 require 'tmpdir'
 
 RSpec.describe TestRoms::RomFamily do
@@ -13,6 +14,26 @@ RSpec.describe TestRoms::RomFamily do
     after { FileUtils.remove_entry(directory) }
 
     it('is how many ROMs have such a name') { expect(family.size).to eq(2) }
+  end
+
+  describe '#picture_differences' do
+    subject(:family) { described_class.new('line_*.gb', directory:) }
+
+    let(:directory) { Dir.mktmpdir }
+
+    # Both leave a white screen, and end with LD B, B.
+    before do
+      { 'line_a' => ChunkyPNG::Color::WHITE, 'line_b' => ChunkyPNG::Color::BLACK }.each do |name, colour|
+        File.binwrite(File.join(directory, "#{name}.gb"), RomImage.with_program([[0x40], [0x18, 0xFD]], length: 2))
+        ChunkyPNG::Image.new(160, 144, colour).save(File.join(directory, "#{name}.png"))
+      end
+    end
+
+    after { FileUtils.remove_entry(directory) }
+
+    it 'has the ROMs whose screen is not as expected, and how it differs' do
+      expect(family.picture_differences).to match('line_b' => /\Apixels that differ: 23040/)
+    end
   end
 
   describe '#failures' do
