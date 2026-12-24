@@ -1,0 +1,118 @@
+# frozen_string_literal: true
+
+module Ruby
+  module Gbc
+    class Ppu
+      # Finds the objects of a line, in the mode 2 of the PPU: the first 10 in OAM whose rows include it
+      # (https://gbdev.io/pandocs/OAM.html#selection-priority). They are kept in the order of who is in front: the
+      # leftmost first, and of two in the same column, the first in memory
+      # (https://gbdev.io/pandocs/OAM.html#drawing-priority).
+      #
+      # Each object is looked at in a dot of its own, so what changes in the middle of the search counts only for those
+      # that come after it. Like the renderer, it works late: it looks at them when somebody asks it to catch up.
+      class ObjectSearch
+        LIMIT = 10
+        BYTES_PER_OBJECT = 4
+        OBJECTS = ObjectMemory::SIZE / BYTES_PER_OBJECT
+        # Where X is, after Y, in the bytes of an object.
+        X = 1
+
+        # From the start of a line, the dot in which the first object is looked at. SameBoy does it then
+        # (GB_display_run, https://github.com/LIJI32/SameBoy/blob/master/Core/display.c).
+        FIRST_LOOK = 3
+        DOTS_PER_OBJECT = 2
+
+        # Y has the line plus 16.
+        LINES_BEFORE_SCREEN = 16
+        # https://gbdev.io/pandocs/LCDC.html#lcdc2--obj-size
+        HEIGHT = 8
+        TALL_HEIGHT = 16
+
+        # How many were found.
+        attr_reader :size
+
+        # What was found: the X of each object, which of its rows is in the line, and where it is in OAM. Only the first
+        # `size` of each list count. The lists are always the same, so that nothing is created in each line.
+        attr_reader :columns, :rows, :addresses
+
+        # `object_bytes` is what OAM has. The PPU reads it directly, because the locks are for the CPU.
+        def initialize(object_bytes, tall: false)
+          @object_bytes = object_bytes
+          @columns = Array.new(LIMIT, 0)
+          @rows = Array.new(LIMIT, 0)
+          @addresses = Array.new(LIMIT, 0)
+          self.tall = tall
+          @hidden_after = 0
+          @hidden_until = 0
+          start(0, 0)
+        end
+
+        # A line starts at some dot of the clock.
+        def start(line, dot)
+          @first_look = dot + FIRST_LOOK
+          @scanned_y = line + LINES_BEFORE_SCREEN
+          @looked_at = 0
+          @size = 0
+        end
+
+        def tall=(tall)
+          @height = tall ? TALL_HEIGHT : HEIGHT
+        end
+
+        # While an OAM DMA runs, the PPU finds nothing (https://gbdev.io/pandocs/OAM_DMA_Transfer.html).
+        def hide_objects(after_dot, until_dot)
+          @hidden_after = after_dot
+          @hidden_until = until_dot
+        end
+
+        # Looks at the objects whose dots come before this one.
+        def catch_up(dot)
+          due = (dot - @first_look).ceildiv(DOTS_PER_OBJECT)
+          due = OBJECTS if due > OBJECTS
+
+          while @looked_at < due
+            look_at(@looked_at * BYTES_PER_OBJECT)
+            @looked_at += 1
+          end
+        end
+
+        private
+
+        def look_at(address)
+          return if @size == LIMIT
+
+          row = @scanned_y - @object_bytes[address]
+          return if row.negative? || row >= @height || hidden?
+
+          keep(@object_bytes[address + X], row, address)
+        end
+
+        def hidden?
+          dot = @first_look + (@looked_at * DOTS_PER_OBJECT)
+
+          dot > @hidden_after && dot <= @hidden_until
+        end
+
+        # The ones that are more to the right move one place back, to make room for it.
+        def keep(column, row, address)
+          place = @size
+          while place.positive? && @columns[place - 1] > column
+            move_back(place)
+            place -= 1
+          end
+
+          @columns[place] = column
+          @rows[place] = row
+          @addresses[place] = address
+          @size += 1
+        end
+
+        def move_back(place)
+          @columns[place] = @columns[place - 1]
+          @rows[place] = @rows[place - 1]
+          @addresses[place] = @addresses[place - 1]
+        end
+      end
+    end
+  end
+end
