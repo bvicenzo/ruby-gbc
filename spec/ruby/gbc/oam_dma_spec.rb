@@ -284,12 +284,16 @@ RSpec.describe Ruby::Gbc::OamDma do
     context 'when a whole DMA runs' do
       subject(:bus) { ScreenlessBus.with({}) }
 
+      # The first one does not do all that the others do, so it is not one of the two that the matcher runs.
       it 'creates no object' do
-        expect do
+        whole_dma = -> {
           bus.write(0xFF46, 0xC1)
           bus.write(0xC000, 1)
           162.times { bus.read(0xC000) }
-        end.to allocate_nothing
+        }
+        whole_dma.call
+
+        expect { whole_dma.call }.to allocate_nothing
       end
     end
   end

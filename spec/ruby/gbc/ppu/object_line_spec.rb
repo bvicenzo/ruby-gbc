@@ -41,6 +41,8 @@ RSpec.describe Ruby::Gbc::Ppu::ObjectLine do
 
       it 'creates no object' do
         found = ObjectSearchResult.of(object_bytes)
+        # The first line has nothing to clear, so it does less than the others.
+        object_line.lay(found)
 
         expect { object_line.lay(found) }.to allocate_nothing
       end
