@@ -64,7 +64,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | STAT | the LCD status register, and the interrupt it can raise | [STAT](https://gbdev.io/pandocs/STAT.html) |
 | STAT blocking | a STAT source that rises while another holds the line high raises no interrupt | [Interrupt Sources](https://gbdev.io/pandocs/Interrupt_Sources.html) |
 | STOP | the instruction that puts the whole console to rest until a button is pressed; on the Color, it also switches the speed | [Using the STOP Instruction](https://gbdev.io/pandocs/Reducing_Power_Consumption.html) |
-| System counter | a 16-bit number that goes up by one every dot since the console is turned on; the timer, the serial port and the sound take their pace from its bits | [Timer obscure behaviour](https://gbdev.io/pandocs/Timer_Obscure_Behaviour.html) |
+| System counter | a 16-bit number that goes up by one every dot since the console is turned on; the timer, the serial port and the sound take their pace from its bits | [TCAGBD](https://github.com/AntonioND/giibiiadvance/blob/master/docs/TCAGBD.pdf), 5.1 |
 | T-cycle | a tick of the CPU's clock: 4 in a machine cycle, in both speeds | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 2.2 |
 | Tile | an 8 × 8 image of 16 bytes | [Tile Data](https://gbdev.io/pandocs/Tile_Data.html) |
 | TIMA, TMA, TAC | the timer's counter, the value it reloads and its control | [Timer](https://gbdev.io/pandocs/Timer_and_Divider_Registers.html) |

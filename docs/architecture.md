@@ -6,8 +6,9 @@ decision, it updates this document and its [Decisions log](#decisions-log). New 
 [`how-a-game-boy-works.md`](how-a-game-boy-works.md) first. Terms are in [`GLOSSARY.md`](GLOSSARY.md).
 
 The emulator is being built plan by plan ([index](../plans/README.md)); so far it reads cartridges, and has the bus with
-its clock, the CPU with its interrupts, and the serial port, joined in a `Console`. It has no picture yet. Everything
-marked **(hypothesis)** is a design to be confirmed or replaced by the plan named beside it; the rest is settled.
+its clock, the CPU with its interrupts, the timer and the serial port, joined in a `Console`. It has no picture yet.
+Everything marked **(hypothesis)** is a design to be confirmed or replaced by the plan named beside it; the rest is
+settled.
 
 ## Purpose
 
@@ -177,8 +178,9 @@ speed and 2 in double speed ([Rendering](https://gbdev.io/pandocs/Rendering.html
    first.
    The CPU looks at the interrupts at the end of the machine cycle that fetches the next instruction, and gives that
    instruction up if there is one. So after each instruction `Console#step` lets the components go one machine cycle
-   ahead of the clock. No program can see it, because the first access of an instruction comes after its fetch. A CPU at
-   rest fetches nothing, so there the components stop at the clock (decision 31).
+   ahead of the clock. No program can see it, because the first access of an instruction comes after its fetch. Whoever
+   looks from outside with `Bus#peek` can. A CPU at rest fetches nothing, so there the components stop at the clock
+   (decision 31).
 5. **HALT jumps.** A halted CPU does nothing until an interrupt is pending ([halt](https://gbdev.io/pandocs/halt.html)),
    so in `Console#run_frame` the clock moves straight to the next deadline, or to the end of the frame. `Console#step`
    does not jump: it is for whoever watches each instruction.
@@ -294,6 +296,7 @@ advance.
 | Cartridges with RAM and no mapper (types `$08` and `$09`) get 8 KiB of it; how they really behave is unknown, and no licensed game uses them | [Cartridge type](https://gbdev.io/pandocs/The_Cartridge_Header.html#0147--cartridge-type) | not planned (plan 02, decision 3) |
 | A read that nothing answers in the cartridge gives `$FF`; on the hardware, bits that were 0 just before may still be read as 0 | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 3.1 | not planned (plan 02) |
 | `STOP` rests like `HALT`: time goes on, though the hardware stops its clocks and resets DIV, and nothing wakes it. With a selected button held it halts or does nothing instead. The sources disagree on how long the second byte takes: gb-opcodes gives 1 machine cycle to the whole instruction, and SameBoy, which we follow, 2, with a note that nobody verified it | [Using the STOP Instruction](https://gbdev.io/pandocs/Reducing_Power_Consumption.html), [Timer](https://gbdev.io/pandocs/Timer_and_Divider_Registers.html), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/sm83_cpu.c) | plans 15 (DIV and the button) and 28 (the speed switch) |
+| A write to SC in the second half of a bit starts the transfer again without moving that bit; SameBoy moves it first. No test ROM that we found judges it | [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/memory.c), GB_IO_SC | link cable, backlog |
 | An MBC1 cartridge reaches only 32 banks of ROM and 1 of RAM | [MBC1](https://gbdev.io/pandocs/MBC1.html) | plan 08 |
 | The DMG's OAM corruption bug | [OAM Corruption Bug](https://gbdev.io/pandocs/OAM_Corruption_Bug.html) | backlog |
 | Super Game Boy commands, link cable, infrared | [Pan Docs](https://gbdev.io/pandocs/) | backlog |

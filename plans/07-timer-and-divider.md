@@ -80,14 +80,15 @@ speed (plan 28).
    06 had put aside. Mooneye's `rapid_toggle`, Gambatte's `tima/tc00_late_tc01` and GBMicrotest's `int_timer_halt` and
    `int_timer_nops` agree.
 7. **The end of an interrupt's call discards also a request that comes in that very machine cycle.** Gambatte's
-   `tima/tc00_irq_late_retrigger_3` judges it.
+   `tima/tc00_irq_late_retrigger_3` and `serial/start_wait_trigger_int8_read_if_3` judge it.
 
 ## What was done
 
 - `SystemCounter` and `Timer`. `Serial` watches the counter instead of counting from the write to SC.
 - `catch_up` of the timer and of the serial port accepts a dot, so that `Console#step` can ask for one machine cycle
   ahead (decision 6).
-- The counter starts at `$ABC8`. TCAGBD gives `$ABCC`, because it counts from one machine cycle later.
+- The counter starts at `$ABC8`, right for `boot_div-dmgABCmgb`. TCAGBD gives `$ABCC`; we take it to count from one
+  machine cycle later.
 - Gambatte's 151 ROMs for the DMG about the timer, DIV and the serial port, and GBMicrotest's 58, were tried by hand,
   and all pass. Decisions 6 and 7 come from there.
 
@@ -101,7 +102,8 @@ speed (plan 28).
 ## Manual test
 
 1. Run `bundle exec rake test_roms:run ROM='blargg/mem_timing/individual/01-read_timing.gb'`. Expected: "Passed".
-2. Run the same for `mooneye-test-suite/acceptance/timer/tima_reload.gb`. Expected: "Passed".
+2. Run the same for `mooneye-test-suite/acceptance/timer/tima_reload.gb`. Expected: "the registers have the
+   values of a success" and "The ROM passed."
 
 ## Jargon
 
