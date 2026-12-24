@@ -1,6 +1,6 @@
 # 16 — Headless frontend
 
-**Status:** in progress (base 45187e1)
+**Status:** done (2026-12-24)
 **Depends on:** [13](13-sprites-and-oam-dma.md), [15](15-joypad.md)
 **Loop:** plan loop
 
