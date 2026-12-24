@@ -60,24 +60,24 @@ Out: the timer (plan 07), the rest of MBC1 (plan 08), a real link cable (backlog
 
 ## Tasks
 
-- [ ] `InterruptController`
-- [ ] Dispatch in `Cpu#step`: priority, cycles, the `ie_push` case
-- [ ] `HALT`: waking, IME off, the bug
-- [ ] `STOP` with an interrupt pending, whose second byte runs as an instruction
-- [ ] `Serial`: transfer with the internal clock, `$FF` received, the interrupt
-- [ ] `Mbc1`: the ROM bank, and one bank of RAM
-- [ ] `Console`, which starts from `Dmg.registers_after_boot` (plan 05)
-- [ ] Runners for serial, `$A000` and register reports; `rake test_roms:run ROM='<path>'`, with a variable
+- [x] `InterruptController`
+- [x] Dispatch in `Cpu#step`: priority, cycles, the `ie_push` case
+- [x] `HALT`: waking, IME off, the bug
+- [x] `STOP` with an interrupt pending, whose second byte runs as an instruction
+- [x] `Serial`: transfer with the internal clock, `$FF` received, the interrupt
+- [x] `Mbc1`: the ROM bank, and one bank of RAM
+- [x] `Console`, which starts from `Dmg.registers_after_boot` (plan 05)
+- [x] Runners for serial, `$A000` and register reports; `rake test_roms:run ROM='<path>'`, with a variable
   because rake splits what is in brackets at the commas, and some ROMs have them in their names
-- [ ] `rake 'cpu:doctor[number]'`, which stops at the first line that differs
+- [x] `rake 'cpu:doctor[number]'`, which stops at the first line that differs
 
 ## Acceptance criteria
 
-- [ ] The 11 logs of Gameboy Doctor match, except where a log needs the timer (02), which plan 07 closes.
-- [ ] The individual `cpu_instrs` ROMs pass, 02 again with plan 07.
-- [ ] Mooneye: `boot_regs-dmgABC`, `ei_sequence`, `ei_timing`, `rapid_di_ei`, `if_ie_registers` and `ie_push` pass.
+- [x] The logs of Gameboy Doctor match whole, except 02, which needs the timer and which plan 07 closes.
+- [x] The individual `cpu_instrs` ROMs pass, 02 again with plan 07.
+- [x] Mooneye: `boot_regs-dmgABC`, `ei_sequence`, `ei_timing`, `rapid_di_ei`, `if_ie_registers` and `ie_push` pass.
   `halt_ime0_ei` waits for plan 10, because it needs a VBlank.
-- [ ] `docs/test-roms.md` has a result per ROM.
+- [x] `docs/test-roms.md` has a result per ROM.
 
 ## Decisions
 
@@ -97,6 +97,17 @@ The user approved the recommendations of plans 05 to 18 in advance, on 2026-12-2
    source says that it was verified on the DMG, expects the same time as waiting with `NOP`s. It needs a VBlank, so it
    runs in plan 10.
 
+## What was done
+
+- `InterruptController`, `Serial`, `Mappers::Mbc1` with one register, and `Console`. The CPU answers interrupts, and
+  `HALT` has its defect.
+- `Bus#idle_until`, `Cpu#program_counter` and `Cpu::Loads#push_byte`, which the plan did not have.
+- `TestRoms::RomRun` and `TestRoms::LogComparison`, with the tasks `test_roms:run` and `cpu:doctor`.
+- The logs come from an emulator that differs from the hardware in what IF reads. The console follows the hardware, and
+  only the comparison follows the log ([results](../docs/test-roms.md#results)).
+- `reti_intr_timing`, `bits/reg_f`, `bits/unused_hwio-GS` and `instr/daa` of Mooneye pass too. `halt_bug.gb` of Blargg
+  waits for a VBlank, in plan 10.
+
 ## References
 
 [Interrupts](https://gbdev.io/pandocs/Interrupts.html),
@@ -108,9 +119,9 @@ The user approved the recommendations of plans 05 to 18 in advance, on 2026-12-2
 
 ## Manual test
 
-1. Run `bundle exec rake 'cpu:doctor[6]'`. Expected: a line count and "all lines match".
-2. Run `bundle exec rake test_roms:run ROM='blargg/cpu_instrs/individual/06-ld r,r.gb'`. Expected: the ROM's name and
-   "Passed".
+1. Run `RUBYOPT=--yjit bundle exec rake 'cpu:doctor[6]'`. Expected: "241011 lines match" and "All lines match".
+2. Run `bundle exec rake test_roms:run ROM='blargg/cpu_instrs/individual/06-ld r,r.gb'`. Expected: the ROM's name,
+   "Passed", and "The ROM passed."
 
 ## Jargon
 

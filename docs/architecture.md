@@ -6,8 +6,8 @@ decision, it updates this document and its [Decisions log](#decisions-log). New 
 [`how-a-game-boy-works.md`](how-a-game-boy-works.md) first. Terms are in [`GLOSSARY.md`](GLOSSARY.md).
 
 The emulator is being built plan by plan ([index](../plans/README.md)); so far it reads cartridges, and has the bus with
-its clock and a CPU that runs every instruction, but takes no interrupts yet. Everything marked **(hypothesis)** is a
-design to be confirmed or replaced by the plan named beside it; the rest is settled.
+its clock, the CPU with its interrupts, and the serial port, joined in a `Console`. It has no picture yet. Everything
+marked **(hypothesis)** is a design to be confirmed or replaced by the plan named beside it; the rest is settled.
 
 ## Purpose
 
@@ -130,9 +130,9 @@ Sources: [CPU Registers and Flags](https://gbdev.io/pandocs/CPU_Registers_and_Fl
   one method, with a line per opcode, to be compared with the published one.
 - The opcode `$CB` is a prefix: the byte after it is an opcode of a second table, `Cpu::PrefixedDispatch`, with the same
   shape (decision 26).
-- A line of the table reads the operand and calls an operation, which sets the flags that it changes. When the result can
-  go to any register, the line keeps it, as in `@register_b = increment(@register_b)`; when it always goes to the same
-  one, the operation does, as in `add(@register_b)`, whose sum goes to A. The operations are in `Cpu::Loads`,
+- A line of the table reads the operand and calls an operation, which sets the flags that it changes. When the result
+  can go to any register, the line keeps it, as in `@register_b = increment(@register_b)`; when it always goes to the
+  same one, the operation does, as in `add(@register_b)`, whose sum goes to A. The operations are in `Cpu::Loads`,
   `Cpu::Arithmetic`, `Cpu::Logic`, `Cpu::Rotations`, `Cpu::SingleBits` and `Cpu::ControlFlow`.
 - An instruction takes its time from its accesses: each machine cycle is one `read`, `write` or `idle` of the bus, in
   the documented order. There is no table of cycles.
@@ -144,6 +144,12 @@ Sources: [CPU Registers and Flags](https://gbdev.io/pandocs/CPU_Registers_and_Fl
   the next `step` enables the interrupts before it runs its instruction, so a `DI` there still wins.
 - `HALT` and `STOP` put the CPU to rest, and an undefined opcode locks it up (decision 25). In the three, `running?` is
   false and each `step` only lets one machine cycle pass. `halted?`, `stopped?` and `locked?` tell which one it is.
+- Before an instruction, `step` looks at `InterruptController#pending`. If the CPU takes interrupts and there is one,
+  the step calls its handler instead: 3 idle machine cycles, and the two pushes of the program counter. The interrupt is
+  chosen at the end, because the pushes can write to IE or IF (decision 28).
+- A pending interrupt ends `HALT`, in no time of its own, even when the CPU does not take interrupts. If it is pending
+  already when `HALT` runs, the CPU does not rest, and the next byte is read twice: a
+  [defect](https://gbdev.io/pandocs/halt.html#halt-bug) that the tests check.
 
 ## Clock model
 
@@ -165,9 +171,12 @@ speed and 2 in double speed ([Rendering](https://gbdev.io/pandocs/Rendering.html
    `Console#run_frame` steps the CPU and compares the clock with the nearest of them. Any write that can move a deadline
    recomputes it.
 4. **Interrupts are pushed.** Components call `InterruptController#request(source)`; the controller keeps the pending
-   set, IF & IE, up to date. The CPU reads one Integer per instruction.
+   set, IF & IE, up to date. The CPU reads one Integer per instruction. A program can read IF in the middle of an
+   instruction, when a component is still behind the clock, so the controller lets those that `attach` gave it catch up
+   first.
 5. **HALT jumps.** A halted CPU does nothing until an interrupt is pending ([halt](https://gbdev.io/pandocs/halt.html)),
-   so the clock moves straight to the next deadline.
+   so in `Console#run_frame` the clock moves straight to the next deadline, or to the end of the frame. `Console#step`
+   does not jump: it is for whoever watches each instruction.
 6. **Reading a position does not draw** *(hypothesis, plan 10)*. Games poll LY and STAT in tight loops. Those reads need
    the PPU's position, not its pixels, so they compute it from the clock and leave the drawing pending. Only writes that
    change the picture (VRAM, OAM, LCDC, the scroll and window registers, the palettes) force it. The length of mode 3
@@ -223,6 +232,7 @@ reproducible.
 | `bench/`, `rakelib/` | benchmarks, and rake tasks with the classes that only they use (plan 00 on) |
 | `spec/support/` | test tooling: suites, runners, readers; not shipped |
 | `spec/support/test_roms/` | `TestRoms`: fetching the test ROMs, CPU cases and logs of `spec/fixtures/test_roms.yml` ([test ROMs](test-roms.md)) |
+| `spec/support/test_roms/rom_run.rb`, `log_comparison.rb` | `TestRoms::RomRun` runs a ROM until it says whether it passed; `TestRoms::LogComparison` compares the CPU with a reference log ([test ROMs](test-roms.md)) |
 | `spec/support/sm83_cases.rb` | `Sm83Cases`: the sm83 cases run on the CPU, over `FlatBus`, a memory with no ranges ([test ROMs](test-roms.md)) |
 | `spec/support/required_files.rb` | `RequiredFiles`: the tags `test_rom:` and `local_rom:`, which make an example pending when its files are missing |
 
@@ -278,7 +288,7 @@ advance.
 | MMM01 cartridges, collections of games, have their real header in the last 32 KiB of the ROM; we read the first game's, at `$0100` | [MMM01](https://gbdev.io/pandocs/MMM01.html) | backlog |
 | Cartridges with RAM and no mapper (types `$08` and `$09`) get 8 KiB of it; how they really behave is unknown, and no licensed game uses them | [Cartridge type](https://gbdev.io/pandocs/The_Cartridge_Header.html#0147--cartridge-type) | not planned (plan 02, decision 3) |
 | A read that nothing answers in the cartridge gives `$FF`; on the hardware, bits that were 0 just before may still be read as 0 | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 3.1 | not planned (plan 02) |
-| `STOP` rests like `HALT`: time goes on, though the hardware stops its clocks and resets DIV, and nothing wakes it. It always has 2 bytes, while the hardware has cases of 1, and with a selected button held it halts or does nothing instead. The sources disagree on how long the second byte takes: gb-opcodes gives 1 machine cycle to the whole instruction, and SameBoy, which we follow, 2, with a note that nobody verified it | [Using the STOP Instruction](https://gbdev.io/pandocs/Reducing_Power_Consumption.html), [Timer](https://gbdev.io/pandocs/Timer_and_Divider_Registers.html), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/sm83_cpu.c) | plans 06 (the length), 07 (DIV), 15 (the button) and 28 (the speed switch) |
+| `STOP` rests like `HALT`: time goes on, though the hardware stops its clocks and resets DIV, and nothing wakes it. With a selected button held it halts or does nothing instead. The sources disagree on how long the second byte takes: gb-opcodes gives 1 machine cycle to the whole instruction, and SameBoy, which we follow, 2, with a note that nobody verified it | [Using the STOP Instruction](https://gbdev.io/pandocs/Reducing_Power_Consumption.html), [Timer](https://gbdev.io/pandocs/Timer_and_Divider_Registers.html), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/sm83_cpu.c) | plans 07 (DIV), 15 (the button) and 28 (the speed switch) |
 | The DMG's OAM corruption bug | [OAM Corruption Bug](https://gbdev.io/pandocs/OAM_Corruption_Bug.html) | backlog |
 | Super Game Boy commands, link cable, infrared | [Pan Docs](https://gbdev.io/pandocs/) | backlog |
 
@@ -319,4 +329,6 @@ the plan in the last column.
 | 24 | An instruction starts by reading its own opcode, though the hardware reads it while the previous one ends | The same accesses on the same cycles, and simpler; interrupts may need more | settled, interrupts in 06 |
 | 25 | An undefined opcode locks the CPU up, which is a state to ask about and not an error; time goes on | It is what the console does, and one test suite ends that way on purpose | settled |
 | 26 | The `$CB` table is a two-level `case` of 256 lines, like the main one, and not decoded by fields | It is compared with the published table line by line, and the shape is the one that ran best | hypothesis on cost (09) |
-| 27 | `STOP` has 2 bytes, as Pan Docs, gb-opcodes and SameBoy say, though the sm83 cases say 1, so the file `10.json` is not run | The documentation is the truth, and the cases come from another emulator | settled; the cases of 1 byte in 06 and 28 |
+| 27 | `STOP` has 2 bytes, as Pan Docs, gb-opcodes and SameBoy say, though the sm83 cases say 1, so the file `10.json` is not run | The documentation is the truth, and the cases come from another emulator | settled; 1 byte with an interrupt pending, since 06 |
+| 28 | The call of an interrupt's handler pushes the program counter on its fourth and fifth machine cycles, and only then chooses the interrupt | Pan Docs' list of the 5 cycles is a presumption; the notes that it links and SameBoy agree on this order | settled |
+| 29 | `HALT` ends in no time of its own | A Mooneye test verified on the DMG says so, against TCAGBD | hypothesis, 10 |

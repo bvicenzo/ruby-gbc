@@ -91,7 +91,8 @@ channels mixes the three colours: red is `(R * 13 + G * 2 + B) / 2`, green is `(
 
 ## Results
 
-No ROM runs yet. Plan 06 adds the first results, one row per ROM.
+`TestRoms::RomRun` runs a ROM until it says whether it passed, for up to a minute of the console's time.
+`spec/ruby/gbc/console_test_roms_spec.rb` has the ROMs that pass, and the table below has them too.
 
 The `sm83` cases pass for 499 of the 500 opcodes that have them. They compare the registers, the memory, each machine
 cycle, and whether interrupts are enabled or about to be. They also give the interrupt enable register, but only before
@@ -104,5 +105,16 @@ the instruction, so there is nothing to compare.
 The cases were translated from the CPU of another emulator, Ares, and not recorded on a console
 ([their README](https://github.com/SingleStepTests/sm83)), so the ROMs still have the last word.
 
+The CPU agrees with 10 of the 11 logs of Gameboy Doctor from the first line to the last, 25 million instructions. Log
+02 agrees up to line 152 007, where the ROM waits for the timer (plan 07). The slow suite compares the first 100 000
+lines of each, and `rake 'cpu:doctor[number]'` a whole log. The emulator that made the logs is not the hardware in three
+points, and the comparison follows it there, not our console:
+
+- LY is always `$90`, as Gameboy Doctor asks;
+- the 3 bits of IF with no source read 0. Mooneye's `if_ie_registers`, verified on consoles, says 1;
+- the first instruction of an interrupt's handler has no line.
+
 | ROM | Model | Result | Plan | Notes |
 |---|---|---|---|---|
+| `blargg/cpu_instrs/individual`, 01 and 03 to 11 | DMG | passes | 06 | 02 waits for the timer (plan 07) |
+| `mooneye-test-suite/acceptance`: `boot_regs-dmgABC`, `ei_sequence`, `ei_timing`, `if_ie_registers`, `rapid_di_ei`, `reti_intr_timing`, `bits/reg_f`, `bits/unused_hwio-GS`, `instr/daa`, `interrupts/ie_push` | DMG | passes | 06 | LY is a counter of lines in the runner until plan 10 |

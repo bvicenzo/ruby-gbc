@@ -49,7 +49,7 @@ Out: the sound's use of DIV (plan 21), double speed (plan 28), beyond leaving ro
 - [ ] All 13 ROMs of Mooneye's `acceptance/timer` pass, and `div_timing`, `boot_div-dmgABCmgb` and
   `serial/boot_sclk_align-dmgABCmgb` from `acceptance`.
 - [ ] Blargg's `instr_timing` and `mem_timing` pass, and `cpu_instrs` 02.
-- [ ] Gameboy Doctor's log 02 matches.
+- [ ] Gameboy Doctor's log 02 matches. Since plan 06 it does up to line 152 007.
 - [ ] Mooneye's remaining CPU timing ROMs (`call_timing`, `push_timing`, `intr_timing` and so on) pass, or each has a
   recorded reason.
 

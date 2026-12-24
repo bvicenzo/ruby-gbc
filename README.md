@@ -2,8 +2,8 @@
 
 A Game Boy and Game Boy Color emulator written in pure Ruby.
 
-**Status: under construction.** It reads cartridges and tells what is in them, and its CPU runs every
-instruction, but takes no interrupts yet. It does not run games yet.
+**Status: under construction.** It reads cartridges and tells what is in them, and its CPU passes the
+community's tests of instructions and interrupts. It has no picture and does not run games yet.
 
 It is a study project. It explores how the Game Boy works, and how fast an accurate emulator in modern Ruby can get,
 while the code stays readable for people who do not know the hardware. It follows
