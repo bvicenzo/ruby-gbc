@@ -23,6 +23,8 @@ the link cable, with no one on the other side, because the test programs write t
   is read twice: [halt](https://gbdev.io/pandocs/halt.html).
 - [TCAGBD](https://github.com/AntonioND/giibiiadvance/blob/master/docs/TCAGBD.pdf), 4.9, adds 4 clocks to a dispatch out
   of `HALT`; Pan Docs does not mention them. Mooneye's `halt_ime1_timing2-GS` decides.
+- `STOP` has 1 byte instead of 2 when an interrupt is pending as it starts
+  ([Pan Docs' chart](https://gbdev.io/pandocs/Reducing_Power_Consumption.html); plan 05, decision 1).
 - Mooneye's `ie_push` shows that a dispatch can change its mind while it pushes PC.
 - Blargg's `cpu_instrs`, `instr_timing` and `mem_timing` print through the serial port; the newer ones write to `$A000`
   (status at `$A000`, signature `$DE $B0 $61`, text from `$A004`), as
@@ -32,8 +34,8 @@ the link cable, with no one on the other side, because the test programs write t
 
 ## Scope
 
-In: `InterruptController`, the dispatch, `HALT` and its bug, `Serial`, the post-boot registers of `Dmg`, the runners of
-Blargg's and Mooneye's ROMs, the comparison with Gameboy Doctor's logs.
+In: `InterruptController`, the dispatch, `HALT` and its bug, the length of `STOP` with an interrupt pending, `Serial`,
+`Console`, the runners of Blargg's and Mooneye's ROMs, the comparison with Gameboy Doctor's logs.
 Out: the timer (plan 07), a real link cable (backlog).
 
 ## Design notes
@@ -55,10 +57,11 @@ Out: the timer (plan 07), a real link cable (backlog).
 - [ ] `InterruptController`
 - [ ] Dispatch in `Cpu#step`: priority, cycles, the `ie_push` case
 - [ ] `HALT`: waking, IME off, the bug
+- [ ] `STOP` with an interrupt pending, whose second byte runs as an instruction
 - [ ] `Serial`: transfer with the internal clock, `$FF` received, the interrupt
-- [ ] `Console` with the DMG's post-boot registers
-  ([Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html))
-- [ ] Runners for serial, `$A000` and register reports; `rake 'test_roms:run[path]'`
+- [ ] `Console`, which starts from `Dmg.registers_after_boot` (plan 05)
+- [ ] Runners for serial, `$A000` and register reports; `rake test_roms:run ROM='<path>'`, with a variable
+  because rake splits what is in brackets at the commas, and some ROMs have them in their names
 - [ ] `rake 'cpu:doctor[number]'`, which stops at the first line that differs
 
 ## Acceptance criteria
@@ -72,6 +75,9 @@ Out: the timer (plan 07), a real link cable (backlog).
 ## Open decisions
 
 1. Whether the runner prints serial text live. Recommendation: yes in the rake task, no in the specs.
+2. How to run Blargg's CPU ROMs before plan 08. All of `cpu_instrs/individual`, `instr_timing` and `mem_timing` declare
+   MBC1, though they have only 32 KiB, and `Mappers.build` refuses it. Recommendation: bring the smallest part of `Mbc1`
+   forward, the choice of the ROM bank, instead of treating the cartridge as one with no mapper.
 
 ## References
 
@@ -85,7 +91,7 @@ Out: the timer (plan 07), a real link cable (backlog).
 ## Manual test
 
 1. Run `bundle exec rake 'cpu:doctor[6]'`. Expected: a line count and "all lines match".
-2. Run `bundle exec rake 'test_roms:run[blargg/cpu_instrs/individual/06-ld r,r.gb]'`. Expected: the ROM's name and
+2. Run `bundle exec rake test_roms:run ROM='blargg/cpu_instrs/individual/06-ld r,r.gb'`. Expected: the ROM's name and
    "Passed".
 
 ## Jargon

@@ -28,6 +28,9 @@ Out: VRAM DMA (plan 29).
 
 - The bus changes one variable (architecture decision 6), `@dots_per_machine_cycle`, through a method that this plan
   adds. The timer's rates per dot double.
+- `STOP` already reads its second byte and ignores it (plan 05, decision 1). Pan Docs has a
+  [chart](https://gbdev.io/pandocs/Reducing_Power_Consumption.html) of everything else it may do, and AGE's
+  `spsw-stop-prefetch-cgbBCE.gb` may judge the length.
 - Pan Docs says that it is unknown whether interrupts can happen during the pause. A gap, unless a ROM decides.
 
 ## Tasks
