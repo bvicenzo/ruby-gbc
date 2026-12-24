@@ -1,6 +1,6 @@
 # 11 — Background
 
-**Status:** in progress (base eb4e94f)
+**Status:** done (2026-12-24)
 **Depends on:** [10](10-ppu-registers-and-timing.md)
 **Loop:** plan loop, correctness loop, performance loop for the tile path
 
