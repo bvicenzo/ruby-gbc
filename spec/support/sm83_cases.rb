@@ -1,0 +1,106 @@
+# frozen_string_literal: true
+
+require 'json'
+
+# The sm83 cases, 1000 for each opcode: the registers and the memory before and after one instruction, and what the CPU
+# does on each machine cycle (https://github.com/SingleStepTests/sm83). As in
+# `expect(Sm83Cases.load(path)).to agree_with_the_cpu`.
+module Sm83Cases
+  SAMPLE_SIZE = 20
+
+  # One example of one instruction. The cases also have the interrupt registers, which are not compared until plan 05.
+  class Case
+    REGISTER_KEYS = {
+      accumulator: :a,
+      flags: :f,
+      register_b: :b,
+      register_c: :c,
+      register_d: :d,
+      register_e: :e,
+      register_h: :h,
+      register_l: :l,
+      stack_pointer: :sp,
+      program_counter: :pc
+    }.freeze
+    IDLE = FlatBus::IDLE_CYCLE.last
+
+    def initialize(attributes)
+      @attributes = attributes
+    end
+
+    def name = @attributes.fetch(:name)
+
+    # Runs the instruction, and tells the first thing that the CPU did in another way; nil when there is none.
+    def difference
+      bus = FlatBus.new(initial.fetch(:ram).to_h)
+      cpu = Ruby::Gbc::Cpu.new(bus:, registers: registers_in(initial))
+      cpu.step
+
+      found = register_difference(cpu.registers) || memory_difference(bus.bytes) || cycle_difference(bus.cycles)
+      found && "#{name}: #{found}"
+    end
+
+    private
+
+    def initial = @attributes.fetch(:initial)
+
+    def final = @attributes.fetch(:final)
+
+    def registers_in(state) = Ruby::Gbc::Cpu::Registers.new(**REGISTER_KEYS.transform_values { |key| state.fetch(key) })
+
+    def register_difference(registers)
+      expected_values = registers_in(final).to_h
+      register, value = registers.to_h.find { |name, value| value != expected_values.fetch(name) }
+      return unless register
+
+      compare(register, hexadecimal(value), hexadecimal(expected_values.fetch(register)))
+    end
+
+    # A byte written where the case has none shows in the cycles.
+    def memory_difference(bytes)
+      address, expected_byte = final.fetch(:ram).find { |address, byte| bytes.fetch(address, 0) != byte }
+      return unless address
+
+      compare("the byte at #{hexadecimal(address)}", hexadecimal(bytes.fetch(address, 0)), hexadecimal(expected_byte))
+    end
+
+    def cycle_difference(cycles)
+      expected_cycles = @attributes.fetch(:cycles).map { |cycle| cycle.last == IDLE ? FlatBus::IDLE_CYCLE : cycle }
+      return if cycles == expected_cycles
+
+      compare('the cycles', list(cycles), list(expected_cycles), verb: 'are')
+    end
+
+    def compare(subject, actual, expected, verb: 'is') = "#{subject} #{verb} #{actual}, but the case has #{expected}"
+
+    def list(cycles)
+      descriptions = cycles.map do |address, value, kind|
+        [address, value].compact.map { |number| hexadecimal(number) }.push(kind).join(' ')
+      end
+
+      "[#{descriptions.join(', ')}]"
+    end
+
+    def hexadecimal(number) = format('$%X', number)
+  end
+
+  # Shows one difference and no more: a wrong instruction usually fails hundreds of cases in the same way.
+  class Matcher
+    attr_reader :failure_message
+
+    def matches?(cases)
+      @failure_message = cases.empty? ? 'expected at least one case' : cases.lazy.filter_map(&:difference).first
+
+      @failure_message.nil?
+    end
+
+    def description = 'agree with the CPU'
+  end
+
+  def self.load(path) = JSON.parse(File.read(path), symbolize_names: true).map { |attributes| Case.new(attributes) }
+
+  # Enough for the fast suite (plans/00-test-rom-harness.md, decision 4).
+  def self.sample(path) = load(path).first(SAMPLE_SIZE)
+
+  def agree_with_the_cpu = Matcher.new
+end

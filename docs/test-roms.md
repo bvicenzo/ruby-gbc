@@ -36,13 +36,15 @@ it stays.
 
 ```ruby
 context 'when it runs the cases of NOP', test_rom: 'sm83/00.json' do
-  it { expect(Sm83Cases.load(test_rom_path('sm83/00.json'))).to all(be_passing) }
+  it { expect(Sm83Cases.sample(test_rom_path('sm83/00.json'))).to agree_with_the_cpu }
 end
 ```
 
 - The tag takes one path or a list of them, on a group or on an example. `local_rom: 'pokemon-red.gb'` and
   `local_rom_path` do the same for the user's own dumps in `roms/`.
 - When a file is missing or damaged, the example is pending and shows the command to run.
+- `Sm83Cases.sample` runs the first 20 cases of an opcode, for the fast suite, and `Sm83Cases.load` all 1000, in an
+  example tagged `slow: true`.
 - A path that no package has is an error, once every package is fetched. Before that it cannot be told from a missing
   file.
 

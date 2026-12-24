@@ -22,6 +22,8 @@ require_relative 'support/flat_bus'
 require_relative 'support/local_roms'
 require_relative 'support/required_files'
 require_relative 'support/rom_image'
+require_relative 'support/sm83_cases'
+require_relative 'support/sm83_state'
 require_relative 'support/task_failure'
 require_relative 'support/test_roms'
 
@@ -37,6 +39,7 @@ RSpec.configure do |config|
   RequiredFiles.new(tag: :local_rom, requirement: LocalRoms::Requirement.new).install(config)
 
   config.include(AllocationFreeCode)
+  config.include(Sm83Cases)
   config.include(TaskFailure, type: :task)
 
   # Examples tagged `slow: true` run a test ROM for seconds; they run only with SLOW=1, which one of CI's jobs sets.
