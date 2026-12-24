@@ -1,12 +1,13 @@
 # 15 — Joypad
 
-**Status:** pending
+**Status:** in progress (base bf5d010)
 **Depends on:** [10](10-ppu-registers-and-timing.md)
 **Loop:** plan loop, correctness loop
 
 ## Goal
 
-The button matrix behind JOYP, its interrupt, and an input interface that every frontend and script uses.
+The button matrix behind JOYP, its interrupt, the way out of `STOP`, and an input interface that every frontend and
+script uses.
 
 ## In plain words
 
@@ -18,12 +19,42 @@ pressed button reads as 0, not 1.
 - The register, its two selection bits and the inverted sense:
   [Joypad Input](https://gbdev.io/pandocs/Joypad_Input.html).
 - The interrupt is requested when one of the four lower bits goes from high to low:
-  [Interrupt Sources](https://gbdev.io/pandocs/Interrupt_Sources.html).
+  [Interrupt Sources](https://gbdev.io/pandocs/Interrupt_Sources.html#int-60--joypad-interrupt).
 
 ## Scope
 
-In: `Joypad`, its interrupt, `Joypad::Buttons`, scripted input for specs and benchmarks.
+In: `Joypad`, its interrupt, `STOP` with the buttons, scripted input for specs and benchmarks.
 Out: keyboards and gamepads (plans 18 and 35), the Super Game Boy's use of the register (backlog).
+
+## How the four wires work
+
+The console has four wires for eight buttons. Each group connects its buttons to the wires only while its selection bit
+is 0. A wire is low, and reads 0, while any connected button is held.
+
+| Bit of JOYP | Directions (bit 4 is 0) | Buttons (bit 5 is 0) |
+|---|---|---|
+| 0 | Right | A |
+| 1 | Left | B |
+| 2 | Up | Select |
+| 3 | Down | Start |
+
+With both groups selected, a wire is low if either of its two buttons is held. With none, all read 1. The two highest
+bits always read 1.
+
+**The interrupt** is requested when any wire goes from high to low. A press does it, if its group is selected. So does
+the program, when it selects the group of a button already held.
+
+## STOP
+
+What it does on the DMG depends on two questions
+([chart](https://gbdev.io/pandocs/Reducing_Power_Consumption.html#using-the-stop-instruction)):
+
+| | No interrupt pending | An interrupt pending |
+|---|---|---|
+| **A selected button is held** | 2 bytes, and the CPU halts | 1 byte, and nothing else |
+| **None is** | 2 bytes, and the console stops | 1 byte, and the console stops |
+
+When the console stops, DIV goes back to 0, and stays there until a wire goes low. Then the CPU goes on.
 
 ## Design notes
 
@@ -31,34 +62,40 @@ Out: keyboards and gamepads (plans 18 and 35), the Super Game Boy's use of the r
   asks a frontend for anything.
 - Opposite directions held together are possible on a keyboard and not on a real pad. The frontend filters them, not the
   core.
-- A button wakes the console from `STOP`, which nothing does since plan 05. With a selected button already held, `STOP`
-  halts the CPU or does nothing ([chart](https://gbdev.io/pandocs/Reducing_Power_Consumption.html)).
-- `STOP` resets DIV, which only ticks again when the console wakes
-  ([Timer](https://gbdev.io/pandocs/Timer_and_Divider_Registers.html)). Since plan 05 it does neither, and only now can
-  a program see it (plan 07, decision 3).
 - An input script is a YAML list of frame numbers and buttons, so a run can be repeated exactly.
+- While the console is stopped the other devices go on, though the hardware stops them all. No licensed game stops a DMG
+  (Pan Docs), so it stays a known gap.
 
 ## Tasks
 
 - [ ] `Joypad`: selection, reading, both groups selected at once
 - [ ] The interrupt
+- [ ] `STOP` with the buttons, and DIV
 - [ ] `Joypad::Script`
 
 ## Acceptance criteria
 
 - [ ] Each button is read in its group and only there.
 - [ ] A press requests the interrupt only when its group is selected; selecting the group of a button already held
-  requests it too.
+      requests it too.
+- [ ] GBMicrotest's `poweron_joy_000` passes, and the ROMs of Gambatte about the OAM DMA that read JOYP.
+- [ ] A stopped console wakes up with a selected button, and not with another.
 - [ ] The same script gives the same frames twice.
 
-## Open decisions
+## Decisions
 
-1. Whether contact bounce is modelled. Recommendation: no; it is random on the hardware.
+1. **Contact bounce is not modelled**: it is random on the hardware.
+2. **After the boot ROM, JOYP is `$CF`**: both groups selected and no button held
+   ([Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers)).
+3. **A script says which buttons are held from a frame on**, and not each press and release. The last line counts until
+   the end, so what is held in any frame is easy to read.
 
 ## References
 
 [Joypad Input](https://gbdev.io/pandocs/Joypad_Input.html),
 [Interrupt Sources](https://gbdev.io/pandocs/Interrupt_Sources.html),
+[Reducing Power Consumption](https://gbdev.io/pandocs/Reducing_Power_Consumption.html),
+[SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/joypad.c),
 [TCAGBD](https://github.com/AntonioND/giibiiadvance/blob/master/docs/TCAGBD.pdf) chapter 7
 
 ## Manual test
@@ -68,3 +105,4 @@ Out: keyboards and gamepads (plans 18 and 35), the Super Game Boy's use of the r
 ## Jargon
 
 - **Matrix**: wires in rows and columns, so that few pins read many buttons.
+- **Contact bounce**: the metal of a button that touches and lets go some times when it is pressed.
