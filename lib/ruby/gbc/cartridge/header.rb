@@ -3,14 +3,14 @@
 module Ruby
   module Gbc
     class Cartridge
-      Header = Data.define(:title, :cgb_support, :type, :rom_size, :ram_size, :checksum_valid)
+      Header = Data.define(:title, :cgb_support, :type, :rom_size, :ram_size, :checksum, :checksum_valid)
 
       # The cartridge's identity card, $0100-$014F of the ROM, decoded. Every address and code comes from
       # https://gbdev.io/pandocs/The_Cartridge_Header.html. The sizes are in bytes and are what the header declares, even
       # when it contradicts itself or the file.
       #
       # `cgb_support` says whether the game uses the Color: `:none`, `:optional`, or `:required` for the ones made for
-      # the Color alone.
+      # the Color alone. `checksum` is the byte in the ROM, right or wrong.
       class Header
         SIZE = 0x0150
 
@@ -59,7 +59,8 @@ module Ruby
             type: Type.from_code(image.getbyte(TYPE_ADDRESS)),
             rom_size: size('ROM', ROM_SIZES, image.getbyte(ROM_SIZE_ADDRESS)),
             ram_size: size('RAM', RAM_SIZES, image.getbyte(RAM_SIZE_ADDRESS)),
-            checksum_valid: checksum(image) == image.getbyte(CHECKSUM_ADDRESS)
+            checksum: image.getbyte(CHECKSUM_ADDRESS),
+            checksum_valid: computed_checksum(image) == image.getbyte(CHECKSUM_ADDRESS)
           )
         end
 
@@ -94,13 +95,13 @@ module Ruby
         private_class_method :size
 
         # The sum the boot ROM makes before it starts the game.
-        def self.checksum(image)
+        def self.computed_checksum(image)
           image
             .byteslice(CHECKSUMMED_ADDRESSES)
             .each_byte
             .reduce(0) { |checksum, byte| Bits.wrap_to_byte(checksum - byte - 1) }
         end
-        private_class_method :checksum
+        private_class_method :computed_checksum
 
         # Whether the stored checksum is the one that the boot ROM computes. The console does not start a game with a wrong
         # one; we do.

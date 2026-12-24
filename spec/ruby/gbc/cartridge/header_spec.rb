@@ -226,6 +226,13 @@ RSpec.describe Ruby::Gbc::Cartridge::Header do
   end
 
   # https://gbdev.io/pandocs/The_Cartridge_Header.html#014d--header-checksum
+  describe '#checksum' do
+    let(:image) { RomImage.build(replaced_bytes: { 0x014D => 0x5A }) }
+
+    it('is the one in the ROM, right or wrong') { expect(described_class.parse(image).checksum).to eq(0x5A) }
+  end
+
+  # https://gbdev.io/pandocs/The_Cartridge_Header.html#014d--header-checksum
   describe '#checksum_valid?' do
     context 'when the stored checksum is not that of the header' do
       # A header of zeros, $19 bytes from $0134 to $014C: 0 - $19 is $E7.
