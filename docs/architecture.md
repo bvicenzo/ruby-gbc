@@ -197,13 +197,15 @@ speed and 2 in double speed ([Rendering](https://gbdev.io/pandocs/Rendering.html
    so in `Console#run_frame` the clock moves straight to the next deadline. The PPU always has one, because it ends a
    frame at VBlank, or, with the LCD off, when the time of a frame has passed. `Console#step` does not jump: it is for
    whoever watches each instruction.
-6. **Reading a position does not draw** (decision 8). Games poll LY and STAT in tight loops. Those reads need the PPU's
-   position, not its pixels, so they compute it from the clock and leave the drawing pending. Only two things force it:
-   a write that changes the picture (VRAM, OAM, LCDC, the scroll, the window, the palettes, or the start of an OAM
-   DMA), and the end of the frame. Nothing is drawn at the end of each line. The length of mode 3
-   depends on the scroll, the window and the sprites of the line
-   ([Mode 3 length](https://gbdev.io/pandocs/Rendering.html#mode-3-length)), so it is computed when the line starts and
-   again after a write that changes it.
+6. **Reading a position does not draw** (decision 8), but near the end of a line. Games poll LY and STAT in tight loops.
+   Those reads need the PPU's position, not its pixels, so they compute it from the clock and leave the drawing pending.
+   Only three things force it: a write that changes the picture (VRAM, OAM, LCDC, the scroll, the window, the palettes,
+   or the start of an OAM DMA), the end of the frame, and a question about whether a line is over, which none is before
+   its dot 253. Nothing is drawn at the end of each line.
+7. **The renderer says when a line ends** (decision 34). The scroll, the window, the objects and any write in the middle
+   of the line make it longer ([Mode 3 length](https://gbdev.io/pandocs/Rendering.html#mode-3-length)), and the renderer
+   already does all of that. So the interrupt of mode 0 has a deadline at the first dot in which the line can end, and
+   another if it has not.
 
 **Why ruby-nes' model is not reused as it is.** It charges an instruction's cycles at once and assumes the data access
 is on the last one. SM83 instructions access memory on several machine cycles: `INC (HL)` reads on one and writes on the
@@ -215,13 +217,15 @@ catch-up agrees with the Game Boy; the shortcut does not, so it stays behind.
 - A line is drawn 8 pixels at a time where a catch-up covers the whole tile, nothing changes inside it and no object is
   over it, and dot by dot otherwise (decision 14). Both paths must produce the same pixels, and a spec compares them.
 - The dot-by-dot path models the [pixel FIFO](https://gbdev.io/pandocs/pixel_fifo.html), and defines what is right.
-- `Ppu::BackgroundFetcher` reads the tiles of the background or of the window, `Ppu::WindowPosition` says in which
-  column the window starts and which of its rows comes next, and `Ppu::Renderer` moves the pixels out of the queue.
-  `Ppu::ObjectSearch` finds the objects of a line, and `Ppu::ObjectLine` lays them over each other. `Ppu::PixelMixer`
-  chooses between the background and the objects, and `Ppu::Picture` holds the finished colours. The renderer
-  alone knows from which dot each write counts; the
-  [table](../plans/11-background.md#when-each-thing-happens-in-a-line) is in plan 11, and the
-  [rules of the window](../plans/12-window.md#when-the-window-starts) in plan 12.
+- `Ppu::Renderer` goes from line to line, and alone knows from which dot each write counts
+  ([plan 14](../plans/14-mode-3-timing.md#when-a-write-counts)). `Ppu::LineDrawer` draws a line, dot by dot, with the
+  others:
+  - `Ppu::PixelQueue` has the pixels that wait to come out, and `Ppu::BackgroundFetcher` reads their tiles, of the
+    background or of the window. `Ppu::WindowPosition` says in which column the window starts and which of its rows
+    comes next ([rules](../plans/12-window.md#when-the-window-starts)).
+  - `Ppu::ObjectSearch` finds the objects of a line, `Ppu::ObjectReader` reads each when the pixels get to it, and
+    `Ppu::ObjectLine` has their pixels, laid over each other.
+  - `Ppu::PixelMixer` chooses between the background and the objects, and `Ppu::Picture` holds the finished colours.
 - The first picture after the LCD goes on is blank, and so are all while it is off
   ([LCDC.7](https://gbdev.io/pandocs/LCDC.html#lcdc7--lcd-enable)).
 - Colours are precomputed into tables when a palette is written, not looked up through registers for each pixel.
@@ -328,8 +332,9 @@ advance.
 | `STOP` rests like `HALT`: time goes on, though the hardware stops its clocks and resets DIV, and nothing wakes it. With a selected button held it halts or does nothing instead. The sources disagree on how long the second byte takes: gb-opcodes gives 1 machine cycle to the whole instruction, and SameBoy, which we follow, 2, with a note that nobody verified it | [Using the STOP Instruction](https://gbdev.io/pandocs/Reducing_Power_Consumption.html), [Timer](https://gbdev.io/pandocs/Timer_and_Divider_Registers.html), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/sm83_cpu.c) | plans 15 (DIV and the button) and 28 (the speed switch) |
 | A write to SC in the second half of a bit starts the transfer again without moving that bit; SameBoy moves it first. No test ROM that we found judges it | [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/memory.c), GB_IO_SC | link cable, backlog |
 | When the type and the RAM size of a header contradict each other, the type decides: RAM with no size is 8 KiB, and a size with no RAM is ignored. SameBoy goes by the size in both cases | [Cartridge header](https://gbdev.io/pandocs/The_Cartridge_Header.html#0149--ram-size), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/mbc.c) | not planned (plan 08, decision 3) |
-| Three effects of writing WX, or turning the window off, next to where the window starts or while it is drawn | [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/display.c), [Window](https://gbdev.io/pandocs/Window.html) | [plan 14](../plans/14-mode-3-timing.md) |
-| The PPU reads the bytes that an OAM DMA is copying if one runs in mode 3; ours reads the finished table | [OAM DMA](https://gbdev.io/pandocs/OAM_DMA_Transfer.html) | [plan 14](../plans/14-mode-3-timing.md) |
+| The PPU reads the bytes that an OAM DMA is copying if one runs in mode 3; ours reads the finished table | [OAM DMA](https://gbdev.io/pandocs/OAM_DMA_Transfer.html) | not planned: in a prototype it did not change `strikethrough`, the only ROM that shows it (plan 14, decision 6) |
+| A write to IF, or a HALT, in the very machine cycle in which mode 0 starts: some of Gambatte's `halt` and `irq_precedence` ROMs differ by one machine cycle | [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/sm83_cpu.c) | not planned (plan 14, decision 5) |
+| Three pixels of Mealybug's `m3_lcdc_win_en_change_multiple_wx`, which moves the window and turns it on and off in each line | [Mealybug](https://github.com/mattcurrie/mealybug-tearoom-tests) | not planned |
 | A halted CPU stops the OAM DMA, and what the PPU finds in OAM meanwhile differs from unit to unit; ours finds nothing | [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/display.c), add_object_from_index | not planned |
 | The DMG's OAM corruption bug | [OAM Corruption Bug](https://gbdev.io/pandocs/OAM_Corruption_Bug.html) | backlog |
 | Super Game Boy commands, link cable, infrared | [Pan Docs](https://gbdev.io/pandocs/) | backlog |
@@ -352,7 +357,7 @@ the plan in the last column.
 | 5 | Opcode dispatch is a `case` on the high nibble, then on the low one | +21% under YJIT over a single `case` | inherited |
 | 6 | The clock advances at every bus access, before it; components catch up lazily | Exact access times without running every component every cycle | place of the clock settled in 09; hypothesis on the end of the cycle (06, 07, 14) |
 | 7 | Deadlines for events, and interrupts pushed to one controller | The CPU runs undisturbed between events | settled; the nearest one kept in one number since 09 |
-| 8 | Reading LY or STAT computes the position without drawing | Polling loops would otherwise cut every line into short runs | settled, 10 and 11 |
+| 8 | Reading LY or STAT computes the position without drawing, but for STAT near the end of a line | Polling loops would otherwise cut every line into short runs | settled, 10, 11 and 14 |
 | 9 | Models are composed at construction; no model test on hot paths | No cost per cycle, and each difference has a place of its own | settled |
 | 10 | Flag tests on hot paths are inline operators | `anybits?` is a C call: 23% of a frame in ruby-nes | inherited |
 | 11 | Start from the documented post-boot state; boot ROMs are optional | Nothing copyrighted needed, and runs start at the game | settled |
@@ -378,3 +383,4 @@ the plan in the last column.
 | 31 | A CPU that runs sees the interrupts requested until the end of the next fetch; one at rest, those requested until the middle of its machine cycle | Mooneye's `rapid_toggle`, Gambatte's `tima` and GBMicrotest's `int_timer` ROMs measure it for the timer; Mooneye's `halt_ime1_timing2-GS` and GBMicrotest's `int_*_halt` for the PPU | settled |
 | 32 | YJIT is turned on by the program, after some interpreted frames | With the JIT on from the start the CPU alone is about three times slower | settled for benchmarks (09); 16 and 18 for the frontends |
 | 33 | The wire of the STAT interrupt is computed from the position and the registers, and looked at only when a selected source starts to hold | Nothing has to run at each dot, and a frame with no source selected costs one event | settled (10) |
+| 34 | The renderer says when mode 3 ends, and no formula does | A formula would repeat all that delays a pixel, and every write in the middle of a line would change it | settled, 14 |

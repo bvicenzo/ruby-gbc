@@ -195,14 +195,16 @@ RSpec.describe Ruby::Gbc::Ppu::ObjectSearch do
 
   # https://gbdev.io/pandocs/OAM_DMA_Transfer.html
   describe '#hide_objects' do
-    subject(:search) { described_class.new(ObjectMemoryImage.with(*Array.new(5) { [16, 80, 0, 0] })) }
+    subject(:search) { described_class.new(ObjectMemoryImage.with(*Array.new(6) { [16, 80, 0, 0] })) }
 
-    it 'finds none of those whose dots are after the first and up to the last' do
-      search.hide_objects(5, 9)
+    # The dots of the objects are 2, 4, 6, 8, 10 and 12. Gambatte's `oamdma/late_sp*` judge both ends:
+    # https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/oamdma
+    it 'finds none of those whose dots are after the first, and up to 2 after the last' do
+      search.hide_objects(4, 8)
       search.start(0, 0)
       search.catch_up(84)
 
-      expect(search.addresses.first(search.size)).to eq([0, 4, 16])
+      expect(search.addresses.first(search.size)).to eq([0, 4, 20])
     end
 
     it 'keeps those that it found before' do

@@ -192,6 +192,22 @@ RSpec.describe Ruby::Gbc::Ppu::PixelMixer do
     end
   end
 
+  describe '#free_line?' do
+    subject(:mixer) { described_class.new(picture:, object_line:) }
+
+    let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+    let(:object_line) { ObjectLineImage.with_no_object }
+
+    it 'is false from the first object on' do
+      expect { object_line.lay(100, ObjectLineImage::ALL_OF_COLOUR_1, 0) }
+        .to change(mixer, :free_line?).from(true).to(false)
+    end
+
+    it('is false while the screen is behind') do
+      expect { mixer.fall_behind }.to change(mixer, :free_line?).from(true).to(false)
+    end
+  end
+
   # A tile goes to the screen at once, so nothing may be in its way.
   describe '#free_tile?' do
     context 'when the line has no object' do

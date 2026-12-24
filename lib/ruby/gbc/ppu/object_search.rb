@@ -23,6 +23,9 @@ module Ruby
         FIRST_LOOK = 2
         DOTS_PER_OBJECT = 2
 
+        # The PPU gets OAM back this long after a DMA put the last byte there. Gambatte's `oamdma/late_sp*y_*` judge it.
+        DOTS_HIDDEN_AFTER_TRANSFER = 2
+
         # Y has the line plus 16.
         LINES_BEFORE_SCREEN = 16
         # https://gbdev.io/pandocs/LCDC.html#lcdc2--obj-size
@@ -70,7 +73,7 @@ module Ruby
         # While an OAM DMA runs, the PPU finds nothing (https://gbdev.io/pandocs/OAM_DMA_Transfer.html).
         def hide_objects(after_dot, until_dot)
           @hidden_after = after_dot
-          @hidden_until = until_dot
+          @hidden_until = until_dot + DOTS_HIDDEN_AFTER_TRANSFER
         end
 
         # Looks at the objects whose dots come before this one.

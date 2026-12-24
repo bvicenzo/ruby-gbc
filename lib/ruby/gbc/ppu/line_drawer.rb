@@ -23,6 +23,8 @@ module Ruby
         FIRST_COLUMN = 0
         LAST_TILE_COLUMN = Picture::WIDTH - TILE_WIDTH
         FINE_SCROLL_MASK = 0b111
+        # Before all those that exist.
+        NO_POSITION = LINE_START - 1
 
         # A window that waited since the line before starts with its second tile. The first would have been behind the
         # pixels that nobody sees.
@@ -88,19 +90,28 @@ module Ruby
 
         # When the fetcher starts with a tile the queue has just been filled, so that is when a whole tile can go.
         def draw(dot)
-          if @queue.tile_starting? && @next_dot + TILE_WIDTH <= dot && whole_tile?
-            draw_tile
-          else
-            draw_dot
+          if @queue.tile_starting? && @next_dot + TILE_WIDTH <= dot && @position >= FIRST_COLUMN
+            last_position = last_whole_tile
+            return draw_tiles(dot, last_position) if @position <= last_position
           end
+
+          draw_dot
         end
 
-        # Whether nothing gets in the way of the next 8 pixels: the sides of the line, an object, or the window.
-        def whole_tile?
-          return false unless @position.between?(FIRST_COLUMN, LAST_TILE_COLUMN)
-          return false if @object_reader.next_column < @position + COLUMNS_BEFORE_SCREEN + TILE_WIDTH
+        # The last position, from this one on, in which a whole tile can go with nothing in its way: the end of the line,
+        # an object or the window. It is before this one if none can. Asking it once for many tiles takes a tenth of the
+        # time off a frame (docs/benchmarks.md, The length of a line).
+        def last_whole_tile
+          return NO_POSITION unless @mixer.free_tile?(@position)
 
-          @mixer.free_tile?(@position) && !@window.near?(@position)
+          last = [@object_reader.next_column - COLUMNS_BEFORE_SCREEN - TILE_WIDTH, LAST_TILE_COLUMN].min
+          last = [last, @window.last_position_before(@position)].min
+
+          @mixer.free_line? || last < @position ? last : @position
+        end
+
+        def draw_tiles(dot, last_position)
+          draw_tile while @position <= last_position && @next_dot + TILE_WIDTH <= dot && !@finished
         end
 
         def draw_tile

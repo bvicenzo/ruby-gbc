@@ -35,6 +35,7 @@ require_relative 'support/sm83_case_data'
 require_relative 'support/sm83_cases'
 require_relative 'support/task_failure'
 require_relative 'support/test_roms'
+require_relative 'support/screen_of_digits'
 require_relative 'support/video_memory_image'
 require_relative 'support/object_line_image'
 

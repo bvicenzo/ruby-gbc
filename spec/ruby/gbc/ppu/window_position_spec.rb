@@ -174,16 +174,19 @@ RSpec.describe Ruby::Gbc::Ppu::WindowPosition do
     end
   end
 
-  describe '#near?' do
+  # A run of whole tiles can go until 8 pixels reach the column before the 20, where the window starts.
+  describe '#last_position_before' do
     context 'when the frame reached the window' do
       subject(:window) { described_class.new(window_x: 7 + 20, window_y: 0, control: 0b0010_0000) }
 
       before { window.reach_line(0) }
 
-      it 'is true for the tiles in which the window starts, or in which it is one column late', :aggregate_failures do
-        expect([11, 12, 20, 21].map { |position| window.near?(position) }).to eq([false, true, true, true])
-        expect(window).not_to be_near(22)
+      it 'is 9 before the start of the window, up to one column after it', :aggregate_failures do
+        expect(window.last_position_before(0)).to eq(11)
+        expect(window.last_position_before(21)).to eq(11)
       end
+
+      it('has no limit after that') { expect(window.last_position_before(22)).to eq(described_class::NOWHERE) }
     end
 
     context 'when the frame did not reach the window' do
@@ -191,7 +194,7 @@ RSpec.describe Ruby::Gbc::Ppu::WindowPosition do
 
       before { window.reach_line(0) }
 
-      it('is false') { expect(window).not_to be_near(20) }
+      it('has no limit') { expect(window.last_position_before(0)).to eq(described_class::NOWHERE) }
     end
   end
 

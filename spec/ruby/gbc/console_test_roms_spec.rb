@@ -643,6 +643,41 @@ RSpec.describe Ruby::Gbc::Console do
       it { expect(family).to have_attributes(size: 17, failures: {}) }
     end
 
+    # How long the scroll, the window and the objects make a line, seen from many sides.
+    context(
+      'when it runs the ROMs of both Mooneye about the length of mode 3',
+      :slow,
+      test_rom: 'mooneye-test-suite/acceptance/ppu/intr_2_mode0_timing_sprites.gb'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new(
+          'mooneye-test-suite/acceptance/ppu/{hblank_ly_scx_timing-GS,intr_2_mode0_timing_sprites}.gb',
+          'mooneye-test-suite-wilbertpol/acceptance/gpu/hblank_ly_scx_timing{-GS,_nops,_variant_nops}.gb',
+          'mooneye-test-suite-wilbertpol/acceptance/gpu/intr_2_mode0_{scx[4567],sprites*}_timing_nops.gb',
+          'mooneye-test-suite-wilbertpol/acceptance/gpu/intr_2_mode0_timing_sprites*.gb',
+          limit_in_frames: 400
+        )
+      end
+
+      it { expect(family).to have_attributes(size: 15, failures: {}) }
+    end
+
+    context(
+      'when it runs the ROMs of GBMicrotest about the length of mode 3',
+      :slow,
+      test_rom: 'gbmicrotest/ppu_sprite0_scx0_a.gb'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new(
+          'gbmicrotest/hblank_{int_scx[1-7],scx}*.gb',
+          'gbmicrotest/int_hblank_{halt,incs,nops}_scx[1-7]*.gb',
+          'gbmicrotest/{ppu_sprite0,sprite,win}*.gb'
+        )
+      end
+
+      it { expect(family).to have_attributes(size: 149, failures: {}) }
+    end
+
     context(
       'when it runs the ROMs of Mooneye about the OAM DMA',
       test_rom: 'mooneye-test-suite/acceptance/oam_dma_start.gb'
@@ -978,6 +1013,39 @@ RSpec.describe Ruby::Gbc::Console do
       end
 
       it { expect(family).to have_attributes(size: 9, picture_differences: {}) }
+    end
+
+    context(
+      'when it runs the ROMs of Mealybug that change a register in a line with objects',
+      test_rom: 'mealybug-tearoom-tests/ppu/m3_scy_change.gb'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new(
+          'm3_{bgp_change_sprites,obp0_change,scx_high_5_bits,scx_low_3_bits,scy_change}.gb',
+          'm3_lcdc_{bg_en,bg_map,obj_en,obj_size,tile_sel,tile_sel_win,win_map}_change.gb',
+          'm3_lcdc_{obj_en_change_variant,obj_size_change_scx}.gb',
+          'm3_wx_{4_change,4_change_sprites,5_change}.gb',
+          directory: File.join(TestRoms::DIRECTORY, 'mealybug-tearoom-tests/ppu')
+        )
+      end
+
+      it { expect(family).to have_attributes(size: 17, picture_differences: {}) }
+    end
+
+    context(
+      'when it runs the ROMs of Gambatte that change a register in a line with objects',
+      :slow,
+      test_rom: 'gambatte/scy/scy_during_m3_spx08_1.gbc'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new(
+          'gambatte/{bgtiledata/bgtiledata,bgtilemap/bgtilemap}_spx??_?.gbc',
+          'gambatte/scy/scy_during_m3_spx??_[123].gbc',
+          'gambatte/scx_during_m3/scx_during_m3_spx?.gbc'
+        )
+      end
+
+      it { expect(family).to have_attributes(size: 47, picture_differences: {}) }
     end
 
     context(

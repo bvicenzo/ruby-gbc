@@ -84,8 +84,12 @@ module Ruby
           end
         end
 
-        # Whether `put_tile` can be used: no object is in the 8 columns from this one on, and the screen is not behind.
-        def free_tile?(column) = (@object_line.empty? || @object_line.free?(column)) && @columns_behind.zero?
+        # Whether nothing stops `put_tile` anywhere in the line: there are no pixels of objects, and the screen is not
+        # behind.
+        def free_line? = @object_line.empty? && @columns_behind.zero?
+
+        # The same, only for the 8 columns from this one on.
+        def free_tile?(column) = @columns_behind.zero? && (@object_line.empty? || @object_line.free?(column))
 
         # Takes the colour number of the background. The object's pixel goes in its place, unless there is none or the
         # background goes over it (https://gbdev.io/pandocs/OAM.html#byte-3--attributesflags).

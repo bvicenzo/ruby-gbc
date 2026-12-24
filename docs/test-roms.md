@@ -118,6 +118,33 @@ and the comparison follows it there, not our console:
 - the 3 bits of IF with no source read 0. Mooneye's `if_ie_registers`, verified on consoles, says 1;
 - the first instruction of an interrupt's handler has no line.
 
+### How many pass
+
+`RUBYOPT=--yjit bundle exec rake test_roms:report` runs the ROMs about the timing, the interrupts and the picture for the
+DMG, and writes this table. It has those that do not pass too, and the next table says why.
+
+<!-- report -->
+| ROMs | Pass | Of | The others |
+|---|---:|---:|---|
+| Mooneye, `acceptance/ppu` | 12 | 12 |  |
+| Mooneye, timer and interrupts | 14 | 14 |  |
+| Mooneye, OAM DMA | 5 | 6 | `sources-GS` |
+| The older Mooneye, `acceptance/gpu` | 47 | 47 |  |
+| GBMicrotest, timer | 58 | 58 |  |
+| GBMicrotest, mode 0, objects and window | 166 | 166 |  |
+| Mealybug, pictures of the DMG | 23 | 24 | `m3_lcdc_win_en_change_multiple_wx` |
+| `dmg-acid2` and `strikethrough` | 1 | 2 | `strikethrough` |
+| Gambatte, pictures of the DMG | 125 | 133 | `dmgpalette_during_m3_3`, `dmgpalette_during_m3_4`, `dmgpalette_during_m3_5`, `dmgpalette_during_m3_scx1_4`, `lycint_dmgpalette_during_m3_3`, `lycint_dmgpalette_during_m3_4`, `dmgpalette_during_m3_4`, `dmgpalette_during_m3_5` |
+| Gambatte, `tima`, `div` and `serial` | 151 | 151 |  |
+| Gambatte, `window` | 183 | 185 | `late_wy_FFto2_ly2_scx3_3_dmg08_cgb04c_out0`, `m2int_wxA6_spxA7_m0irq_2_dmg08_cgb04c_out2` |
+| Gambatte, `sprites` | 95 | 96 | `10spritesPrLine_10xposA7_m0irq_2_dmg08_cgb04c_out2` |
+| Gambatte, `oamdma` and `oam_access` | 250 | 418 | `late_sp00x_1_dmg08_cgb04c_out0`, `late_sp00x_2_dmg08_cgb04c_out3`, `late_sp00y_1_dmg08_cgb04c_out3`, `late_sp00y_2_dmg08_cgb04c_out0`, `late_sp01x_1_dmg08_cgb04c_out0`, `late_sp01x_2_dmg08_cgb04c_out3`, `late_sp01y_1_dmg08_cgb04c_out3`, `late_sp01y_2_dmg08_cgb04c_out0`, `late_sp02x_1_dmg08_cgb04c_out0`, `late_sp02x_2_dmg08_cgb04c_out3` and 158 more |
+| Gambatte, `halt` and `irq_precedence` | 82 | 95 | `late_m0int_halt_m0stat_scx2_3a_dmg08_cgb04c_out0`, `late_m0int_halt_m0stat_scx3_2b_dmg08_cgb04c_out2`, `late_m0int_halt_m0stat_scx3_3a_dmg08_cgb04c_out0`, `late_m0int_halt_m0stat_scx3_3b_dmg08_out0_cgb04c_out2`, `late_m0irq_halt_dec_scx2_2_dmg08_cgb04c_out6`, `late_m0irq_halt_dec_scx3_2_dmg08_cgb04c_out6`, `late_m0irq_halt_m0stat_scx3_2b_dmg08_cgb04c_out2`, `late_m0irq_halt_m0stat_scx3_3b_dmg08_cgb04c_out2`, `late_m0irq_retrigger_scx1_1_dmg08_cgb04c_outE2`, `late_m0irq_vs_tima_scx2_1_dmg08_cgb04c_out4` and 3 more |
+| Gambatte, STAT, LY and mode 3 | 631 | 639 | `enable_wxA6_2x_spxA7_3_dmg08_cgb04c_out2`, `lycdisable_ff45_scx3_3_dmg08_cgb04c_out0`, `lyc147++_ly148_push_m1irq_late_enable_dmg08_cgb04c_out3`, `lyc147_ly148_push_m1irq_late_enable_dmg08_cgb04c_out2`, `lyc148_ly148_push_m1irq_late_enable_dmg08_cgb04c_out0`, `m2int_m0irq_scx3_ifw_2_dmg08_cgb04c_out0`, `m2int_m0irq_scx3_ifw_4_dmg08_cgb04c_out0`, `m0statwirq_scx2_2_dmg08_out2` |
+<!-- /report -->
+
+### One by one
+
 | ROM | Model | Result | Plan | Notes |
 |---|---|---|---|---|
 | `blargg/cpu_instrs/individual`, 01 to 11 | DMG | passes | 06 | 02 since plan 07 |
@@ -132,24 +159,25 @@ and the comparison follows it there, not our console:
 | `mooneye-test-suite-wilbertpol/emulator-only/mbc1_rom_4banks.gb` | DMG | passes | 10 | |
 | `mooneye-test-suite/acceptance`: `di_timing-GS`, `halt_ime0_ei`, `halt_ime0_nointr_timing`, `halt_ime1_timing2-GS` | DMG | passes | 10 | each waits for a VBlank |
 | `mooneye-test-suite/acceptance/ppu`: 10 of the 12 for the DMG | DMG | passes | 10 | |
-| `mooneye-test-suite/acceptance/ppu`: `hblank_ly_scx_timing-GS`, `intr_2_mode0_timing_sprites` | DMG | fails | 14 | the scroll and the objects make mode 3 longer |
+| `mooneye-test-suite/acceptance/ppu`: `hblank_ly_scx_timing-GS`, `intr_2_mode0_timing_sprites` | DMG | passes | 14 | |
 | `blargg/halt_bug.gb` | DMG | passes | 10 | |
-| `mooneye-test-suite-wilbertpol/acceptance/gpu`: 34 for the DMG | DMG | passes | 10 | the others of the folder for the DMG are about the length of mode 3 (plan 14) |
+| `mooneye-test-suite-wilbertpol/acceptance/gpu`: all 47 for the DMG | DMG | passes | 10, 14 | |
 | `gbmicrotest`: 259 about LY, LYC, STAT, the locks, the interrupts of the PPU and `HALT` | DMG | passes | 10 | by families, with names that start alike |
-| `gbmicrotest`: 79 of `hblank_int_scx*`, `hblank_scx3_*`, `int_hblank_*_scx*`, `sprite*`, `ppu_sprite0_*` and `win*` | DMG | fails | 14 | the scroll, the objects and the window make mode 3 longer |
+| `gbmicrotest`: 149 of `hblank_int_scx*`, `hblank_scx*`, `int_hblank_*_scx*`, `sprite*`, `ppu_sprite0_*` and `win*` | DMG | passes | 14 | |
 | `gbmicrotest`: `dma_0x*`, `dma_timing_a`, `poweron_dma_000` | DMG | passes | 13 | |
 | `gbmicrotest`: `dma_basic`, `400-dma` | DMG | no answer | | their code never writes to `$FF82`; what is in `$FF80` is a program |
 | `gbmicrotest/poweron_joy_000.gb` | DMG | fails | 15 | the joypad |
 | `gbmicrotest`: 31 that never write an answer, such as `000-oam_lock`, `lcdon_write_timing`, `toggle_lcdc` and `ly_while_lcd_off` | DMG | no answer | | their code never writes to `$FF82` |
 | `gbmicrotest/stat_write_glitch_l154_d.gb` | DMG | cannot pass | | it expects no request in IF, but VBlank's comes before and the ROM never clears it; `_c`, which does, passes |
 | `gbmicrotest/halt_op_dupe_delay.gb` | DMG | cannot pass | | it expects `$55` in DIV, a time much longer than the ROM takes |
-| `gambatte`: the folders about the timing of the picture | DMG | tried by hand | 10 | what fails is about the scroll, the window and the objects (plan 14), but for two `m1/lyc147*_push_m1irq_late_enable`, whose stack is in the wave RAM of the sound (plan 22) |
+| `gambatte`: the folders about STAT, LY and mode 3 | DMG | passes, but for some | 14 | the table above has them. Two `m1/lyc147*_push_m1irq_late_enable` and `lyc148_*` have their stack in the wave RAM of the sound (plan 22) |
 | `blargg`: `cpu_instrs`, `halt_bug`, `instr_timing`, `mem_timing` and `mem_timing-2`, by their pictures | DMG | passes | 11 | |
 | `little-things-gb/firstwhite.gb` | DMG | passes | 11 | the first picture after the LCD goes on is blank |
 | `scribbltests`: `lycscx`, `lycscy`, `palettely`, `scxly`, `statcount-auto` | DMG | passes | 11 | |
 | `mealybug-tearoom-tests/ppu/m3_bgp_change.gb` | DMG | passes | 11 | the only one of its folder with neither objects nor a window |
 | `mealybug-tearoom-tests/ppu`: `m2_win_en_toggle`, `m3_lcdc_win_en_change_multiple`, `m3_window_timing`, `m3_window_timing_wx_0`, `m3_wx_6_change` | DMG | passes | 12 | the `DMG-blob` pictures |
-| `mealybug-tearoom-tests/ppu`: `m3_lcdc_win_en_change_multiple_wx`, `m3_wx_4_change`, `m3_wx_5_change` | DMG | fails | 14 | writes to WX in the middle of a line, next to where the window starts |
+| `mealybug-tearoom-tests/ppu`: the other 17 with a `DMG-blob` picture, but for the next | DMG | passes | 14 | |
+| `mealybug-tearoom-tests/ppu/m3_lcdc_win_en_change_multiple_wx.gb` | DMG | fails | | a known gap: 3 pixels of the line 16 differ |
 | `gambatte/window/on_screen`: the 18 with a picture for the DMG | DMG | passes | 12 | 14 of them have WX = 166 |
 | `turtle-tests`: `window_y_trigger`, `window_y_trigger_wx_offscreen` | DMG | passes | 12 | |
 | `dmg-acid2/dmg-acid2.gb` | DMG | passes | 13 | |
@@ -158,11 +186,13 @@ and the comparison follows it there, not our console:
 | `mooneye-test-suite/acceptance/oam_dma/sources-GS.gb` | DMG | fails | 17 | its cartridge has an MBC5 |
 | `gambatte/oamdma`: 354 of the 393 for the DMG | DMG | passes | 13 | tried by hand, with a stand-in for the MBC5 of half of them |
 | `gambatte/oamdma`: 26 of `*_busypopFEFF` and `*_busypushFF01` | DMG | fails | 15 | the joypad |
-| `gambatte/oamdma`: 8 `late_sp*` and `oamdma_late_halt_stat_2` | DMG | fails | 14 | the objects make mode 3 longer |
+| `gambatte/oamdma`: 14 of the 16 `late_sp*` | DMG | passes | 14 | tried by hand, with a stand-in for the MBC5; they judge from which dot on, and until which, the PPU finds no object |
+| `gambatte/oamdma`: `late_sp00x_2`, `late_sp39x_1` and `oamdma_late_halt_stat_2` | DMG | fails | | known gaps |
 | `gambatte/oamdma`: 4 of `oamdma_srcFE00_*` | DMG | cannot pass | | they read work RAM that no program wrote, and ours starts with zeros |
-| `gambatte/sprites`: 51 of 96 | DMG | passes | 13 | tried by hand; the others are about the length of mode 3 (plan 14) |
-| `strikethrough/strikethrough.gb` | DMG | fails | 14 | an OAM DMA in the middle of mode 3; 7 pixels differ |
-| `gambatte`: 39 of `scx_during_m3` and 12 of `scy` | DMG | passes | 11 | those with `spx` in the name have objects (plans 13 and 14) |
+| `gambatte/sprites`: 95 of 96 | DMG | passes | 14 | |
+| `strikethrough/strikethrough.gb` | DMG | fails | | a known gap: an OAM DMA in the middle of mode 3; 7 pixels differ |
+| `gambatte`: 47 of `bgtiledata`, `bgtilemap`, `scy` and `scx_during_m3`, with `spx` in the name | DMG | passes | 14 | |
+| `gambatte`: 39 of `scx_during_m3` and 12 of `scy` | DMG | passes | 11 |  |
 | `gambatte/dmgpalette_during_m3`: 9 of 17 | DMG | passes | 11 | |
 | `gambatte/dmgpalette_during_m3`: the other 8 | DMG | not followed | 11 | they disagree with Mealybug's pictures about one dot ([plan 11](../plans/11-background.md), decision 4) |
 | `bully/bully.gb` | DMG | fails | | on purpose: it asks for a RAM with random values at power on, and ours starts with zeros |

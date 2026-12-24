@@ -94,12 +94,14 @@ module Ruby
           position < -COLUMNS_BEFORE_SCREEN ? @window_x.zero? : first_column_at?(position)
         end
 
-        # Whether any of the rules may have something to do in the 8 pixels from this position on, or right after them.
-        # It may say yes when none has.
-        def near?(position)
-          distance = @window_x - COLUMNS_BEFORE_SCREEN - position
+        # The last position in which 8 pixels can come out before the window, or any of its rules, has something to do. If
+        # that is all behind `position`, or if the window cannot come in this frame, it is `NOWHERE`: there is no limit.
+        def last_position_before(position)
+          return NOWHERE unless @frame_reached
 
-          @frame_reached && distance >= -1 && distance <= BackgroundFetcher::TILE_WIDTH
+          start = @window_x - COLUMNS_BEFORE_SCREEN
+
+          position > start + 1 ? NOWHERE : start - BackgroundFetcher::TILE_WIDTH - 1
         end
 
         # The window starts in a line, so one more of its rows is used.

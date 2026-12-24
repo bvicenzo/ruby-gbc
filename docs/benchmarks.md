@@ -179,6 +179,30 @@ A whole frame of two test ROMs, under YJIT, in ms:
   14.2 million cycles a second with it, in turns with 15.3, 14.7, 13.1 and 14.4 with none. A sum in the `case` instead
   of the test was not faster.
 
+### The length of a line
+
+Plan 14 made the renderer say when each line ends, and read each object in its own dots. In turns with the commit before
+(`3c04e0e`), 3 rounds of `bench:cpu`, in millions of machine cycles a second:
+
+| Configuration | Before | After |
+|---|---|---|
+| yjit | 13.2, 11.7, 13.2 | 13.2, 14.2, 15.0 |
+| zjit | 3.9, 4.2, 3.9 | 5.2, 5.4, 4.9 |
+
+A whole frame of two test ROMs, under YJIT, in ms:
+
+| ROM | Before | After |
+|---|---|---|
+| Blargg's `halt_bug`, with no object | 2.76, 2.51, 2.50 | 2.39, 2.36, 2.36 |
+| `dmg-acid2`, with objects in most lines | 1.87, 2.08, 1.92 | 2.81, 2.46, 3.10 |
+
+The computer was not quiet, and some runs varied by 20%. What follows is larger than that, or was seen in every round.
+
+- **One question for many tiles.** Before each tile the line has to know whether an object or the window is in its way.
+  To ask it once, for all the tiles up to the first thing in the way, took 14% off a frame of `halt_bug` and 8% off one
+  of `dmg-acid2`, in turns with a question for each tile. It stays, and pays for the rest of the plan.
+- **A line with objects costs more**, because the dots in which one is read are drawn one by one.
+
 ### Verdicts on the variants
 
 Against the code with that change already in. "Kept" needs 3% under YJIT; what also makes the code harder to read, or

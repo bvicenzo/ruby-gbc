@@ -1187,6 +1187,28 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
       end
     end
 
+    # With a WX of 6 the window would start before the column 0, whose pixel comes out at the dot 93.
+    context 'when the window goes on just as the first pixel comes out, one column after it would start' do
+      subject(:renderer) { RendererBuilder.with_no_objects(fetcher:, picture:) }
+
+      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+      let(:fetcher) { Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.black_under_stripes) }
+
+      before do
+        renderer.change_control(0, 0b1111_0001)
+        renderer.change_window_x(0, 6)
+        renderer.start(0)
+        renderer.change_control(40, 0b1101_0001)
+      end
+
+      it 'starts it, and the screen has no column to go behind to' do
+        renderer.change_control(94, 0b1111_0001)
+        renderer.catch_up(456)
+
+        expect(picture.drawn_frame.first(10)).to eq(([1] * 8) + [2, 2])
+      end
+    end
+
     # The line is that of WY, and the PPU compares them when it starts, before this write.
     context 'when the window goes off before the first pixel, and on again in another line' do
       subject(:renderer) { RendererBuilder.with_no_objects(fetcher:, picture:) }

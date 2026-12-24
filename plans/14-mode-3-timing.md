@@ -94,24 +94,24 @@ All of them are SameBoy's, and each has a picture of Mealybug that needs it:
 
 ## Tasks
 
-- [ ] What the boot ROM leaves in video RAM
-- [ ] The queue and its fetcher, with the reads in their second dot
-- [ ] The reading of the objects, and the time it takes
-- [ ] When each write counts
-- [ ] The rules of the window
-- [ ] The end of the line in STAT, in the locks and in the interrupt of mode 0
-- [ ] The first line after the LCD goes on
-- [ ] `rake test_roms:report`, which writes the results table of `docs/test-roms.md`
+- [x] What the boot ROM leaves in video RAM
+- [x] The queue and its fetcher, with the reads in their second dot
+- [x] The reading of the objects, and the time it takes
+- [x] When each write counts
+- [x] The rules of the window
+- [x] The end of the line in STAT, in the locks and in the interrupt of mode 0
+- [x] The first line after the LCD goes on
+- [x] `rake test_roms:report`, which writes the results table of `docs/test-roms.md`
   - Gambatte's `tima`, `div` and `serial` and GBMicrotest's timer ROMs, which plan 07 tried by hand, are in it
 
 ## Acceptance criteria
 
-- [ ] All of Mooneye's `acceptance/ppu` for the DMG passes, and the ROMs of wilbertpol's older Mooneye about it.
-- [ ] GBMicrotest's ROMs about mode 0, the objects and the window pass.
-- [ ] 23 of the 24 `DMG-blob` pictures of Mealybug match. The other has a known gap.
-- [ ] Gambatte's `*spx*` pictures for the DMG match.
-- [ ] Both drawing paths agree with a write at every dot, with objects and the window.
-- [ ] No reference picture or expected result was edited, and drawing allocates nothing.
+- [x] All of Mooneye's `acceptance/ppu` for the DMG passes, and the ROMs of wilbertpol's older Mooneye about it.
+- [x] GBMicrotest's ROMs about mode 0, the objects and the window pass.
+- [x] 23 of the 24 `DMG-blob` pictures of Mealybug match. The other has a known gap.
+- [x] Gambatte's `*spx*` pictures for the DMG match.
+- [x] Both drawing paths agree with a write at every dot, with objects and the window.
+- [x] No reference picture or expected result was edited, and drawing allocates nothing.
 
 ## Decisions
 
@@ -128,6 +128,21 @@ All of them are SameBoy's, and each has a picture of Mealybug that needs it:
    of Gambatte as they lost.
 6. **`strikethrough` stays a known gap.** An object that reads what an OAM DMA is copying, as Pan Docs says
    ([OAM DMA](https://gbdev.io/pandocs/OAM_DMA_Transfer.html)), did not change its picture in a prototype.
+
+7. **After an OAM DMA the PPU finds no object for 2 dots more.** Gambatte's `oamdma/late_sp*` judge it, with 14 of the
+   16.
+8. **`rake test_roms:report` counts, and does not replace the list by hand.** The numbers come from the ROMs, and the
+   reasons from people.
+
+## What was done
+
+- A line now takes the time that it takes on the hardware. All of Mooneye's `acceptance/ppu` passes, the older Mooneye's
+  47 too, and 166 of GBMicrotest.
+- 23 of Mealybug's 24 pictures match; 6 did before. So do 47 more of Gambatte's.
+- The renderer became three classes: `Renderer`, `LineDrawer` and `PixelQueue`. The objects are read by `ObjectReader`.
+- `rake test_roms:report` counts what passes in 15 groups of ROMs, and takes a minute.
+- Most frames are drawn faster than before, and those full of objects slower
+  ([benchmarks](../docs/benchmarks.md#the-length-of-a-line)).
 
 ## References
 
