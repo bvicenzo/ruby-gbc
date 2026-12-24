@@ -9,6 +9,10 @@ module Ruby
       WORD_MASK = 0xFFFF
       # Half a byte, in bits.
       NIBBLE_WIDTH = 4
+      # The highest bit of a byte, which is its sign when it has one.
+      SIGN_BIT = 0b1000_0000
+      # Where a carry out of the low 4 bits arrives.
+      HALF_CARRY_BIT = 0b0001_0000
 
       # What an 8-bit register holds after the value is put in it: $100 becomes $00, and -1 becomes $FF.
       def self.wrap_to_byte(value) = value & BYTE_MASK

@@ -32,3 +32,9 @@ Style/BitwisePredicate:
     - 'lib/ruby/gbc/ppu.rb'
     - 'lib/ruby/gbc/ppu/**/*'
     - 'lib/ruby/gbc/timer.rb'
+
+# The opcode table has one line per opcode, as the published one does, and some instructions do the same as others: a
+# register loaded with itself is a NOP.
+Lint/DuplicateBranch:
+  Exclude:
+    - 'lib/ruby/gbc/cpu/dispatch.rb'

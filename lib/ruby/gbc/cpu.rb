@@ -2,6 +2,7 @@
 
 require_relative 'cpu/flags'
 require_relative 'cpu/registers'
+require_relative 'cpu/loads'
 require_relative 'cpu/dispatch'
 
 module Ruby
@@ -15,6 +16,7 @@ module Ruby
       # An opcode that has an instruction, but whose instruction we do not have yet. Plan 05 completes the table.
       class UnimplementedOpcode < Gbc::Error; end
 
+      include Loads
       include Dispatch
 
       def initialize(bus:, registers: Registers.new)
@@ -71,6 +73,14 @@ module Ruby
         @program_counter = (@program_counter + 1) & Bits::WORD_MASK # glossary: wrap-to-word
 
         byte
+      end
+
+      # The two bytes at the program counter, the low one first.
+      def fetch_word
+        low = fetch_byte
+        high = fetch_byte
+
+        (high << 8) | low # glossary: combine-bytes
       end
 
       def lock_up(opcode)

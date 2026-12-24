@@ -6,32 +6,165 @@ module Ruby
       # Which instruction each opcode is, laid out as the opcode table (https://gbdev.io/gb-opcodes/optables/): one
       # `case` for the rows, by the high 4 bits of the opcode, and one for the columns of each row. Two levels run faster
       # than one of 256 (docs/architecture.md, decision 5).
+      #
+      # The comments name the instructions as table A.1 of https://gekkio.fi/files/gb-docs/gbctr.pdf does. `n` and `nn`
+      # are the 8 or 16 bits after the opcode, `e` is 8 bits with a sign, and parentheses are the byte at an address. In a
+      # row that is full, the last opcode is the `else`, because a `case` with no `else` has a branch that never runs.
       module Dispatch
         private
 
         # The whole table is one method on purpose: Ruby jumps straight to the branch of a literal, and the table can be
         # compared with the published one line by line.
-        # rubocop:disable-next Metrics/CyclomaticComplexity, Metrics/MethodLength
+        # rubocop:disable-next Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/MethodLength, Metrics/PerceivedComplexity
         def execute(opcode)
           case opcode >> Bits::NIBBLE_WIDTH # glossary: high-nibble
           when 0x0
             case opcode
             when 0x00 then nil # NOP
+            when 0x01 then load_bc(fetch_word) # LD BC, nn
+            when 0x02 then @bus.write(address_in_bc, @accumulator) # LD (BC), A
+            when 0x06 then @register_b = fetch_byte # LD B, n
+            when 0x08 then store_stack_pointer(fetch_word) # LD (nn), SP
+            when 0x0A then @accumulator = @bus.read(address_in_bc) # LD A, (BC)
+            when 0x0E then @register_c = fetch_byte # LD C, n
+            else refuse(opcode)
+            end
+          when 0x1
+            case opcode
+            when 0x11 then load_de(fetch_word) # LD DE, nn
+            when 0x12 then @bus.write(address_in_de, @accumulator) # LD (DE), A
+            when 0x16 then @register_d = fetch_byte # LD D, n
+            when 0x1A then @accumulator = @bus.read(address_in_de) # LD A, (DE)
+            when 0x1E then @register_e = fetch_byte # LD E, n
+            else refuse(opcode)
+            end
+          when 0x2
+            case opcode
+            when 0x21 then load_hl(fetch_word) # LD HL, nn
+            when 0x22 then @bus.write(address_in_hl_then_increment, @accumulator) # LD (HL+), A
+            when 0x26 then @register_h = fetch_byte # LD H, n
+            when 0x2A then @accumulator = @bus.read(address_in_hl_then_increment) # LD A, (HL+)
+            when 0x2E then @register_l = fetch_byte # LD L, n
+            else refuse(opcode)
+            end
+          when 0x3
+            case opcode
+            when 0x31 then @stack_pointer = fetch_word # LD SP, nn
+            when 0x32 then @bus.write(address_in_hl_then_decrement, @accumulator) # LD (HL-), A
+            when 0x36 then @bus.write(address_in_hl, fetch_byte) # LD (HL), n
+            when 0x3A then @accumulator = @bus.read(address_in_hl_then_decrement) # LD A, (HL-)
+            when 0x3E then @accumulator = fetch_byte # LD A, n
+            else refuse(opcode)
+            end
+          when 0x4
+            case opcode
+            when 0x40 then nil # LD B, B
+            when 0x41 then @register_b = @register_c # LD B, C
+            when 0x42 then @register_b = @register_d # LD B, D
+            when 0x43 then @register_b = @register_e # LD B, E
+            when 0x44 then @register_b = @register_h # LD B, H
+            when 0x45 then @register_b = @register_l # LD B, L
+            when 0x46 then @register_b = @bus.read(address_in_hl) # LD B, (HL)
+            when 0x47 then @register_b = @accumulator # LD B, A
+            when 0x48 then @register_c = @register_b # LD C, B
+            when 0x49 then nil # LD C, C
+            when 0x4A then @register_c = @register_d # LD C, D
+            when 0x4B then @register_c = @register_e # LD C, E
+            when 0x4C then @register_c = @register_h # LD C, H
+            when 0x4D then @register_c = @register_l # LD C, L
+            when 0x4E then @register_c = @bus.read(address_in_hl) # LD C, (HL)
+            else @register_c = @accumulator # $4F, LD C, A
+            end
+          when 0x5
+            case opcode
+            when 0x50 then @register_d = @register_b # LD D, B
+            when 0x51 then @register_d = @register_c # LD D, C
+            when 0x52 then nil # LD D, D
+            when 0x53 then @register_d = @register_e # LD D, E
+            when 0x54 then @register_d = @register_h # LD D, H
+            when 0x55 then @register_d = @register_l # LD D, L
+            when 0x56 then @register_d = @bus.read(address_in_hl) # LD D, (HL)
+            when 0x57 then @register_d = @accumulator # LD D, A
+            when 0x58 then @register_e = @register_b # LD E, B
+            when 0x59 then @register_e = @register_c # LD E, C
+            when 0x5A then @register_e = @register_d # LD E, D
+            when 0x5B then nil # LD E, E
+            when 0x5C then @register_e = @register_h # LD E, H
+            when 0x5D then @register_e = @register_l # LD E, L
+            when 0x5E then @register_e = @bus.read(address_in_hl) # LD E, (HL)
+            else @register_e = @accumulator # $5F, LD E, A
+            end
+          when 0x6
+            case opcode
+            when 0x60 then @register_h = @register_b # LD H, B
+            when 0x61 then @register_h = @register_c # LD H, C
+            when 0x62 then @register_h = @register_d # LD H, D
+            when 0x63 then @register_h = @register_e # LD H, E
+            when 0x64 then nil # LD H, H
+            when 0x65 then @register_h = @register_l # LD H, L
+            when 0x66 then @register_h = @bus.read(address_in_hl) # LD H, (HL)
+            when 0x67 then @register_h = @accumulator # LD H, A
+            when 0x68 then @register_l = @register_b # LD L, B
+            when 0x69 then @register_l = @register_c # LD L, C
+            when 0x6A then @register_l = @register_d # LD L, D
+            when 0x6B then @register_l = @register_e # LD L, E
+            when 0x6C then @register_l = @register_h # LD L, H
+            when 0x6D then nil # LD L, L
+            when 0x6E then @register_l = @bus.read(address_in_hl) # LD L, (HL)
+            else @register_l = @accumulator # $6F, LD L, A
+            end
+          when 0x7
+            case opcode
+            when 0x70 then @bus.write(address_in_hl, @register_b) # LD (HL), B
+            when 0x71 then @bus.write(address_in_hl, @register_c) # LD (HL), C
+            when 0x72 then @bus.write(address_in_hl, @register_d) # LD (HL), D
+            when 0x73 then @bus.write(address_in_hl, @register_e) # LD (HL), E
+            when 0x74 then @bus.write(address_in_hl, @register_h) # LD (HL), H
+            when 0x75 then @bus.write(address_in_hl, @register_l) # LD (HL), L
+            when 0x77 then @bus.write(address_in_hl, @accumulator) # LD (HL), A
+            when 0x78 then @accumulator = @register_b # LD A, B
+            when 0x79 then @accumulator = @register_c # LD A, C
+            when 0x7A then @accumulator = @register_d # LD A, D
+            when 0x7B then @accumulator = @register_e # LD A, E
+            when 0x7C then @accumulator = @register_h # LD A, H
+            when 0x7D then @accumulator = @register_l # LD A, L
+            when 0x7E then @accumulator = @bus.read(address_in_hl) # LD A, (HL)
+            when 0x7F then nil # LD A, A
+            else refuse(opcode)
+            end
+          when 0xC
+            case opcode
+            when 0xC1 then load_bc(pop_word) # POP BC
+            when 0xC5 then push(@register_b, @register_c) # PUSH BC
             else refuse(opcode)
             end
           when 0xD
             case opcode
-            when 0xD3, 0xDB, 0xDD then lock_up(opcode)
+            when 0xD1 then load_de(pop_word) # POP DE
+            when 0xD5 then push(@register_d, @register_e) # PUSH DE
+            when 0xD3, 0xDB, 0xDD then lock_up(opcode) # undefined
             else refuse(opcode)
             end
           when 0xE
             case opcode
-            when 0xE3, 0xE4, 0xEB, 0xEC, 0xED then lock_up(opcode)
+            when 0xE0 then @bus.write(address_in_high_page(fetch_byte), @accumulator) # LDH (n), A
+            when 0xE1 then load_hl(pop_word) # POP HL
+            when 0xE2 then @bus.write(address_in_high_page(@register_c), @accumulator) # LDH (C), A
+            when 0xE5 then push(@register_h, @register_l) # PUSH HL
+            when 0xEA then @bus.write(fetch_word, @accumulator) # LD (nn), A
+            when 0xE3, 0xE4, 0xEB, 0xEC, 0xED then lock_up(opcode) # undefined
             else refuse(opcode)
             end
           when 0xF
             case opcode
-            when 0xF4, 0xFC, 0xFD then lock_up(opcode)
+            when 0xF0 then @accumulator = @bus.read(address_in_high_page(fetch_byte)) # LDH A, (n)
+            when 0xF1 then load_af(pop_word) # POP AF
+            when 0xF2 then @accumulator = @bus.read(address_in_high_page(@register_c)) # LDH A, (C)
+            when 0xF5 then push(@accumulator, @flags.to_byte) # PUSH AF
+            when 0xF8 then load_hl_from_adjusted_stack_pointer # LD HL, SP+e
+            when 0xF9 then load_stack_pointer_from_hl # LD SP, HL
+            when 0xFA then @accumulator = @bus.read(fetch_word) # LD A, (nn)
+            when 0xF4, 0xFC, 0xFD then lock_up(opcode) # undefined
             else refuse(opcode)
             end
           else refuse(opcode)
