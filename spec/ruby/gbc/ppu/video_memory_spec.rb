@@ -3,6 +3,22 @@
 # https://gbdev.io/pandocs/Accessing_VRAM_and_OAM.html: while the PPU reads VRAM, the CPU's writes are ignored, and its
 # reads give $FF.
 RSpec.describe Ruby::Gbc::Ppu::VideoMemory do
+  # What the boot ROM left. The renderer keeps the list of bytes, so it has to stay the same.
+  describe '#load' do
+    subject(:video_memory) { described_class.new(bytes:, clock:, timing:, renderer:) }
+
+    let(:bytes) { Array.new(0x2000, 9) }
+    let(:timing) { Ruby::Gbc::Ppu::FrameTiming.new(position: 0) }
+    let(:renderer) { instance_double(Ruby::Gbc::Ppu::Renderer) }
+    let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 100) }
+
+    it 'puts the bytes from the start on, even while the PPU draws' do
+      video_memory.load([1, 2, 3])
+
+      expect(bytes.first(4)).to eq([1, 2, 3, 9])
+    end
+  end
+
   describe '#read' do
     subject(:video_memory) { described_class.new(bytes:, clock:, timing:, renderer:) }
 

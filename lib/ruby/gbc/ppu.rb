@@ -106,9 +106,9 @@ module Ruby
 
       private
 
-      # The two memories start with zeros, so that runs are reproducible. On the hardware OAM is random, and video RAM
-      # has the logo of the boot ROM (docs/architecture.md, Known gaps). When the clock starts in the middle of a frame,
-      # the first to be drawn is the next.
+      # The two memories start with zeros, so that runs are reproducible. On the hardware OAM is random
+      # (https://gbdev.io/pandocs/Power_Up_Sequence.html), and video RAM has what the boot ROM left. When the clock
+      # starts in the middle of a frame, the first to be drawn is the next.
       def connect_renderer
         video_bytes = Array.new(VideoMemory::SIZE, 0)
         object_bytes = Array.new(ObjectMemory::SIZE, 0)

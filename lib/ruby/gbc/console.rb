@@ -30,6 +30,7 @@ module Ruby
         @cpu = Cpu.new(bus: @bus, interrupts: @interrupts, registers:)
         connect_devices
         connect_picture
+        @ppu.video_memory.load(Dmg::BootLogo.video_bytes(cartridge.rom))
         connect_oam_dma
       end
 

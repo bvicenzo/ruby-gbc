@@ -21,6 +21,12 @@ module Ruby
           @renderer = renderer
         end
 
+        # Puts bytes there from the start of the memory on, with no time passing and no locks: what a program that ran
+        # before has left.
+        def load(bytes)
+          @bytes[0, bytes.size] = bytes
+        end
+
         def read(address)
           @timing.video_memory_readable?(@clock.elapsed_dots) ? @bytes[address - START] : LOCKED
         end

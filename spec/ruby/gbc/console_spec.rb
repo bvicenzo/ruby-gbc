@@ -78,6 +78,12 @@ RSpec.describe Ruby::Gbc::Console do
       expect(console.bus.read(0xFF47)).to eq(0xFC)
     end
 
+    # https://gbdev.gg8.se/wiki/articles/Gameboy_Bootstrap_ROM
+    it 'finds in video RAM the logo that the boot ROM left there', :aggregate_failures do
+      expect(console.bus.read(0x8010)).to eq(0b1111_0000)
+      expect(console.bus.read(0x9904)).to eq(1)
+    end
+
     it 'reaches the memories of the PPU', :aggregate_failures do
       console.bus.write(0x8000, 0x12)
       console.bus.write(0xFE00, 0x34)
@@ -180,16 +186,19 @@ RSpec.describe Ruby::Gbc::Console do
 
   # Video RAM starts empty, without the logo that the boot ROM leaves there, so the first picture is white
   # (docs/architecture.md, Known gaps).
+  # The program does nothing, so the screen is what the boot ROM left: a black logo on white. Its first tile is in the
+  # column 32 of the line 64, and has 4 black pixels there.
   describe '#frame_buffer' do
     let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
 
     context 'when nobody chooses the shades' do
       subject(:console) { described_class.new(cartridge:) }
 
-      it 'has the white of a neutral grey scale, in 15 bits' do
+      it 'has the white and the black of a neutral grey scale, in 15 bits', :aggregate_failures do
         console.run_frame
 
-        expect(console.frame_buffer).to all(eq(0x7FFF)).and have_attributes(size: 160 * 144)
+        expect(console.frame_buffer.size).to eq(160 * 144)
+        expect(console.frame_buffer[(64 * 160) + 31, 6]).to eq([0x7FFF, 0, 0, 0, 0, 0x7FFF])
       end
     end
 
@@ -199,7 +208,7 @@ RSpec.describe Ruby::Gbc::Console do
       it 'has those' do
         console.run_frame
 
-        expect(console.frame_buffer).to all(eq(4))
+        expect(console.frame_buffer[(64 * 160) + 31, 6]).to eq([4, 1, 1, 1, 1, 4])
       end
     end
   end
