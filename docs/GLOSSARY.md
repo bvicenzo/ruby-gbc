@@ -176,6 +176,16 @@ each helper with its first use.
 - Inline: `(byte ^ SIGN_BIT) - SIGN_BIT` (`SIGN_BIT = 0x80`). Helper: `Bits.signed_byte(byte)`.
 - A byte read as -128 to 127, as the offset of `JR` and the tile numbers of the signed addressing mode.
 
+### bitwise-logic
+
+- Inline: `left & right`, `left | right` and `left ^ right`. Nothing off the hot paths needs it so far.
+- The instructions AND, OR and XOR themselves, which combine two bytes one bit at a time.
+
+### flip-bits
+
+- Inline: `byte ^ BYTE_MASK`. Nothing off the hot paths needs it so far.
+- Every 0 becomes 1 and every 1 becomes 0, as `CPL` does: `$35` gives `$CA`.
+
 ### flag-set, flag-clear
 
 - Inline: `(value & FLAG) != 0` and `(value & FLAG) == 0`. Off hot paths: `anybits?` and `nobits?`.

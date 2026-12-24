@@ -58,6 +58,7 @@ module Ruby
             when 0x2C then @register_l = increment(@register_l) # INC L
             when 0x2D then @register_l = decrement(@register_l) # DEC L
             when 0x2E then @register_l = fetch_byte # LD L, n
+            when 0x2F then complement_accumulator # CPL
             else refuse(opcode)
             end
           when 0x3
@@ -67,10 +68,12 @@ module Ruby
             when 0x34 then @bus.write(address_in_hl, increment(@bus.read(address_in_hl))) # INC (HL)
             when 0x35 then @bus.write(address_in_hl, decrement(@bus.read(address_in_hl))) # DEC (HL)
             when 0x36 then @bus.write(address_in_hl, fetch_byte) # LD (HL), n
+            when 0x37 then set_carry_flag # SCF
             when 0x3A then @accumulator = @bus.read(address_in_hl_then_decrement) # LD A, (HL-)
             when 0x3C then @accumulator = increment(@accumulator) # INC A
             when 0x3D then @accumulator = decrement(@accumulator) # DEC A
             when 0x3E then @accumulator = fetch_byte # LD A, n
+            when 0x3F then complement_carry_flag # CCF
             else refuse(opcode)
             end
           when 0x4
@@ -187,8 +190,35 @@ module Ruby
             when 0x9E then subtract_with_carry(@bus.read(address_in_hl)) # SBC (HL)
             else subtract_with_carry(@accumulator) # $9F, SBC A
             end
+          when 0xA
+            case opcode
+            when 0xA0 then and_with(@register_b) # AND B
+            when 0xA1 then and_with(@register_c) # AND C
+            when 0xA2 then and_with(@register_d) # AND D
+            when 0xA3 then and_with(@register_e) # AND E
+            when 0xA4 then and_with(@register_h) # AND H
+            when 0xA5 then and_with(@register_l) # AND L
+            when 0xA6 then and_with(@bus.read(address_in_hl)) # AND (HL)
+            when 0xA7 then and_with(@accumulator) # AND A
+            when 0xA8 then exclusive_or_with(@register_b) # XOR B
+            when 0xA9 then exclusive_or_with(@register_c) # XOR C
+            when 0xAA then exclusive_or_with(@register_d) # XOR D
+            when 0xAB then exclusive_or_with(@register_e) # XOR E
+            when 0xAC then exclusive_or_with(@register_h) # XOR H
+            when 0xAD then exclusive_or_with(@register_l) # XOR L
+            when 0xAE then exclusive_or_with(@bus.read(address_in_hl)) # XOR (HL)
+            else exclusive_or_with(@accumulator) # $AF, XOR A
+            end
           when 0xB
             case opcode
+            when 0xB0 then or_with(@register_b) # OR B
+            when 0xB1 then or_with(@register_c) # OR C
+            when 0xB2 then or_with(@register_d) # OR D
+            when 0xB3 then or_with(@register_e) # OR E
+            when 0xB4 then or_with(@register_h) # OR H
+            when 0xB5 then or_with(@register_l) # OR L
+            when 0xB6 then or_with(@bus.read(address_in_hl)) # OR (HL)
+            when 0xB7 then or_with(@accumulator) # OR A
             when 0xB8 then compare(@register_b) # CP B
             when 0xB9 then compare(@register_c) # CP C
             when 0xBA then compare(@register_d) # CP D
@@ -196,8 +226,7 @@ module Ruby
             when 0xBC then compare(@register_h) # CP H
             when 0xBD then compare(@register_l) # CP L
             when 0xBE then compare(@bus.read(address_in_hl)) # CP (HL)
-            when 0xBF then compare(@accumulator) # CP A
-            else refuse(opcode)
+            else compare(@accumulator) # $BF, CP A
             end
           when 0xC
             case opcode
@@ -222,7 +251,9 @@ module Ruby
             when 0xE1 then load_hl(pop_word) # POP HL
             when 0xE2 then @bus.write(address_in_high_page(@register_c), @accumulator) # LDH (C), A
             when 0xE5 then push(@register_h, @register_l) # PUSH HL
+            when 0xE6 then and_with(fetch_byte) # AND n
             when 0xEA then @bus.write(fetch_word, @accumulator) # LD (nn), A
+            when 0xEE then exclusive_or_with(fetch_byte) # XOR n
             when 0xE3, 0xE4, 0xEB, 0xEC, 0xED then lock_up(opcode) # undefined
             else refuse(opcode)
             end
@@ -232,6 +263,7 @@ module Ruby
             when 0xF1 then load_af(pop_word) # POP AF
             when 0xF2 then @accumulator = @bus.read(address_in_high_page(@register_c)) # LDH A, (C)
             when 0xF5 then push(@accumulator, @flags.to_byte) # PUSH AF
+            when 0xF6 then or_with(fetch_byte) # OR n
             when 0xF8 then load_hl_from_adjusted_stack_pointer # LD HL, SP+e
             when 0xF9 then load_stack_pointer_from_hl # LD SP, HL
             when 0xFA then @accumulator = @bus.read(fetch_word) # LD A, (nn)

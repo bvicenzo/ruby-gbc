@@ -82,6 +82,12 @@ RSpec.describe Ruby::Gbc::Cpu do
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/2d.json'))).to agree_with_the_cpu }
     end
 
+    context 'when the opcode is $2F, CPL', test_rom: 'sm83/2f.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/2f.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/2f.json'))).to agree_with_the_cpu }
+    end
+
     context 'when the opcode is $34, INC (HL)', test_rom: 'sm83/34.json' do
       it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/34.json'))).to agree_with_the_cpu }
 
@@ -94,6 +100,12 @@ RSpec.describe Ruby::Gbc::Cpu do
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/35.json'))).to agree_with_the_cpu }
     end
 
+    context 'when the opcode is $37, SCF', test_rom: 'sm83/37.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/37.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/37.json'))).to agree_with_the_cpu }
+    end
+
     context 'when the opcode is $3C, INC A', test_rom: 'sm83/3c.json' do
       it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/3c.json'))).to agree_with_the_cpu }
 
@@ -104,6 +116,12 @@ RSpec.describe Ruby::Gbc::Cpu do
       it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/3d.json'))).to agree_with_the_cpu }
 
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/3d.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $3F, CCF', test_rom: 'sm83/3f.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/3f.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/3f.json'))).to agree_with_the_cpu }
     end
 
     context 'when the opcode is $80, ADD B', test_rom: 'sm83/80.json' do
@@ -298,6 +316,150 @@ RSpec.describe Ruby::Gbc::Cpu do
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/9f.json'))).to agree_with_the_cpu }
     end
 
+    context 'when the opcode is $A0, AND B', test_rom: 'sm83/a0.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/a0.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/a0.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $A1, AND C', test_rom: 'sm83/a1.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/a1.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/a1.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $A2, AND D', test_rom: 'sm83/a2.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/a2.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/a2.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $A3, AND E', test_rom: 'sm83/a3.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/a3.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/a3.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $A4, AND H', test_rom: 'sm83/a4.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/a4.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/a4.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $A5, AND L', test_rom: 'sm83/a5.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/a5.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/a5.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $A6, AND (HL)', test_rom: 'sm83/a6.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/a6.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/a6.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $A7, AND A', test_rom: 'sm83/a7.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/a7.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/a7.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $A8, XOR B', test_rom: 'sm83/a8.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/a8.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/a8.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $A9, XOR C', test_rom: 'sm83/a9.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/a9.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/a9.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $AA, XOR D', test_rom: 'sm83/aa.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/aa.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/aa.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $AB, XOR E', test_rom: 'sm83/ab.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/ab.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/ab.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $AC, XOR H', test_rom: 'sm83/ac.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/ac.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/ac.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $AD, XOR L', test_rom: 'sm83/ad.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/ad.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/ad.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $AE, XOR (HL)', test_rom: 'sm83/ae.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/ae.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/ae.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $AF, XOR A', test_rom: 'sm83/af.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/af.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/af.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $B0, OR B', test_rom: 'sm83/b0.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/b0.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/b0.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $B1, OR C', test_rom: 'sm83/b1.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/b1.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/b1.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $B2, OR D', test_rom: 'sm83/b2.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/b2.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/b2.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $B3, OR E', test_rom: 'sm83/b3.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/b3.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/b3.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $B4, OR H', test_rom: 'sm83/b4.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/b4.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/b4.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $B5, OR L', test_rom: 'sm83/b5.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/b5.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/b5.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $B6, OR (HL)', test_rom: 'sm83/b6.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/b6.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/b6.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $B7, OR A', test_rom: 'sm83/b7.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/b7.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/b7.json'))).to agree_with_the_cpu }
+    end
+
     context 'when the opcode is $B8, CP B', test_rom: 'sm83/b8.json' do
       it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/b8.json'))).to agree_with_the_cpu }
 
@@ -368,6 +530,24 @@ RSpec.describe Ruby::Gbc::Cpu do
       it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/de.json'))).to agree_with_the_cpu }
 
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/de.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $E6, AND n', test_rom: 'sm83/e6.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/e6.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/e6.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $EE, XOR n', test_rom: 'sm83/ee.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/ee.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/ee.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $F6, OR n', test_rom: 'sm83/f6.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/f6.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/f6.json'))).to agree_with_the_cpu }
     end
 
     context 'when the opcode is $FE, CP n', test_rom: 'sm83/fe.json' do
@@ -707,6 +887,78 @@ RSpec.describe Ruby::Gbc::Cpu do
       end
     end
 
+    context 'when CPL flips the bits of A' do
+      subject(:cpu) { described_class.new(bus: FlatBus.new(0xC000 => 0x2F), registers:) }
+
+      context 'and the zero and the carry flags were off' do
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, accumulator: 0xFF, flags: 0x00) }
+
+        it 'leaves them off, even with a result of zero, and turns the other two on' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0x00, flags: 0x60)
+        end
+      end
+
+      context 'and the zero and the carry flags were on' do
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, accumulator: 0x35, flags: 0x90) }
+
+        it 'leaves them on, and turns the other two on' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0xCA, flags: 0xF0)
+        end
+      end
+    end
+
+    context 'when SCF turns the carry flag on' do
+      subject(:cpu) { described_class.new(bus: FlatBus.new(0xC000 => 0x37), registers:) }
+
+      context 'and the zero flag was off' do
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, flags: 0x60) }
+
+        it 'leaves the zero flag off, and turns the other two off' do
+          cpu.step
+
+          expect(cpu.registers.flags).to eq(0x10)
+        end
+      end
+
+      context 'and the zero flag was on' do
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, flags: 0xE0) }
+
+        it 'leaves the zero flag on, and turns the other two off' do
+          cpu.step
+
+          expect(cpu.registers.flags).to eq(0x90)
+        end
+      end
+    end
+
+    context 'when CCF inverts the carry flag' do
+      subject(:cpu) { described_class.new(bus: FlatBus.new(0xC000 => 0x3F), registers:) }
+
+      context 'and it was off' do
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, flags: 0xE0) }
+
+        it 'turns it on, and leaves the zero flag as it was' do
+          cpu.step
+
+          expect(cpu.registers.flags).to eq(0x90)
+        end
+      end
+
+      context 'and it was on' do
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, flags: 0x70) }
+
+        it 'turns it off, and leaves the zero flag as it was' do
+          cpu.step
+
+          expect(cpu.registers.flags).to eq(0x00)
+        end
+      end
+    end
+
     # The rule of the hot paths (docs/architecture.md). Each opcode is followed by a zero, which is its operand or
     # a NOP. The program is in ROM, so its own writes cannot change it, and it is long enough for every step to run it.
     context 'when a program with every arithmetic instruction runs on the real bus' do
@@ -724,9 +976,14 @@ RSpec.describe Ruby::Gbc::Cpu do
           *(0x04..0x3C).step(0x08), # INC
           *(0x05..0x3D).step(0x08), # DEC
           0x27, # DAA
+          0x2F, # CPL
+          0x37, # SCF
+          0x3F, # CCF
           *0x80..0x9F, # ADD, ADC, SUB and SBC
+          *0xA0..0xB7, # AND, XOR and OR
           *0xB8..0xBF, # CP
           *(0xC6..0xDE).step(0x08), # ADD, ADC, SUB and SBC with an operand
+          *(0xE6..0xF6).step(0x08), # AND, XOR and OR with an operand
           0xFE # CP with an operand
         ]
       end
