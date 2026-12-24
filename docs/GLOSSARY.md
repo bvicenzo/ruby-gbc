@@ -58,6 +58,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | Register, of a mapper | a number that the chip in the cartridge keeps, such as the chosen bank; a game sets it by writing to an address of the ROM | [MBC1](https://gbdev.io/pandocs/MBC1.html#registers) |
 | Register pair | two 8-bit registers used as one 16-bit number: BC, DE, HL, and AF on the stack | [CPU registers](https://gbdev.io/pandocs/CPU_Registers_and_Flags.html) |
 | Relative jump | `JR`, a jump that says how far to go, up to 128 bytes back or 127 ahead, and not where to | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 7.7 |
+| Rising edge | the moment a signal goes from low to high, or a bit from 0 to 1 | [Interrupt Sources](https://gbdev.io/pandocs/Interrupt_Sources.html#int-48--stat-interrupt) |
 | Rotate, shift | the instructions that move every bit of a byte one place to a side; the one that falls out goes to the carry flag, and a rotate brings that bit or the old carry in at the other end, while a shift does not | [RGBDS gbz80(7)](https://rgbds.gbdev.io/docs/gbz80.7) |
 | RTC | real-time clock, `TIMER` in the cartridge type table, in some MBC3 cartridges | [MBC3](https://gbdev.io/pandocs/MBC3.html) |
 | SCX, SCY | the background's horizontal and vertical scroll | [Scrolling](https://gbdev.io/pandocs/Scrolling.html) |
@@ -65,6 +66,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | SP, stack pointer; stack | the CPU's register with the address of the top of the stack, a pile in memory that grows towards the lower addresses: `PUSH` puts two bytes on it, and `POP` takes them back | [CPU registers](https://gbdev.io/pandocs/CPU_Registers_and_Flags.html) |
 | STAT | the LCD status register, and the interrupt it can raise | [STAT](https://gbdev.io/pandocs/STAT.html) |
 | STAT blocking | a STAT source that rises while another holds the line high raises no interrupt | [Interrupt Sources](https://gbdev.io/pandocs/Interrupt_Sources.html) |
+| STAT line, or wire | the one signal that the four sources of the STAT interrupt share; the interrupt is requested when it goes from low to high | [Interrupt Sources](https://gbdev.io/pandocs/Interrupt_Sources.html#int-48--stat-interrupt) |
 | STOP | the instruction that puts the whole console to rest until a button is pressed; on the Color, it also switches the speed | [Using the STOP Instruction](https://gbdev.io/pandocs/Reducing_Power_Consumption.html) |
 | System counter | a 16-bit number that goes up by one every dot since the console is turned on; the timer, the serial port and the sound take their pace from its bits | [TCAGBD](https://github.com/AntonioND/giibiiadvance/blob/master/docs/TCAGBD.pdf), 5.1 |
 | T-cycle | a tick of the CPU's clock: 4 in a machine cycle, in both speeds | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 2.2 |

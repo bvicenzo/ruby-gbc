@@ -117,7 +117,7 @@ and the comparison follows it there, not our console:
 | ROM | Model | Result | Plan | Notes |
 |---|---|---|---|---|
 | `blargg/cpu_instrs/individual`, 01 to 11 | DMG | passes | 06 | 02 since plan 07 |
-| `mooneye-test-suite/acceptance`: `boot_regs-dmgABC`, `ei_sequence`, `ei_timing`, `if_ie_registers`, `rapid_di_ei`, `reti_intr_timing`, `bits/reg_f`, `bits/unused_hwio-GS`, `instr/daa`, `interrupts/ie_push` | DMG | passes | 06 | LY is a counter of lines in the runner until plan 10 |
+| `mooneye-test-suite/acceptance`: `boot_regs-dmgABC`, `ei_sequence`, `ei_timing`, `if_ie_registers`, `rapid_di_ei`, `reti_intr_timing`, `bits/reg_f`, `bits/unused_hwio-GS`, `instr/daa`, `interrupts/ie_push` | DMG | passes | 06 | |
 | `mooneye-test-suite/acceptance`: the 13 of `timer`, `div_timing`, `boot_div-dmgABCmgb`, `serial/boot_sclk_align-dmgABCmgb`, `intr_timing`, `pop_timing`, `halt_ime1_timing` | DMG | passes | 07 | |
 | `blargg/instr_timing`, `blargg/mem_timing/individual` | DMG | passes | 07 | |
 | `gambatte`: the 151 of `tima`, `div` and `serial` marked `dmg08` | DMG | passes | 07 | tried by hand, by reading the tiles that they draw; the suite can have them when there is a picture |
@@ -125,6 +125,14 @@ and the comparison follows it there, not our console:
 | `mooneye-test-suite/emulator-only/mbc1`: all 13 | DMG | passes | 08 | |
 | `blargg/cpu_instrs/cpu_instrs.gb`, `blargg/mem_timing/mem_timing.gb` | DMG | passes | 08 | the full versions, which change banks |
 | `gbmicrotest/mbc1_rom_banks.gb` | DMG | passes | 08 | tried by hand |
-| `mooneye-test-suite-wilbertpol/emulator-only/mbc1_rom_4banks.gb` | DMG | no answer | 10 | it waits for a line of the picture (LY) before it shows its result |
+| `mooneye-test-suite-wilbertpol/emulator-only/mbc1_rom_4banks.gb` | DMG | passes | 10 | |
+| `mooneye-test-suite/acceptance`: `di_timing-GS`, `halt_ime0_ei`, `halt_ime0_nointr_timing`, `halt_ime1_timing2-GS` | DMG | passes | 10 | each waits for a VBlank |
+| `mooneye-test-suite/acceptance/ppu`: 10 of the 12 for the DMG | DMG | passes | 10 | |
+| `mooneye-test-suite/acceptance/ppu`: `hblank_ly_scx_timing-GS`, `intr_2_mode0_timing_sprites` | DMG | fails | 14 | the scroll and the objects make mode 3 longer |
+| `blargg/halt_bug.gb` | DMG | passes | 10 | |
+| `mooneye-test-suite-wilbertpol/acceptance/gpu`: 34 for the DMG | DMG | passes | 10 | the others of the folder for the DMG are about the length of mode 3 (plan 14) |
+| `gbmicrotest`: 259 about LY, LYC, STAT, the locks, the interrupts of the PPU and `HALT` | DMG | passes | 10 | by families, with names that start alike |
+| `gbmicrotest/stat_write_glitch_l154_d.gb` | DMG | cannot pass | | it expects no request in IF, but VBlank's comes before and the ROM never clears it; `_c`, which does, passes |
+| `gbmicrotest/halt_op_dupe_delay.gb` | DMG | cannot pass | | it expects `$55` in DIV, a time much longer than the ROM takes |
+| `gambatte`: the folders about the timing of the picture | DMG | tried by hand | 10 | what fails is about the scroll, the window and the objects (plan 14), but for two `m1/lyc147*_push_m1irq_late_enable`, whose stack is in the wave RAM of the sound (plan 22) |
 | `mooneye-test-suite/acceptance`: `add_sp_e_timing`, `call_timing`, `call_timing2`, `call_cc_timing`, `call_cc_timing2`, `jp_timing`, `jp_cc_timing`, `ld_hl_sp_e_timing`, `push_timing`, `ret_timing`, `ret_cc_timing`, `reti_timing`, `rst_timing` | DMG | fails | 13 | each starts an OAM DMA to see when the CPU reads |
-| `mooneye-test-suite/acceptance`: `di_timing-GS`, `halt_ime0_ei`, `halt_ime0_nointr_timing`, `halt_ime1_timing2-GS` | DMG | no answer | 10 | each waits for a VBlank |

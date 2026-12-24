@@ -50,8 +50,8 @@ the read, counted from the one in which LY changes.
 
 - Turning the LCD on is dot 4 of line 0: the first line is 4 dots shorter.
 - Line 144 says mode 0 at dot 0 and mode 1 from 4 on. VBlank is requested at 4.
-- Line 153 says LY 153 at dot 0, and 0 from 4 on. LYC is compared with 153 at 4, with nothing at 0 and 8, and with 0 from
-  12 on.
+- Line 153 says LY 153 at dot 0, and 0 from 4 on. LYC is compared with 153 at 4, with nothing at 0 and 8, and with 0
+  from 12 on.
 - STAT's mode 2 interrupt comes at dot 0 in lines 1 to 143, at 4 in line 0, and also at 4 in line 144.
 
 ## Design notes
@@ -63,45 +63,45 @@ the read, counted from the one in which LY changes.
 - Mode 3 lasts 172 dots here, behind a method that plan 14 replaces.
 - `Ppu::VideoMemory` and `Ppu::ObjectMemory` take the place of `Bus::Unmapped`, which answers for `$8000-$9FFF` and
   `$FE00-$FEFF` since plan 02.
-- The level of the STAT line is a function of the position and of the registers, so nothing has to be done at each dot: at
-  each deadline the PPU looks whether the line has just gone up.
+- The level of the STAT line is a function of the position and of the registers, so nothing has to be done at each dot:
+  at each deadline the PPU looks whether the line has just gone up.
 - `run_frame` returns at VBlank. With the LCD off there is none, so it returns after 70 224 dots. The PPU counts the
   frames that ended, and always has a deadline, so a CPU at rest gets there too.
 
 ## Tasks
 
-- [ ] `Ppu::FrameTiming`: line, dot and mode at a dot
-- [ ] `Ppu::StatInterrupt`: sources, blocking, the DMG's spurious request
-- [ ] VRAM and OAM with their locks
-- [ ] `$FEA0-$FEFF`: `$FF` while OAM is blocked and `$00` otherwise on the DMG
+- [x] `Ppu::FrameTiming`: line, dot and mode at a dot
+- [x] `Ppu::StatInterrupt`: sources, blocking, the DMG's spurious request
+- [x] VRAM and OAM with their locks
+- [x] `$FEA0-$FEFF`: `$FF` while OAM is blocked and `$00` otherwise on the DMG
   ([Memory Map](https://gbdev.io/pandocs/Memory_Map.html)), in place of the `$FF` that `bus_spec.rb` expects since plan
   02; the Color's values are for plan 25
-- [ ] The registers, LCD on and off, the first line after turning it on
-- [ ] When a CPU at rest looks at the interrupts: 2 dots after the cycle starts, as SameBoy does on the DMG. The timer's
+- [x] The registers, LCD on and off, the first line after turning it on
+- [x] When a CPU at rest looks at the interrupts: 2 dots after the cycle starts, as SameBoy does on the DMG. The timer's
   requests come at the end of a machine cycle and the PPU's before its middle, which is why `HALT` and `NOP` take the
   same time until a VBlank and not until the timer (plan 07, decision 6)
-- [ ] Where in the frame the boot ROM leaves the PPU, measured by GBMicrotest's `poweron_*`
-- [ ] Deadlines and `Console#run_frame`
+- [x] Where in the frame the boot ROM leaves the PPU, measured by GBMicrotest's `poweron_*`
+- [x] Deadlines and `Console#run_frame`
 
 ## Acceptance criteria
 
-- [ ] Mooneye's `acceptance/ppu`: `vblank_stat_intr-GS`, `intr_1_2_timing-GS`, `intr_2_0_timing`, `stat_irq_blocking`,
+- [x] Mooneye's `acceptance/ppu`: `vblank_stat_intr-GS`, `intr_1_2_timing-GS`, `intr_2_0_timing`, `stat_irq_blocking`,
   `stat_lyc_onoff`, `lcdon_timing-GS` and `lcdon_write_timing-GS` pass, or each has a recorded reason that names the
   plan that closes it.
-- [ ] Mooneye's `di_timing-GS`, `halt_ime0_ei`, `halt_ime0_nointr_timing` and `halt_ime1_timing2-GS` pass. They wait for
+- [x] Mooneye's `di_timing-GS`, `halt_ime0_ei`, `halt_ime0_nointr_timing` and `halt_ime1_timing2-GS` pass. They wait for
   a VBlank, and so does Blargg's `halt_bug.gb`. The last one of Mooneye wants `HALT` and `NOP` to take the same time
   until a VBlank, while with the timer `HALT` takes one machine cycle more (plan 07, decision 6), so the dot in which
   the PPU requests its interrupts matters.
-- [ ] GBMicrotest's ROMs about LY, LYC, STAT, the locks and the interrupts pass, or have a recorded reason. The runner
+- [x] GBMicrotest's ROMs about LY, LYC, STAT, the locks and the interrupts pass, or have a recorded reason. The runner
   learns to read their answer, which they leave in high RAM.
-- [ ] `TestRoms::LineCounter`, which stands for LY since plan 06, goes away.
-- [ ] A polling loop on LY triggers no drawing work, shown by a spec.
-- [ ] `run_frame` always ends, with the LCD off too.
+- [x] `TestRoms::LineCounter`, which stands for LY since plan 06, goes away.
+- [x] A polling loop on LY triggers no drawing work, shown by a spec.
+- [x] `run_frame` always ends, with the LCD off too.
 
 ## Decisions
 
-1. **With the LCD off a frame ends every 70 224 dots**, and it is blank. A frame in which the LCD is turned on again ends
-   at the next VBlank, so it can be longer.
+1. **With the LCD off a frame ends every 70 224 dots**, and it is blank. A frame in which the LCD is turned on again
+   ends at the next VBlank, so it can be longer.
 2. **When Pan Docs and TCAGBD differ by some dots, the ROM decides**, and it is recorded here.
 3. **The position is kept in steps of a machine cycle**, since no read can see less in normal speed. What depends on a
    single dot, such as the length of mode 3 with a scroll, is for plan 14.
@@ -112,24 +112,20 @@ the read, counted from the one in which LY changes.
 5. **With the LCD off, the wire of STAT keeps only its part of LYC**, with the bit retained (Gambatte's
    `lcdoff_lycirqen_1` to `_4`).
 
-## Where the work stopped (2026-12-24)
+## What was done
 
-Written and green: the PPU without pixels, its wiring, `run_frame`, the runner that reads GBMicrotest's answer
-(`HighRamValue`) and `RomFamily`, which runs the ROMs whose names start alike. Tried by hand, with scripts outside the
-repository:
-
-- Mooneye `acceptance/ppu` passes, but for `hblank_ly_scx_timing-GS` and `intr_2_mode0_timing_sprites`, which need the
-  length of mode 3 (plan 14). The four ROMs that waited for a VBlank and Blargg's `halt_bug` pass.
-- GBMicrotest: 393 of 513. 32 give no answer in high RAM, or need more frames than the 8 of that run. The failures are
-  of plan 13 (OAM DMA), plan 14 (scroll, window, objects) and the joypad, and two that cannot pass:
-  `stat_write_glitch_l154_d` leaves VBlank's request in IF and expects none, and `halt_op_dupe_delay` expects a DIV of
-  `$55` that its own length does not allow.
-- Gambatte: what fails in its folders about the picture's timing is for plan 14, but for the two
-  `lyc147*_push_m1irq_late_enable`, which put the stack in the wave RAM of the sound.
-
-Left: examples in `console_test_roms_spec.rb` for these ROMs, `docs/test-roms.md`, `docs/architecture.md` (decisions 8,
-29 and 31, clock model), the glossary, the benchmark after `LineCounter` went away, the independent review, and the pull
-request.
+- The PPU without pixels: `FrameTiming`, `StatInterrupt`, `VideoMemory`, `ObjectMemory` and the registers, connected to
+  the bus and to the console. `run_frame` ends at VBlank.
+- **Position after the boot ROM:** line 153, dot 396. Of all the positions of that line, it is the only one that suits
+  the 44 ROMs of GBMicrotest that measure it.
+- **The older Mooneye of wilbertpol and Gambatte were judges too**, though the plan did not ask for them. Gambatte found
+  four rules that no other suite did: what a write to STAT does in the dot in which a line starts, the wire while the
+  LCD is off, the moment line 153 is compared with LYC, and the moment a request is discarded.
+- **The runner** reads the answer of GBMicrotest, and the end of the older Mooneye. `RomFamily` runs the ROMs whose
+  names start alike, for the suites with hundreds of small ones. `LineCounter` went away.
+- **What does not pass** is in the results of [Test ROMs](../docs/test-roms.md), with the plan that closes each. Two
+  ROMs of GBMicrotest cannot pass, and the reason is there.
+- **Speed:** the CPU alone gives 31.9 million machine cycles a second under YJIT, as before the PPU.
 
 ## References
 

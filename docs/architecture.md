@@ -93,13 +93,13 @@ Source: [Memory Map](https://gbdev.io/pandocs/Memory_Map.html).
 |---|---|---|
 | `$0000-$3FFF` | ROM bank 0 | mapper |
 | `$4000-$7FFF` | switchable ROM bank | mapper |
-| `$8000-$9FFF` | video RAM, 2 banks on CGB | PPU (nothing until plan 10) |
+| `$8000-$9FFF` | video RAM, 2 banks on CGB | PPU |
 | `$A000-$BFFF` | cartridge RAM | mapper |
 | `$C000-$CFFF` | work RAM, bank 0 | bus |
 | `$D000-$DFFF` | work RAM, banks 1-7 on CGB | bus |
 | `$E000-$FDFF` | echo of `$C000-$DDFF` | bus |
-| `$FE00-$FE9F` | object attribute memory (OAM) | PPU (nothing until plan 10) |
-| `$FEA0-$FEFF` | not usable, depends on the revision | PPU (nothing until plan 10) |
+| `$FE00-$FE9F` | object attribute memory (OAM) | PPU |
+| `$FEA0-$FEFF` | not usable, depends on the revision | PPU |
 | `$FF00-$FF7F` | I/O registers | each device |
 | `$FF80-$FFFE` | high RAM | bus |
 | `$FFFF` | interrupt enable (IE) | interrupt controller |
@@ -184,13 +184,17 @@ speed and 2 in double speed ([Rendering](https://gbdev.io/pandocs/Rendering.html
    The CPU looks at the interrupts at the end of the machine cycle that fetches the next instruction, and gives that
    instruction up if there is one. So after each instruction `Console#step` lets the components go one machine cycle
    ahead of the clock. No program can see it, because the first access of an instruction comes after its fetch. Whoever
-   looks from outside with `Bus#peek` can. A CPU at rest fetches nothing, so there the components stop at the clock
-   (decision 31).
+   looks from outside with `Bus#peek` can. A CPU at rest fetches nothing, and looks in the middle of its machine cycle,
+   so there the components go only 2 dots ahead (decision 31).
+   VBlank and LYC come in the first half of a machine cycle, so a halted CPU notices them as soon as one that runs
+   would. The timer and mode 0 come after the middle, and it notices them one machine cycle later.
 5. **HALT jumps.** A halted CPU does nothing until an interrupt is pending ([halt](https://gbdev.io/pandocs/halt.html)),
-   so in `Console#run_frame` the clock moves straight to the next deadline, or to the end of the frame. `Console#step`
-   does not jump: it is for whoever watches each instruction.
-6. **Reading a position does not draw** *(hypothesis, plan 10)*. Games poll LY and STAT in tight loops. Those reads need
-   the PPU's position, not its pixels, so they compute it from the clock and leave the drawing pending. Only writes that
+   so in `Console#run_frame` the clock moves straight to the next deadline. The PPU always has one, because it ends a
+   frame at VBlank, or, with the LCD off, when the time of a frame has passed. `Console#step` does not jump: it is for
+   whoever watches each instruction.
+6. **Reading a position does not draw** *(the position since plan 10; the drawing is a hypothesis, plan 11)*. Games
+   poll LY and STAT in tight loops. Those reads need the PPU's position, not its pixels, so they compute
+   it from the clock and leave the drawing pending. Only writes that
    change the picture (VRAM, OAM, LCDC, the scroll and window registers, the palettes) force it. The length of mode 3
    depends on the scroll, the window and the sprites of the line
    ([Mode 3 length](https://gbdev.io/pandocs/Rendering.html#mode-3-length)), so it is computed when the line starts and
@@ -328,8 +332,8 @@ the plan in the last column.
 | 4 | One boolean instance variable per CPU flag, composed into F only when needed | About +5% under YJIT | inherited |
 | 5 | Opcode dispatch is a `case` on the high nibble, then on the low one | +21% under YJIT over a single `case` | inherited |
 | 6 | The clock advances at every bus access, before it; components catch up lazily | Exact access times without running every component every cycle | place of the clock settled in 09; hypothesis on the end of the cycle (06, 07, 14) |
-| 7 | Deadlines for events, and interrupts pushed to one controller | The CPU runs undisturbed between events | settled; the nearest one kept in one number since 09; tuned in 10 |
-| 8 | Reading LY or STAT computes the position without drawing | Polling loops would otherwise cut every line into short runs | hypothesis (10) |
+| 7 | Deadlines for events, and interrupts pushed to one controller | The CPU runs undisturbed between events | settled; the nearest one kept in one number since 09 |
+| 8 | Reading LY or STAT computes the position without drawing | Polling loops would otherwise cut every line into short runs | position settled in 10; hypothesis on the drawing (11) |
 | 9 | Models are composed at construction; no model test on hot paths | No cost per cycle, and each difference has a place of its own | settled |
 | 10 | Flag tests on hot paths are inline operators | `anybits?` is a C call: 23% of a frame in ruby-nes | inherited |
 | 11 | Start from the documented post-boot state; boot ROMs are optional | Nothing copyrighted needed, and runs start at the game | settled |
@@ -350,7 +354,8 @@ the plan in the last column.
 | 26 | The `$CB` table is a two-level `case` of 256 lines, like the main one, and not decoded by fields | It is compared with the published table line by line, and the shape is the one that ran best; by fields it is no faster | settled, 09 |
 | 27 | `STOP` has 2 bytes, as Pan Docs, gb-opcodes and SameBoy say, though the sm83 cases say 1, so the file `10.json` is not run | The documentation is the truth, and the cases come from another emulator | settled; 1 byte with an interrupt pending, since 06 |
 | 28 | The call of an interrupt's handler pushes the program counter on its fourth and fifth machine cycles, and chooses the interrupt between them | Pan Docs' list of the 5 cycles is a presumption; the notes that it links and SameBoy agree on the order, `ie_push` judges the first push, and no ROM the second | settled |
-| 29 | `HALT` ends in no time of its own | A Mooneye test verified on the DMG says so for VBlank. TCAGBD's extra 4 clocks are right for the timer, and decision 31 explains them | hypothesis, 10 |
+| 29 | `HALT` ends in no time of its own | A Mooneye test verified on the DMG says so for VBlank. TCAGBD's extra 4 clocks are right for the timer, and decision 31 explains them | settled (10) |
 | 30 | The system counter is a component of its own, and tells those that watch its bits when a program resets it | The timer, the serial port and the sound share it | settled |
-| 31 | A CPU that runs sees the interrupts requested until the end of the next fetch; one at rest, only those requested until now | Mooneye's `rapid_toggle`, Gambatte's `tima` and GBMicrotest's `int_timer` ROMs measure it | settled |
+| 31 | A CPU that runs sees the interrupts requested until the end of the next fetch; one at rest, those requested until the middle of its machine cycle | Mooneye's `rapid_toggle`, Gambatte's `tima` and GBMicrotest's `int_timer` ROMs measure it for the timer; Mooneye's `halt_ime1_timing2-GS` and GBMicrotest's `int_*_halt` for the PPU | settled |
 | 32 | YJIT is turned on by the program, after some interpreted frames | With the JIT on from the start the CPU alone is about three times slower | settled for benchmarks (09); 16 and 18 for the frontends |
+| 33 | The wire of the STAT interrupt is computed from the position and the registers, and looked at only when a selected source starts to hold | Nothing has to run at each dot, and a frame with no source selected costs one event | settled (10) |
