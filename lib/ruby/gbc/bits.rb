@@ -6,9 +6,15 @@ module Ruby
     # inline, with the tag of their entry in docs/GLOSSARY.md, Bit operations.
     module Bits
       BYTE_MASK = 0xFF
+      WORD_MASK = 0xFFFF
+      # Half a byte, in bits.
+      NIBBLE_WIDTH = 4
 
       # What an 8-bit register holds after the value is put in it: $100 becomes $00, and -1 becomes $FF.
       def self.wrap_to_byte(value) = value & BYTE_MASK
+
+      # The same for a 16-bit register or an address: $10000 becomes $0000, and -1 becomes $FFFF.
+      def self.wrap_to_word(value) = value & WORD_MASK
     end
   end
 end

@@ -44,6 +44,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | OAM | object attribute memory: position, tile and flags of the 40 objects | [OAM](https://gbdev.io/pandocs/OAM.html) |
 | OAM DMA | the copy of 160 bytes into OAM, started by a write to `$FF46` | [OAM DMA](https://gbdev.io/pandocs/OAM_DMA_Transfer.html) |
 | Object (OBJ) | a movable image, what most people call a sprite | [OAM](https://gbdev.io/pandocs/OAM.html) |
+| Opcode | the byte that says which instruction to run; `$CB` opens a second table of 256 | [CPU Instruction Set](https://gbdev.io/pandocs/CPU_Instruction_Set.html) |
 | Open bus, undriven | a read that nothing answers; on the Game Boy it gives `$FF`, or nearly always | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 3.1 |
 | PPU | Pixel-Processing Unit, the picture hardware | [Rendering](https://gbdev.io/pandocs/Rendering.html) |
 | RTC | real-time clock, `TIMER` in the cartridge type table, in some MBC3 cartridges | [MBC3](https://gbdev.io/pandocs/MBC3.html) |
@@ -54,6 +55,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | T-cycle | a tick of the CPU's clock: 4 in a machine cycle, in both speeds | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 2.2 |
 | Tile | an 8 × 8 image of 16 bytes | [Tile Data](https://gbdev.io/pandocs/Tile_Data.html) |
 | TIMA, TMA, TAC | the timer's counter, the value it reloads and its control | [Timer](https://gbdev.io/pandocs/Timer_and_Divider_Registers.html) |
+| Undefined opcode | one of the 11 opcodes with no instruction, which lock the CPU up until the console is turned off | [CPU Instruction Set](https://gbdev.io/pandocs/CPU_Instruction_Set.html) |
 | VBlank | the 10 lines after the picture; mode 1 | [Rendering](https://gbdev.io/pandocs/Rendering.html#ppu-modes) |
 | VRAM | video RAM: tiles and tile maps | [Memory Map](https://gbdev.io/pandocs/Memory_Map.html#vram-memory-map) |
 | Window | the second layer of tiles, drawn over the background from WX, WY on | [Window](https://gbdev.io/pandocs/Window.html) |

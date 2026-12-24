@@ -1,3 +1,89 @@
 # frozen_string_literal: true
 
 require_relative 'cpu/flags'
+require_relative 'cpu/registers'
+require_relative 'cpu/dispatch'
+
+module Ruby
+  module Gbc
+    # The processor of the console, a Sharp SM83 (https://gbdev.io/pandocs/CPU_Registers_and_Flags.html). It runs one
+    # instruction at each `step`, and reaches everything else through the bus, whose clock advances at every access.
+    #
+    # The hardware reads the next opcode while it finishes an instruction (https://gekkio.fi/files/gb-docs/gbctr.pdf,
+    # 6.1). Here an instruction starts by reading its own opcode, which puts every access on the same machine cycle.
+    class Cpu
+      # An opcode that has an instruction, but whose instruction we do not have yet. Plan 05 completes the table.
+      class UnimplementedOpcode < Gbc::Error; end
+
+      include Dispatch
+
+      def initialize(bus:, registers: Registers.new)
+        @bus = bus
+        @accumulator = registers.accumulator
+        @flags = Flags.new(registers.flags)
+        @register_b = registers.register_b
+        @register_c = registers.register_c
+        @register_d = registers.register_d
+        @register_e = registers.register_e
+        @register_h = registers.register_h
+        @register_l = registers.register_l
+        @stack_pointer = registers.stack_pointer
+        @program_counter = registers.program_counter
+        @locked = false
+        @locking_opcode = 0
+      end
+
+      # Runs the instruction at the program counter. A CPU that is locked up only lets one machine cycle pass.
+      def step
+        return @bus.idle if @locked
+
+        execute(fetch_byte)
+      end
+
+      # A copy of the registers. It creates an object, so it is not for hot paths.
+      def registers
+        Registers.new(
+          accumulator: @accumulator,
+          flags: @flags.to_byte,
+          register_b: @register_b,
+          register_c: @register_c,
+          register_d: @register_d,
+          register_e: @register_e,
+          register_h: @register_h,
+          register_l: @register_l,
+          stack_pointer: @stack_pointer,
+          program_counter: @program_counter
+        )
+      end
+
+      # Whether an undefined opcode stopped the CPU. On the hardware, only turning the console off gets it out of there
+      # (https://gbdev.io/pandocs/CPU_Instruction_Set.html).
+      def locked? = @locked
+
+      # The undefined opcode that locked the CPU up, or nil.
+      def locking_opcode = @locked ? @locking_opcode : nil
+
+      private
+
+      # The byte at the program counter, which then moves to the next one.
+      def fetch_byte
+        byte = @bus.read(@program_counter)
+        @program_counter = (@program_counter + 1) & Bits::WORD_MASK # glossary: wrap-to-word
+
+        byte
+      end
+
+      def lock_up(opcode)
+        @locked = true
+        @locking_opcode = opcode
+      end
+
+      def refuse(opcode)
+        address = Bits.wrap_to_word(@program_counter - 1)
+        message = format('opcode $%<opcode>02X at $%<address>04X is not implemented yet', opcode:, address:)
+
+        raise UnimplementedOpcode, message
+      end
+    end
+  end
+end
