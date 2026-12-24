@@ -1,19 +1,11 @@
 # frozen_string_literal: true
 
-require 'json'
-require 'tempfile'
-
 # The format of the cases: https://github.com/SingleStepTests/sm83
 RSpec.describe Sm83Cases do
   describe '.load' do
     subject(:sm83_cases) { described_class }
 
-    let(:file) do
-      Tempfile.create('00.json').tap do |json_file|
-        json_file.write(JSON.generate(Array.new(21) { |number| { name: number } }))
-        json_file.close
-      end
-    end
+    let(:file) { Sm83CaseData.write_cases(21) }
 
     after { File.delete(file.path) }
 
@@ -23,12 +15,7 @@ RSpec.describe Sm83Cases do
   describe '.sample' do
     subject(:sm83_cases) { described_class }
 
-    let(:file) do
-      Tempfile.create('00.json').tap do |json_file|
-        json_file.write(JSON.generate(Array.new(21) { |number| { name: number } }))
-        json_file.close
-      end
-    end
+    let(:file) { Sm83CaseData.write_cases(21) }
 
     after { File.delete(file.path) }
 
@@ -76,6 +63,15 @@ RSpec.describe Sm83Cases do
       end
     end
 
+    describe '#failure_message_when_negated' do
+      subject(:matcher) { described_class.new }
+
+      it 'says that every case agrees' do
+        expect(matcher.failure_message_when_negated)
+          .to eq('expected some case to differ from the CPU, but every one agrees')
+      end
+    end
+
     describe '#description' do
       subject(:matcher) { described_class.new }
 
@@ -88,10 +84,10 @@ RSpec.describe Sm83Cases do
     describe '#difference' do
       subject(:sm83_case) { described_class.new({ name: '00 0000', initial:, final:, cycles: }) }
 
-      let(:initial) { Sm83State.build(pc: 0xC000, b: 0x02, ram: [[0xC000, 0x00]]) }
+      let(:initial) { Sm83CaseData.state(pc: 0xC000, b: 0x02, ram: [[0xC000, 0x00]]) }
 
       context 'when the CPU ends with another value in a register' do
-        let(:final) { Sm83State.build(pc: 0xC001, b: 0x12, ram: [[0xC000, 0x00]]) }
+        let(:final) { Sm83CaseData.state(pc: 0xC001, b: 0x12, ram: [[0xC000, 0x00]]) }
         let(:cycles) { [[0xC000, 0x00, 'r-m']] }
 
         it 'names the register' do
@@ -100,7 +96,7 @@ RSpec.describe Sm83Cases do
       end
 
       context 'when the CPU ends with another byte in memory' do
-        let(:final) { Sm83State.build(pc: 0xC001, b: 0x02, ram: [[0xC000, 0x00], [0xD000, 0x12]]) }
+        let(:final) { Sm83CaseData.state(pc: 0xC001, b: 0x02, ram: [[0xC000, 0x00], [0xD000, 0x12]]) }
         let(:cycles) { [[0xC000, 0x00, 'r-m']] }
 
         it 'names the address' do
@@ -109,7 +105,7 @@ RSpec.describe Sm83Cases do
       end
 
       context 'when the CPU takes other cycles' do
-        let(:final) { Sm83State.build(pc: 0xC001, b: 0x02, ram: [[0xC000, 0x00]]) }
+        let(:final) { Sm83CaseData.state(pc: 0xC001, b: 0x02, ram: [[0xC000, 0x00]]) }
         let(:cycles) { [[0xC000, 0x00, 'r-m'], [0xC000, 0x00, '---'], [0xD000, 0x12, '-wm']] }
 
         it 'shows the cycles of both, with no address in those that have no access' do
@@ -119,7 +115,7 @@ RSpec.describe Sm83Cases do
       end
 
       context 'when the CPU does what the case has' do
-        let(:final) { Sm83State.build(pc: 0xC001, b: 0x02, ram: [[0xC000, 0x00]]) }
+        let(:final) { Sm83CaseData.state(pc: 0xC001, b: 0x02, ram: [[0xC000, 0x00]]) }
         let(:cycles) { [[0xC000, 0x00, 'r-m']] }
 
         it { expect(sm83_case.difference).to be_nil }

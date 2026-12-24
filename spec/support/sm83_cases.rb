@@ -94,6 +94,8 @@ module Sm83Cases
       @failure_message.nil?
     end
 
+    def failure_message_when_negated = 'expected some case to differ from the CPU, but every one agrees'
+
     def description = 'agree with the CPU'
   end
 

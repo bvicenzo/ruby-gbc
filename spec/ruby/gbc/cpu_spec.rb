@@ -180,43 +180,6 @@ RSpec.describe Ruby::Gbc::Cpu do
       end
     end
 
-    # One of each row of the opcode table that has any. Plans 04 and 05 implement them.
-    context 'when the opcode is $03, INC BC, which is not implemented yet' do
-      subject(:cpu) { described_class.new(bus: FlatBus.new(0x0000 => 0x03)) }
-
-      it 'refuses it, telling the opcode and its address' do
-        expect { cpu.step }
-          .to raise_error(described_class::UnimplementedOpcode, 'opcode $03 at $0000 is not implemented yet')
-      end
-    end
-
-    context 'when the opcode is $10, STOP, which is not implemented yet' do
-      subject(:cpu) { described_class.new(bus: FlatBus.new(0x0000 => 0x10)) }
-
-      it 'refuses it, telling the opcode and its address' do
-        expect { cpu.step }
-          .to raise_error(described_class::UnimplementedOpcode, 'opcode $10 at $0000 is not implemented yet')
-      end
-    end
-
-    context 'when the opcode is $20, JR NZ, e, which is not implemented yet' do
-      subject(:cpu) { described_class.new(bus: FlatBus.new(0x0000 => 0x20)) }
-
-      it 'refuses it, telling the opcode and its address' do
-        expect { cpu.step }
-          .to raise_error(described_class::UnimplementedOpcode, 'opcode $20 at $0000 is not implemented yet')
-      end
-    end
-
-    context 'when the opcode is $34, INC (HL), which is not implemented yet' do
-      subject(:cpu) { described_class.new(bus: FlatBus.new(0x0000 => 0x34)) }
-
-      it 'refuses it, telling the opcode and its address' do
-        expect { cpu.step }
-          .to raise_error(described_class::UnimplementedOpcode, 'opcode $34 at $0000 is not implemented yet')
-      end
-    end
-
     context 'when the opcode is $76, HALT, which is not implemented yet' do
       subject(:cpu) { described_class.new(bus: FlatBus.new(0x0000 => 0x76)) }
 
@@ -226,88 +189,44 @@ RSpec.describe Ruby::Gbc::Cpu do
       end
     end
 
-    context 'when the opcode is $80, ADD B, which is not implemented yet' do
-      subject(:cpu) { described_class.new(bus: FlatBus.new(0x0000 => 0x80)) }
+    # The 144 opcodes of plans 04 and 05. None may pass in silence or lock the CPU up, or a gap of ours would look like
+    # the hardware.
+    context 'when the opcode is any of those not implemented yet' do
+      subject(:steps) { opcodes.map { |opcode| -> { described_class.new(bus: FlatBus.new(0x0000 => opcode)).step } } }
 
-      it 'refuses it, telling the opcode and its address' do
-        expect { cpu.step }
-          .to raise_error(described_class::UnimplementedOpcode, 'opcode $80 at $0000 is not implemented yet')
+      let(:opcodes) do
+        [
+          *(0x10..0x30).step(0x10), # STOP, JR NZ and JR NC
+          *(0x18..0x38).step(0x10), # JR, JR Z and JR C
+          *(0x03..0x3B).step(0x08), # INC and DEC of pairs
+          *(0x04..0x3C).step(0x08), # INC of registers
+          *(0x05..0x3D).step(0x08), # DEC of registers
+          *(0x07..0x3F).step(0x08), # rotates of A, DAA, CPL, SCF and CCF
+          *(0x09..0x39).step(0x10), # ADD to HL
+          0x76, # HALT
+          *0x80..0xBF, # arithmetic and logic with registers
+          0xC0, # from here on: jumps, calls, returns, RST, DI, EI, the prefix $CB, and arithmetic with an operand
+          *0xC2..0xC4,
+          *0xC6..0xD0,
+          0xD2,
+          0xD4,
+          *0xD6..0xDA,
+          0xDC,
+          0xDE,
+          0xDF,
+          *0xE6..0xE9,
+          0xEE,
+          0xEF,
+          0xF3,
+          0xF6,
+          0xF7,
+          0xFB,
+          0xFE,
+          0xFF
+        ]
       end
-    end
 
-    context 'when the opcode is $90, SUB B, which is not implemented yet' do
-      subject(:cpu) { described_class.new(bus: FlatBus.new(0x0000 => 0x90)) }
-
-      it 'refuses it, telling the opcode and its address' do
-        expect { cpu.step }
-          .to raise_error(described_class::UnimplementedOpcode, 'opcode $90 at $0000 is not implemented yet')
-      end
-    end
-
-    context 'when the opcode is $A0, AND B, which is not implemented yet' do
-      subject(:cpu) { described_class.new(bus: FlatBus.new(0x0000 => 0xA0)) }
-
-      it 'refuses it, telling the opcode and its address' do
-        expect { cpu.step }
-          .to raise_error(described_class::UnimplementedOpcode, 'opcode $A0 at $0000 is not implemented yet')
-      end
-    end
-
-    context 'when the opcode is $B0, OR B, which is not implemented yet' do
-      subject(:cpu) { described_class.new(bus: FlatBus.new(0x0000 => 0xB0)) }
-
-      it 'refuses it, telling the opcode and its address' do
-        expect { cpu.step }
-          .to raise_error(described_class::UnimplementedOpcode, 'opcode $B0 at $0000 is not implemented yet')
-      end
-    end
-
-    context 'when the opcode is $CB, the prefix of the second table, which is not implemented yet' do
-      subject(:cpu) { described_class.new(bus: FlatBus.new(0x0000 => 0xCB)) }
-
-      it 'refuses it, telling the opcode and its address' do
-        expect { cpu.step }
-          .to raise_error(described_class::UnimplementedOpcode, 'opcode $CB at $0000 is not implemented yet')
-      end
-    end
-
-    context 'when the opcode is $D0, RET NC, which is not implemented yet' do
-      subject(:cpu) { described_class.new(bus: FlatBus.new(0x0000 => 0xD0)) }
-
-      it 'refuses it, telling the opcode and its address' do
-        expect { cpu.step }
-          .to raise_error(described_class::UnimplementedOpcode, 'opcode $D0 at $0000 is not implemented yet')
-      end
-    end
-
-    context 'when the opcode is $E6, AND n, which is not implemented yet' do
-      subject(:cpu) { described_class.new(bus: FlatBus.new(0x0000 => 0xE6)) }
-
-      it 'refuses it, telling the opcode and its address' do
-        expect { cpu.step }
-          .to raise_error(described_class::UnimplementedOpcode, 'opcode $E6 at $0000 is not implemented yet')
-      end
-    end
-
-    context 'when the opcode is $F3, DI, which is not implemented yet' do
-      subject(:cpu) { described_class.new(bus: FlatBus.new(0x0000 => 0xF3)) }
-
-      it 'refuses it, telling the opcode and its address' do
-        expect { cpu.step }
-          .to raise_error(described_class::UnimplementedOpcode, 'opcode $F3 at $0000 is not implemented yet')
-      end
-    end
-
-    context 'when the instruction is at $FFFF, the last address' do
-      subject(:cpu) { described_class.new(bus: FlatBus.new(0xFFFF => 0x00), registers:) }
-
-      let(:registers) { described_class::Registers.new(program_counter: 0xFFFF) }
-
-      it 'goes on at $0000' do
-        cpu.step
-
-        expect(cpu.registers.program_counter).to eq(0x0000)
-      end
+      it('refuses every one of them') { expect(steps).to all(raise_error(described_class::UnimplementedOpcode)) }
     end
 
     # What each opcode is: https://gekkio.fi/files/gb-docs/gbctr.pdf, table A.1. What it does: the cases of
@@ -1015,7 +934,20 @@ RSpec.describe Ruby::Gbc::Cpu do
       end
     end
 
-    # The pairs, the stack pointer and the addresses have 16 bits: https://gekkio.fi/files/gb-docs/gbctr.pdf, chapter 5.
+    # The program counter, the stack pointer, the pairs and the addresses have 16 bits:
+    # https://gekkio.fi/files/gb-docs/gbctr.pdf, chapter 5.
+    context 'when the instruction is at $FFFF, the last address' do
+      subject(:cpu) { described_class.new(bus: FlatBus.new(0xFFFF => 0x00), registers:) }
+
+      let(:registers) { described_class::Registers.new(program_counter: 0xFFFF) }
+
+      it 'goes on at $0000' do
+        cpu.step
+
+        expect(cpu.registers.program_counter).to eq(0x0000)
+      end
+    end
+
     context 'when LD A, (HL+) reads the last address' do
       subject(:cpu) { described_class.new(bus:, registers:) }
 
