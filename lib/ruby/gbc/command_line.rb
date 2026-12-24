@@ -14,13 +14,12 @@ module Ruby
       class ModelNotAvailable < Gbc::Error; end
 
       USAGE = <<~TEXT
-        Usage: ruby-gbc run ROM [options]
+        Usage: ruby-gbc ROM [options]
+               ruby-gbc run ROM [options]
 
-        `ruby-gbc run --help` explains the options.
+        The first plays in a window, and the second with none. `--help` after either explains its options.
       TEXT
-      HELP_OPTIONS = %w[-h --help].freeze
       VERSION_TEXT = "ruby-gbc #{VERSION}".freeze
-      VERSION_OPTIONS = %w[-v --version].freeze
 
       SUCCESS = 0
       FAILURE = 1
@@ -36,7 +35,7 @@ module Ruby
       # Gives the exit code of the program.
       def call
         check_arguments
-        run_command(*@arguments)
+        command.call
         # What Ruby still keeps would only fail to be written after the exit code is given.
         @output.flush
         SUCCESS
@@ -61,14 +60,11 @@ module Ruby
         raise InvalidUsage, 'one of the arguments is empty' if @arguments.any?(&:empty?)
       end
 
-      def run_command(command = nil, *arguments)
-        case command
-        when 'run' then Run.new(arguments, output: @output).call
-        when *HELP_OPTIONS then @output.puts(USAGE)
-        when *VERSION_OPTIONS then @output.puts(VERSION_TEXT)
-        when nil then raise InvalidUsage, 'what should it do?'
-        else raise InvalidUsage, "there is no command #{command.inspect}"
-        end
+      # A ROM in a file that is called just `run` is `./run`.
+      def command
+        return Run.new(@arguments.drop(1), output: @output) if @arguments.first == 'run'
+
+        Play.new(@arguments, output: @output)
       end
 
       def fail_with(message)
@@ -86,4 +82,5 @@ module Ruby
   end
 end
 
+require_relative 'command_line/play'
 require_relative 'command_line/run'

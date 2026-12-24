@@ -3,6 +3,7 @@
 require 'chunky_png'
 require 'open3'
 require 'ruby/gbc/command_line'
+require 'ruby/gbc/frontends/window'
 require 'stringio'
 require 'tmpdir'
 
@@ -21,16 +22,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
 
       it 'fails, and says how to use it', :aggregate_failures do
         expect(command_line.call).to eq(1)
-        expect(errors.string).to eq("ruby-gbc: what should it do?\n#{usage}")
-      end
-    end
-
-    context 'when the command does not exist' do
-      let(:arguments) { ['play'] }
-
-      it 'fails, and says so', :aggregate_failures do
-        expect(command_line.call).to eq(1)
-        expect(errors.string).to eq("ruby-gbc: there is no command \"play\"\n#{usage}")
+        expect(errors.string).to eq("ruby-gbc: which ROM?\n#{usage}")
       end
     end
 
@@ -39,7 +31,8 @@ RSpec.describe Ruby::Gbc::CommandLine do
 
       it 'explains itself, and does not fail', :aggregate_failures do
         expect(command_line.call).to eq(0)
-        expect(output.string).to eq(usage)
+        expect(output.string)
+          .to include('Usage: ruby-gbc ROM [options]', 'ruby-gbc run', '--scale NUMBER', '--model', '--jit', 'Keys:')
       end
     end
 
@@ -241,6 +234,137 @@ RSpec.describe Ruby::Gbc::CommandLine do
 
           expect(RubyVM::ZJIT).not_to have_received(:enable)
           expect(RubyVM::YJIT).not_to have_received(:enable)
+        end
+      end
+    end
+
+    # The window has specs of its own (spec/ruby/gbc/frontends/window_spec.rb).
+    context 'when it is asked to play in a window' do
+      let(:window) { instance_double(Ruby::Gbc::Frontends::Window, buttons: 0, paused?: false, close: nil) }
+
+      before do
+        allow(window).to receive(:closed?).and_return(false, true)
+        allow(window).to receive(:present)
+        allow(Ruby::Gbc::Frontends::Window).to receive(:new).and_return(window)
+      end
+
+      context 'but the scale is 0' do
+        let(:arguments) { %w[game.gb --scale 0] }
+
+        it('says so') do
+          expect { command_line.call }.to change(errors, :string).to("ruby-gbc: the scale cannot be 0\n#{usage}")
+        end
+      end
+
+      context 'but the scale is negative' do
+        let(:arguments) { %w[game.gb --scale -2] }
+
+        it('says so') do
+          expect { command_line.call }.to change(errors, :string).to("ruby-gbc: the scale cannot be -2\n#{usage}")
+        end
+      end
+
+      context 'but `run` comes after an option' do
+        let(:arguments) { %w[--jit yjit run game.gb] }
+
+        it('says that it comes first') do
+          expect { command_line.call }
+            .to change(errors, :string).to("ruby-gbc: `run` comes before the options\n#{usage}")
+        end
+      end
+
+      context 'but the ROM does not exist' do
+        let(:arguments) { %w[game.gb] }
+
+        it 'fails before it opens a window', :aggregate_failures do
+          expect(command_line.call).to eq(1)
+          expect(errors.string).to eq("ruby-gbc: game.gb: No such file or directory\n")
+          expect(Ruby::Gbc::Frontends::Window).not_to have_received(:new)
+        end
+      end
+
+      context 'but the model is the Game Boy Color' do
+        let(:arguments) { %w[game.gb --model cgb] }
+
+        it 'says that there is none yet' do
+          expect { command_line.call }
+            .to change(errors, :string).to("ruby-gbc: the Game Boy Color is not emulated yet, only the dmg\n")
+        end
+      end
+
+      context 'but there is no window to open' do
+        let(:arguments) { %w[game.gb] }
+
+        before do
+          File.binwrite('game.gb', RomImage.build)
+          allow(Ruby::Gbc::Frontends::Window)
+            .to receive(:new).and_raise(Ruby::Gbc::Frontends::Window::NotAvailable, 'no display')
+        end
+
+        it 'fails with a sentence', :aggregate_failures do
+          expect(command_line.call).to eq(1)
+          expect(errors.string).to eq("ruby-gbc: no display\n")
+        end
+      end
+
+      context 'but it fails while it plays' do
+        let(:arguments) { %w[game.gb] }
+
+        before do
+          File.binwrite('game.gb', RomImage.build)
+          allow(window).to receive(:present).and_raise(Interrupt)
+        end
+
+        it 'closes the window all the same', :aggregate_failures do
+          expect(command_line.call).to eq(130)
+          expect(window).to have_received(:close).once
+        end
+      end
+
+      context 'and it gets nothing but a ROM' do
+        let(:arguments) { ['folder/The Game.gb'] }
+
+        before do
+          Dir.mkdir('folder')
+          File.binwrite('folder/The Game.gb', RomImage.build)
+          allow(Ruby::Gbc::Frontends::Screenshots).to receive(:new).and_call_original
+        end
+
+        it 'plays until the window closes, and names the pictures after the game', :aggregate_failures do
+          expect(command_line.call).to eq(0)
+          expect(Ruby::Gbc::Frontends::Window)
+            .to have_received(:new)
+            .with(screenshots: an_instance_of(Ruby::Gbc::Frontends::Screenshots), messages: output, scale: 4)
+          expect(Ruby::Gbc::Frontends::Screenshots).to have_received(:new).with(name: 'The Game')
+          expect(window).to have_received(:present).once
+          expect(window).to have_received(:close).once
+        end
+      end
+
+      context 'and it gets a JIT' do
+        let(:arguments) { %w[game.gb --jit none] }
+
+        before do
+          File.binwrite('game.gb', RomImage.build)
+          allow(Ruby::Gbc::Frontends::Jit).to receive(:new).and_call_original
+        end
+
+        it 'plays with that one' do
+          command_line.call
+
+          expect(Ruby::Gbc::Frontends::Jit).to have_received(:new).with('none')
+        end
+      end
+
+      context 'and it gets a scale' do
+        let(:arguments) { %w[--scale 2 game.gb] }
+
+        before { File.binwrite('game.gb', RomImage.build) }
+
+        it 'opens a window of that scale' do
+          command_line.call
+
+          expect(Ruby::Gbc::Frontends::Window).to have_received(:new).with(hash_including(scale: 2))
         end
       end
     end
