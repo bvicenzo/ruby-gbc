@@ -1,6 +1,6 @@
 # 05 — CPU: control flow
 
-**Status:** in progress (base fe530a1)
+**Status:** done (2026-12-24)
 **Depends on:** [04](04-cpu-arithmetic-and-bits.md)
 **Loop:** plan loop, correctness loop
 
