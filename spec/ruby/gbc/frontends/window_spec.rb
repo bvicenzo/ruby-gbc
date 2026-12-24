@@ -1,0 +1,295 @@
+# frozen_string_literal: true
+
+require 'chunky_png'
+require 'open3'
+require 'ruby/gbc/frontends/png'
+require 'ruby/gbc/frontends/screenshots'
+require 'ruby/gbc/frontends/window'
+require 'stringio'
+
+# The keys are simulated inside raylib, and the window is hidden.
+RSpec.describe Ruby::Gbc::Frontends::Window, :window do
+  describe '.new' do
+    context 'when there is no display' do
+      let(:program) { 'Ruby::Gbc::Frontends::Window.new(screenshots: nil)' }
+
+      it 'raises NotAvailable', :aggregate_failures do
+        no_display = { 'DISPLAY' => nil, 'WAYLAND_DISPLAY' => nil }
+        libraries = %w[-Ilib -rruby/gbc -rruby/gbc/frontends/window]
+        output, status = Open3.capture2e(no_display, 'ruby', *libraries, '-e', program)
+
+        expect(output).to include('no window could be opened', 'Window::NotAvailable')
+        expect(status.exitstatus).to eq(1)
+      end
+    end
+
+    context 'when it fails after the window is open' do
+      before { allow(described_class::Picture).to receive(:new).and_raise(Interrupt) }
+
+      it 'closes the window, and lets the error go on', :aggregate_failures do
+        expect { described_class.new(screenshots: nil, hidden: true) }.to raise_error(Interrupt)
+        expect(Raylib.IsWindowReady).to be(false)
+      end
+    end
+
+    # raylib would stop until the window comes back, deaf even to Ctrl+C.
+    context 'when the window is minimised later on' do
+      after { Raylib.CloseWindow }
+
+      it 'goes on running' do
+        described_class.new(screenshots: nil, hidden: true)
+
+        expect(Raylib.IsWindowState(Raylib::FLAG_WINDOW_ALWAYS_RUN)).to be(true)
+      end
+    end
+
+    context 'when there is a display' do
+      before do
+        described_class::Library.load
+        # So that no window jumps in front of who runs the specs.
+        allow(Raylib).to receive(:ClearWindowState)
+      end
+
+      after { Raylib.CloseWindow }
+
+      it 'shows the window' do
+        described_class.new(screenshots: nil)
+
+        expect(Raylib).to have_received(:ClearWindowState).with(Raylib::FLAG_WINDOW_HIDDEN)
+      end
+    end
+  end
+
+  describe '#scale' do
+    subject(:window) { described_class.new(screenshots: nil, scale:, hidden: true) }
+
+    after { window.close }
+
+    context 'when the monitor has no room for the one that was asked for' do
+      let(:scale) { 1000 }
+
+      it 'is the largest that fits, and so is the window', :aggregate_failures do
+        expect(window.scale).to be_between(1, 999)
+        expect(Raylib.GetScreenWidth).to eq(160 * window.scale)
+      end
+    end
+
+    context 'when the monitor is small' do
+      let(:scale) { 9 }
+
+      before do
+        described_class::Library.load
+        allow(Raylib).to receive_messages(GetMonitorWidth: 1000, GetMonitorHeight: 600)
+      end
+
+      it('is the largest that fits') { expect(window.scale).to eq(4) }
+    end
+
+    context 'when the monitor has room for it' do
+      let(:scale) { 2 }
+
+      it 'is that one, and so is the window', :aggregate_failures do
+        expect(window.scale).to eq(2)
+        expect([Raylib.GetScreenWidth, Raylib.GetScreenHeight]).to eq([320, 288])
+      end
+    end
+  end
+
+  describe '#closed?' do
+    subject(:window) { described_class.new(screenshots: nil, hidden: true) }
+
+    before { window }
+
+    after { window.close }
+
+    context 'when the window is open' do
+      it { expect(window).not_to be_closed }
+    end
+
+    context 'when the system asks the window to close' do
+      before { allow(Raylib).to receive(:WindowShouldClose).and_return(true) }
+
+      it { expect(window).to be_closed }
+    end
+  end
+
+  describe '#buttons' do
+    subject(:window) { described_class.new(screenshots: nil, hidden: true) }
+
+    before { window }
+
+    after { window.close }
+
+    context 'when no key is held' do
+      it { expect(window.buttons).to eq(0) }
+    end
+
+    context 'when the keys of two buttons are held' do
+      before { %w[KEY_X KEY_LEFT].each { |key| SimulatedKeyboard.hold(key) } }
+
+      it('is both') { expect(window.buttons).to eq(Ruby::Gbc::Joypad::A | Ruby::Gbc::Joypad::LEFT) }
+    end
+
+    context 'when the key was released' do
+      before do
+        SimulatedKeyboard.hold('KEY_X')
+        SimulatedKeyboard.release('KEY_X')
+      end
+
+      it { expect(window.buttons).to eq(0) }
+    end
+  end
+
+  describe '#present' do
+    subject(:window) { described_class.new(screenshots:, messages:, scale:, hidden: true) }
+
+    let(:screenshots) { instance_double(Ruby::Gbc::Frontends::Screenshots, save: 'red.png') }
+    let(:messages) { StringIO.new }
+    let(:pacing) { instance_double(Ruby::Gbc::Frontends::FramePacing, wait: nil) }
+    let(:frame_rate) { instance_double(Ruby::Gbc::Frontends::FrameRate, tick: nil, to_s: '60.0 fps') }
+
+    before do
+      allow(Ruby::Gbc::Frontends::FramePacing).to receive(:new).and_return(pacing)
+      allow(Ruby::Gbc::Frontends::FrameRate).to receive(:new).and_return(frame_rate)
+      window
+      allow(Raylib).to receive(:DrawText).and_call_original
+    end
+
+    after { window.close }
+
+    context 'when the scale is 2' do
+      let(:scale) { 2 }
+
+      it 'fills the whole window, from the first frame on' do
+        white = Array.new(23_040, 0x7FFF)
+
+        expect(shown_pixels { window.present(white) }).to eq([[[255, 255, 255]] * 320] * 288)
+      end
+    end
+
+    context 'when the scale is 1' do
+      let(:scale) { 1 }
+      let(:frame_buffer) { Array.new(23_040, 0) }
+
+      context 'and no key is pressed' do
+        it 'counts the frame, waits for its time, and goes on', :aggregate_failures do
+          window.present(frame_buffer)
+
+          expect(frame_rate).to have_received(:tick).once
+          expect(pacing).to have_received(:wait).once
+          expect(window).to have_attributes(closed?: false, paused?: false)
+          expect(screenshots).not_to have_received(:save)
+          expect(Raylib).not_to have_received(:DrawText)
+        end
+      end
+
+      # https://github.com/mattcurrie/dmg-acid2
+      context 'and a ROM runs', test_rom: 'dmg-acid2/dmg-acid2.gb' do
+        let(:console) do
+          path = test_rom_path('dmg-acid2/dmg-acid2.gb')
+
+          Ruby::Gbc::Console.new(cartridge: Ruby::Gbc::Cartridge::Loader.from_file(path))
+        end
+
+        before { 10.times { console.run_frame } }
+
+        it 'shows the same picture, pixel by pixel, that is saved with no window' do
+          shown = shown_pixels { window.present(console.frame_buffer) }
+          saved = ChunkyPNG::Image.from_blob(Ruby::Gbc::Frontends::Png.encode(console.frame_buffer)).pixels
+
+          expect(shown.flatten(1)).to eq(saved.map { |colour| ChunkyPNG::Color.to_truecolor_bytes(colour) })
+        end
+      end
+
+      context 'and Escape is pressed' do
+        before { SimulatedKeyboard.hold('KEY_ESCAPE') }
+
+        it('closes') { expect { window.present(frame_buffer) }.to change(window, :closed?).to(true) }
+      end
+
+      context 'and P is pressed' do
+        before { SimulatedKeyboard.hold('KEY_P') }
+
+        it 'pauses, says so, and stays so while the key is held', :aggregate_failures do
+          2.times { window.present(frame_buffer) }
+
+          expect(window).to be_paused
+          expect(Raylib).to have_received(:DrawText).with('paused', any_args).twice
+        end
+
+        it 'goes on when it is pressed again' do
+          window.present(frame_buffer)
+          SimulatedKeyboard.release('KEY_P')
+          window.present(frame_buffer)
+          SimulatedKeyboard.hold('KEY_P')
+
+          expect { window.present(frame_buffer) }.to change(window, :paused?).to(false)
+        end
+      end
+
+      context 'and F is pressed' do
+        before { SimulatedKeyboard.hold('KEY_F') }
+
+        # The green of raylib.
+        it 'shows the frames per second, in green over the picture', :aggregate_failures do
+          pixels = shown_pixels { window.present(frame_buffer) }
+
+          expect(Raylib).to have_received(:DrawText).with('60.0 fps', any_args)
+          expect(pixels.flatten(1).uniq).to contain_exactly([0, 0, 0], [0, 228, 48])
+        end
+
+        it 'hides them when it is pressed again' do
+          window.present(frame_buffer)
+          SimulatedKeyboard.release('KEY_F')
+          window.present(frame_buffer)
+          SimulatedKeyboard.hold('KEY_F')
+          window.present(frame_buffer)
+
+          expect(Raylib).to have_received(:DrawText).twice
+        end
+      end
+
+      context 'and P is pressed with the frames per second on the screen' do
+        before { %w[KEY_F KEY_P].each { |key| SimulatedKeyboard.hold(key) } }
+
+        it 'says only that it is paused', :aggregate_failures do
+          window.present(frame_buffer)
+
+          expect(Raylib).to have_received(:DrawText).once
+          expect(Raylib).to have_received(:DrawText).with('paused', any_args)
+        end
+      end
+
+      context 'and S is pressed and the picture can be saved' do
+        before { SimulatedKeyboard.hold('KEY_S') }
+
+        it 'saves the picture, and says where', :aggregate_failures do
+          window.present(frame_buffer)
+
+          expect(screenshots).to have_received(:save).with(frame_buffer)
+          expect(messages.string).to eq("saved red.png\n")
+        end
+      end
+
+      context 'and S is pressed but the picture cannot be saved' do
+        before do
+          SimulatedKeyboard.hold('KEY_S')
+          allow(screenshots).to receive(:save).and_raise(Errno::ENOSPC)
+        end
+
+        it 'says so, and the game goes on', :aggregate_failures do
+          expect { window.present(frame_buffer) }.not_to raise_error
+          expect(messages.string).to eq("the picture was not saved: No space left on device\n")
+        end
+      end
+    end
+  end
+
+  describe '#close' do
+    subject(:window) { described_class.new(screenshots: nil, hidden: true) }
+
+    before { window }
+
+    it('closes the window') { expect { window.close }.to change(Raylib, :IsWindowReady).from(true).to(false) }
+  end
+end

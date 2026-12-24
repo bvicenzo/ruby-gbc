@@ -19,8 +19,10 @@ end
 require 'ruby/gbc'
 require_relative 'support/allocation_free_code'
 require_relative 'support/drawing_paths'
+require_relative 'support/drawn_pixels'
 require_relative 'support/fixed_line_ends'
 require_relative 'support/flat_bus'
+require_relative 'support/hidden_window'
 require_relative 'support/interrupted_frame'
 require_relative 'support/line_drawer_builder'
 require_relative 'support/line_length'
@@ -33,6 +35,8 @@ require_relative 'support/renderer_builder'
 require_relative 'support/required_files'
 require_relative 'support/rom_image'
 require_relative 'support/screenless_bus'
+require_relative 'support/shown_pixels'
+require_relative 'support/simulated_keyboard'
 require_relative 'support/sm83_case_data'
 require_relative 'support/sm83_cases'
 require_relative 'support/task_failure'
@@ -53,11 +57,18 @@ RSpec.configure do |config|
   RequiredFiles.new(tag: :local_rom, requirement: LocalRoms::Requirement.new).install(config)
 
   config.include(AllocationFreeCode)
+  config.include(ShownPixels, :window)
   config.include(Sm83Cases)
   config.include(TaskFailure, type: :task)
 
   # Examples tagged `slow: true` run a test ROM for seconds; they run only with SLOW=1, which one of CI's jobs sets.
   config.filter_run_excluding(slow: true) unless ENV['SLOW'] == '1'
+
+  # Examples tagged `:window` open a window, though a hidden one, and need a display; they run only with WINDOW=1.
+  config.filter_run_excluding(window: true) unless ENV['WINDOW'] == '1'
+
+  # Whoever asks for these examples and gets none has the wrong tag, and must not see green.
+  config.fail_if_no_examples = true if ENV.values_at('SLOW', 'WINDOW').include?('1')
 
   config.expect_with :rspec do |expectations|
     expectations.syntax = :expect

@@ -42,6 +42,38 @@ jobs:
           # A dot per example: the CI log stays short; .rspec keeps the documentation format for local runs.
           SPEC_OPTS: --format progress
 
+  # The examples tagged `:window`, on a display that exists only in memory, drawn by Mesa with no graphics card.
+  window:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      # raylib needs this library, which the image does not have.
+      - name: Install libOpenGL
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libopengl0 xvfb
+
+      - name: Cache the test ROMs and the CPU cases
+        uses: actions/cache@v6
+        with:
+          path: spec/fixtures/test_roms
+          key: test-roms-fast-${{ hashFiles('spec/fixtures/test_roms.yml') }}
+
+      - name: Fetch the test ROMs
+        run: bundle exec rake 'test_roms:fetch[roms]'
+
+      - name: Window tests
+        run: xvfb-run --auto-servernum bundle exec rspec --tag window
+        env:
+          WINDOW: '1'
+          SPEC_OPTS: --format progress
+
   # The examples tagged `slow: true`, which run a test ROM for seconds or every CPU case, under YJIT.
   slow:
     runs-on: ubuntu-latest

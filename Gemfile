@@ -5,6 +5,11 @@ source 'https://rubygems.org'
 # Specify your gem's dependencies in ruby-gbc.gemspec
 gemspec
 
+# The window. The core never loads it.
+group :frontends do
+  gem 'raylib-bindings', '~> 0.8.5', require: false
+end
+
 group :development, :test do
   gem 'chunky_png', '~> 1.4', require: false
   gem 'irb'
