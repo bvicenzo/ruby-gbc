@@ -88,7 +88,7 @@ A write that the CPU finishes at the dot `d` counts from:
 
 1. **The DMG's shades are neutral greys.** They are a table given to the console, so another one needs no other change.
 2. **Nothing is drawn at the end of each line.** The plan had that too. A frame with no writes is the same picture if
-   all its lines are drawn at the end, and 144 events less.
+   all its lines are drawn at the end, and that saves 144 events.
 3. **The first picture after the LCD is turned on is blank**, and so are all while it is off
    ([LCDC.7](https://gbdev.io/pandocs/LCDC.html#lcdc7--lcd-enable)). `firstwhite` judges it.
 4. **For one dot, a write to BGP joins the old value and the new one.** The judges disagree here. Mealybug's pictures,

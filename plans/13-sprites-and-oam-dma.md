@@ -65,7 +65,7 @@ Out: the time objects add to mode 3 (plan 14), the CGB's priorities (plan 26), O
 
 ## Manual test
 
-1. Run `bundle exec rake 'test_roms:compare[dmg-acid2/dmg-acid2.gb]'`. Expected: "identical", and a smiling face in the
+1. Run `bundle exec rake test_roms:compare ROM='dmg-acid2/dmg-acid2.gb'`. Expected: "identical", and a smiling face in the
    PNG under `tmp/`.
 
 ## Jargon

@@ -57,7 +57,7 @@ None yet.
 
 ## Manual test
 
-1. Run `bundle exec rake 'test_roms:compare[blargg/interrupt_time/interrupt_time.gb]'`. Expected: "identical".
+1. Run `bundle exec rake test_roms:compare ROM='blargg/interrupt_time/interrupt_time.gb'`. Expected: "identical".
 
 ## Jargon
 

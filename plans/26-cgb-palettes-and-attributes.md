@@ -56,7 +56,7 @@ Out: DMG games on the Color (plan 27).
 
 ## Manual test
 
-1. Run `bundle exec rake 'test_roms:compare[cgb-acid2/cgb-acid2.gbc]'`. Expected: "identical", and a coloured face.
+1. Run `bundle exec rake test_roms:compare ROM='cgb-acid2/cgb-acid2.gbc'`. Expected: "identical", and a coloured face.
 
 ## Jargon
 
