@@ -20,9 +20,9 @@ was zero. With these the CPU can run real programs.
   ([Interrupts](https://gbdev.io/pandocs/Interrupts.html)). `RETI` takes effect at once.
 - `STOP` is unusual: no licensed game uses it but to switch the speed of the CGB
   ([Using the STOP Instruction](https://gbdev.io/pandocs/Reducing_Power_Consumption.html)).
-- The registers after the DMG's boot ROM are documented, and two of its flags depend on the cartridge: H and C are off
-  when the header checksum is `$00`, and on otherwise
-  ([Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html)).
+- The registers after the DMG's boot ROM are documented
+  ([Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html)), and two of the flags depend on the header
+  checksum of the cartridge (decision 4).
 
 ## Scope
 
@@ -60,11 +60,18 @@ Settled with the user on 2026-12-24.
    say 2, while the sm83 case file `10.json` moves the program counter by 1. The documentation is the truth, and the
    cases were translated from another emulator, so **`10.json` is not run**. No test ROM that we found decides it for
    the DMG. Pan Docs also has the exception, 1 byte when an interrupt is pending, which plan 06 adds.
+   They disagree on its time too: gb-opcodes gives 4 clocks, 1 machine cycle, to the whole instruction, and SameBoy
+   spends another to read the second byte, with a note that nobody verified it. We follow SameBoy.
 2. **The sm83 cases of `HALT` have 3 machine cycles: the instruction takes 1, and the CPU rests for the other 2.** The
    runner lets a halted CPU rest until the cycles of the case have passed. It looks at the state of the CPU, not at the
    opcode.
 3. **The registers after the DMG's boot ROM come forward from plan 06**, because the tracer starts from them.
    `Dmg.registers_after_boot(header)` gives them, and the header says its checksum.
+4. **After boot, H is on when the low 4 bits of the checksum are not 0, and C when the checksum is not `$00`.** Pan Docs
+   says that both are off when the checksum is `$00`, and both on otherwise. The
+   [disassembly of the boot ROM](https://gbdev.gg8.se/wiki/articles/Gameboy_Bootstrap_ROM) says more: the flags are what
+   is left of its last sum, at `$00F9`, which adds the checksum and gives `$00`. We follow the program itself. No test
+   ROM that we found decides it, and Pokémon Red, whose checksum is `$20`, is one of the few where they differ.
 
 ## Tasks
 
@@ -94,12 +101,14 @@ Settled with the user on 2026-12-24.
   states: interrupts enabled or about to be, halted, stopped and locked up. `Cpu::UnimplementedOpcode` is gone.
 - `Sm83Cases` compares `ime` and `ei` in every case, and lets a halted CPU rest for the cycles that are left.
 - `Dmg.registers_after_boot`, `Cartridge::Header#checksum`, `Bus#peek` and `Debug::Tracer`.
-- `rake cpu:trace`. `RequestedRom`, in `rakelib/`, which the plan did not have, opens the ROM for it and for
-  `rom:header`.
+- `rake cpu:trace`, which `CpuTraceReport` prints. `RequestedRom`, in `rakelib/`, which the plan did not have, opens the
+  ROM for it and for `rom:header`.
 - `TestRoms::ZipArchive#lines_of`, which the plan did not have, reads a reference log line by line. Plan 06 can use it.
 - The tracer agrees with the first 1000 lines of the log of `06-ld r,r.gb`, in the slow suite. A comparison by hand, up
   to 400 000 lines of each of the 11 logs, found one difference, in `02-interrupts.gb`, where the first interrupt has to
   be taken.
+- That ROM declares MBC1, which we do not have yet, so the spec of the tracer reads it as a cartridge with no mapper. It
+  has 32 KiB, and those lines change no bank.
 
 ## References
 
@@ -125,6 +134,6 @@ Blargg's ROMs declare a mapper that we only have from plan 08, so `cpu:trace` re
 ## Jargon
 
 - **Stack**: a pile in memory where a call leaves the address to come back to.
-- **Trace**: a log with the CPU's state before every instruction.
+- **Trace**: a log with the CPU's state before every instruction. `PCMEM` is the four bytes from the program counter on.
 - **IME**: the CPU's own switch for interrupts. `EI` turns it on and `DI` off.
 - **Relative jump**: a jump that says how far to go, ahead or back, and not where to.

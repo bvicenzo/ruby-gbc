@@ -9,7 +9,8 @@ module Ruby
       #
       # The comments name the instructions as table A.1 of https://gekkio.fi/files/gb-docs/gbctr.pdf does. `n` and `nn`
       # are the 8 or 16 bits after the opcode, `e` is 8 bits with a sign, and parentheses are the byte at an address. In a
-      # row that is full, the last opcode is the `else`, because a `case` with no `else` has a branch that never runs.
+      # row that is full, the last opcode is the `else`, because a `case` with no `else` has a branch that never runs. In
+      # the rows $D, $E and $F the `else` is the undefined opcodes, so a line that is missing there would lock the CPU up.
       module Dispatch # rubocop:disable Metrics/ModuleLength
         private
 

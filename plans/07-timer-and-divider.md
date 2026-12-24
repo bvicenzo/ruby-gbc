@@ -34,6 +34,8 @@ Out: the sound's use of DIV (plan 21), double speed (plan 28), beyond leaving ro
 - The deadline is the dot of the next interrupt, recomputed on each write and overflow; a stopped timer answers a large
   Integer.
 - The model's TAC rule is an object given at construction.
+- `STOP` resets DIV, which only ticks again when the console wakes
+  ([Timer](https://gbdev.io/pandocs/Timer_and_Divider_Registers.html)); since plan 05 it does neither.
 
 ## Tasks
 

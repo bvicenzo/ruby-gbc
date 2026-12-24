@@ -31,6 +31,8 @@ Out: keyboards and gamepads (plans 18 and 35), the Super Game Boy's use of the r
   asks a frontend for anything.
 - Opposite directions held together are possible on a keyboard and not on a real pad. The frontend filters them, not the
   core.
+- A button wakes the console from `STOP`, which nothing does since plan 05. With a selected button already held, `STOP`
+  halts the CPU or does nothing ([chart](https://gbdev.io/pandocs/Reducing_Power_Consumption.html)).
 - An input script is a YAML list of frame numbers and buttons, so a run can be repeated exactly.
 
 ## Tasks

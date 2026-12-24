@@ -101,8 +101,7 @@ the instruction, so there is nothing to compare.
   ([plan 05](../plans/05-cpu-control-flow.md), decision 1). Our own examples check it.
 - **`76.json`, `HALT`, has 3 machine cycles.** The instruction takes 1, and the CPU is already at rest in the other 2.
 
-The cases were translated from
-the CPU of another emulator, Ares, and not recorded on a console
+The cases were translated from the CPU of another emulator, Ares, and not recorded on a console
 ([their README](https://github.com/SingleStepTests/sm83)), so the ROMs still have the last word.
 
 | ROM | Model | Result | Plan | Notes |

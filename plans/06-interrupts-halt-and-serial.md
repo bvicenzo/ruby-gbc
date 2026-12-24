@@ -77,7 +77,8 @@ Out: the timer (plan 07), a real link cable (backlog).
 1. Whether the runner prints serial text live. Recommendation: yes in the rake task, no in the specs.
 2. How to run Blargg's CPU ROMs before plan 08. All of `cpu_instrs/individual`, `instr_timing` and `mem_timing` declare
    MBC1, though they have only 32 KiB, and `Mappers.build` refuses it. Recommendation: bring the smallest part of `Mbc1`
-   forward, the choice of the ROM bank, instead of treating the cartridge as one with no mapper.
+   forward, the choice of the ROM bank, instead of treating the cartridge as one with no mapper. The spec
+   of `Debug::Tracer` does that since plan 05, and uses the right mapper from here on.
 
 ## References
 

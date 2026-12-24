@@ -7,9 +7,9 @@ module Ruby
       # (https://github.com/robert/gameboy-doctor), so that a run can be compared with theirs. It creates objects, so it
       # is not for hot paths.
       class Tracer
-        REGISTERS = 'A:%<accumulator>02X F:%<flags>02X B:%<register_b>02X C:%<register_c>02X D:%<register_d>02X ' \
-                    'E:%<register_e>02X H:%<register_h>02X L:%<register_l>02X ' \
-                    'SP:%<stack_pointer>04X PC:%<program_counter>04X'
+        REGISTERS_FORMAT = 'A:%<accumulator>02X F:%<flags>02X B:%<register_b>02X C:%<register_c>02X ' \
+                           'D:%<register_d>02X E:%<register_e>02X H:%<register_h>02X L:%<register_l>02X ' \
+                           'SP:%<stack_pointer>04X PC:%<program_counter>04X'
         # The longest instruction has 3 bytes; the format shows one more.
         SHOWN_BYTES = 4
 
@@ -22,7 +22,7 @@ module Ruby
         def line
           registers = @cpu.registers
 
-          "#{format(REGISTERS, registers.to_h)} PCMEM:#{bytes_at(registers.program_counter)}"
+          "#{format(REGISTERS_FORMAT, registers.to_h)} PCMEM:#{bytes_at(registers.program_counter)}"
         end
 
         private
