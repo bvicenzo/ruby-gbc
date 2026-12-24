@@ -59,6 +59,8 @@ module Ruby
           @height = tall ? TALL_HEIGHT : HEIGHT
         end
 
+        def tall? = @height == TALL_HEIGHT
+
         # While an OAM DMA runs, the PPU finds nothing (https://gbdev.io/pandocs/OAM_DMA_Transfer.html).
         def hide_objects(after_dot, until_dot)
           @hidden_after = after_dot

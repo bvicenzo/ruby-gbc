@@ -31,7 +31,8 @@ module Ruby
       PICTURE_REGISTERS_AFTER_BOOT = {
         Ppu::LCD_CONTROL => 0x91,
         Ppu::BACKGROUND_PALETTE => 0xFC,
-        **Ppu::OBJECT_PALETTES.to_h { |address| [address, 0xFF] }
+        Ppu::FIRST_OBJECT_PALETTE => 0xFF,
+        Ppu::SECOND_OBJECT_PALETTE => 0xFF
       }.freeze
 
       # What the boot ROM leaves in the CPU when it hands over to the game

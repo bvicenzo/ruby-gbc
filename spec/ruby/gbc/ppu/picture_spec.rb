@@ -17,6 +17,23 @@ RSpec.describe Ruby::Gbc::Ppu::Picture do
     end
   end
 
+  # https://gbdev.io/pandocs/Palettes.html#ff48ff49--obp0-obp1-non-cgb-mode-only-obj-palette-0-1-data
+  describe '#change_object_palette' do
+    subject(:picture) { described_class.new(shades: [10, 11, 12, 13]) }
+
+    it 'gives a shade to each colour number of that palette, after those of the one before', :aggregate_failures do
+      picture.change_object_palette(0, 0b11_00_01_10)
+      picture.change_object_palette(1, 0b00_01_10_11)
+
+      expect(picture.object_colours).to eq([12, 11, 10, 13, 13, 12, 11, 10])
+    end
+
+    # The renderer keeps the list for itself.
+    it 'changes the same list' do
+      expect { picture.change_object_palette(0, 0b11_00_01_10) }.not_to(change { picture.object_colours.object_id })
+    end
+  end
+
   describe '#complete' do
     subject(:picture) { described_class.new(shades: [10, 11, 12, 13]) }
 

@@ -7,7 +7,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
   # https://gbdev.io/pandocs/pixel_fifo.html#fifo-pixel-fetcher
   describe '#catch_up' do
     context 'when no frame started' do
-      subject(:renderer) { described_class.new(fetcher:, picture:) }
+      subject(:renderer) { RendererBuilder.with_no_objects(fetcher:, picture:) }
 
       let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
       let(:fetcher) { Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.stripes) }
@@ -16,7 +16,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
     end
 
     context 'when a frame started' do
-      subject(:renderer) { described_class.new(fetcher:, picture:) }
+      subject(:renderer) { RendererBuilder.with_no_objects(fetcher:, picture:) }
 
       let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
       let(:fetcher) { Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.stripes) }
@@ -69,7 +69,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
 
     # The pixels before the first column are dropped, one in each dot (https://gbdev.io/pandocs/Rendering.html).
     context 'when the scroll has a fine part' do
-      subject(:renderer) { described_class.new(fetcher:, picture:) }
+      subject(:renderer) { RendererBuilder.with_no_objects(fetcher:, picture:) }
 
       let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
       let(:fetcher) { Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.stripes) }
@@ -131,7 +131,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
     # https://gbdev.io/pandocs/Window.html. The background is black, and the window has stripes of 8 pixels, light and
     # dark. LCDC has 1111_0001: the window is on, and its map is the second.
     context 'when the window starts in the middle of a line' do
-      subject(:renderer) { described_class.new(fetcher:, picture:) }
+      subject(:renderer) { RendererBuilder.with_no_objects(fetcher:, picture:) }
 
       let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
       let(:fetcher) { Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.black_under_stripes) }
@@ -172,7 +172,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
     end
 
     context 'when the background is off in LCDC and the window on' do
-      subject(:renderer) { described_class.new(fetcher:, picture:) }
+      subject(:renderer) { RendererBuilder.with_no_objects(fetcher:, picture:) }
 
       let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
       let(:fetcher) { Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.black_under_stripes) }
@@ -191,7 +191,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
     end
 
     context 'when WX is 0' do
-      subject(:renderer) { described_class.new(fetcher:, picture:) }
+      subject(:renderer) { RendererBuilder.with_no_objects(fetcher:, picture:) }
 
       let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
       let(:fetcher) { Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.black_under_stripes) }
@@ -236,7 +236,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
 
     # Plan 12, decision 2.
     context 'when WX is 166' do
-      subject(:renderer) { described_class.new(fetcher:, picture:) }
+      subject(:renderer) { RendererBuilder.with_no_objects(fetcher:, picture:) }
 
       let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
       let(:fetcher) { Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.black_under_stripes) }
@@ -258,7 +258,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
     # Each row of the window's tile has a colour of its own. Plan 12, decision 2: the first line uses the first row,
     # though it does not have the window.
     context 'when WX is 166 in many lines' do
-      subject(:renderer) { described_class.new(fetcher:, picture:) }
+      subject(:renderer) { RendererBuilder.with_no_objects(fetcher:, picture:) }
 
       let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
       let(:fetcher) do
@@ -281,7 +281,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
 
     # Each row of the window's tile has a colour of its own.
     context 'when the window is off in some lines' do
-      subject(:renderer) { described_class.new(fetcher:, picture:) }
+      subject(:renderer) { RendererBuilder.with_no_objects(fetcher:, picture:) }
 
       let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
       let(:fetcher) do
@@ -374,11 +374,141 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
 
       it('draws the same as dot by dot') { expect(paths.differences).to be_empty }
     end
+
+    # https://gbdev.io/pandocs/OAM.html. The background has stripes of 8 pixels, 0 to 3 in turns, and the tile 4 has the
+    # colour number 1 in its left half. LCDC has 1001_0011: the objects are on.
+    context 'when a line has an object' do
+      subject(:renderer) { RendererBuilder.with_objects(video_bytes:, object_bytes:, picture:) }
+
+      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+      let(:video_bytes) { VideoMemoryImage.stripes_and([0xF0, 0x00] * 8) }
+      let(:object_bytes) { ObjectMemoryImage.with([16 + 2, 8 + 21, 4, 0]) }
+
+      before do
+        renderer.change_control(0, 0b1001_0011)
+        renderer.change_object_palette(0, 0, 0b11_10_01_00)
+        renderer.change_object_palette(0, 1, 0b00_01_10_11)
+        renderer.start(0)
+      end
+
+      it 'has it over the background, which shows through its transparent pixels' do
+        renderer.catch_up(3 * 456)
+
+        expect(picture.drawn_frame[(2 * 160) + 16, 16]).to eq([2, 2, 2, 2, 2, 1, 1, 1, 1, 3, 3, 3, 3, 3, 3, 3])
+      end
+
+      it 'does not have it in the lines out of its rows' do
+        renderer.catch_up(11 * 456)
+
+        columns = picture.drawn_frame.each_slice(160).first(11).map { |line| line[21] }
+        expect(columns).to eq([2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2])
+      end
+
+      it 'creates no object of Ruby' do
+        dot = 0
+
+        expect { renderer.catch_up(dot += 70_224) }.to allocate_nothing
+      end
+    end
+
+    # The columns 16 to 31 of the background have the colour numbers 2 and 3, and the 32 to 39 have the 0.
+    context 'when the background goes over an object' do
+      subject(:renderer) { RendererBuilder.with_objects(video_bytes:, object_bytes:, picture:) }
+
+      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+      let(:video_bytes) { VideoMemoryImage.stripes_and([0xFF, 0x00] * 8) }
+      let(:object_bytes) { ObjectMemoryImage.with([16, 8 + 28, 4, 0b1000_0000]) }
+
+      before do
+        renderer.change_control(0, 0b1001_0011)
+        renderer.change_object_palette(0, 0, 0b11_10_01_00)
+        renderer.change_object_palette(0, 1, 0b00_01_10_11)
+        renderer.start(0)
+      end
+
+      it 'has the object only where the background has the colour number 0' do
+        renderer.catch_up(456)
+
+        expect(picture.drawn_frame[28, 8]).to eq([3, 3, 3, 3, 1, 1, 1, 1])
+      end
+
+      # https://gbdev.io/pandocs/LCDC.html#lcdc0--bg-and-window-enablepriority
+      it 'has all of the object when the background is off' do
+        renderer.change_control(0, 0b1001_0010)
+        renderer.catch_up(456)
+
+        expect(picture.drawn_frame[28, 8]).to all(eq(1))
+      end
+    end
+
+    # https://gbdev.io/pandocs/Palettes.html#ff48ff49--obp0-obp1-non-cgb-mode-only-obj-palette-0-1-data
+    context 'when two objects use different palettes' do
+      subject(:renderer) { RendererBuilder.with_objects(video_bytes:, object_bytes:, picture:) }
+
+      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+      let(:video_bytes) { VideoMemoryImage.stripes_and([0xFF, 0x00] * 8) }
+      let(:object_bytes) { ObjectMemoryImage.with([16, 8, 4, 0], [16, 16, 4, 0b0001_0000]) }
+
+      before do
+        renderer.change_control(0, 0b1001_0011)
+        renderer.change_object_palette(0, 0, 0b11_10_01_00)
+        renderer.change_object_palette(0, 1, 0b00_01_10_11)
+        renderer.start(0)
+      end
+
+      it 'has the shades of each' do
+        renderer.catch_up(456)
+
+        expect(picture.drawn_frame.first(16)).to eq(([1] * 8) + ([2] * 8))
+      end
+    end
+
+    context 'when it draws many dots at once and there are objects' do
+      subject(:paths) do
+        object_bytes = ObjectMemoryImage.with([16, 0, 1, 0], [16, 5, 3, 0], [16 + 2, 80, 2, 0b1000_0000])
+
+        DrawingPaths.new(
+          VideoMemoryImage.with(0x8010 => [0x5A, 0x3C] * 24, 0x9800 => [0, 1] * 512),
+          object_bytes:,
+          registers: { change_control: 0b1001_0011 }
+        )
+      end
+
+      it('draws the same as dot by dot, with every X') { expect(paths.differences_by_object_column).to be_empty }
+    end
+
+    context 'when it draws many dots at once and the palette of the objects changes' do
+      subject(:paths) do
+        DrawingPaths.new(
+          VideoMemoryImage.with(0x8010 => [0x5A, 0x3C] * 8),
+          object_bytes: ObjectMemoryImage.with([16 + 2, 50, 1, 0], [16 + 2, 90, 1, 0]),
+          change: :change_object_palette,
+          value: 0b01_10_11_00,
+          registers: { change_control: 0b1001_0011 }
+        )
+      end
+
+      it('draws the same as dot by dot') { expect(paths.differences).to be_empty }
+    end
+
+    context 'when it draws many dots at once and the objects go off' do
+      subject(:paths) do
+        DrawingPaths.new(
+          VideoMemoryImage.with(0x8010 => [0x5A, 0x3C] * 8),
+          object_bytes: ObjectMemoryImage.with([16 + 2, 50, 1, 0], [16 + 2, 90, 1, 0]),
+          change: :change_control,
+          value: 0b1001_0001,
+          registers: { change_control: 0b1001_0011 }
+        )
+      end
+
+      it('draws the same as dot by dot') { expect(paths.differences).to be_empty }
+    end
   end
 
   # Each row of the window's tile has a colour of its own. The LCD goes off and on in the first line.
   describe '#start' do
-    subject(:renderer) { described_class.new(fetcher:, picture:) }
+    subject(:renderer) { RendererBuilder.with_no_objects(fetcher:, picture:) }
 
     let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
     let(:fetcher) do
@@ -402,7 +532,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
   end
 
   describe '#stop' do
-    subject(:renderer) { described_class.new(fetcher:, picture:) }
+    subject(:renderer) { RendererBuilder.with_no_objects(fetcher:, picture:) }
 
     let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
     let(:fetcher) { Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.stripes) }
@@ -420,7 +550,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
   # https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/scx_during_m3
   describe '#change_scroll_x' do
     context 'when only the tile changes' do
-      subject(:renderer) { described_class.new(fetcher:, picture:) }
+      subject(:renderer) { RendererBuilder.with_no_objects(fetcher:, picture:) }
 
       let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
       let(:fetcher) { Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.stripes) }
@@ -444,7 +574,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
     end
 
     context 'when the fine part changes' do
-      subject(:renderer) { described_class.new(fetcher:, picture:) }
+      subject(:renderer) { RendererBuilder.with_no_objects(fetcher:, picture:) }
 
       let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
       let(:fetcher) { Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.stripes) }
@@ -483,7 +613,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
 
   # Gambatte's `scy` judges it: https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/scy
   describe '#change_scroll_y' do
-    subject(:renderer) { described_class.new(fetcher:, picture:) }
+    subject(:renderer) { RendererBuilder.with_no_objects(fetcher:, picture:) }
 
     let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
     let(:fetcher) do
@@ -512,7 +642,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
 
   # Mealybug's `m3_wx_6_change` judges it: https://github.com/mattcurrie/mealybug-tearoom-tests
   describe '#change_window_x' do
-    subject(:renderer) { described_class.new(fetcher:, picture:) }
+    subject(:renderer) { RendererBuilder.with_no_objects(fetcher:, picture:) }
 
     let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
     let(:fetcher) { Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.black_under_stripes) }
@@ -541,7 +671,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
 
   # Mealybug's `m2_win_en_toggle` judges it: https://github.com/mattcurrie/mealybug-tearoom-tests
   describe '#change_window_y' do
-    subject(:renderer) { described_class.new(fetcher:, picture:) }
+    subject(:renderer) { RendererBuilder.with_no_objects(fetcher:, picture:) }
 
     let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
     let(:fetcher) { Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.black_under_stripes) }
@@ -606,7 +736,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
   # Mealybug's `m3_bgp_change` judges it (plan 11, decision 4):
   # https://github.com/mattcurrie/mealybug-tearoom-tests
   describe '#change_background_palette' do
-    subject(:renderer) { described_class.new(fetcher:, picture:) }
+    subject(:renderer) { RendererBuilder.with_no_objects(fetcher:, picture:) }
 
     let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
     let(:fetcher) { Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.with({})) }
@@ -625,9 +755,99 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
   end
 
   # https://gbdev.io/pandocs/LCDC.html
+  # The object is in the first 8 columns, and the pixel of the column 0 comes out at the dot 94.
+  describe '#change_object_palette' do
+    subject(:renderer) { RendererBuilder.with_objects(video_bytes:, object_bytes:, picture:) }
+
+    let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+    let(:video_bytes) { VideoMemoryImage.stripes_and([0xFF, 0x00] * 8) }
+    let(:object_bytes) { ObjectMemoryImage.with([16, 8, 4, 0]) }
+
+    before do
+      renderer.change_control(0, 0b1001_0011)
+      renderer.change_object_palette(0, 0, 0b00_00_01_00)
+      renderer.start(0)
+    end
+
+    # As the palette of the background does.
+    it 'counts from that dot on, and in the one before the two values are together' do
+      renderer.change_object_palette(94 + 4, 0, 0b00_00_10_00)
+      renderer.catch_up(456)
+
+      expect(picture.drawn_frame.first(8)).to eq([1, 1, 1, 3, 2, 2, 2, 2])
+    end
+
+    it 'does not change the other palette' do
+      renderer.change_object_palette(0, 1, 0b00_00_10_00)
+      renderer.catch_up(456)
+
+      expect(picture.drawn_frame.first(8)).to all(eq(1))
+    end
+  end
+
+  # OAM is about to change: https://gbdev.io/pandocs/OAM.html#writing-data-to-oam.
+  describe '#catch_up_with_search' do
+    subject(:renderer) { RendererBuilder.with_objects(video_bytes:, object_bytes:, picture:) }
+
+    let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+    let(:video_bytes) { VideoMemoryImage.stripes_and([0xFF, 0x00] * 8) }
+    let(:object_bytes) { ObjectMemoryImage.with([16 + 1, 8, 4, 0]) }
+
+    before do
+      renderer.change_control(0, 0b1001_0011)
+      renderer.change_object_palette(0, 0, 0b00_00_01_00)
+      renderer.start(0)
+    end
+
+    it 'finds the objects of the next line that are looked at before that dot' do
+      renderer.catch_up_with_search(456 + 4)
+      object_bytes[0] = 0
+      renderer.catch_up(2 * 456)
+
+      expect(picture.drawn_frame[160, 8]).to all(eq(1))
+    end
+
+    it 'leaves the others for later' do
+      renderer.catch_up_with_search(456 + 3)
+      object_bytes[0] = 0
+      renderer.catch_up(2 * 456)
+
+      expect(picture.drawn_frame[160, 8]).to all(eq(0))
+    end
+  end
+
+  # https://gbdev.io/pandocs/OAM_DMA_Transfer.html
+  describe '#hide_objects' do
+    subject(:renderer) { RendererBuilder.with_objects(video_bytes:, object_bytes:, picture:) }
+
+    let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+    let(:video_bytes) { VideoMemoryImage.stripes_and([0xFF, 0x00] * 8) }
+    let(:object_bytes) { ObjectMemoryImage.with([16, 8, 4, 0]) }
+
+    before do
+      renderer.change_control(0, 0b1001_0011)
+      renderer.change_object_palette(0, 0, 0b00_00_01_00)
+      renderer.start(0)
+    end
+
+    it 'takes them from the lines that are searched in that time, and not from the others' do
+      renderer.hide_objects(300, 300 + 640)
+      renderer.catch_up(5 * 456)
+
+      expect(picture.drawn_frame.each_slice(160).first(5).map(&:first)).to eq([1, 0, 0, 1, 1])
+    end
+
+    it 'keeps those that the search found before' do
+      renderer.hide_objects(20, 640)
+      renderer.catch_up(456)
+
+      expect(picture.drawn_frame.first(8)).to all(eq(1))
+    end
+  end
+
   describe '#change_control' do
     context 'when the background goes off' do
-      subject(:renderer) { described_class.new(fetcher:, picture:) }
+      subject(:renderer) { RendererBuilder.with_no_objects(fetcher:, picture:) }
 
       let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
       let(:fetcher) do
@@ -650,7 +870,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
     # SameBoy joins the two values of this bit for a dot, as with the palette
     # (https://github.com/LIJI32/SameBoy/blob/master/Core/sm83_cpu.c, GB_CONFLICT_DMG_LCDC).
     context 'when the background goes on' do
-      subject(:renderer) { described_class.new(fetcher:, picture:) }
+      subject(:renderer) { RendererBuilder.with_no_objects(fetcher:, picture:) }
 
       let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
       let(:fetcher) do
@@ -671,7 +891,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
     end
 
     context 'when the map changes' do
-      subject(:renderer) { described_class.new(fetcher:, picture:) }
+      subject(:renderer) { RendererBuilder.with_no_objects(fetcher:, picture:) }
 
       let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
       let(:fetcher) do
@@ -696,9 +916,68 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
       end
     end
 
+    # The object is in the first 8 columns, and the pixel of the column 0 comes out at the dot 94.
+    context 'when the objects go off' do
+      subject(:renderer) { RendererBuilder.with_objects(video_bytes:, object_bytes:, picture:) }
+
+      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+      let(:video_bytes) { VideoMemoryImage.stripes_and([0xFF, 0x00] * 8) }
+      let(:object_bytes) { ObjectMemoryImage.with([16, 8, 4, 0]) }
+
+      before do
+        renderer.change_control(0, 0b1001_0011)
+        renderer.change_object_palette(0, 0, 0b00_00_01_00)
+        renderer.start(0)
+      end
+
+      it 'has none from that dot on' do
+        renderer.change_control(94 + 5, 0b1001_0001)
+        renderer.catch_up(456)
+
+        expect(picture.drawn_frame.first(8)).to eq([1, 1, 1, 1, 1, 0, 0, 0])
+      end
+    end
+
+    # https://gbdev.io/pandocs/LCDC.html#lcdc2--obj-size. The tile 5, under the 4, has the colour number 1.
+    context 'when the objects become tall' do
+      subject(:renderer) { RendererBuilder.with_objects(video_bytes:, object_bytes:, picture:) }
+
+      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+      let(:video_bytes) { VideoMemoryImage.stripes_and(([0] * 16) + ([0xFF, 0x00] * 8)) }
+      let(:object_bytes) { ObjectMemoryImage.with([16, 8, 4, 0]) }
+
+      before do
+        renderer.change_control(0, 0b1001_0011)
+        renderer.change_object_palette(0, 0, 0b00_00_01_00)
+        renderer.start(0)
+      end
+
+      it 'has their second tile in the lines after it' do
+        renderer.change_control((8 * 456) + 300, 0b1001_0111)
+        renderer.catch_up(17 * 456)
+
+        columns = picture.drawn_frame.each_slice(160).first(17).map(&:first)
+        expect(columns).to eq(([0] * 9) + ([1] * 7) + [0])
+      end
+
+      it 'has it in a line whose search has not looked at them yet' do
+        renderer.change_control((8 * 456) + 3, 0b1001_0111)
+        renderer.catch_up(9 * 456)
+
+        expect(picture.drawn_frame[8 * 160]).to eq(1)
+      end
+
+      it 'does not have it in a line whose search already looked at them' do
+        renderer.change_control((8 * 456) + 4, 0b1001_0111)
+        renderer.catch_up(9 * 456)
+
+        expect(picture.drawn_frame[8 * 160]).to eq(0)
+      end
+    end
+
     # The line is that of WY, and the PPU compares them when it starts, before this write.
     context 'when the window goes off before the first pixel, and on again in another line' do
-      subject(:renderer) { described_class.new(fetcher:, picture:) }
+      subject(:renderer) { RendererBuilder.with_no_objects(fetcher:, picture:) }
 
       let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
       let(:fetcher) { Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.black_under_stripes) }

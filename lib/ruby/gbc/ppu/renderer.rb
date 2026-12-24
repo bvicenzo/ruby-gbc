@@ -12,6 +12,9 @@ module Ruby
       # (https://gbdev.io/pandocs/pixel_fifo.html). Plan 11 has the table of dots. Where the window starts, the queue is
       # emptied, and the fetcher goes on with the tiles of the window (plan 12).
       #
+      # The objects of a line are known when it starts to be drawn: `ObjectSearch` found them, and `ObjectLine` laid them
+      # over each other. Their pixels take the place of the background's as these come out (plan 13).
+      #
       # When 8 dots in a row have to be drawn, the tile goes to the screen at once; `draw_dot` does the rest, and is
       # what defines the right answer.
       class Renderer
@@ -37,7 +40,6 @@ module Ruby
         # read goes into it as it is.
         TILE_WIDTH = BackgroundFetcher::TILE_WIDTH
         BITS_PER_PIXEL = BackgroundFetcher::BITS_PER_PIXEL
-        PIXEL_MASK = BackgroundFetcher::PIXEL_MASK
         FIRST_PIXEL_SHIFT = (TILE_WIDTH - 1) * BITS_PER_PIXEL
         QUEUE_MASK = (1 << (TILE_WIDTH * BITS_PER_PIXEL)) - 1
 
@@ -59,16 +61,15 @@ module Ruby
         BEFORE_SCREEN = -WindowPosition::COLUMNS_BEFORE_SCREEN
         CUT_WINDOW_DOTS = 1
 
-        # https://gbdev.io/pandocs/LCDC.html#lcdc0--bg-and-window-enablepriority
-        BACKGROUND_ENABLE = Bits::BIT_0
+        # https://gbdev.io/pandocs/LCDC.html#lcdc2--obj-size
+        TALL_OBJECTS = Bits::BIT_2
 
-        # `fetcher` reads the tiles, and `picture` has the pixels. It draws nothing until `start`.
-        def initialize(fetcher:, picture:)
+        # `fetcher` reads the tiles, and `picture` gets the pixels. It draws nothing until `start`.
+        def initialize(fetcher:, object_search:, object_line:, picture:)
           @fetcher = fetcher
-          @picture = picture
-          @colours = picture.background_colours
-          @background_palette = 0
-          @control = BACKGROUND_ENABLE
+          @object_search = object_search
+          @object_line = object_line
+          @mixer = PixelMixer.new(picture:, object_line:)
           @scroll_x = 0
           @window = WindowPosition.new
           @line = 0
@@ -91,6 +92,18 @@ module Ruby
         # Draws what comes before some dot.
         def catch_up(dot)
           advance(dot) while @next_dot < dot
+        end
+
+        # The same, and looks at the objects whose turn comes before that dot, because OAM is about to change.
+        def catch_up_with_search(dot)
+          catch_up(dot)
+          @object_search.catch_up(dot)
+        end
+
+        # The PPU finds no object after one dot and until another.
+        def hide_objects(after_dot, until_dot)
+          catch_up_with_search(after_dot)
+          @object_search.hide_objects(after_dot, until_dot)
         end
 
         # Each of these takes the dot in which the CPU ended a write, draws what comes before it, and changes what the
@@ -121,26 +134,36 @@ module Ruby
         # In the dot before, the screen has the old value and the new one together.
         def change_background_palette(dot, value)
           catch_up(dot - 1)
-          @picture.background_palette = @background_palette | value # glossary: bits-on
+          @mixer.join_background_palette(value)
           catch_up(dot)
-          @picture.background_palette = value
-          @background_palette = value
+          @mixer.background_palette = value
+        end
+
+        # The same happens here. `number` says which of the two palettes it is, 0 or 1.
+        def change_object_palette(dot, number, value)
+          catch_up(dot - 1)
+          @mixer.join_object_palette(number, value)
+          catch_up(dot)
+          @mixer.change_object_palette(number, value)
         end
 
         # The bit of the background is like the palette, and the others are not.
         def change_control(dot, value)
           catch_up(dot - 1)
-          @control |= value & BACKGROUND_ENABLE # glossary: bits-on
+          @mixer.join_control(value)
           catch_up(dot)
           compare_line(dot)
-          @control = value
+          @mixer.control = value
           @fetcher.control = value
           @window.control = value
+          @object_search.catch_up(dot)
+          @object_search.tall = (value & TALL_OBJECTS) != 0 # glossary: flag-set
         end
 
         private
 
         def start_line
+          @object_search.start(@line, @line_start)
           @next_dot = @line_start + START
           @position = LINE_START
           @queue = 0
@@ -166,7 +189,7 @@ module Ruby
         end
 
         # When the fetcher starts with a tile the queue has just been filled, so that is when a whole tile can go, if
-        # the window does not start in the middle of it.
+        # no object is over it and the window does not start in the middle of it.
         def advance(dot)
           if @fetch_dot == TILE_READ && @next_dot + TILE_WIDTH <= dot && whole_tile?
             draw_tile
@@ -177,26 +200,15 @@ module Ruby
 
         def whole_tile?
           return false unless @position.between?(FIRST_COLUMN, LAST_TILE_COLUMN)
+          return false unless @mixer.free_tile?(@position)
 
           # A `between?` here takes 15% more time to draw a frame (docs/benchmarks.md, The window).
           window_start = @window.start_column
           window_start < @position || window_start >= @position + TILE_WIDTH
         end
 
-        # rubocop:disable-next Metrics/AbcSize
         def draw_tile
-          frame = @picture.drawn_frame
-          colours = @colours
-          pixels = background? ? @queue : 0
-          column = (@line * Picture::WIDTH) + @position
-          frame[column] = colours[pixels >> FIRST_PIXEL_SHIFT] # glossary: bit-field
-          frame[column + 1] = colours[(pixels >> 12) & PIXEL_MASK] # glossary: bit-field
-          frame[column + 2] = colours[(pixels >> 10) & PIXEL_MASK] # glossary: bit-field
-          frame[column + 3] = colours[(pixels >> 8) & PIXEL_MASK] # glossary: bit-field
-          frame[column + 4] = colours[(pixels >> 6) & PIXEL_MASK] # glossary: bit-field
-          frame[column + 5] = colours[(pixels >> 4) & PIXEL_MASK] # glossary: bit-field
-          frame[column + 6] = colours[(pixels >> 2) & PIXEL_MASK] # glossary: bit-field
-          frame[column + 7] = colours[pixels & PIXEL_MASK] # glossary: low-bits
+          @mixer.put_tile(@line, @position, @queue)
           @position += TILE_WIDTH
           return finish_line if @position == Picture::WIDTH
 
@@ -218,6 +230,8 @@ module Ruby
 
         # The first dot of a line. It has the window from there on only if it waited since the line before.
         def start_drawing
+          @object_search.catch_up(@next_dot)
+          @object_line.lay(@object_search)
           compare_line(@next_dot)
           return @fetcher.show_background unless @window.start_drawing
 
@@ -246,7 +260,7 @@ module Ruby
           @queued -= 1
           return drop_pixel if @position < FIRST_COLUMN
 
-          @picture.drawn_frame[(@line * Picture::WIDTH) + @position] = @colours[background? ? pixel : 0]
+          @mixer.put_pixel(@line, @position, pixel)
           @position += 1
         end
 
@@ -279,10 +293,6 @@ module Ruby
           @queue = @fetcher.row
           @queued = TILE_WIDTH
           @fetch_dot = TILE_READ
-        end
-
-        def background?
-          (@control & BACKGROUND_ENABLE) != 0 # glossary: flag-set
         end
       end
     end

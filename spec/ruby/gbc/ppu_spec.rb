@@ -294,6 +294,43 @@ RSpec.describe Ruby::Gbc::Ppu do
       end
     end
 
+    # LCDC has 1001_0011: the objects are on. The tile 1 has only the colour number 3, and the background the tile 0.
+    context 'when there are objects' do
+      let(:position) { 144 * 456 }
+      let(:registers) { { 0xFF40 => 0b1001_0011, 0xFF47 => 0b11_10_01_00 } }
+
+      before { allow(clock).to receive(:elapsed_dots).and_return(300) }
+
+      it 'has each of them in its place, with its palette', :aggregate_failures do
+        (0x8010..0x801F).each { |address| ppu.video_memory.write(address, 0xFF) }
+        [16 + 9, 8, 1, 0].each_with_index { |byte, place| ppu.object_memory.write(0xFE00 + place, byte) }
+        [16 + 9, 16, 1, 0b0001_0000].each_with_index { |byte, place| ppu.object_memory.write(0xFE04 + place, byte) }
+        ppu.write(0xFF48, 0b10_00_00_00)
+        ppu.write(0xFF49, 0b01_00_00_00)
+        ppu.catch_up((154 * 456) + 4)
+
+        expect(ppu.frame_buffer.first(9 * 160)).to all(eq(0))
+        expect(ppu.frame_buffer[9 * 160, 17]).to eq(([2] * 8) + ([1] * 8) + [0])
+      end
+    end
+
+    # The tall object is in the first 16 lines, and it moves at the end of the line 9, after its mode 3.
+    context 'when object memory changes in the middle of the frame' do
+      let(:position) { 0 }
+      let(:registers) { { 0xFF40 => 0b1001_0110, 0xFF47 => 0b11_10_01_00, 0xFF48 => 0b11_10_01_00 } }
+
+      it 'has the object where it was in the lines above, and where it is now in those below' do
+        (0x8020..0x803F).each { |address| ppu.video_memory.write(address, 0xFF) }
+        [16, 8, 2, 0].each_with_index { |byte, place| ppu.object_memory.write(0xFE00 + place, byte) }
+        allow(clock).to receive(:elapsed_dots).and_return((9 * 456) + 300)
+        ppu.object_memory.write(0xFE01, 8 + 100)
+        ppu.catch_up((144 * 456) + 4)
+
+        columns = ppu.frame_buffer.each_slice(160).first(17).map { |line| line.index(3) }
+        expect(columns).to eq(([0] * 10) + ([100] * 6) + [nil])
+      end
+    end
+
     # The window is on from the start, with its map the second, and out of the screen.
     context 'when the position of the window changes in the middle of the frame' do
       let(:position) { 0 }

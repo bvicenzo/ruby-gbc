@@ -11,6 +11,8 @@ module Ruby
         HEIGHT = FrameTiming::VISIBLE_LINES
         # A palette has 2 bits for each of the 4 colour numbers (https://gbdev.io/pandocs/Palettes.html).
         SHADE_MASK = 0b11
+        COLOURS_PER_PALETTE = 4
+        OBJECT_PALETTES = 2
         WHITE = 0
 
         attr_reader :frame_buffer, :drawn_frame
@@ -19,12 +21,16 @@ module Ruby
         # it.
         attr_reader :background_colours
 
+        # The same for the objects: the 4 colours of the first palette, and then those of the second.
+        attr_reader :object_colours
+
         # `shades` has the colours of white, light grey, dark grey and black.
         def initialize(shades:)
           @shades = shades
           @frame_buffer = Array.new(WIDTH * HEIGHT, shades[WHITE])
           @drawn_frame = Array.new(WIDTH * HEIGHT, shades[WHITE])
           @background_colours = shades.dup
+          @object_colours = shades * OBJECT_PALETTES
         end
 
         # A palette is written much less often than a pixel is drawn, so its colours are looked up here.
@@ -33,6 +39,15 @@ module Ruby
           @background_colours[1] = @shades[(value >> 2) & SHADE_MASK] # glossary: bit-field
           @background_colours[2] = @shades[(value >> 4) & SHADE_MASK] # glossary: bit-field
           @background_colours[3] = @shades[(value >> 6) & SHADE_MASK] # glossary: bit-field
+        end
+
+        # `number` is 0 for the first palette of the objects, and 1 for the second.
+        def change_object_palette(number, value)
+          first = number * COLOURS_PER_PALETTE
+          @object_colours[first] = @shades[value & SHADE_MASK] # glossary: low-bits
+          @object_colours[first + 1] = @shades[(value >> 2) & SHADE_MASK] # glossary: bit-field
+          @object_colours[first + 2] = @shades[(value >> 4) & SHADE_MASK] # glossary: bit-field
+          @object_colours[first + 3] = @shades[(value >> 6) & SHADE_MASK] # glossary: bit-field
         end
 
         # The next frame is drawn over the one before the last. It gives nothing back, because a double assignment at

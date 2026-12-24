@@ -1,0 +1,181 @@
+# frozen_string_literal: true
+
+# The shades here are the numbers 0 to 3. Until a palette changes, each colour number has the shade of the same number.
+# The object has only the colour number 1.
+RSpec.describe Ruby::Gbc::Ppu::PixelMixer do
+  describe '#put_pixel' do
+    # LCDC has the background in the bit 0, and the objects in the bit 1.
+    context 'when no object is there' do
+      subject(:mixer) { described_class.new(picture:, object_line:, control: 0b11) }
+
+      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+      let(:object_line) { ObjectLineImage.with_one_object(column: 20) }
+
+      it 'puts the shade that the palette of the background gives, in that line and column' do
+        mixer.background_palette = 0b00_01_10_11
+
+        expect { mixer.put_pixel(2, 19, 1) }.to change { picture.drawn_frame[(2 * 160) + 19] }.from(0).to(2)
+      end
+
+      # https://gbdev.io/pandocs/LCDC.html#lcdc0--bg-and-window-enablepriority
+      it 'puts that of the colour number 0 when the background is off' do
+        mixer.background_palette = 0b00_01_10_11
+        mixer.control = 0b10
+
+        expect { mixer.put_pixel(2, 19, 1) }.to change { picture.drawn_frame[(2 * 160) + 19] }.from(0).to(3)
+      end
+    end
+
+    context 'when there is an object' do
+      subject(:mixer) { described_class.new(picture:, object_line:, control: 0b11) }
+
+      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+      let(:object_line) { ObjectLineImage.with_one_object(column: 20) }
+
+      it 'puts the shade that its palette gives, whatever the background has' do
+        mixer.change_object_palette(0, 0b00_00_10_00)
+
+        expect { mixer.put_pixel(0, 27, 3) }.to change { picture.drawn_frame[27] }.from(0).to(2)
+      end
+
+      # https://gbdev.io/pandocs/LCDC.html#lcdc1--obj-enable
+      it 'puts that of the background when the objects are off' do
+        mixer.control = 0b01
+
+        expect { mixer.put_pixel(0, 27, 3) }.to change { picture.drawn_frame[27] }.from(0).to(3)
+      end
+    end
+
+    # https://gbdev.io/pandocs/OAM.html#byte-3--attributesflags
+    context 'when there is an object behind the background' do
+      subject(:mixer) { described_class.new(picture:, object_line:, control: 0b11) }
+
+      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+      let(:object_line) { ObjectLineImage.with_one_object(column: 20, attributes: 0b1000_0000) }
+
+      it 'puts the shade of the background' do
+        expect { mixer.put_pixel(0, 20, 3) }.to change { picture.drawn_frame[20] }.from(0).to(3)
+      end
+
+      it 'puts that of the object where the background has the colour number 0' do
+        expect { mixer.put_pixel(0, 20, 0) }.to change { picture.drawn_frame[20] }.from(0).to(1)
+      end
+
+      it 'puts that of the object when the background is off' do
+        mixer.control = 0b10
+
+        expect { mixer.put_pixel(0, 20, 3) }.to change { picture.drawn_frame[20] }.from(0).to(1)
+      end
+    end
+  end
+
+  describe '#put_tile' do
+    subject(:mixer) { described_class.new(picture:, object_line: ObjectLineImage.with_no_object) }
+
+    let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+
+    before { picture.drawn_frame.fill(9) }
+
+    it 'puts 8 pixels of the background, the first in the highest bits' do
+      mixer.put_tile(1, 40, 0b00_01_10_11_11_10_01_00)
+
+      expect(picture.drawn_frame[160 + 39, 10]).to eq([9, 0, 1, 2, 3, 3, 2, 1, 0, 9])
+    end
+
+    it 'puts the colour number 0 in all of them when the background is off' do
+      mixer.control = 0b00
+      mixer.put_tile(1, 40, 0b00_01_10_11_11_10_01_00)
+
+      expect(picture.drawn_frame[160 + 40, 8]).to all(eq(0))
+    end
+  end
+
+  # In the dot before a new value counts, the screen has the bits of both (plan 11, decision 4).
+  describe '#join_background_palette' do
+    subject(:mixer) { described_class.new(picture:, object_line: ObjectLineImage.with_no_object) }
+
+    let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+
+    it 'has the bits of both until the new value comes', :aggregate_failures do
+      mixer.join_background_palette(0b00_00_10_00)
+      expect { mixer.put_pixel(0, 0, 1) }.to change { picture.drawn_frame[0] }.from(0).to(3)
+
+      mixer.background_palette = 0b00_00_10_00
+      expect { mixer.put_pixel(0, 0, 1) }.to change { picture.drawn_frame[0] }.to(2)
+    end
+  end
+
+  describe '#join_object_palette' do
+    subject(:mixer) { described_class.new(picture:, object_line:, control: 0b11) }
+
+    let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+    let(:object_line) { ObjectLineImage.with_one_object(column: 0, attributes: 0b0001_0000) }
+
+    it 'has the bits of both until the new value comes', :aggregate_failures do
+      mixer.join_object_palette(1, 0b00_00_10_00)
+      expect { mixer.put_pixel(0, 0, 0) }.to change { picture.drawn_frame[0] }.from(0).to(3)
+
+      mixer.change_object_palette(1, 0b00_00_10_00)
+      expect { mixer.put_pixel(0, 0, 0) }.to change { picture.drawn_frame[0] }.to(2)
+    end
+  end
+
+  describe '#join_control' do
+    context 'when the background is off in both values' do
+      subject(:mixer) { described_class.new(picture:, object_line: ObjectLineImage.with_no_object, control: 0b00) }
+
+      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+
+      it 'has no background' do
+        mixer.join_control(0b10)
+
+        expect { mixer.put_pixel(0, 0, 1) }.not_to(change { picture.drawn_frame[0] })
+      end
+    end
+
+    context 'when the background goes on' do
+      subject(:mixer) { described_class.new(picture:, object_line: ObjectLineImage.with_no_object, control: 0b00) }
+
+      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+
+      it 'has it already' do
+        mixer.join_control(0b01)
+
+        expect { mixer.put_pixel(0, 0, 1) }.to change { picture.drawn_frame[0] }.from(0).to(1)
+      end
+    end
+
+    context 'when the background goes off' do
+      subject(:mixer) { described_class.new(picture:, object_line: ObjectLineImage.with_no_object, control: 0b01) }
+
+      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+
+      it 'still has it' do
+        mixer.join_control(0b00)
+
+        expect { mixer.put_pixel(0, 0, 1) }.to change { picture.drawn_frame[0] }.from(0).to(1)
+      end
+    end
+  end
+
+  describe '#free_tile?' do
+    context 'when the line has no object' do
+      subject(:mixer) { described_class.new(picture:, object_line: ObjectLineImage.with_no_object) }
+
+      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+
+      it('is true') { expect(mixer).to be_free_tile(0) }
+    end
+
+    context 'when the line has an object' do
+      subject(:mixer) { described_class.new(picture:, object_line: ObjectLineImage.with_one_object(column: 100)) }
+
+      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+
+      it 'is false only near it', :aggregate_failures do
+        expect(mixer).to be_free_tile(80)
+        expect(mixer).not_to be_free_tile(100)
+      end
+    end
+  end
+end

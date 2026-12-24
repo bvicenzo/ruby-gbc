@@ -168,7 +168,7 @@ RSpec.describe Ruby::Gbc::Ppu::ObjectLine do
 
     # https://gbdev.io/pandocs/OAM.html#byte-2--tile-index: the tile of a tall object is the even one, and the next.
     context 'when the objects are tall' do
-      subject(:object_line) { described_class.new(video_bytes:, object_bytes:, tall: true) }
+      subject(:object_line) { described_class.new(video_bytes:, object_bytes:) }
 
       let(:video_bytes) do
         VideoMemoryImage.with(0x8020 => VideoMemoryImage.tile(0xFF, 0x00), 0x8030 => VideoMemoryImage.tile(0x00, 0xFF))
@@ -198,7 +198,9 @@ RSpec.describe Ruby::Gbc::Ppu::ObjectLine do
       let(:object_bytes) { ObjectMemoryImage.with([16, 8, 1, 0]) }
 
       it 'counts the rows from 0 again after the 8' do
-        object_line.lay(ObjectSearchResult.of(object_bytes, line: 12, tall: true))
+        search = ObjectSearchResult.of(object_bytes, line: 12, tall: true)
+        search.tall = false
+        object_line.lay(search)
 
         expect(object_line.pixels[8, 8]).to all(eq(1))
       end

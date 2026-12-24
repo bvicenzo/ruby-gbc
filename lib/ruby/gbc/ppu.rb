@@ -2,11 +2,10 @@
 
 module Ruby
   module Gbc
-    # The PPU, the part that draws the picture, for now only the background and the window: its registers, its two
-    # memories, and the time of its routine (https://gbdev.io/pandocs/Rendering.html). It does nothing at each dot. When
-    # a program asks where it is, it computes that from the clock; it has a `deadline`, the next time that it has
-    # something to request; and the renderer draws only when a write is about to change the picture, or when the frame
-    # ends.
+    # The PPU, the part that draws the picture: its registers, its two memories, and the time of its routine
+    # (https://gbdev.io/pandocs/Rendering.html). It does nothing at each dot. When a program asks where it is, it
+    # computes that from the clock; it has a `deadline`, the next time that it has something to request; and the renderer
+    # draws only when a write is about to change the picture, or when the frame ends.
     class Ppu
       # https://gbdev.io/pandocs/LCDC.html
       LCD_CONTROL = 0xFF40
@@ -20,16 +19,25 @@ module Ruby
       # https://gbdev.io/pandocs/Window.html
       WINDOW_Y = 0xFF4A
       WINDOW_X = 0xFF4B
-      # The palettes of the objects only keep their values here. $FF46, among all these, is that of the OAM DMA, which
-      # is another device (plan 13).
+      # $FF46, among all these, is that of the OAM DMA, which is another device.
       FIRST_REGISTER = 0xFF40
       LAST_REGISTER = 0xFF4B
       OAM_DMA = 0xFF46
       # https://gbdev.io/pandocs/Palettes.html: that of the background, and the two of the objects.
       BACKGROUND_PALETTE = 0xFF47
-      OBJECT_PALETTES = [0xFF48, 0xFF49].freeze
+      FIRST_OBJECT_PALETTE = 0xFF48
+      SECOND_OBJECT_PALETTE = 0xFF49
       # What the renderer has to know when it changes.
-      PICTURE_REGISTERS = [LCD_CONTROL, SCROLL_Y, SCROLL_X, BACKGROUND_PALETTE, WINDOW_Y, WINDOW_X].freeze
+      PICTURE_REGISTERS = [
+        LCD_CONTROL,
+        SCROLL_Y,
+        SCROLL_X,
+        BACKGROUND_PALETTE,
+        FIRST_OBJECT_PALETTE,
+        SECOND_OBJECT_PALETTE,
+        WINDOW_Y,
+        WINDOW_X
+      ].freeze
       ADDRESSES = ([*FIRST_REGISTER..LAST_REGISTER] - [OAM_DMA]).freeze
 
       # The bit of LCDC that turns the screen and the PPU on.
@@ -53,8 +61,8 @@ module Ruby
         registers.each { |address, value| @registers[address - FIRST_REGISTER] = value }
         @timing = FrameTiming.new(position:)
         @stat = StatInterrupt.new(timing: @timing, interrupts:)
-        connect_renderer(shades)
-        @object_memory = ObjectMemory.new(clock:, timing: @timing)
+        @picture = Picture.new(shades:)
+        connect_renderer
         @frames = 0
         @last_frame_end = clock.elapsed_dots
         wait_for_vblank(clock.elapsed_dots)
@@ -98,13 +106,20 @@ module Ruby
 
       private
 
-      # Video RAM starts with zeros, without the logo of the boot ROM (docs/architecture.md, Known gaps). When the clock
-      # starts in the middle of a frame, the first to be drawn is the next.
-      def connect_renderer(shades)
+      # The two memories start with zeros, so that runs are reproducible. On the hardware OAM is random, and video RAM
+      # has the logo of the boot ROM (docs/architecture.md, Known gaps). When the clock starts in the middle of a frame,
+      # the first to be drawn is the next.
+      def connect_renderer
         video_bytes = Array.new(VideoMemory::SIZE, 0)
-        @picture = Picture.new(shades:)
-        @renderer = Renderer.new(fetcher: BackgroundFetcher.new(video_bytes), picture: @picture)
+        object_bytes = Array.new(ObjectMemory::SIZE, 0)
+        @renderer = Renderer.new(
+          fetcher: BackgroundFetcher.new(video_bytes),
+          object_search: ObjectSearch.new(object_bytes),
+          object_line: ObjectLine.new(video_bytes:, object_bytes:),
+          picture: @picture
+        )
         @video_memory = VideoMemory.new(bytes: video_bytes, clock: @clock, timing: @timing, renderer: @renderer)
+        @object_memory = ObjectMemory.new(bytes: object_bytes, clock: @clock, timing: @timing, renderer: @renderer)
         PICTURE_REGISTERS.each { |address| change_picture(address, @registers[address - FIRST_REGISTER]) }
         @blank = false
         @renderer.start(@timing.next_dot_at(0, after: @clock.elapsed_dots - 1))
@@ -116,9 +131,17 @@ module Ruby
 
         case address
         when LCD_CONTROL then @renderer.change_control(dot, value)
+        when BACKGROUND_PALETTE then @renderer.change_background_palette(dot, value)
+        when FIRST_OBJECT_PALETTE, SECOND_OBJECT_PALETTE
+          @renderer.change_object_palette(dot, address - FIRST_OBJECT_PALETTE, value)
+        else move_layer(address, dot, value)
+        end
+      end
+
+      def move_layer(address, dot, value)
+        case address
         when SCROLL_Y then @renderer.change_scroll_y(dot, value)
         when SCROLL_X then @renderer.change_scroll_x(dot, value)
-        when BACKGROUND_PALETTE then @renderer.change_background_palette(dot, value)
         when WINDOW_Y then @renderer.change_window_y(dot, value)
         when WINDOW_X then @renderer.change_window_x(dot, value)
         end
@@ -190,4 +213,5 @@ require_relative 'ppu/background_fetcher'
 require_relative 'ppu/object_memory'
 require_relative 'ppu/object_search'
 require_relative 'ppu/object_line'
+require_relative 'ppu/pixel_mixer'
 require_relative 'ppu/renderer'

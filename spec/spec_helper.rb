@@ -21,8 +21,10 @@ require_relative 'support/allocation_free_code'
 require_relative 'support/drawing_paths'
 require_relative 'support/flat_bus'
 require_relative 'support/local_roms'
+require_relative 'support/object_memory_builder'
 require_relative 'support/object_memory_image'
 require_relative 'support/object_search_result'
+require_relative 'support/renderer_builder'
 require_relative 'support/required_files'
 require_relative 'support/rom_image'
 require_relative 'support/sm83_case_data'
@@ -30,6 +32,7 @@ require_relative 'support/sm83_cases'
 require_relative 'support/task_failure'
 require_relative 'support/test_roms'
 require_relative 'support/video_memory_image'
+require_relative 'support/object_line_image'
 
 RSpec.configure do |config|
   # Enable flags like --only-failures and --next-failure

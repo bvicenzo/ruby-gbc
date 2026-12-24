@@ -24,6 +24,14 @@ module VideoMemoryImage
     with(0x8000 => solid_tiles, 0x9800 => [0, 1, 2, 3] * 256)
   end
 
+  # The same, and other tiles after them, from the 4 on, given by their bytes.
+  def self.stripes_and(tile_bytes)
+    image = stripes
+    image[4 * 16, tile_bytes.size] = tile_bytes
+
+    image
+  end
+
   # The same four tiles; the first map has only the 3, for a black background, and the second the 1 and the 2 in turns,
   # for the window.
   def self.black_under_stripes

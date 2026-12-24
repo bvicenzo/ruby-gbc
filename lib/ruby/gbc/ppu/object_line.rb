@@ -48,14 +48,10 @@ module Ruby
         # One for each X. It is always the same list, so that the renderer can keep it.
         attr_reader :pixels
 
-        # Whether the objects have two tiles, one over the other
-        # (https://gbdev.io/pandocs/LCDC.html#lcdc2--obj-size).
-        attr_writer :tall
-
-        def initialize(video_bytes:, object_bytes:, tall: false)
+        def initialize(video_bytes:, object_bytes:)
           @video_bytes = video_bytes
           @object_bytes = object_bytes
-          @tall = tall
+          @tall = false
           @pixels = Array.new(PAST_SCREEN + WIDTH, 0)
           @used_blocks = Array.new(@pixels.size >> BLOCK_SHIFT, false)
           @empty = true
@@ -72,9 +68,11 @@ module Ruby
             !@used_blocks[(pixel + LAST_IN_BLOCK) >> BLOCK_SHIFT] # glossary: block-number
         end
 
-        # Lays the objects that a search found, from the last to the first, so that the one in front stays on top.
+        # Lays the objects that a search found, from the last to the first, so that the one in front stays on top. They
+        # have the size that the search says now.
         def lay(search)
           clear unless @empty
+          @tall = search.tall?
 
           place = search.size
           while place.positive?
