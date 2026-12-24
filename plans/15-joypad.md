@@ -34,8 +34,8 @@ Out: keyboards and gamepads (plans 18 and 35), the Super Game Boy's use of the r
 - A button wakes the console from `STOP`, which nothing does since plan 05. With a selected button already held, `STOP`
   halts the CPU or does nothing ([chart](https://gbdev.io/pandocs/Reducing_Power_Consumption.html)).
 - `STOP` resets DIV, which only ticks again when the console wakes
-  ([Timer](https://gbdev.io/pandocs/Timer_and_Divider_Registers.html)). Since plan 05 it does neither, and only now can a
-  program see it (plan 07, decision 3).
+  ([Timer](https://gbdev.io/pandocs/Timer_and_Divider_Registers.html)). Since plan 05 it does neither, and only now can
+  a program see it (plan 07, decision 3).
 - An input script is a YAML list of frame numbers and buttons, so a run can be repeated exactly.
 
 ## Tasks

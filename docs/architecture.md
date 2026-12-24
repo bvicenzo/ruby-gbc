@@ -60,7 +60,8 @@ After that, the highest multiple of real time. ZJIT and the interpreter are meas
 | `Cpu` | the SM83: registers, instructions, interrupt dispatch, HALT | 03-06 |
 | `InterruptController` | the request and enable registers, IF and IE | 06 |
 | `Serial` | the link port with nothing connected | 06 |
-| `Timer` | the system counter behind DIV, TIMA and its overflow | 07 |
+| `SystemCounter` | the counter behind DIV, whose bits the timer, the serial port and the sound watch | 07 |
+| `Timer` | TIMA, its overflow and its interrupt | 07 |
 | `Ppu` | modes, STAT, the picture | 10-14 |
 | `Joypad` | the button matrix and its interrupt | 15 |
 | `Apu`, `Audio` | the four channels; resampling and output filter | 21-23 |
@@ -174,6 +175,10 @@ speed and 2 in double speed ([Rendering](https://gbdev.io/pandocs/Rendering.html
    set, IF & IE, up to date. The CPU reads one Integer per instruction. A program can read IF in the middle of an
    instruction, when a component is still behind the clock, so the controller lets those that `attach` gave it catch up
    first.
+   The CPU looks at the interrupts at the end of the machine cycle that fetches the next instruction, and gives that
+   instruction up if there is one. So after each instruction `Console#step` lets the components go one machine cycle
+   ahead of the clock. No program can see it, because the first access of an instruction comes after its fetch. A CPU at
+   rest fetches nothing, so there the components stop at the clock (decision 31).
 5. **HALT jumps.** A halted CPU does nothing until an interrupt is pending ([halt](https://gbdev.io/pandocs/halt.html)),
    so in `Console#run_frame` the clock moves straight to the next deadline, or to the end of the frame. `Console#step`
    does not jump: it is for whoever watches each instruction.
@@ -288,8 +293,7 @@ advance.
 | MMM01 cartridges, collections of games, have their real header in the last 32 KiB of the ROM; we read the first game's, at `$0100` | [MMM01](https://gbdev.io/pandocs/MMM01.html) | backlog |
 | Cartridges with RAM and no mapper (types `$08` and `$09`) get 8 KiB of it; how they really behave is unknown, and no licensed game uses them | [Cartridge type](https://gbdev.io/pandocs/The_Cartridge_Header.html#0147--cartridge-type) | not planned (plan 02, decision 3) |
 | A read that nothing answers in the cartridge gives `$FF`; on the hardware, bits that were 0 just before may still be read as 0 | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 3.1 | not planned (plan 02) |
-| `STOP` rests like `HALT`: time goes on, though the hardware stops its clocks and resets DIV, and nothing wakes it. With a selected button held it halts or does nothing instead. The sources disagree on how long the second byte takes: gb-opcodes gives 1 machine cycle to the whole instruction, and SameBoy, which we follow, 2, with a note that nobody verified it | [Using the STOP Instruction](https://gbdev.io/pandocs/Reducing_Power_Consumption.html), [Timer](https://gbdev.io/pandocs/Timer_and_Divider_Registers.html), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/sm83_cpu.c) | plans 07 (DIV), 15 (the button) and 28 (the speed switch) |
-| The first bit of a serial transfer goes out 512 dots after the write to SC. On the hardware the serial clock runs since the start, and the first bit waits for it | [Mooneye](https://github.com/Gekkio/mooneye-test-suite/blob/main/acceptance/serial/boot_sclk_align-dmgABCmgb.s) | plan 07 |
+| `STOP` rests like `HALT`: time goes on, though the hardware stops its clocks and resets DIV, and nothing wakes it. With a selected button held it halts or does nothing instead. The sources disagree on how long the second byte takes: gb-opcodes gives 1 machine cycle to the whole instruction, and SameBoy, which we follow, 2, with a note that nobody verified it | [Using the STOP Instruction](https://gbdev.io/pandocs/Reducing_Power_Consumption.html), [Timer](https://gbdev.io/pandocs/Timer_and_Divider_Registers.html), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/sm83_cpu.c) | plans 15 (DIV and the button) and 28 (the speed switch) |
 | An MBC1 cartridge reaches only 32 banks of ROM and 1 of RAM | [MBC1](https://gbdev.io/pandocs/MBC1.html) | plan 08 |
 | The DMG's OAM corruption bug | [OAM Corruption Bug](https://gbdev.io/pandocs/OAM_Corruption_Bug.html) | backlog |
 | Super Game Boy commands, link cable, infrared | [Pan Docs](https://gbdev.io/pandocs/) | backlog |
@@ -333,4 +337,6 @@ the plan in the last column.
 | 26 | The `$CB` table is a two-level `case` of 256 lines, like the main one, and not decoded by fields | It is compared with the published table line by line, and the shape is the one that ran best | hypothesis on cost (09) |
 | 27 | `STOP` has 2 bytes, as Pan Docs, gb-opcodes and SameBoy say, though the sm83 cases say 1, so the file `10.json` is not run | The documentation is the truth, and the cases come from another emulator | settled; 1 byte with an interrupt pending, since 06 |
 | 28 | The call of an interrupt's handler pushes the program counter on its fourth and fifth machine cycles, and chooses the interrupt between them | Pan Docs' list of the 5 cycles is a presumption; the notes that it links and SameBoy agree on the order, `ie_push` judges the first push, and no ROM the second | settled |
-| 29 | `HALT` ends in no time of its own | A Mooneye test verified on the DMG says so, against TCAGBD | hypothesis, 10 |
+| 29 | `HALT` ends in no time of its own | A Mooneye test verified on the DMG says so for VBlank. TCAGBD's extra 4 clocks are right for the timer, and decision 31 explains them | hypothesis, 10 |
+| 30 | The system counter is a component of its own, and tells those that watch its bits when a program resets it | The timer, the serial port and the sound share it | settled |
+| 31 | A CPU that runs sees the interrupts requested until the end of the next fetch; one at rest, only those requested until now | Mooneye's `rapid_toggle`, Gambatte's `tima` and GBMicrotest's `int_timer` ROMs measure it | settled |

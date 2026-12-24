@@ -105,10 +105,10 @@ the instruction, so there is nothing to compare.
 The cases were translated from the CPU of another emulator, Ares, and not recorded on a console
 ([their README](https://github.com/SingleStepTests/sm83)), so the ROMs still have the last word.
 
-The CPU agrees with 10 of the 11 logs of Gameboy Doctor from the first line to the last, 25 million instructions. Log 02
-agrees up to line 152 007, where the ROM waits for the timer (plan 07). The slow suite compares the first 100 000 lines
-of each, and all that agree of log 02, and `rake 'cpu:doctor[number]'` a whole log. The emulator that made the logs is
-not the hardware in three points, and the comparison follows it there, not our console:
+The CPU agrees with the 11 logs of Gameboy Doctor from the first line to the last, 25 million instructions. The slow
+suite compares the first 100 000 lines of each, and all of log 02, which has the interrupts and the timer at its end;
+`rake 'cpu:doctor[number]'` compares a whole log. The emulator that made the logs is not the hardware in three points,
+and the comparison follows it there, not our console:
 
 - LY is always `$90`, as Gameboy Doctor asks;
 - the 3 bits of IF with no source read 0. Mooneye's `if_ie_registers`, verified on consoles, says 1;
@@ -116,5 +116,11 @@ not the hardware in three points, and the comparison follows it there, not our c
 
 | ROM | Model | Result | Plan | Notes |
 |---|---|---|---|---|
-| `blargg/cpu_instrs/individual`, 01 and 03 to 11 | DMG | passes | 06 | 02 waits for the timer (plan 07) |
+| `blargg/cpu_instrs/individual`, 01 to 11 | DMG | passes | 06 | 02 since plan 07 |
 | `mooneye-test-suite/acceptance`: `boot_regs-dmgABC`, `ei_sequence`, `ei_timing`, `if_ie_registers`, `rapid_di_ei`, `reti_intr_timing`, `bits/reg_f`, `bits/unused_hwio-GS`, `instr/daa`, `interrupts/ie_push` | DMG | passes | 06 | LY is a counter of lines in the runner until plan 10 |
+| `mooneye-test-suite/acceptance`: the 13 of `timer`, `div_timing`, `boot_div-dmgABCmgb`, `serial/boot_sclk_align-dmgABCmgb`, `intr_timing`, `pop_timing`, `halt_ime1_timing` | DMG | passes | 07 | |
+| `blargg/instr_timing`, `blargg/mem_timing/individual` | DMG | passes | 07 | |
+| `gambatte`: the 151 of `tima`, `div` and `serial` marked `dmg08` | DMG | passes | 07 | tried by hand, by reading the tiles that they draw; the suite can have them when there is a picture |
+| `gbmicrotest`: the 58 of `timer_*`, `div_*`, `poweron_div*` and `int_timer_*` | DMG | passes | 07 | tried by hand |
+| `mooneye-test-suite/acceptance`: `add_sp_e_timing`, `call_timing`, `call_timing2`, `call_cc_timing`, `call_cc_timing2`, `jp_timing`, `jp_cc_timing`, `ld_hl_sp_e_timing`, `push_timing`, `ret_timing`, `ret_cc_timing`, `reti_timing`, `rst_timing` | DMG | fails | 13 | each starts an OAM DMA to see when the CPU reads |
+| `mooneye-test-suite/acceptance`: `di_timing-GS`, `halt_ime0_ei`, `halt_ime0_nointr_timing`, `halt_ime1_timing2-GS` | DMG | no answer | 10 | each waits for a VBlank |

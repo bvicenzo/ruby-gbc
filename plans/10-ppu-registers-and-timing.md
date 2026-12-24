@@ -59,8 +59,10 @@ Out: pixels (plans 11 to 13), mode 3 longer than its minimum (plan 14), the OAM 
 - [ ] Mooneye's `acceptance/ppu`: `vblank_stat_intr-GS`, `intr_1_2_timing-GS`, `intr_2_0_timing`, `stat_irq_blocking`,
   `stat_lyc_onoff`, `lcdon_timing-GS` and `lcdon_write_timing-GS` pass, or each has a recorded reason that names the
   plan that closes it.
-- [ ] Mooneye's `halt_ime0_ei`, `halt_ime0_nointr_timing`, `halt_ime1_timing` and `halt_ime1_timing2-GS` pass. They wait
-  for a VBlank, and the last one judges decision 4 of plan 06. Blargg's `halt_bug.gb` waits for it too.
+- [ ] Mooneye's `di_timing-GS`, `halt_ime0_ei`, `halt_ime0_nointr_timing` and `halt_ime1_timing2-GS` pass. They wait for
+  a VBlank, and so does Blargg's `halt_bug.gb`. The last one of Mooneye wants `HALT` and `NOP` to take the same time
+  until a VBlank, while with the timer `HALT` takes one machine cycle more (plan 07, decision 6), so the dot in which
+  the PPU requests its interrupts matters.
 - [ ] `TestRoms::LineCounter`, which stands for LY since plan 06, goes away.
 - [ ] A polling loop on LY triggers no drawing work, shown by a spec.
 - [ ] `run_frame` always ends, with the LCD off too.

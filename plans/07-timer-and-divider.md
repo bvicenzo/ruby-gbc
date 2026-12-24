@@ -42,35 +42,54 @@ speed (plan 28).
 
 ## Tasks
 
-- [ ] `SystemCounter`: DIV, its reset, and the value that the boot ROM leaves
-- [ ] `Timer`: edges, overflow, the delayed reload, writes during it
-- [ ] TAC and DIV writes that tick
-- [ ] The deadline, connected to the console's loop
-- [ ] `Serial` on the system counter
+- [x] `SystemCounter`: DIV, its reset, and the value that the boot ROM leaves
+- [x] `Timer`: edges, overflow, the delayed reload, writes during it
+- [x] TAC and DIV writes that tick
+- [x] The deadline, connected to the console's loop
+- [x] `Serial` on the system counter
 
 ## Acceptance criteria
 
-- [ ] All 13 ROMs of Mooneye's `acceptance/timer` pass, and `div_timing`, `boot_div-dmgABCmgb` and
+- [x] All 13 ROMs of Mooneye's `acceptance/timer` pass, and `div_timing`, `boot_div-dmgABCmgb` and
   `serial/boot_sclk_align-dmgABCmgb` from `acceptance`.
-- [ ] Blargg's `instr_timing` and `mem_timing` pass, and `cpu_instrs` 02.
-- [ ] Gameboy Doctor's log 02 matches. Since plan 06 it does up to line 152 007.
-- [ ] Mooneye's remaining CPU timing ROMs (`call_timing`, `push_timing`, `intr_timing` and so on) pass, or each has a
-  recorded reason.
+- [x] Blargg's `instr_timing` and `mem_timing` pass, and `cpu_instrs` 02.
+- [x] Gameboy Doctor's log 02 matches. Since plan 06 it does up to line 152 007.
+- [x] Mooneye's remaining CPU timing ROMs (`call_timing`, `push_timing`, `intr_timing` and so on) pass, or each has a
+  recorded reason. `intr_timing`, `pop_timing` and `halt_ime1_timing` pass; 13 use an OAM DMA (plan 13), and 4 wait for
+  a VBlank (plan 10). The table of [`docs/test-roms.md`](../docs/test-roms.md) names them.
 
 ## Decisions
 
-1. **The system counter is a part of its own.** The timer, the serial port and later the sound watch its bits, so none of
-   them owns it.
+1. **The system counter is a part of its own.** The timer, the serial port and later the sound watch its bits, so none
+   of them owns it.
 2. **The CGB's rule for writes to TAC waits for the CGB (plan 25).** The sources disagree about it. Pan Docs and TCAGBD
    5.5 say that disabling the timer never ticks it on the CGB; Mooneye's `rapid_toggle`, which needs that tick, is
    recorded as passing there too. There is no CGB to test yet, so a rule object now would have a single use.
-3. **DIV during `STOP` waits for the button that ends it (plan 15).** Nothing runs during `STOP`, so until a button wakes
-   the console nobody can see whether DIV stopped.
+3. **DIV during `STOP` waits for the button that ends it (plan 15).** Nothing runs during `STOP`, so until a button
+   wakes the console nobody can see whether DIV stopped.
 4. **A write to TMA in the cycle of the reload also reaches TIMA.** Pan Docs says both things: "the old value is
    transferred" in its page on the registers, and the new one in the page on obscure behaviour. TCAGBD 5.6 and Mooneye's
    `tma_write_reloading`, verified on consoles, say the new one.
-5. **The serial clock comes from the system counter.** TCAGBD 5.1 says that a write to DIV does not affect it. Gambatte's
-   `serial/start_late_div_write_wait_read_if` ROMs, verified on a DMG and a CGB, say that it does, and so does SameBoy.
+5. **The serial clock comes from the system counter.** TCAGBD 5.1 says that a write to DIV does not affect it.
+   Gambatte's `serial/start_late_div_write_wait_read_if` ROMs, verified on a DMG and a CGB, say that it does, and so
+   does SameBoy.
+6. **When the CPU looks at the interrupts.** It does so at the end of the machine cycle that fetches the next
+   instruction, and gives that instruction up. Until this plan we looked one machine cycle too late for what a device
+   requests, which only the timer could show. A CPU at rest fetches nothing, so leaving `HALT` because of the timer
+   takes one machine cycle more than a series of `NOP`s. That is the extra time of TCAGBD 4.9, which decision 4 of plan
+   06 had put aside. Mooneye's `rapid_toggle`, Gambatte's `tima/tc00_late_tc01` and GBMicrotest's `int_timer_halt` and
+   `int_timer_nops` agree.
+7. **The end of an interrupt's call discards also a request that comes in that very machine cycle.** Gambatte's
+   `tima/tc00_irq_late_retrigger_3` judges it.
+
+## What was done
+
+- `SystemCounter` and `Timer`. `Serial` watches the counter instead of counting from the write to SC.
+- `catch_up` of the timer and of the serial port accepts a dot, so that `Console#step` can ask for one machine cycle
+  ahead (decision 6).
+- The counter starts at `$ABC8`. TCAGBD gives `$ABCC`, because it counts from one machine cycle later.
+- Gambatte's 151 ROMs for the DMG about the timer, DIV and the serial port, and GBMicrotest's 58, were tried by hand,
+  and all pass. Decisions 6 and 7 come from there.
 
 ## References
 

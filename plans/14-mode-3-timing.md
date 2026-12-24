@@ -39,6 +39,7 @@ Out: the CGB's differences (plan 26).
 - [ ] The scroll, window and object penalties
 - [ ] Writes to SCX, SCY, WX, LCDC, BGP and OBP during mode 3
 - [ ] `rake test_roms:report`, which writes the results table of `docs/test-roms.md`
+  - Gambatte's `tima`, `div` and `serial` and GBMicrotest's timer ROMs, which plan 07 tried by hand, are in it
 
 ## Acceptance criteria
 

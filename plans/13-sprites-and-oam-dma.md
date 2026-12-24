@@ -48,6 +48,9 @@ Out: the time objects add to mode 3 (plan 14), the CGB's priorities (plan 26), O
 - [ ] dmg-acid2 matches the DMG picture. **Milestone M3.**
 - [ ] Mooneye's `oam_dma*`, `acceptance/oam_dma` and `bits/mem_oam` pass, and `manual-only/sprite_priority` matches its
   picture.
+- [ ] Mooneye's 13 CPU timing ROMs that use a DMA pass: `add_sp_e_timing`, `call_timing`, `call_timing2`,
+  `call_cc_timing`, `call_cc_timing2`, `jp_timing`, `jp_cc_timing`, `ld_hl_sp_e_timing`, `push_timing`, `ret_timing`,
+  `ret_cc_timing`, `reti_timing` and `rst_timing`.
 - [ ] Both drawing paths agree with objects at every X.
 
 ## Open decisions
