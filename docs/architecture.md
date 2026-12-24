@@ -6,9 +6,8 @@ decision, it updates this document and its [Decisions log](#decisions-log). New 
 [`how-a-game-boy-works.md`](how-a-game-boy-works.md) first. Terms are in [`GLOSSARY.md`](GLOSSARY.md).
 
 The emulator is being built plan by plan ([index](../plans/README.md)); so far it reads cartridges, and has the bus with
-its clock and a CPU that runs everything but the jumps, the calls and the instructions about interrupts and rest.
-Everything marked **(hypothesis)** is a design to be confirmed or replaced by the plan named beside it; the rest is
-settled.
+its clock and a CPU that runs every instruction, but takes no interrupts yet. Everything marked **(hypothesis)** is a
+design to be confirmed or replaced by the plan named beside it; the rest is settled.
 
 ## Purpose
 
@@ -65,6 +64,7 @@ After that, the highest multiple of real time. ZJIT and the interpreter are meas
 | `Ppu` | modes, STAT, the picture | 10-14 |
 | `Joypad` | the button matrix and its interrupt | 15 |
 | `Apu`, `Audio` | the four channels; resampling and output filter | 21-23 |
+| `Debug` | looking at a run from outside: `Debug::Tracer` writes the CPU's state before each instruction | 05 |
 | `Frontends` | headless, raylib window; never loaded by the core | 16, 18 |
 
 **The APU raises no interrupt.** The five sources are VBlank, STAT, timer, serial and joypad
@@ -75,10 +75,10 @@ at accesses to its registers, at writes to DIV (which can advance its sequencer,
 ### Models
 
 `Dmg` and `Cgb` are the hardware models, chosen once, when `Console` is built. The parts that differ are different
-objects or different tables: the pixel composer, the bank windows, the set of I/O registers, the post-boot state. **No
-hot path asks which model it runs on** (decision 9). A CGB running a DMG game is in *Non-CGB mode*, which
-[Pan Docs](https://gbdev.io/pandocs/CGB_Registers.html) distinguishes from both; it is a composition of its own (plan
-27).
+objects or different tables: the pixel composer, the bank windows, the set of I/O registers, the post-boot state, which
+`Dmg.registers_after_boot` gives for the DMG. **No hot path asks which model it runs on** (decision 9). A CGB running a
+DMG game is in *Non-CGB mode*, which [Pan Docs](https://gbdev.io/pandocs/CGB_Registers.html) distinguishes from both; it
+is a composition of its own (plan 27).
 
 A cartridge whose header has bit 7 of `$0143` set runs on `Cgb`; any other runs on `Dmg` unless the user asks for `Cgb`
 ([CGB flag](https://gbdev.io/pandocs/The_Cartridge_Header.html#0143--cgb-flag); decision 1).
@@ -110,6 +110,8 @@ Source: [Memory Map](https://gbdev.io/pandocs/Memory_Map.html).
   and answers `$FF`, so no access tests whether a device is there. `Bus#connect(addresses, device)` puts a device in the
   table after the bus is built, because most devices need the bus's clock. A device answers `read(address)` and
   `write(address, value)`.
+- `Bus#peek(address)` gives the byte that a read would, with no time passing. It is for whoever looks at the console
+  from outside, such as `Debug::Tracer`, and no instruction uses it.
 - A mapper answers `read_rom`, `write_rom`, `read_ram` and `write_ram`, with the address the CPU used. `Mappers.build`
   chooses the class by the cartridge's type.
 - Where nothing answers in the cartridge, reads give `$FF` too: resistors pull its lines to 1
@@ -131,15 +133,17 @@ Sources: [CPU Registers and Flags](https://gbdev.io/pandocs/CPU_Registers_and_Fl
 - A line of the table reads the operand and calls an operation, which sets the flags that it changes. When the result can
   go to any register, the line keeps it, as in `@register_b = increment(@register_b)`; when it always goes to the same
   one, the operation does, as in `add(@register_b)`, whose sum goes to A. The operations are in `Cpu::Loads`,
-  `Cpu::Arithmetic`, `Cpu::Logic`, `Cpu::Rotations` and `Cpu::SingleBits`.
+  `Cpu::Arithmetic`, `Cpu::Logic`, `Cpu::Rotations`, `Cpu::SingleBits` and `Cpu::ControlFlow`.
 - An instruction takes its time from its accesses: each machine cycle is one `read`, `write` or `idle` of the bus, in
   the documented order. There is no table of cycles.
 - The CPU keeps each 8-bit register in a variable of its own, and each flag in a boolean of `Cpu::Flags`. A pair such as
   HL is combined when an instruction needs it (decision 23).
 - `Cpu::Registers` is a copy of all the registers, with F as a byte. A CPU starts from one, and `Cpu#registers` gives
   one. It creates an object, so instructions never use it.
-- An undefined opcode locks the CPU up (decision 25).
-- An opcode with no code yet raises `Cpu::UnimplementedOpcode`, until plan 05 completes the table.
+- `EI` has effect one instruction later ([Interrupts](https://gbdev.io/pandocs/Interrupts.html)): it leaves a note, and
+  the next `step` enables the interrupts before it runs its instruction, so a `DI` there still wins.
+- `HALT` and `STOP` put the CPU to rest, and an undefined opcode locks it up (decision 25). In the three, `running?` is
+  false and each `step` only lets one machine cycle pass. `halted?`, `stopped?` and `locked?` tell which one it is.
 
 ## Clock model
 
@@ -274,6 +278,7 @@ advance.
 | MMM01 cartridges, collections of games, have their real header in the last 32 KiB of the ROM; we read the first game's, at `$0100` | [MMM01](https://gbdev.io/pandocs/MMM01.html) | backlog |
 | Cartridges with RAM and no mapper (types `$08` and `$09`) get 8 KiB of it; how they really behave is unknown, and no licensed game uses them | [Cartridge type](https://gbdev.io/pandocs/The_Cartridge_Header.html#0147--cartridge-type) | not planned (plan 02, decision 3) |
 | A read that nothing answers in the cartridge gives `$FF`; on the hardware, bits that were 0 just before may still be read as 0 | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 3.1 | not planned (plan 02) |
+| `STOP` rests like `HALT`: time goes on, though the hardware stops its clocks, and nothing wakes it. It always has 2 bytes, while the hardware has cases of 1; how long the second takes is not documented, and we read it like any other | [Using the STOP Instruction](https://gbdev.io/pandocs/Reducing_Power_Consumption.html) | plans 06 (the length), 15 (the button) and 28 (the speed switch) |
 | The DMG's OAM corruption bug | [OAM Corruption Bug](https://gbdev.io/pandocs/OAM_Corruption_Bug.html) | backlog |
 | Super Game Boy commands, link cable, infrared | [Pan Docs](https://gbdev.io/pandocs/) | backlog |
 
@@ -314,3 +319,4 @@ the plan in the last column.
 | 24 | An instruction starts by reading its own opcode, though the hardware reads it while the previous one ends | The same accesses on the same cycles, and simpler; interrupts may need more | settled, interrupts in 06 |
 | 25 | An undefined opcode locks the CPU up, which is a state to ask about and not an error; time goes on | It is what the console does, and one test suite ends that way on purpose | settled |
 | 26 | The `$CB` table is a two-level `case` of 256 lines, like the main one, and not decoded by fields | It is compared with the published table line by line, and the shape is the one that ran best | hypothesis on cost (09) |
+| 27 | `STOP` has 2 bytes, as Pan Docs, gb-opcodes and SameBoy say, though the sm83 cases say 1, so the file `10.json` is not run | The documentation is the truth, and the cases come from another emulator | settled, revisited in 28 |

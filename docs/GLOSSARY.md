@@ -14,6 +14,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | BCD | binary-coded decimal: a byte that holds two decimal digits, one in each half, so `$42` stands for 42; scores are often kept this way | [RGBDS gbz80(7)](https://rgbds.gbdev.io/docs/gbz80.7) |
 | BGP, OBP0, OBP1 | the DMG's background palette and its two object palettes | [Palettes](https://gbdev.io/pandocs/Palettes.html) |
 | Boot ROM | the program inside the console that runs before the cartridge | [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html) |
+| Call, return | a jump that leaves on the stack the address to come back to, and the jump back to it: `CALL` and `RET`. `RST`, restart, is a call to one of 8 fixed addresses, in a single byte, and `RETI` is a return that also enables the interrupts | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 7.7 |
 | `Cgb` (CGB) | the Game Boy Color, by its hardware name | [Specifications](https://gbdev.io/pandocs/Specifications.html) |
 | CGB Mode, Non-CGB Mode | the Color with its extras on, or behaving like the original for a game that does not declare support | [CGB Registers](https://gbdev.io/pandocs/CGB_Registers.html) |
 | CRAM | the CGB's palette memory | [Palettes](https://gbdev.io/pandocs/Palettes.html#lcd-color-palettes-cgb-only) |
@@ -34,7 +35,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | HRAM | high RAM, `$FF80-$FFFE`, reachable even during OAM DMA | [Memory Map](https://gbdev.io/pandocs/Memory_Map.html) |
 | HuC1, HuC3, MMM01, TAMA5, Pocket Camera | rarer mapper chips, by the names in the cartridge type table; none has a plan yet, and they are in the backlog | [Cartridge type](https://gbdev.io/pandocs/The_Cartridge_Header.html#0147--cartridge-type) |
 | IE, IF | the registers of enabled and of requested interrupts | [Interrupts](https://gbdev.io/pandocs/Interrupts.html) |
-| IME | interrupt master enable, a flag inside the CPU | [Interrupts](https://gbdev.io/pandocs/Interrupts.html) |
+| IME, EI, DI | interrupt master enable, a switch inside the CPU for all the interrupts, and the instructions that turn it on, one instruction late, and off | [Interrupts](https://gbdev.io/pandocs/Interrupts.html) |
 | JOYP | the joypad register, `$FF00`; historically P1 | [Joypad Input](https://gbdev.io/pandocs/Joypad_Input.html) |
 | LCDC | LCD control: what is drawn, and from where | [LCDC](https://gbdev.io/pandocs/LCDC.html) |
 | LFSR | linear-feedback shift register: the noise channel's pseudo-random generator | [Audio details](https://gbdev.io/pandocs/Audio_details.html#noise-channel-ch4) |
@@ -52,6 +53,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | Prefix | the opcode `$CB`, which says that the next byte is an opcode of a second table | [CPU Instruction Set](https://gbdev.io/pandocs/CPU_Instruction_Set.html) |
 | PPU | Pixel-Processing Unit, the picture hardware | [Rendering](https://gbdev.io/pandocs/Rendering.html) |
 | Register pair | two 8-bit registers used as one 16-bit number: BC, DE, HL, and AF on the stack | [CPU registers](https://gbdev.io/pandocs/CPU_Registers_and_Flags.html) |
+| Relative jump | `JR`, a jump that says how far to go, up to 128 bytes back or 127 ahead, and not where to | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 7.7 |
 | Rotate, shift | the instructions that move every bit of a byte one place to a side; the one that falls out goes to the carry flag, and a rotate brings that bit or the old carry in at the other end, while a shift does not | [RGBDS gbz80(7)](https://rgbds.gbdev.io/docs/gbz80.7) |
 | RTC | real-time clock, `TIMER` in the cartridge type table, in some MBC3 cartridges | [MBC3](https://gbdev.io/pandocs/MBC3.html) |
 | SCX, SCY | the background's horizontal and vertical scroll | [Scrolling](https://gbdev.io/pandocs/Scrolling.html) |
@@ -59,6 +61,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | SP, stack pointer; stack | the CPU's register with the address of the top of the stack, a pile in memory that grows towards the lower addresses: `PUSH` puts two bytes on it, and `POP` takes them back | [CPU registers](https://gbdev.io/pandocs/CPU_Registers_and_Flags.html) |
 | STAT | the LCD status register, and the interrupt it can raise | [STAT](https://gbdev.io/pandocs/STAT.html) |
 | STAT blocking | a STAT source that rises while another holds the line high raises no interrupt | [Interrupt Sources](https://gbdev.io/pandocs/Interrupt_Sources.html) |
+| STOP | the instruction that puts the whole console to rest until a button is pressed; on the Color, it also switches the speed | [Using the STOP Instruction](https://gbdev.io/pandocs/Reducing_Power_Consumption.html) |
 | T-cycle | a tick of the CPU's clock: 4 in a machine cycle, in both speeds | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 2.2 |
 | Tile | an 8 × 8 image of 16 bytes | [Tile Data](https://gbdev.io/pandocs/Tile_Data.html) |
 | TIMA, TMA, TAC | the timer's counter, the value it reloads and its control | [Timer](https://gbdev.io/pandocs/Timer_and_Divider_Registers.html) |
@@ -99,6 +102,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | Real time | 59.73 frames per second, the console's own pace |
 | Run | a stretch over which a sound channel's output does not change, advanced at once |
 | Sync point | an access that forces a component to catch up |
+| Trace | a log with the state of the CPU before each instruction; comparing it with a right one shows the first instruction that went wrong |
 
 ## Computing terms
 

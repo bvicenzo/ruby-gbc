@@ -39,8 +39,8 @@ Out: taking interrupts and waking from `HALT` (plan 06), the button that wakes f
 - `EI` leaves a note, and the next `step` turns IME on before it runs its instruction, so a `DI` there still wins. Plan
   06 asks about interrupts before that point.
 - A CPU that is locked up, halted or stopped lets one machine cycle pass at each `step`. One boolean covers the three on
-  the hot path; `locked?`, `halted?` and `stopped?` tell which one it is. The core prints nothing, so `STOP` does not
-  warn: whoever runs the CPU asks.
+  the hot path, `running?`; `locked?`, `halted?` and `stopped?` tell which one it is. The core prints nothing, so `STOP`
+  does not warn: whoever runs the CPU asks.
 - The sm83 cases also have `ime`, and `ei` after `EI`. The runner of plan 03 does not compare them, and this plan makes
   it do so. They also have `ie`, but only before the instruction, so there is nothing to compare it with.
 - With the table complete, `Cpu::UnimplementedOpcode` (plan 03) goes away.
@@ -49,7 +49,8 @@ Out: taking interrupts and waking from `HALT` (plan 06), the button that wakes f
 - The tracer reads the four bytes at the program counter with `Bus#peek`, which takes no time, or tracing a program
   would change its timing.
 - `rake cpu:trace` takes the ROM from a variable, as `rom:header` does, because rake splits what is in brackets at the
-  commas, and some of Blargg's ROMs have them in their names.
+  commas, and some of Blargg's ROMs have them in their names. How many lines to print is `COUNT`, because `LINES` is
+  where a shell keeps the height of the terminal.
 
 ## Decisions
 
@@ -67,25 +68,38 @@ Settled with the user on 2026-12-24.
 
 ## Tasks
 
-- [ ] `JR` and `JP`, with and without conditions
-- [ ] `CALL`, `RET` and `RST`, with and without conditions
-- [ ] `DI`, `EI` and its delay, `RETI`; `ime` and `ei` in the sm83 runner
-- [ ] `HALT` and `STOP`; the end of `Cpu::UnimplementedOpcode`
-- [ ] `Dmg.registers_after_boot`
-- [ ] `Bus#peek`
-- [ ] `Debug::Tracer`
-- [ ] `rake cpu:trace`
+- [x] `JR` and `JP`, with and without conditions
+- [x] `CALL`, `RET` and `RST`, with and without conditions
+- [x] `DI`, `EI` and its delay, `RETI`; `ime` and `ei` in the sm83 runner
+- [x] `HALT` and `STOP`; the end of `Cpu::UnimplementedOpcode`
+- [x] `Dmg.registers_after_boot`
+- [x] `Bus#peek`
+- [x] `Debug::Tracer`
+- [x] `rake cpu:trace`
 
 ## Acceptance criteria
 
-- [ ] 499 of the 500 files of the sm83 cases pass in the slow suite, and the sample of each in the fast one, `ime` and
+- [x] 499 of the 500 files of the sm83 cases pass in the slow suite, and the sample of each in the fast one, `ime` and
   `ei` included. The other is `10.json` (decision 1).
-- [ ] `STOP` has examples of its own, with their source.
-- [ ] A tiny program written in the spec runs a loop with a call and a return.
-- [ ] The tracer's first lines for one of Blargg's ROMs are the first lines of its reference log.
-- [ ] No instruction of this plan allocates, on the real bus.
-- [ ] `Cpu::UnimplementedOpcode` is gone.
-- [ ] Branch coverage of the new files is complete.
+- [x] `STOP` has examples of its own, with their source.
+- [x] A tiny program written in the spec runs a loop with a call and a return.
+- [x] The tracer's first lines for one of Blargg's ROMs are the first lines of its reference log.
+- [x] No instruction of this plan allocates, on the real bus.
+- [x] `Cpu::UnimplementedOpcode` is gone.
+- [x] Branch coverage of the new files is complete.
+
+## What was done
+
+- The 34 instructions that were left. `Cpu::ControlFlow` has the jumps, the calls and the returns, and `Cpu` itself the
+  states: interrupts enabled or about to be, halted, stopped and locked up. `Cpu::UnimplementedOpcode` is gone.
+- `Sm83Cases` compares `ime` and `ei` in every case, and lets a halted CPU rest for the cycles that are left.
+- `Dmg.registers_after_boot`, `Cartridge::Header#checksum`, `Bus#peek` and `Debug::Tracer`.
+- `rake cpu:trace`. `RequestedRom`, in `rakelib/`, which the plan did not have, opens the ROM for it and for
+  `rom:header`.
+- `TestRoms::ZipArchive#lines_of`, which the plan did not have, reads a reference log line by line. Plan 06 can use it.
+- The tracer agrees with the first 1000 lines of the log of `06-ld r,r.gb`, in the slow suite. A comparison by hand, up
+  to 400 000 lines of each of the 11 logs, found one difference, in `02-interrupts.gb`, where the first interrupt has to
+  be taken.
 
 ## References
 
@@ -102,7 +116,7 @@ Settled with the user on 2026-12-24.
 
 1. Run `SLOW=1 RUBYOPT=--yjit bundle exec rspec spec/ruby/gbc/cpu_control_flow_spec.rb`. Expected: every opcode of this
    plan listed by its name, and green.
-2. Run `bundle exec rake cpu:trace ROM='spec/fixtures/test_roms/mooneye-test-suite/acceptance/jp_timing.gb' LINES=5`.
+2. Run `bundle exec rake cpu:trace ROM='spec/fixtures/test_roms/mooneye-test-suite/acceptance/jp_timing.gb' COUNT=5`.
    Expected: five lines, the first of them starting with
    `A:01 F:B0 B:00 C:13 D:00 E:D8 H:01 L:4D SP:FFFE PC:0100 PCMEM:`.
 

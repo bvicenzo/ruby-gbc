@@ -93,9 +93,15 @@ channels mixes the three colours: red is `(R * 13 + G * 2 + B) / 2`, green is `(
 
 No ROM runs yet. Plan 06 adds the first results, one row per ROM.
 
-The `sm83` cases pass for 466 opcodes: the 101 of plan 03, which are `NOP`, the loads, `PUSH` and `POP`, and the 365 of
-plan 04, which are the arithmetic, the logic, the rotates and the whole `$CB` table. They compare the registers, the
-memory and each machine cycle, but not the interrupt registers, which wait for plan 05. The cases were translated from
+The `sm83` cases pass for 499 of the 500 opcodes that have them. They compare the registers, the memory, each machine
+cycle, and whether interrupts are enabled or about to be. They also give the interrupt enable register, but only before
+the instruction, so there is nothing to compare.
+
+- **`10.json`, `STOP`, is not run.** Its cases say that the instruction has 1 byte, and the documentation says 2
+  ([plan 05](../plans/05-cpu-control-flow.md), decision 1). Our own examples check it.
+- **`76.json`, `HALT`, has 3 machine cycles.** The instruction takes 1, and the CPU is already at rest in the other 2.
+
+The cases were translated from
 the CPU of another emulator, Ares, and not recorded on a console
 ([their README](https://github.com/SingleStepTests/sm83)), so the ROMs still have the last word.
 
