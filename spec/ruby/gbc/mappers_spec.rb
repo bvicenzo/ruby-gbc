@@ -57,5 +57,11 @@ RSpec.describe Ruby::Gbc::Mappers do
 
       it { expect(described_class.build(cartridge)).to be_an_instance_of(described_class::Mbc3) }
     end
+
+    context 'when the mapper of the cartridge is MBC5' do
+      let(:image) { RomImage.build(type: 0x1B) }
+
+      it { expect(described_class.build(cartridge)).to be_an_instance_of(described_class::Mbc5) }
+    end
   end
 end

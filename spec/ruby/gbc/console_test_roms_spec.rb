@@ -504,6 +504,28 @@ RSpec.describe Ruby::Gbc::Console do
     end
 
     context(
+      'when it runs the ROMs of Mooneye about the MBC5',
+      test_rom: 'mooneye-test-suite/emulator-only/mbc5/rom_512kb.gb'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new('mooneye-test-suite/emulator-only/mbc5/*.gb', limit_in_frames: 120)
+      end
+
+      it { expect(family).to have_attributes(size: 8, failures: {}) }
+    end
+
+    context(
+      'when it runs the ROM oam_dma/sources-GS of Mooneye',
+      test_rom: 'mooneye-test-suite/acceptance/oam_dma/sources-GS.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/oam_dma/sources-GS.gb'))
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
       'when it runs the ROM mbc1_rom_4banks of the older Mooneye',
       test_rom: 'mooneye-test-suite-wilbertpol/emulator-only/mbc1_rom_4banks.gb'
     ) do
