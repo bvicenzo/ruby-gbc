@@ -62,18 +62,15 @@ RSpec.describe 'rake cpu:trace', type: :task do
         end
       end
 
-      context 'and the CPU goes to rest before the count' do
+      # As `head` does, once it has the lines it wants.
+      context 'but the reader of the output leaves' do
         before do
-          File.binwrite(path, RomImage.build(replaced_bytes: { 0x0101 => 0x76 }))
-          stub_const('ENV', { 'ROM' => path, 'COUNT' => '5' })
+          File.binwrite(path, RomImage.build)
+          stub_const('ENV', { 'ROM' => path, 'COUNT' => '2' })
+          allow($stdout).to receive(:puts).and_raise(Errno::EPIPE)
         end
 
-        it 'prints a line for each instruction that ran, and says why there are no more' do
-          print_two_lines = output(/\A.* PC:0100 .*\n.* PC:0101 PCMEM:76,.*\n\z/).to_stdout
-          say_why = output(/the CPU is at rest/).to_stderr
-
-          expect { task.invoke }.to print_two_lines.and say_why
-        end
+        it('ends without a word') { expect { task.invoke }.not_to output.to_stderr }
       end
 
       context 'and there is no count' do
