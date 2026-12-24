@@ -15,6 +15,7 @@ module Ruby
       def initialize(clock:, start: 0)
         @clock = clock
         @zero_dot = -start
+        @held = false
         @devices = []
       end
 
@@ -26,23 +27,39 @@ module Ruby
 
       # On the hardware it has 16 bits. Here it goes on, because whoever counts the edges of a bit between two values
       # would have to notice the wrap.
-      def value = @clock.elapsed_dots - @zero_dot
+      def value = value_at(@clock.elapsed_dots)
 
-      # When the counter has a value, if nobody resets it.
-      def dot_of(value) = @zero_dot + value
+      # The value at a dot since the last time that it was 0.
+      def value_at(dot) = @held ? 0 : dot - @zero_dot
+
+      # When the counter has a value, if nobody resets it. A counter that is held never gets there.
+      def dot_of(value) = @held ? NEVER : @zero_dot + value
 
       def read(_address)
         Bits.wrap_to_byte(value >> 8) # glossary: high-byte
       end
 
       # Whatever a program writes, the counter goes back to 0.
-      def write(_address, _value) = reset
+      def write(_address, _value) = restart(held: false)
 
-      # `STOP` does it too.
-      def reset
+      # `STOP` takes the counter back to 0 and keeps it there, and with it the devices that watch it
+      # (https://gbdev.io/pandocs/Timer_and_Divider_Registers.html#ff04--div-divider-register).
+      def hold
+        restart(held: true) unless @held
+      end
+
+      # The console woke up, and the counter goes on from 0.
+      def release
+        restart(held: false) if @held
+      end
+
+      private
+
+      def restart(held:)
         @devices.each(&:catch_up)
         last_value = value
         @zero_dot = @clock.elapsed_dots
+        @held = held
         @devices.each { |device| device.counter_reset(last_value) }
       end
     end

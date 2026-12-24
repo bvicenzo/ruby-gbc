@@ -71,7 +71,7 @@ module Ruby
       # A program took the system counter back to 0, from the value given, and so turned off the bit that the port
       # watches.
       def counter_reset(last_value)
-        return if @deadline == NEVER
+        return unless transferring?
 
         edges = edges_at(last_value)
         edges += 1 if (last_value & (DOTS_PER_EDGE / 2)) != 0 # glossary: flag-set
@@ -87,8 +87,11 @@ module Ruby
         @data = data_now
         @control = value & (TRANSFER_ENABLE | CLOCK_SELECT)
         move_deadline(NEVER)
-        start_transfer if @control.allbits?(TRANSFER_ENABLE | CLOCK_SELECT)
+        start_transfer if transferring?
       end
+
+      # With the clock of the other console, the transfer waits for it.
+      def transferring? = @control.allbits?(TRANSFER_ENABLE | CLOCK_SELECT)
 
       def start_transfer
         @received = @link.exchange(@data)
@@ -114,7 +117,7 @@ module Ruby
 
       # The bits go out from the highest, and those that arrive take their places from the lowest.
       def data_now
-        return @data if @deadline == NEVER
+        return @data unless transferring?
 
         moved_bits = edges_at(@system_counter.value) / EDGES_PER_BIT
 

@@ -45,9 +45,10 @@ module Ruby
       end
 
       # The buttons that are held from now on, as one number: the sum of those of `Joypad`. Whoever plays gives them
-      # before each frame.
+      # before each frame. In `STOP`, a button is what makes the clocks go on.
       def buttons=(held)
         @joypad.buttons = held
+        @system_counter.release if @cpu.wakes_up?
       end
 
       # Runs until a frame ends, which is when VBlank starts, and to the end of the instruction that was running. With the
@@ -92,7 +93,7 @@ module Ruby
       # No program can see it too early, because the first access of an instruction comes after its fetch. A CPU at rest
       # fetches nothing, and looks sooner. (docs/architecture.md, Clock model)
       def look_at_rest
-        hold_system_counter if @cpu.stopped?
+        @system_counter.hold if @cpu.stopped?
         dot = @bus.elapsed_dots + DOTS_UNTIL_LOOK_AT_REST
         @interrupts.catch_up_devices(dot) if dot >= @interrupts.next_deadline
       end
@@ -104,11 +105,6 @@ module Ruby
         @bus.idle_until(@interrupts.next_deadline - DOTS_UNTIL_LOOK_AT_REST)
         look_at_rest
       end
-
-      # `STOP` takes the counter back to 0, and it only counts again when the console wakes up
-      # (https://gbdev.io/pandocs/Timer_and_Divider_Registers.html#ff04--div-divider-register). The other devices go on
-      # (docs/architecture.md, Known gaps).
-      def hold_system_counter = @system_counter.reset
     end
   end
 end

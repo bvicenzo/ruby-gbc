@@ -42,6 +42,76 @@ RSpec.describe Ruby::Gbc::SystemCounter do
     end
   end
 
+  # What a device computes for a moment that has just passed.
+  describe '#value_at' do
+    subject(:counter) { described_class.new(clock: bus, start: 1000) }
+
+    let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge)) }
+    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
+
+    before { bus.idle_until(400) }
+
+    it('is the value that the counter had at that dot') { expect(counter.value_at(396)).to eq(1396) }
+
+    it 'is 0 while the counter is held' do
+      counter.hold
+
+      expect(counter.value_at(396)).to eq(0)
+    end
+  end
+
+  # STOP: https://gbdev.io/pandocs/Timer_and_Divider_Registers.html#ff04--div-divider-register
+  describe '#hold' do
+    subject(:counter) { described_class.new(clock: bus) }
+
+    let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge)) }
+    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
+
+    before { bus.idle_until(1000) }
+
+    it 'takes the counter back to 0, and keeps it there', :aggregate_failures do
+      expect { counter.hold }.to change(counter, :value).from(1000).to(0)
+      expect { bus.idle_until(5000) }.not_to change(counter, :value)
+    end
+
+    it 'has no dot for a value that will not come' do
+      counter.hold
+
+      expect(counter.dot_of(1024)).to eq(Ruby::Gbc::NEVER)
+    end
+
+    it 'tells the devices once, with the value that the counter had', :aggregate_failures do
+      device = instance_double(Ruby::Gbc::Timer, catch_up: nil, counter_reset: nil)
+      counter.attach(device)
+
+      2.times { counter.hold }
+
+      expect(device).to have_received(:counter_reset).once
+      expect(device).to have_received(:counter_reset).with(1000)
+    end
+  end
+
+  describe '#release' do
+    subject(:counter) { described_class.new(clock: bus) }
+
+    let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge)) }
+    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
+
+    before { bus.idle_until(1000) }
+
+    it 'counts again from 0', :aggregate_failures do
+      counter.hold
+      bus.idle_until(5000)
+      counter.release
+
+      expect(counter.value).to eq(0)
+      expect(counter.dot_of(1024)).to eq(6024)
+      expect { bus.idle_until(5400) }.to change(counter, :value).to(400)
+    end
+
+    it('changes nothing in a counter that is not held') { expect { counter.release }.not_to change(counter, :value) }
+  end
+
   describe '#read' do
     subject(:counter) { described_class.new(clock: bus) }
 

@@ -78,8 +78,7 @@ module Ruby
 
       def reload
         @last_reload = @deadline
-        value_then = @system_counter.value - (@clock.elapsed_dots - @deadline)
-        count_from(@modulo, since: value_then)
+        count_from(@modulo, since: @system_counter.value_at(@deadline))
         @interrupts.request(InterruptController::TIMER)
       end
 
@@ -156,7 +155,7 @@ module Ruby
         ticks_until_overflow = OVERFLOW - count
         overflow_value = ((counter_value / @dots_per_tick) + ticks_until_overflow) * @dots_per_tick
 
-        @system_counter.dot_of(overflow_value) + RELOAD_DELAY
+        [@system_counter.dot_of(overflow_value) + RELOAD_DELAY, NEVER].min
       end
 
       def overflowing? = @clock.elapsed_dots >= @deadline - RELOAD_DELAY

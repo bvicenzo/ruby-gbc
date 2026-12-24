@@ -18,7 +18,7 @@ pressed button reads as 0, not 1.
 
 - The register, its two selection bits and the inverted sense:
   [Joypad Input](https://gbdev.io/pandocs/Joypad_Input.html).
-- The interrupt is requested when one of the four lower bits goes from high to low:
+- The interrupt is requested when the number of buttons that are held, among those selected, stops being zero:
   [Interrupt Sources](https://gbdev.io/pandocs/Interrupt_Sources.html#int-60--joypad-interrupt).
 
 ## Scope
@@ -41,8 +41,8 @@ is 0. A wire is low, and reads 0, while any connected button is held.
 With both groups selected, a wire is low if either of its two buttons is held. With none, all read 1. The two highest
 bits always read 1.
 
-**The interrupt** is requested when any wire goes from high to low. A press does it, if its group is selected. So does
-the program, when it selects the group of a button already held.
+**The interrupt** is requested when a wire goes low and all of them were high. A press does it, if its group is
+selected and nothing else in it is held. So does the program, when it selects the group of a button already held.
 
 ## STOP
 
@@ -63,8 +63,9 @@ When the console stops, DIV goes back to 0, and stays there until a wire goes lo
 - Opposite directions held together are possible on a keyboard and not on a real pad. The frontend filters them, not the
   core.
 - An input script is a YAML list of frame numbers and buttons, so a run can be repeated exactly.
-- While the console is stopped the other devices go on, though the hardware stops them all. No licensed game stops a DMG
-  (Pan Docs), so it stays a known gap.
+- The timer and the serial port count with the counter behind DIV, so they stand still with it. The PPU and the OAM DMA
+  go on while the console is stopped, though the hardware stops them too. No licensed game stops a DMG (Pan Docs), so it
+  stays a known gap.
 
 ## Tasks
 
@@ -76,8 +77,8 @@ When the console stops, DIV goes back to 0, and stays there until a wire goes lo
 ## Acceptance criteria
 
 - [x] Each button is read in its group and only there.
-- [x] A press requests the interrupt only when its group is selected; selecting the group of a button already held
-      requests it too.
+- [x] A press requests the interrupt only when its group is selected and nothing else in it is held; selecting the group
+      of a button already held requests it too.
 - [x] GBMicrotest's `poweron_joy_000` passes, and the ROMs of Gambatte about the OAM DMA that read JOYP.
 - [x] A stopped console wakes up with a selected button, and not with another.
 - [x] The same script gives the same frames twice.
@@ -89,6 +90,11 @@ When the console stops, DIV goes back to 0, and stays there until a wire goes lo
    ([Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers)).
 3. **A script says which buttons are held from a frame on**, and not each press and release. The last line counts until
    the end, so what is held in any frame is easy to read.
+
+4. **Another button, pressed while one is held, requests no interrupt.** The sources disagree. Pan Docs
+   ([Interrupt Sources](https://gbdev.io/pandocs/Interrupt_Sources.html#int-60--joypad-interrupt)) and TCAGBD (7.3 and
+   7.4) say that the four wires are joined in one signal, which is low already. SameBoy requests it for any wire that
+   goes low. No test ROM that we found judges it, so we follow the two documents.
 
 ## What was done
 

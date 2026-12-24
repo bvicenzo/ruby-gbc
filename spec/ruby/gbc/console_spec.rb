@@ -123,6 +123,25 @@ RSpec.describe Ruby::Gbc::Console do
       end
     end
 
+    # LD A, 5; LDH ($07), A; STOP; LDH A, ($04). After the jump over the header.
+    context 'when the console is stopped, and a button is pressed' do
+      let(:image) { RomImage.with_program([[0x3E, 0x05], [0xE0, 0x07], [0x10, 0x00], [0xF0, 0x04]], length: 4) }
+
+      before { 1000.times { console.step } }
+
+      it 'keeps the timer as it was until then' do
+        expect { 1000.times { console.step } }.not_to(change { console.bus.peek(0xFF05) })
+      end
+
+      it 'runs the next instruction, with DIV still 0', :aggregate_failures do
+        console.buttons = Ruby::Gbc::Joypad::START
+        console.step
+
+        expect(console.cpu).to be_running
+        expect(console.cpu.registers.accumulator).to eq(0)
+      end
+    end
+
     # The CPU looks at the interrupts at the end of the machine cycle that fetches the next instruction: it gives that
     # instruction up, and the cycle is already the first of the 5 of the call. Gambatte's ROMs `tima/tc00_late_tc01`
     # judge it: https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test
@@ -297,26 +316,37 @@ RSpec.describe Ruby::Gbc::Console do
       end
     end
 
-    # STOP; INC B; JR -2. DIV goes back to 0 with STOP, and stays there
-    # (https://gbdev.io/pandocs/Timer_and_Divider_Registers.html#ff04--div-divider-register).
+    # LD A, 5; LDH ($07), A; LD A, $81; LDH ($02), A; STOP; INC B; JR -2. The timer goes up every 16 dots, and a
+    # transfer of the serial port runs. Both watch the counter behind DIV, which goes back to 0 with STOP, and stays
+    # there (https://gbdev.io/pandocs/Timer_and_Divider_Registers.html#ff04--div-divider-register).
     context 'when the console stops until a button is pressed' do
-      let(:image) { RomImage.with_program([[0x10, 0x00], [0x04], [0x18, 0xFE]], length: 3) }
+      let(:image) do
+        RomImage.with_program(
+          [[0x3E, 0x05], [0xE0, 0x07], [0x3E, 0x81], [0xE0, 0x02], [0x10, 0x00], [0x04], [0x18, 0xFE]],
+          length: 7
+        )
+      end
 
       before { 2.times { console.run_frame } }
 
-      it 'goes on in the frame in which one is held, and DIV from 0', :aggregate_failures do
-        expect(console.cpu).to be_stopped
-        expect(console.bus.peek(0xFF04)).to eq(0)
-
-        console.buttons = Ruby::Gbc::Joypad::START
-        console.step
-
-        expect(console.cpu.registers.register_b).to eq(1)
-        expect(console.bus.peek(0xFF04)).to eq(0)
-      end
-
       it 'has frames all the same, of the usual length' do
         expect { 3.times { console.run_frame } }.to change(console.bus, :elapsed_dots).by(3 * 70_224)
+      end
+
+      it 'keeps DIV, the timer and the serial port as they were', :aggregate_failures do
+        expect { console.run_frame }.not_to(change { [0xFF01, 0xFF02, 0xFF05].map { console.bus.peek(it) } })
+        expect(console.cpu).to be_stopped
+        expect(console.bus.peek(0xFF04)).to eq(0)
+        expect(console.bus.peek(0xFF0F)).to eq(0xE1)
+      end
+
+      it 'goes on in the frame in which one is held, and the devices too', :aggregate_failures do
+        console.buttons = Ruby::Gbc::Joypad::START
+        console.run_frame
+
+        expect(console.cpu.registers.register_b).to eq(1)
+        expect(console.bus.peek(0xFF02)).to eq(0x7F)
+        expect(console.bus.peek(0xFF0F)).to eq(0xFD)
       end
     end
 

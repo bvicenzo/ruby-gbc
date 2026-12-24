@@ -81,6 +81,17 @@ RSpec.describe Ruby::Gbc::Debug::Stepper do
         it { expect(stepper).to be_ready }
       end
     end
+
+    # STOP
+    context 'when the console is stopped' do
+      let(:image) { RomImage.build(replaced_bytes: { 0x0100 => 0x10 }) }
+
+      before { console.step }
+
+      it 'is true only once a button is held' do
+        expect { console.buttons = Ruby::Gbc::Joypad::A }.to change(stepper, :ready?).from(false).to(true)
+      end
+    end
   end
 
   describe '#handler_next?' do

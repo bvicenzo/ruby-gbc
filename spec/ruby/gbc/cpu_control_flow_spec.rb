@@ -476,6 +476,21 @@ RSpec.describe Ruby::Gbc::Cpu do
       end
     end
 
+    context 'when an undefined opcode locked the CPU up, and a button is held' do
+      subject(:cpu) { described_class.new(bus: FlatBus.new(0x0000 => 0xD3), joypad:) }
+
+      let(:joypad) { Ruby::Gbc::Joypad.new(interrupts: Ruby::Gbc::InterruptController.new) }
+
+      before { cpu.step }
+
+      it 'stays locked, and runs nothing', :aggregate_failures do
+        joypad.buttons = Ruby::Gbc::Joypad::A
+
+        expect { cpu.step }.not_to change(cpu, :registers)
+        expect(cpu).to be_locked
+      end
+    end
+
     context 'when STOP runs with a selected button already held' do
       subject(:cpu) { described_class.new(bus: FlatBus.new(0x0000 => 0x10, 0x0001 => 0x04), joypad:) }
 

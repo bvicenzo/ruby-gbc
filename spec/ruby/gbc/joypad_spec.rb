@@ -98,7 +98,9 @@ RSpec.describe Ruby::Gbc::Joypad do
     let(:interrupts) { Ruby::Gbc::InterruptController.new }
 
     it 'keeps only the two bits that select' do
-      expect { joypad.write(0xFF00, 0b1101_0101) }.to change { joypad.read(0xFF00) }.to(0b1101_1111)
+      joypad.buttons = described_class::A
+
+      expect { joypad.write(0xFF00, 0b0001_1111) }.to change { joypad.read(0xFF00) }.to(0b1101_1110)
     end
 
     # https://gbdev.io/pandocs/Interrupt_Sources.html#int-60--joypad-interrupt
@@ -117,7 +119,8 @@ RSpec.describe Ruby::Gbc::Joypad do
     end
   end
 
-  # https://gbdev.io/pandocs/Interrupt_Sources.html#int-60--joypad-interrupt: when a wire goes from high to low.
+  # https://gbdev.io/pandocs/Interrupt_Sources.html#int-60--joypad-interrupt: "when the number of pressed buttons becomes
+  # non-zero", among those of the selected groups.
   describe '#buttons=' do
     subject(:joypad) { described_class.new(interrupts:) }
 
@@ -141,21 +144,14 @@ RSpec.describe Ruby::Gbc::Joypad do
       expect { joypad.buttons = 0 }.not_to(change { interrupts.read(0xFF0F) })
     end
 
-    it 'requests it for another button while the first is held' do
+    # "It can only detect a key press if there are no other buttons pressed":
+    # https://github.com/AntonioND/giibiiadvance/blob/master/docs/TCAGBD.pdf, 7.3. SameBoy requests it here
+    # (plans/15-joypad.md, decision 4).
+    it 'requests nothing for another button while the first is held' do
       joypad.buttons = described_class::DOWN
       interrupts.write(0xFF0F, 0)
 
       expect { joypad.buttons = described_class::DOWN | described_class::LEFT }
-        .to change { interrupts.read(0xFF0F) }.to(0xF0)
-    end
-
-    # Both are on the wire 0, which is low already.
-    it 'requests nothing for the other button of a wire that is low' do
-      joypad.write(0xFF00, 0)
-      joypad.buttons = described_class::RIGHT
-      interrupts.write(0xFF0F, 0)
-
-      expect { joypad.buttons = described_class::RIGHT | described_class::A }
         .not_to(change { interrupts.read(0xFF0F) })
     end
   end

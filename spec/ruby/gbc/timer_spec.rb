@@ -439,6 +439,27 @@ RSpec.describe Ruby::Gbc::Timer do
         expect(timer.read(0xFF05)).to eq(0x24)
       end
     end
+
+    # STOP keeps the counter at 0, and the reload that was coming comes all the same.
+    context 'when the counter is held at 0 in the machine cycle of an overflow' do
+      before do
+        timer.write(0xFF05, 0xFF)
+        timer.write(0xFF06, 0x23)
+        timer.write(0xFF07, 0b101)
+        bus.idle_until(16)
+        system_counter.hold
+      end
+
+      it 'takes the value of TMA, and counts from there only once the counter goes on', :aggregate_failures do
+        bus.idle_until(100)
+        expect(timer.read(0xFF05)).to eq(0x23)
+        system_counter.release
+        bus.idle_until(112)
+        expect(timer.read(0xFF05)).to eq(0x23)
+        bus.idle_until(116)
+        expect(timer.read(0xFF05)).to eq(0x24)
+      end
+    end
   end
 
   describe '#catch_up' do

@@ -48,6 +48,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | LY, LYC | the line being drawn, and the line to compare it with | [STAT](https://gbdev.io/pandocs/STAT.html) |
 | Machine cycle (M-cycle) | 4 dots, 2 in double speed: the time of one memory access | [Rendering](https://gbdev.io/pandocs/Rendering.html) |
 | Mapper | the chip of a cartridge that decides which bank is seen at each address; the smallest cartridges have none | [MBCs](https://gbdev.io/pandocs/MBCs.html) |
+| Matrix, of the buttons | wires in rows and columns, so that a few of them read many buttons: 4 wires for 8 buttons, in two groups | [Joypad Input](https://gbdev.io/pandocs/Joypad_Input.html) |
 | MBC | memory bank controller, the mapper chip of a cartridge | [MBCs](https://gbdev.io/pandocs/MBCs.html) |
 | Mode 0-3 | the PPU's states: HBlank, VBlank, object search, drawing | [PPU modes](https://gbdev.io/pandocs/Rendering.html#ppu-modes) |
 | Multicart, MBC1M | a cartridge with several games and a menu, whose MBC1 is wired so that a register chooses the game | [MBC1M](https://gbdev.io/pandocs/MBC1.html#mbc1m-1-mib-multi-game-compilation-carts) |

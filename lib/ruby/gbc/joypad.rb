@@ -8,7 +8,9 @@ module Ruby
     #
     # Whoever plays hands over all the buttons that are held, as one number. Nothing here asks for them.
     class Joypad
-      ADDRESSES = [0xFF00].freeze
+      # The register JOYP, once called P1.
+      SELECTION_AND_WIRES = 0xFF00
+      ADDRESSES = [SELECTION_AND_WIRES].freeze
 
       # The buttons that are held, one bit for each. The 4 lowest are the directions, and the 4 highest the others, in
       # the order of the wires.
@@ -28,10 +30,10 @@ module Ruby
       # The others read 1 (https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers).
       UNUSED_BITS = 0b1100_0000
 
+      # One bit for each of the four wires. With no button held, all of them are high.
       WIRES_MASK = Bits::LOW_NIBBLE_MASK
-      WIRES = 4
 
-      # The boot ROM leaves both groups selected.
+      # The boot ROM leaves both groups selected (https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers).
       def initialize(interrupts:)
         @interrupts = interrupts
         @selection = 0
@@ -39,10 +41,12 @@ module Ruby
         @wires = WIRES_MASK
       end
 
-      def read(_address) = UNUSED_BITS | @selection | @wires
+      def read(_address)
+        UNUSED_BITS | @selection | @wires # glossary: bits-on
+      end
 
       def write(_address, value)
-        @selection = value & SELECTION_MASK
+        @selection = value & SELECTION_MASK # glossary: keep-bits
         update_wires
       end
 
@@ -57,15 +61,15 @@ module Ruby
 
       private
 
-      # The interrupt is requested when a wire goes from high to low
-      # (https://gbdev.io/pandocs/Interrupt_Sources.html#int-60--joypad-interrupt).
+      # The interrupt is requested when a wire goes low and all of them were high: with a button held already, another
+      # requests nothing (plans/15-joypad.md, decision 4).
       def update_wires
-        wires_before = @wires
-        directions = @selection.nobits?(DIRECTIONS_NOT_SELECTED) ? @held & WIRES_MASK : 0
-        buttons = @selection.nobits?(BUTTONS_NOT_SELECTED) ? @held >> WIRES : 0
-        @wires = WIRES_MASK & ~(directions | buttons)
+        low_before = wire_low?
+        directions = @selection.nobits?(DIRECTIONS_NOT_SELECTED) ? @held & WIRES_MASK : 0 # glossary: low-nibble
+        buttons = @selection.nobits?(BUTTONS_NOT_SELECTED) ? @held >> Bits::NIBBLE_WIDTH : 0 # glossary: high-nibble
+        @wires = WIRES_MASK & ~(directions | buttons) # glossary: bits-off
 
-        @interrupts.request(InterruptController::JOYPAD) if wires_before.anybits?(~@wires)
+        @interrupts.request(InterruptController::JOYPAD) if wire_low? && !low_before
       end
     end
   end

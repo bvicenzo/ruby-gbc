@@ -153,7 +153,11 @@ Sources: [CPU Registers and Flags](https://gbdev.io/pandocs/CPU_Registers_and_Fl
 - `EI` has effect one instruction later ([Interrupts](https://gbdev.io/pandocs/Interrupts.html)): it leaves a note, and
   the next `step` enables the interrupts before it runs its instruction, so a `DI` there still wins.
 - `HALT` and `STOP` put the CPU to rest, and an undefined opcode locks it up (decision 25). In the three, `running?` is
-  false and each `step` only lets one machine cycle pass. `halted?`, `stopped?` and `locked?` tell which one it is.
+  false and each `step` only lets one machine cycle pass. `halted?`, `stopped?` and `locked?` tell which one it is, and
+  `wakes_up?` whether there is something to wake up for: an interrupt after `HALT`, a button after `STOP`.
+- `STOP` does not always stop. With a button held already it only halts, and with an interrupt pending too it does
+  nothing ([chart](https://gbdev.io/pandocs/Reducing_Power_Consumption.html#using-the-stop-instruction)). While the
+  console is stopped, `SystemCounter#hold` keeps the counter behind DIV at 0, and the timer and the serial port with it.
 - Before an instruction, `step` looks at `InterruptController#pending`. If the CPU takes interrupts and there is one,
   the step calls its handler instead: 3 idle machine cycles, and the two pushes of the program counter. The interrupt is
   chosen between the two pushes, so the first one, which can write to IE, still counts (decision 28).
@@ -193,10 +197,11 @@ speed and 2 in double speed ([Rendering](https://gbdev.io/pandocs/Rendering.html
    VBlank and LYC come in the first half of a machine cycle, so a halted CPU notices them as soon as one that runs
    would. The timer, mode 0 and mode 2 (but for line 0) come after the middle, and it notices them one machine cycle
    later.
-5. **HALT jumps.** A halted CPU does nothing until an interrupt is pending ([halt](https://gbdev.io/pandocs/halt.html)),
-   so in `Console#run_frame` the clock moves straight to the next deadline. The PPU always has one, because it ends a
-   frame at VBlank, or, with the LCD off, when the time of a frame has passed. `Console#step` does not jump: it is for
-   whoever watches each instruction.
+5. **HALT and STOP jump.** A CPU at rest does nothing until an interrupt is pending
+   ([halt](https://gbdev.io/pandocs/halt.html)) or, after `STOP`, until whoever plays holds a button, which only happens
+   between frames. So in `Console#run_frame` the clock moves straight to the next deadline. The PPU always has one,
+   because it ends a frame at VBlank, or, with the LCD off, when the time of a frame has passed. `Console#step` does not
+   jump: it is for whoever watches each instruction.
 6. **Reading a position does not draw** (decision 8), but near the end of a line. Games poll LY and STAT in tight loops.
    Those reads need the PPU's position, not its pixels, so they compute it from the clock and leave the drawing pending.
    Only three things force it: a write that changes the picture (VRAM, OAM, LCDC, the scroll, the window, the palettes,
@@ -330,7 +335,8 @@ advance.
 | MMM01 cartridges, collections of games, have their real header in the last 32 KiB of the ROM; we read the first game's, at `$0100` | [MMM01](https://gbdev.io/pandocs/MMM01.html) | backlog |
 | Cartridges with RAM and no mapper (types `$08` and `$09`) get 8 KiB of it; how they really behave is unknown, and no licensed game uses them | [Cartridge type](https://gbdev.io/pandocs/The_Cartridge_Header.html#0147--cartridge-type) | not planned (plan 02, decision 3) |
 | A read that nothing answers in the cartridge gives `$FF`; on the hardware, bits that were 0 just before may still be read as 0 | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 3.1 | not planned (plan 02) |
-| While the console is in `STOP`, DIV stays at 0, but the timer, the PPU and the others go on, though the hardware stops its clocks. No licensed game stops a DMG. The sources disagree on how long the second byte takes: gb-opcodes gives 1 machine cycle to the whole instruction, and SameBoy, which we follow, 2, with a note that nobody verified it | [Using the STOP Instruction](https://gbdev.io/pandocs/Reducing_Power_Consumption.html), [Timer](https://gbdev.io/pandocs/Timer_and_Divider_Registers.html), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/sm83_cpu.c) | plan 28, with the speed switch |
+| While the console is in `STOP`, DIV, the timer and the serial port stand still, but the PPU and the OAM DMA go on, though the hardware stops all its clocks. It wakes up in no time, and SameBoy takes 2 machine cycles more. No licensed game stops a DMG. The sources disagree on how long the second byte takes: gb-opcodes gives 1 machine cycle to the whole instruction, and SameBoy, which we follow, 2, with a note that nobody verified it | [Using the STOP Instruction](https://gbdev.io/pandocs/Reducing_Power_Consumption.html), [Timer](https://gbdev.io/pandocs/Timer_and_Divider_Registers.html), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/sm83_cpu.c) | plan 28, with the speed switch |
+| The joypad interrupt is requested when the first button is pressed, and not for another while it is held, as Pan Docs and TCAGBD say. SameBoy requests it for any wire that goes low, and no test ROM that we found judges it | [Interrupt Sources](https://gbdev.io/pandocs/Interrupt_Sources.html#int-60--joypad-interrupt), [TCAGBD](https://github.com/AntonioND/giibiiadvance/blob/master/docs/TCAGBD.pdf) 7.3, [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/joypad.c), GB_update_joyp | not planned (plan 15, decision 4) |
 | A write to SC in the second half of a bit starts the transfer again without moving that bit; SameBoy moves it first. No test ROM that we found judges it | [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/memory.c), GB_IO_SC | link cable, backlog |
 | When the type and the RAM size of a header contradict each other, the type decides: RAM with no size is 8 KiB, and a size with no RAM is ignored. SameBoy goes by the size in both cases | [Cartridge header](https://gbdev.io/pandocs/The_Cartridge_Header.html#0149--ram-size), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/mbc.c) | not planned (plan 08, decision 3) |
 | The PPU reads the bytes that an OAM DMA is copying if one runs in mode 3; ours reads the finished table | [OAM DMA](https://gbdev.io/pandocs/OAM_DMA_Transfer.html) | not planned: in a prototype it did not change `strikethrough`, the only ROM that shows it (plan 14, decision 6) |

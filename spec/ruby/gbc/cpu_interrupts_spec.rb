@@ -378,9 +378,11 @@ RSpec.describe Ruby::Gbc::Cpu do
       it 'has 1 byte, and the CPU goes on', :aggregate_failures do
         joypad.buttons = Ruby::Gbc::Joypad::A
         interrupts.write(0xFFFF, 0b1_0000)
-        2.times { cpu.step }
 
-        expect(cpu).to be_running
+        expect { cpu.step }.not_to change(cpu, :running?).from(true)
+
+        cpu.step
+
         expect(cpu.registers).to have_attributes(register_b: 1, program_counter: 0x0002)
       end
     end
