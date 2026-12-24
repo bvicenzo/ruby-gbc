@@ -392,7 +392,7 @@ RSpec.describe Ruby::Gbc::Cpu do
       end
     end
 
-    # Plan 06 wakes the CPU up: https://gbdev.io/pandocs/halt.html
+    # What wakes the CPU up is in cpu_interrupts_spec.rb.
     context 'when HALT has run' do
       subject(:cpu) { described_class.new(bus:) }
 

@@ -28,22 +28,15 @@ module Ruby
       include Dispatch
       include PrefixedDispatch
 
-      # `interrupts_enabled` is the switch IME, which is off when a game starts
-      # (https://gbdev.io/pandocs/Interrupts.html).
-      def initialize(bus:, registers: Registers.new, interrupts_enabled: false)
+      # `interrupts` is where the devices request theirs. `interrupts_enabled` is the switch IME, which is off when a
+      # game starts (https://gbdev.io/pandocs/Interrupts.html).
+      def initialize(bus:, interrupts: InterruptController.new, registers: Registers.new, interrupts_enabled: false)
         @bus = bus
-        @accumulator = registers.accumulator
-        @flags = Flags.new(registers.flags)
-        @register_b = registers.register_b
-        @register_c = registers.register_c
-        @register_d = registers.register_d
-        @register_e = registers.register_e
-        @register_h = registers.register_h
-        @register_l = registers.register_l
-        @stack_pointer = registers.stack_pointer
-        @program_counter = registers.program_counter
+        @interrupts = interrupts
+        load_registers(registers)
         @interrupts_enabled = interrupts_enabled
         @enabling_interrupts = false
+        @repeating_byte = false
         @running = true
         @halted = false
         @stopped = false
@@ -51,10 +44,12 @@ module Ruby
         @locking_opcode = 0
       end
 
-      # Runs the instruction at the program counter. A CPU that is halted, stopped or locked up only lets one machine
-      # cycle pass.
+      # Runs the instruction at the program counter, or calls the handler of a pending interrupt. A CPU that is halted,
+      # stopped or locked up only lets one machine cycle pass.
       def step
-        return @bus.idle unless @running
+        return step_at_rest unless @running
+        return call_interrupt_handler if @interrupts_enabled && @interrupts.pending != 0
+        return repeat_byte if @repeating_byte
 
         finish_enabling_interrupts if @enabling_interrupts
         execute(fetch_byte)
@@ -101,6 +96,19 @@ module Ruby
 
       private
 
+      def load_registers(registers)
+        @accumulator = registers.accumulator
+        @flags = Flags.new(registers.flags)
+        @register_b = registers.register_b
+        @register_c = registers.register_c
+        @register_d = registers.register_d
+        @register_e = registers.register_e
+        @register_h = registers.register_h
+        @register_l = registers.register_l
+        @stack_pointer = registers.stack_pointer
+        @program_counter = registers.program_counter
+      end
+
       # The byte at the program counter, which then moves to the next one.
       def fetch_byte
         byte = @bus.read(@program_counter)
@@ -115,6 +123,28 @@ module Ruby
         high = fetch_byte
 
         (high << 8) | low # glossary: combine-bytes
+      end
+
+      # A pending interrupt wakes up a halted CPU, even one that does not take interrupts, and in no time: the step
+      # does what it would have done with no HALT. Nothing here wakes up the others.
+      def step_at_rest
+        return @bus.idle unless @halted && @interrupts.pending != 0
+
+        @halted = false
+        @running = true
+        step
+      end
+
+      # Takes 5 machine cycles. IE counts as it is after the first push, which may have written to it, and IF as it is
+      # after the second (plans/06-interrupts-halt-and-serial.md, decision 3).
+      def call_interrupt_handler
+        @interrupts_enabled = false
+        3.times { @bus.idle }
+        push_byte(@program_counter >> 8) # glossary: high-byte
+        enabled = @interrupts.enabled
+        push_byte(@program_counter & Bits::BYTE_MASK) # glossary: low-byte
+
+        @program_counter = @interrupts.acknowledge(enabled)
       end
 
       # EI. The next step does the rest.
@@ -133,14 +163,30 @@ module Ruby
         @interrupts_enabled = false
       end
 
+      # With an interrupt already pending, there is nothing to wait for. If the CPU takes interrupts, which here means
+      # that EI ran just before, the handler comes back to HALT itself. If it does not, HALT has a defect: the program
+      # counter fails to move past the next byte, which is read twice (https://gbdev.io/pandocs/halt.html#halt-bug).
       def halt
-        @running = false
-        @halted = true
+        if @interrupts.pending.zero?
+          @running = false
+          @halted = true
+        elsif @interrupts_enabled
+          @program_counter = (@program_counter - 1) & Bits::WORD_MASK # glossary: wrap-to-word
+        else
+          @repeating_byte = true
+        end
       end
 
-      # The byte after STOP is part of it, and has no effect.
+      # The step after a HALT with the defect: the opcode is read, and the program counter stays on it.
+      def repeat_byte
+        @repeating_byte = false
+        execute(@bus.read(@program_counter))
+      end
+
+      # The byte after STOP is part of it, and has no effect. With an interrupt pending, STOP has only 1 byte, and that
+      # one is left to run (https://gbdev.io/pandocs/Reducing_Power_Consumption.html, the chart).
       def stop
-        fetch_byte
+        fetch_byte if @interrupts.pending.zero?
         @running = false
         @stopped = true
       end

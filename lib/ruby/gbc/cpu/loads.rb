@@ -78,13 +78,16 @@ module Ruby
           @bus.write((address + 1) & Bits::WORD_MASK, @stack_pointer >> 8) # glossary: wrap-to-word, high-byte
         end
 
-        # The stack grows towards the lower addresses.
         def push(high, low)
           @bus.idle
+          push_byte(high)
+          push_byte(low)
+        end
+
+        # The stack grows towards the lower addresses.
+        def push_byte(byte)
           @stack_pointer = (@stack_pointer - 1) & Bits::WORD_MASK # glossary: wrap-to-word
-          @bus.write(@stack_pointer, high)
-          @stack_pointer = (@stack_pointer - 1) & Bits::WORD_MASK # glossary: wrap-to-word
-          @bus.write(@stack_pointer, low)
+          @bus.write(@stack_pointer, byte)
         end
 
         def pop_word
