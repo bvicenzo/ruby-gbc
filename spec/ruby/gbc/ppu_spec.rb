@@ -280,6 +280,25 @@ RSpec.describe Ruby::Gbc::Ppu do
       end
     end
 
+    # The window is on from the start, with its map the second, and out of the screen.
+    context 'when the position of the window changes in the middle of the frame' do
+      let(:position) { 0 }
+      let(:registers) { { 0xFF40 => 0b1111_0001, 0xFF47 => 0b11_10_01_00, 0xFF4A => 0xFF, 0xFF4B => 0xFF } }
+
+      before { allow(clock).to receive(:elapsed_dots).and_return((9 * 456) + 300) }
+
+      it 'has the window from that line and column on', :aggregate_failures do
+        (0x8010..0x801F).each { |address| ppu.video_memory.write(address, 0xFF) }
+        (0x9C00..0x9FFF).each { |address| ppu.video_memory.write(address, 1) }
+        ppu.write(0xFF4A, 20)
+        ppu.write(0xFF4B, 7 + 100)
+        ppu.catch_up((144 * 456) + 4)
+
+        expect(ppu.frame_buffer.first(20 * 160)).to all(eq(0))
+        expect(ppu.frame_buffer.drop(20 * 160).each_slice(160)).to all(eq(([0] * 100) + ([3] * 60)))
+      end
+    end
+
     # https://gbdev.io/pandocs/LCDC.html#lcdc7--lcd-enable: the screen is blank while the LCD is off, and in the first
     # frame after it goes on. The palette makes all of a drawn frame black.
     context 'when the LCD is off' do

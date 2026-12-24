@@ -923,5 +923,83 @@ RSpec.describe Ruby::Gbc::Console do
 
       it { expect(family).to have_attributes(size: 9, picture_differences: {}) }
     end
+
+    context(
+      'when it runs the ROM m2_win_en_toggle of Mealybug',
+      test_rom: 'mealybug-tearoom-tests/ppu/m2_win_en_toggle.gb'
+    ) do
+      subject(:comparison) do
+        TestRoms::PictureComparison
+          .of(test_rom_path('mealybug-tearoom-tests/ppu/m2_win_en_toggle.gb'))
+      end
+
+      it { expect(comparison.difference).to be_nil }
+    end
+
+    context(
+      'when it runs the ROM m3_lcdc_win_en_change_multiple of Mealybug',
+      test_rom: 'mealybug-tearoom-tests/ppu/m3_lcdc_win_en_change_multiple.gb'
+    ) do
+      subject(:comparison) do
+        TestRoms::PictureComparison
+          .of(test_rom_path('mealybug-tearoom-tests/ppu/m3_lcdc_win_en_change_multiple.gb'))
+      end
+
+      it { expect(comparison.difference).to be_nil }
+    end
+
+    context(
+      'when it runs the ROM m3_window_timing of Mealybug',
+      test_rom: 'mealybug-tearoom-tests/ppu/m3_window_timing.gb'
+    ) do
+      subject(:comparison) do
+        TestRoms::PictureComparison
+          .of(test_rom_path('mealybug-tearoom-tests/ppu/m3_window_timing.gb'))
+      end
+
+      it { expect(comparison.difference).to be_nil }
+    end
+
+    context(
+      'when it runs the ROM m3_window_timing_wx_0 of Mealybug',
+      test_rom: 'mealybug-tearoom-tests/ppu/m3_window_timing_wx_0.gb'
+    ) do
+      subject(:comparison) do
+        TestRoms::PictureComparison
+          .of(test_rom_path('mealybug-tearoom-tests/ppu/m3_window_timing_wx_0.gb'))
+      end
+
+      it { expect(comparison.difference).to be_nil }
+    end
+
+    context(
+      'when it runs the ROM m3_wx_6_change of Mealybug',
+      test_rom: 'mealybug-tearoom-tests/ppu/m3_wx_6_change.gb'
+    ) do
+      subject(:comparison) do
+        TestRoms::PictureComparison
+          .of(test_rom_path('mealybug-tearoom-tests/ppu/m3_wx_6_change.gb'))
+      end
+
+      it { expect(comparison.difference).to be_nil }
+    end
+
+    context(
+      'when it runs the ROMs of Gambatte that show the window',
+      test_rom: 'gambatte/window/on_screen/wx17_wxA5.gbc'
+    ) do
+      subject(:family) { TestRoms::RomFamily.new('gambatte/window/on_screen/w*.gbc') }
+
+      it { expect(family).to have_attributes(size: 18, picture_differences: {}) }
+    end
+
+    context(
+      'when it runs the ROMs of turtle-tests, about the line in which the window starts',
+      test_rom: 'turtle-tests/window_y_trigger/window_y_trigger.gb'
+    ) do
+      subject(:family) { TestRoms::RomFamily.new('turtle-tests/*/*.gb') }
+
+      it { expect(family).to have_attributes(size: 2, picture_differences: {}) }
+    end
   end
 end

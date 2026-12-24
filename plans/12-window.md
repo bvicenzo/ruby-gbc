@@ -88,7 +88,11 @@ Two values of WX are special:
    `m2_win_en_toggle` fails without it. SameBoy does the same.
 5. **A write to WX counts one dot later than the other registers.** Mealybug's `m3_wx_6_change` fails with a dot more
    and with a dot less.
-6. **What happens when WX changes with the window already there, or passes it by one, is for plan 14.** SameBoy has three
+6. **With WX = 0, a fine scroll of `n` cuts `n` + 1 pixels more, and not `n`.** Pan Docs says that the window goes
+   `SCX % 8` pixels to the left. In SameBoy's count it is one more, because the pixel that ends the fine scroll is
+   dropped too. Mealybug's `m3_window_timing_wx_0`, which has the 8 fine scrolls, passes with SameBoy's count and fails
+   with the other.
+7. **What happens when WX changes with the window already there, or passes it by one, is for plan 14.** SameBoy has three
    more rules, listed there with the ROMs that need them.
 
 ## References

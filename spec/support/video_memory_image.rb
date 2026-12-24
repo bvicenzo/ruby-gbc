@@ -23,4 +23,12 @@ module VideoMemoryImage
 
     with(0x8000 => solid_tiles, 0x9800 => [0, 1, 2, 3] * 256)
   end
+
+  # The same four tiles; the first map has only the 3, for a black background, and the second the 1 and the 2 in turns,
+  # for the window.
+  def self.black_under_stripes
+    solid_tiles = tile(0x00, 0x00) + tile(0xFF, 0x00) + tile(0x00, 0xFF) + tile(0xFF, 0xFF)
+
+    with(0x8000 => solid_tiles, 0x9800 => [3] * 1024, 0x9C00 => [1, 2] * 512)
+  end
 end

@@ -3,9 +3,9 @@
 module Ruby
   module Gbc
     class Ppu
-      # Reads the background from video RAM, one row of a tile at a time: the number of the tile, from a map, and then
-      # its two bytes (https://gbdev.io/pandocs/pixel_fifo.html#fifo-pixel-fetcher). Each of the three reads uses the
-      # registers as they are in its moment.
+      # Reads the background, or the window over it, from video RAM, one row of a tile at a time: the number of the tile,
+      # from a map, and then its two bytes (https://gbdev.io/pandocs/pixel_fifo.html#fifo-pixel-fetcher). Each of the
+      # three reads uses the registers as they are in its moment.
       class BackgroundFetcher
         # Where things are in the video RAM (https://gbdev.io/pandocs/Tile_Maps.html), from its start.
         FIRST_MAP = 0x9800 - VideoMemory::START
@@ -30,6 +30,8 @@ module Ruby
         # https://gbdev.io/pandocs/LCDC.html
         MAP_SELECT = Bits::BIT_3
         TILES_SELECT = Bits::BIT_4
+        WINDOW_ENABLE = Bits::BIT_5
+        WINDOW_MAP_SELECT = Bits::BIT_6
 
         # The 8 bits of a byte spread over a row, which has 2 bits for each pixel. The first byte of a tile's row has
         # the low bit of each colour number, and the second the high bit.
@@ -49,14 +51,32 @@ module Ruby
           @tile = 0
           @low_bits = 0
           @row = 0
+          @window = false
+          @window_row = 0
+          @window_column = 0
           self.control = control
         end
 
-        # LCDC says which map and which tiles.
+        # LCDC says which maps and which tiles.
         def control=(value)
+          @window_enabled = (value & WINDOW_ENABLE) != 0 # glossary: flag-set
+          @window_map = (value & WINDOW_MAP_SELECT) == 0 ? FIRST_MAP : SECOND_MAP # glossary: flag-clear
           @map = (value & MAP_SELECT) == 0 ? FIRST_MAP : SECOND_MAP # glossary: flag-clear
           @first_tiles = (value & TILES_SELECT) == 0 ? OTHER_FIRST_TILES : 0 # glossary: flag-clear
         end
+
+        # From the next tile on, reads one row of the window, which does not scroll. `tile` is the first of its tiles.
+        def show_window(row, tile: 0)
+          @window = true
+          @window_row = row
+          @window_column = tile
+        end
+
+        def show_background
+          @window = false
+        end
+
+        def window? = @window
 
         # The three reads at once.
         def fetch_row(line, position)
@@ -66,8 +86,12 @@ module Ruby
         end
 
         # `position` is the column of the screen whose pixel comes out next, and it is negative while the first ones are
-        # dropped. The tile to read is the one after that pixel's.
+        # dropped. The tile to read is the one after that pixel's. If the window went off in the middle of the line, the
+        # background is back.
         def fetch_tile(line, position)
+          @window = false unless @window_enabled
+          return fetch_window_tile if @window
+
           column = position < -TILE_WIDTH ? @scroll_x : @scroll_x + position + TILE_WIDTH
           map_column = (column >> TILE_SHIFT) & MAP_COLUMN_MASK # glossary: bit-field
           map_row = ((line + @scroll_y) & MAP_PIXEL_MASK) >> TILE_SHIFT # glossary: bit-field
@@ -85,8 +109,15 @@ module Ruby
 
         private
 
+        def fetch_window_tile
+          map_row = @window_row >> TILE_SHIFT # glossary: bit-field
+
+          @tile = @video_bytes[@window_map + (map_row * TILES_PER_MAP_ROW) + @window_column]
+          @window_column = (@window_column + 1) & MAP_COLUMN_MASK # glossary: low-bits
+        end
+
         def row_address(line)
-          row = (line + @scroll_y) & ROW_IN_TILE_MASK # glossary: low-bits
+          row = (@window ? @window_row : line + @scroll_y) & ROW_IN_TILE_MASK # glossary: low-bits
           tiles = @tile < FIRST_SHARED_TILE ? @first_tiles : 0
 
           tiles + (@tile * BYTES_PER_TILE) + (row * 2)

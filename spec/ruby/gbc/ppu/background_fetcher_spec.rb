@@ -130,6 +130,113 @@ RSpec.describe Ruby::Gbc::Ppu::BackgroundFetcher do
     end
   end
 
+  # https://gbdev.io/pandocs/Window.html. The tiles are of one colour number each, and the background has only the 3.
+  describe '#show_window' do
+    context 'when the window is on' do
+      subject(:fetcher) do
+        tiles = VideoMemoryImage.tile(0xFF, 0x00) + VideoMemoryImage.tile(0x00, 0xFF)
+        video_bytes = VideoMemoryImage.with(0x8000 => [0xFF] * 16, 0x8010 => tiles, 0x9840 => [1, 2], 0x985F => [2, 1])
+
+        described_class.new(video_bytes, scroll_x: 50, scroll_y: 60, control: 0b0011_0000)
+      end
+
+      it 'reads the first two tiles of that row, whatever the line and the scroll', :aggregate_failures do
+        fetcher.show_window(16)
+
+        expect { fetcher.fetch_row(100, 20) }.to change(fetcher, :row).to(0b01_01_01_01_01_01_01_01)
+        expect { fetcher.fetch_row(100, 28) }.to change(fetcher, :row).to(0b10_10_10_10_10_10_10_10)
+      end
+
+      it 'starts at another tile when it is given' do
+        fetcher.show_window(16, tile: 1)
+        fetcher.fetch_row(100, 20)
+
+        expect(fetcher.row).to eq(0b10_10_10_10_10_10_10_10)
+      end
+
+      it 'goes on at the first tile of the row after the last', :aggregate_failures do
+        fetcher.show_window(16, tile: 31)
+
+        expect { fetcher.fetch_row(100, 20) }.to change(fetcher, :row).to(0b10_10_10_10_10_10_10_10)
+        expect { fetcher.fetch_row(100, 28) }.to change(fetcher, :row).to(0b01_01_01_01_01_01_01_01)
+      end
+    end
+
+    context 'when the row is not the first of its tiles' do
+      subject(:fetcher) do
+        described_class.new(VideoMemoryImage.with(0x8000 => ([0] * 10) + [0xFF, 0x00]), control: 0b0011_0000)
+      end
+
+      it 'reads that row of the tile' do
+        fetcher.show_window(5)
+        fetcher.fetch_row(0, 20)
+
+        expect(fetcher.row).to eq(0b01_01_01_01_01_01_01_01)
+      end
+    end
+
+    # https://gbdev.io/pandocs/LCDC.html#lcdc6--window-tile-map-area
+    context 'when the bit of the map of the window is on' do
+      subject(:fetcher) do
+        video_bytes = VideoMemoryImage.with(0x8010 => VideoMemoryImage.tile(0xFF, 0x00), 0x9C00 => [1])
+
+        described_class.new(video_bytes, control: 0b0111_0000)
+      end
+
+      it 'reads the second map' do
+        fetcher.show_window(0)
+        fetcher.fetch_row(0, 20)
+
+        expect(fetcher.row).to eq(0b01_01_01_01_01_01_01_01)
+      end
+    end
+
+    # The map has the tile 1 in the first place, which is where the window starts, and the tile 0 in the others.
+    context 'when the window goes off after it started' do
+      subject(:fetcher) do
+        video_bytes = VideoMemoryImage.with(0x8010 => VideoMemoryImage.tile(0xFF, 0x00), 0x9800 => [1])
+
+        described_class.new(video_bytes, control: 0b0011_0000)
+      end
+
+      before { fetcher.show_window(0) }
+
+      it 'reads the background from the next tile on, even if the window is on again later', :aggregate_failures do
+        fetcher.control = 0b0001_0000
+
+        expect { fetcher.fetch_tile(0, 20) }.to change(fetcher, :window?).from(true).to(false)
+
+        fetcher.control = 0b0011_0000
+
+        expect { fetcher.fetch_tile(0, 28) }.not_to change(fetcher, :window?)
+      end
+
+      it 'goes on with the window if it is on again before the next tile' do
+        fetcher.control = 0b0001_0000
+        fetcher.control = 0b0011_0000
+
+        expect { fetcher.fetch_tile(0, 20) }.not_to change(fetcher, :window?).from(true)
+      end
+    end
+  end
+
+  describe '#show_background' do
+    subject(:fetcher) do
+      video_bytes = VideoMemoryImage.with(0x8010 => VideoMemoryImage.tile(0xFF, 0x00), 0x9800 => [1])
+
+      described_class.new(video_bytes, control: 0b0011_0000)
+    end
+
+    before { fetcher.show_window(0) }
+
+    it 'reads the background again' do
+      fetcher.show_background
+      fetcher.fetch_row(0, 20)
+
+      expect(fetcher.row).to eq(0)
+    end
+  end
+
   # The three reads of a tile, 2 dots apart, each with the registers of its moment
   # (https://gbdev.io/pandocs/Scrolling.html#mid-frame-behavior).
   describe '#fetch_high' do

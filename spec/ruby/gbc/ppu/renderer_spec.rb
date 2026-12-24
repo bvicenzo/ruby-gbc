@@ -127,6 +127,204 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
 
       it('draws the same as dot by dot') { expect(paths.differences).to be_empty }
     end
+
+    # https://gbdev.io/pandocs/Window.html. The background is black, and the window has stripes of 8 pixels, light and
+    # dark. LCDC has 1111_0001: the window is on, and its map is the second.
+    context 'when the window starts in the middle of a line' do
+      subject(:renderer) { described_class.new(fetcher:, picture:) }
+
+      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+      let(:fetcher) { Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.black_under_stripes) }
+
+      before do
+        renderer.change_control(0, 0b1111_0001)
+        renderer.change_window_x(0, 7 + 20)
+        renderer.change_window_y(0, 2)
+        renderer.start(0)
+      end
+
+      it 'has only the background in the lines above it' do
+        renderer.catch_up(2 * 456)
+
+        expect(picture.drawn_frame.first(2 * 160)).to all(eq(3))
+      end
+
+      it 'has the background before its column, and the window from there on' do
+        renderer.catch_up(3 * 456)
+
+        window_pixels = (([1] * 8) + ([2] * 8)) * 9
+
+        expect(picture.drawn_frame[2 * 160, 160]).to eq(([3] * 20) + window_pixels.first(140))
+      end
+
+      # Without the window, the pixel of the column 20 comes out at the dot 114.
+      it 'draws the pixel of its first column 6 dots later', :aggregate_failures do
+        expect { renderer.catch_up((2 * 456) + 120) }.not_to(change { picture.drawn_frame[(2 * 160) + 20] })
+        expect { renderer.catch_up((2 * 456) + 121) }.to change { picture.drawn_frame[(2 * 160) + 20] }.from(0).to(1)
+      end
+
+      it 'creates no object' do
+        dot = 0
+
+        expect { renderer.catch_up(dot += 70_224) }.to allocate_nothing
+      end
+    end
+
+    context 'when the background is off in LCDC and the window on' do
+      subject(:renderer) { described_class.new(fetcher:, picture:) }
+
+      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+      let(:fetcher) { Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.black_under_stripes) }
+
+      before do
+        renderer.change_control(0, 0b1111_0000)
+        renderer.change_window_x(0, 7 + 20)
+        renderer.start(0)
+      end
+
+      it 'has none of them' do
+        renderer.catch_up(456)
+
+        expect(picture.drawn_frame.first(160)).to all(eq(0))
+      end
+    end
+
+    context 'when WX is 0' do
+      subject(:renderer) { described_class.new(fetcher:, picture:) }
+
+      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+      let(:fetcher) { Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.black_under_stripes) }
+
+      before do
+        renderer.change_control(0, 0b1111_0001)
+        renderer.change_window_x(0, 0)
+        renderer.start(0)
+      end
+
+      it 'has the window from the first column, with 7 pixels cut' do
+        renderer.catch_up(456)
+
+        expect(picture.drawn_frame.first(17)).to eq([1] + ([2] * 8) + ([1] * 8))
+      end
+
+      # Mealybug's `m3_window_timing_wx_0` judges it (plan 12, decision 6).
+      it 'cuts the fine part of the scroll too, and one pixel more' do
+        renderer.change_scroll_x(0, 3)
+        renderer.catch_up(456)
+
+        expect(picture.drawn_frame.first(14)).to eq(([2] * 5) + ([1] * 8) + [2])
+      end
+    end
+
+    # Plan 12, decision 2.
+    context 'when WX is 166' do
+      subject(:renderer) { described_class.new(fetcher:, picture:) }
+
+      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+      let(:fetcher) { Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.black_under_stripes) }
+
+      before do
+        renderer.change_control(0, 0b1111_0001)
+        renderer.change_window_x(0, 166)
+        renderer.start(0)
+      end
+
+      it 'has the window only from the next line on, and there from its second tile', :aggregate_failures do
+        renderer.catch_up(2 * 456)
+
+        expect(picture.drawn_frame.first(160)).to all(eq(3))
+        expect(picture.drawn_frame[160, 160]).to eq((([2] * 8) + ([1] * 8)) * 10)
+      end
+    end
+
+    # Each row of the window's tile has a colour of its own.
+    context 'when the window is off in some lines' do
+      subject(:renderer) { described_class.new(fetcher:, picture:) }
+
+      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+      let(:fetcher) do
+        rows = [[0xFF, 0x00], [0x00, 0xFF], [0xFF, 0xFF]].flatten
+        Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.with(0x8010 => rows, 0x9C00 => [1] * 32))
+      end
+
+      before do
+        renderer.change_control(0, 0b1111_0001)
+        renderer.change_window_x(0, 7)
+        renderer.start(0)
+      end
+
+      it 'goes on with the next row when it is on again' do
+        renderer.change_control(300, 0b1101_0001)
+        renderer.change_control((3 * 456) + 300, 0b1111_0001)
+        renderer.catch_up(6 * 456)
+
+        expect(picture.drawn_frame.each_slice(160).first(6).map(&:first)).to eq([1, 0, 0, 0, 2, 3])
+      end
+    end
+
+    context 'when it draws many dots at once and there is a window' do
+      subject(:paths) { DrawingPaths.new(VideoMemoryImage.black_under_stripes, control: 0b1111_0001) }
+
+      it('draws the same as dot by dot, with every WX') { expect(paths.differences_by_window_column).to be_empty }
+    end
+
+    context 'when it draws many dots at once and WX changes' do
+      subject(:paths) do
+        DrawingPaths.new(
+          VideoMemoryImage.black_under_stripes,
+          change: :change_window_x,
+          value: 7 + 83,
+          control: 0b1111_0001,
+          window_x: 7 + 42
+        )
+      end
+
+      it('draws the same as dot by dot') { expect(paths.differences).to be_empty }
+    end
+
+    context 'when it draws many dots at once and WY changes' do
+      subject(:paths) do
+        DrawingPaths.new(
+          VideoMemoryImage.black_under_stripes,
+          change: :change_window_y,
+          value: 2,
+          control: 0b1111_0001,
+          window_x: 7 + 42,
+          window_y: 100
+        )
+      end
+
+      it('draws the same as dot by dot') { expect(paths.differences).to be_empty }
+    end
+
+    context 'when it draws many dots at once and the window goes off' do
+      subject(:paths) do
+        DrawingPaths.new(
+          VideoMemoryImage.black_under_stripes,
+          change: :change_control,
+          value: 0b1101_0001,
+          control: 0b1111_0001,
+          window_x: 7 + 42
+        )
+      end
+
+      it('draws the same as dot by dot') { expect(paths.differences).to be_empty }
+    end
+
+    context 'when it draws many dots at once and the window goes on' do
+      subject(:paths) do
+        DrawingPaths.new(
+          VideoMemoryImage.black_under_stripes,
+          change: :change_control,
+          value: 0b1111_0001,
+          control: 0b1101_0001,
+          window_x: 7 + 42,
+          window_y: 2
+        )
+      end
+
+      it('draws the same as dot by dot') { expect(paths.differences).to be_empty }
+    end
   end
 
   describe '#stop' do
@@ -235,6 +433,81 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
       renderer.catch_up(456)
 
       expect(picture.drawn_frame[16, 16]).to eq(([1] * 8) + ([2] * 8))
+    end
+  end
+
+  # Mealybug's `m3_wx_6_change` judges it: https://github.com/mattcurrie/mealybug-tearoom-tests
+  describe '#change_window_x' do
+    subject(:renderer) { described_class.new(fetcher:, picture:) }
+
+    let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+    let(:fetcher) { Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.black_under_stripes) }
+
+    before do
+      renderer.change_control(0, 0b1111_0001)
+      renderer.change_window_x(0, 166)
+      renderer.start(0)
+    end
+
+    # The pixel of the column 20 comes out at the dot 114.
+    it 'counts from the dot after it on' do
+      renderer.change_window_x(113, 7 + 20)
+      renderer.catch_up(456)
+
+      expect(picture.drawn_frame[19, 3]).to eq([3, 1, 1])
+    end
+
+    it 'does not count for the pixel of its own dot' do
+      renderer.change_window_x(114, 7 + 20)
+      renderer.catch_up(456)
+
+      expect(picture.drawn_frame.first(160)).to all(eq(3))
+    end
+  end
+
+  # Mealybug's `m2_win_en_toggle` judges it: https://github.com/mattcurrie/mealybug-tearoom-tests
+  describe '#change_window_y' do
+    subject(:renderer) { described_class.new(fetcher:, picture:) }
+
+    let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+    let(:fetcher) { Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.black_under_stripes) }
+
+    before do
+      renderer.change_control(0, 0b1111_0001)
+      renderer.change_window_x(0, 7)
+      renderer.change_window_y(0, 100)
+      renderer.start(0)
+    end
+
+    it 'shows the window from the next line on when it is the line that was just drawn', :aggregate_failures do
+      renderer.change_window_y(300, 0)
+      renderer.catch_up(2 * 456)
+
+      expect(picture.drawn_frame.first(160)).to all(eq(3))
+      expect(picture.drawn_frame[160, 9]).to eq(([1] * 8) + [2])
+    end
+
+    it 'shows it in the line that is about to be drawn' do
+      renderer.change_window_y(456 + 40, 1)
+      renderer.catch_up(2 * 456)
+
+      expect(picture.drawn_frame[160, 9]).to eq(([1] * 8) + [2])
+    end
+
+    # The PPU compares WY when the line starts, before this write.
+    it 'keeps the window of a line that it no longer has' do
+      renderer.change_window_y(300, 1)
+      renderer.change_window_y(456 + 40, 100)
+      renderer.catch_up(2 * 456)
+
+      expect(picture.drawn_frame[160, 9]).to eq(([1] * 8) + [2])
+    end
+
+    it 'does not show it in a line that is over' do
+      renderer.change_window_y(456 + 40, 0)
+      renderer.catch_up(2 * 456)
+
+      expect(picture.drawn_frame[160, 9]).to all(eq(3))
     end
   end
 

@@ -9,8 +9,11 @@ module Ruby
       #
       # In each dot of mode 3 the PPU takes a pixel from the front of a queue and puts it on the screen, while a fetcher
       # reads the next tile. When the queue is empty, the 8 pixels of that tile go into it
-      # (https://gbdev.io/pandocs/pixel_fifo.html). Plan 11 has the table of dots. When 8 dots in a row have to be
-      # drawn, the tile goes to the screen at once; `draw_dot` does the rest, and is what defines the right answer.
+      # (https://gbdev.io/pandocs/pixel_fifo.html). Plan 11 has the table of dots. Where the window starts, the queue is
+      # emptied, and the fetcher goes on with the tiles of the window (plan 12).
+      #
+      # When 8 dots in a row have to be drawn, the tile goes to the screen at once; `draw_dot` does the rest, and is what
+      # defines the right answer.
       class Renderer
         DOTS_PER_LINE = FrameTiming::DOTS_PER_LINE
         VBLANK_LENGTH = (FrameTiming::LINES_PER_FRAME - Picture::HEIGHT) * DOTS_PER_LINE
@@ -38,11 +41,21 @@ module Ruby
         FIRST_PIXEL_SHIFT = (TILE_WIDTH - 1) * BITS_PER_PIXEL
         QUEUE_MASK = (1 << (TILE_WIDTH * BITS_PER_PIXEL)) - 1
 
-        # The dots of the three reads of a tile, from when the fetcher starts with it. After them it waits for the queue
-        # to be empty.
+        # The dots of the three reads of a tile, from when the fetcher starts with it, and the first in which the row may
+        # go into the queue, if it is empty.
         TILE_READ = 0
         LOW_READ = 2
         HIGH_READ = 4
+        ROW_READY = 6
+
+        # From the start of a line, the dot in which it is compared with WY. SameBoy does it then (GB_display_run).
+        LINE_COMPARED = 1
+        # A window that waited since the line before starts with its second tile. The first would have been behind the
+        # pixels that nobody sees.
+        FIRST_TILE_AFTER_WAIT = 1
+        # Where the window starts with WX = 0, and the dot more that it takes when the fine scroll cuts it.
+        BEFORE_SCREEN = -WindowPosition::COLUMNS_BEFORE_SCREEN
+        CUT_WINDOW_DOTS = 1
 
         # https://gbdev.io/pandocs/LCDC.html#lcdc0--bg-and-window-enablepriority
         BACKGROUND_ENABLE = Bits::BIT_0
@@ -55,6 +68,7 @@ module Ruby
           @background_palette = 0
           @control = BACKGROUND_ENABLE
           @scroll_x = 0
+          @window = WindowPosition.new
           @line = 0
           @line_start = NEVER
           start_line
@@ -62,6 +76,7 @@ module Ruby
 
         # A frame starts at some dot of the clock, and the others come after it.
         def start(dot)
+          @window.restart
           @line = 0
           @line_start = dot
           start_line
@@ -89,6 +104,18 @@ module Ruby
           @fetcher.scroll_y = value
         end
 
+        # This one counts a dot later (plan 12, decision 5).
+        def change_window_x(dot, value)
+          catch_up(dot + 1)
+          @window.window_x = value
+        end
+
+        def change_window_y(dot, value)
+          catch_up(dot)
+          compare_line(dot)
+          @window.window_y = value
+        end
+
         # In the dot before, the screen has the old value and the new one together.
         def change_background_palette(dot, value)
           catch_up(dot - 1)
@@ -103,8 +130,10 @@ module Ruby
           catch_up(dot - 1)
           @control |= value & BACKGROUND_ENABLE # glossary: bits-on
           catch_up(dot)
+          compare_line(dot)
           @control = value
           @fetcher.control = value
+          @window.control = value
         end
 
         private
@@ -117,7 +146,14 @@ module Ruby
           @fetch_dot = 0
         end
 
+        # The line reaches the window with the registers of that moment, so this comes before a write to one of them, and
+        # before the first pixel.
+        def compare_line(dot)
+          @window.reach_line(@line) if dot > @line_start + LINE_COMPARED
+        end
+
         def finish_line
+          @window.finish_line(@fetcher.window?)
           @line += 1
           @line_start += DOTS_PER_LINE
           if @line == Picture::HEIGHT
@@ -127,7 +163,8 @@ module Ruby
           start_line
         end
 
-        # When the fetcher starts with a tile the queue has just been filled, so that is when a whole tile can go.
+        # When the fetcher starts with a tile the queue has just been filled, so that is when a whole tile can go, if the
+        # window does not start in the middle of it.
         def advance(dot)
           if @fetch_dot == TILE_READ && @next_dot + TILE_WIDTH <= dot && whole_tile?
             draw_tile
@@ -136,7 +173,13 @@ module Ruby
           end
         end
 
-        def whole_tile? = @position.between?(FIRST_COLUMN, LAST_TILE_COLUMN)
+        def whole_tile?
+          return false unless @position.between?(FIRST_COLUMN, LAST_TILE_COLUMN)
+
+          # A `between?` here takes 15% more time to draw a frame (docs/benchmarks.md, The window).
+          window_start = @window.start_column
+          window_start < @position || window_start >= @position + TILE_WIDTH
+        end
 
         # rubocop:disable-next Metrics/AbcSize
         def draw_tile
@@ -162,11 +205,37 @@ module Ruby
         end
 
         def draw_dot
+          start_drawing if @next_dot == @line_start + START
           @next_dot += 1
-          take_pixel
+          start_window if window_starts?
+          take_pixel unless @queued.zero?
           return finish_line if @position == Picture::WIDTH
 
           run_fetcher
+        end
+
+        # The first dot of a line. It has the window from there on only if it waited since the line before.
+        def start_drawing
+          compare_line(@next_dot)
+          return @fetcher.show_background unless @window.start_drawing
+
+          @fetcher.show_window(@window.next_row, tile: FIRST_TILE_AFTER_WAIT)
+        end
+
+        def window_starts?
+          return false if @fetcher.window?
+          return true if @position == @window.start_column
+
+          # With WX = 0, it starts before the fine scroll drops its pixels, so it is cut too.
+          @window.start_column == BEFORE_SCREEN && @position < BEFORE_SCREEN && !fine_scroll_here?
+        end
+
+        def start_window
+          @fetcher.show_window(@window.next_row)
+          @next_dot += CUT_WINDOW_DOTS if @position < BEFORE_SCREEN
+          @queue = 0
+          @queued = 0
+          @fetch_dot = TILE_READ
         end
 
         def take_pixel
@@ -201,7 +270,7 @@ module Ruby
           when HIGH_READ then @fetcher.fetch_high(@line)
           end
           @fetch_dot += 1
-          fill_queue if @queued.zero?
+          fill_queue if @queued.zero? && @fetch_dot >= ROW_READY
         end
 
         def fill_queue

@@ -2,7 +2,7 @@
 
 module Ruby
   module Gbc
-    # The PPU, the part that draws the picture, for now only the background: its registers, its two memories, and the time
+    # The PPU, the part that draws the picture, for now only the background and the window: its registers, its two memories, and the time
     # of its routine (https://gbdev.io/pandocs/Rendering.html). It does nothing at each dot. When a program asks where it
     # is, it computes that from the clock; it has a `deadline`, the next time that it has something to request; and the
     # renderer draws only when a write is about to change the picture, or when the frame ends.
@@ -16,14 +16,19 @@ module Ruby
       # https://gbdev.io/pandocs/Scrolling.html
       SCROLL_Y = 0xFF42
       SCROLL_X = 0xFF43
-      # The palettes of the objects and the position of the window only keep their values here. $FF46, among them, is
-      # that of the OAM DMA, which is another device (plan 13).
+      # https://gbdev.io/pandocs/Window.html
+      WINDOW_Y = 0xFF4A
+      WINDOW_X = 0xFF4B
+      # The palettes of the objects only keep their values here. $FF46, among all these, is that of the OAM DMA, which is
+      # another device (plan 13).
       FIRST_REGISTER = 0xFF40
       LAST_REGISTER = 0xFF4B
       OAM_DMA = 0xFF46
       # https://gbdev.io/pandocs/Palettes.html: that of the background, and the two of the objects.
       BACKGROUND_PALETTE = 0xFF47
       OBJECT_PALETTES = [0xFF48, 0xFF49].freeze
+      # What the renderer has to know when it changes.
+      PICTURE_REGISTERS = [LCD_CONTROL, SCROLL_Y, SCROLL_X, BACKGROUND_PALETTE, WINDOW_Y, WINDOW_X].freeze
       ADDRESSES = ([*FIRST_REGISTER..LAST_REGISTER] - [OAM_DMA]).freeze
 
       # The bit of LCDC that turns the screen and the PPU on.
@@ -99,8 +104,7 @@ module Ruby
         @picture = Picture.new(shades:)
         @renderer = Renderer.new(fetcher: BackgroundFetcher.new(video_bytes), picture: @picture)
         @video_memory = VideoMemory.new(bytes: video_bytes, clock: @clock, timing: @timing, renderer: @renderer)
-        [LCD_CONTROL, SCROLL_Y, SCROLL_X, BACKGROUND_PALETTE]
-          .each { |address| change_picture(address, @registers[address - FIRST_REGISTER]) }
+        PICTURE_REGISTERS.each { |address| change_picture(address, @registers[address - FIRST_REGISTER]) }
         @blank = false
         @renderer.start(@timing.next_dot_at(0, after: @clock.elapsed_dots - 1))
       end
@@ -114,6 +118,8 @@ module Ruby
         when SCROLL_Y then @renderer.change_scroll_y(dot, value)
         when SCROLL_X then @renderer.change_scroll_x(dot, value)
         when BACKGROUND_PALETTE then @renderer.change_background_palette(dot, value)
+        when WINDOW_Y then @renderer.change_window_y(dot, value)
+        when WINDOW_X then @renderer.change_window_x(dot, value)
         end
       end
 
@@ -177,6 +183,7 @@ end
 require_relative 'ppu/frame_timing'
 require_relative 'ppu/stat_interrupt'
 require_relative 'ppu/video_memory'
+require_relative 'ppu/window_position'
 require_relative 'ppu/picture'
 require_relative 'ppu/background_fetcher'
 require_relative 'ppu/renderer'
