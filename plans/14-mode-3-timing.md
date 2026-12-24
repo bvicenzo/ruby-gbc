@@ -36,6 +36,17 @@ Out: the CGB's differences (plan 26).
 - Most of Mealybug's `m3_*` ROMs put an object in every line to move the timing, so what they say of SCX, SCY and LCDC
   counts only after plan 13. Plan 11 has the dots to confirm: SameBoy says that SCX is seen a dot before ours, and
   Gambatte's pictures say that it is not.
+- Plan 12 left three rules of SameBoy about the window for this plan, with the judges found by a prototype:
+  - when WX comes to be the next column while the window is already there, and a tile is about to start, a pixel of the
+    colour number 0 enters the line, and moves the rest (`m3_wx_4_change`, `m3_wx_5_change`);
+  - the window also starts if WX is one less than the next column, unless WX was written in the dot before
+    (`m3_lcdc_win_en_change_multiple_wx`);
+  - with the window off in LCDC, a pixel of the colour number 0 enters where the window would have started at the start
+    of a tile ([Window](https://gbdev.io/pandocs/Window.html); the same ROM).
+
+  Even with the three, `m3_lcdc_win_en_change_multiple_wx` differed in 45 pixels. SameBoy also drops 6 pixels and not 7
+  with WX = 0 and a fine scroll of 7, and says that it does not know why; no picture judges it.
+- Gambatte's `window/arg/late_wy_*` judge the exact dot at which WY counts, through the length of mode 3.
 
 ## Tasks
 
