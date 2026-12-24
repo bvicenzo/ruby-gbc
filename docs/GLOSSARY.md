@@ -27,7 +27,9 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | Double speed | the CGB's CPU at twice the clock; the PPU and the sound keep their pace | [SPD](https://gbdev.io/pandocs/CGB_Registers.html) |
 | Echo RAM | `$E000-$FDFF`, which reads and writes `$C000-$DDFF` | [Memory Map](https://gbdev.io/pandocs/Memory_Map.html#echo-ram) |
 | Falling edge | the moment a bit goes from 1 to 0; the timer goes up at each falling edge of one bit of the system counter | [Timer obscure behaviour](https://gbdev.io/pandocs/Timer_Obscure_Behaviour.html) |
+| Fetcher | the part of the PPU that reads tiles from video RAM ahead of the pixels, and fills the pixel queue | [Pixel FIFO](https://gbdev.io/pandocs/pixel_fifo.html) |
 | FIFO | first in, first out: the queue of pixels waiting to go to the screen | [Pixel FIFO](https://gbdev.io/pandocs/pixel_fifo.html) |
+| Fine scroll | the low 3 bits of SCX: the 0 to 7 pixels by which the first tile of a line is cut | [Scrolling](https://gbdev.io/pandocs/Scrolling.html) |
 | Flags (F: Z, N, H, C) | the four notes the CPU keeps about its last results: zero, subtraction, half-carry and carry; they are the upper half of the register F | [CPU registers](https://gbdev.io/pandocs/CPU_Registers_and_Flags.html) |
 | GDMA, HDMA | the CGB's copies into VRAM: general-purpose (all at once) and HBlank (16 bytes a line) | [VDMA](https://gbdev.io/pandocs/VDMA.html) |
 | HALT | the instruction that stops the CPU until an interrupt is pending | [halt](https://gbdev.io/pandocs/halt.html) |
@@ -62,6 +64,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | Rotate, shift | the instructions that move every bit of a byte one place to a side; the one that falls out goes to the carry flag, and a rotate brings that bit or the old carry in at the other end, while a shift does not | [RGBDS gbz80(7)](https://rgbds.gbdev.io/docs/gbz80.7) |
 | RTC | real-time clock, `TIMER` in the cartridge type table, in some MBC3 cartridges | [MBC3](https://gbdev.io/pandocs/MBC3.html) |
 | SCX, SCY | the background's horizontal and vertical scroll | [Scrolling](https://gbdev.io/pandocs/Scrolling.html) |
+| Shade | one of the four greys of the DMG's screen, from white to black; a palette says which one each of a tile's 4 colour numbers gets | [Palettes](https://gbdev.io/pandocs/Palettes.html) |
 | SM83 | the CPU core, a relative of the 8080 and the Z80 | [Specifications](https://gbdev.io/pandocs/Specifications.html) |
 | SP, stack pointer; stack | the CPU's register with the address of the top of the stack, a pile in memory that grows towards the lower addresses: `PUSH` puts two bytes on it, and `POP` takes them back | [CPU registers](https://gbdev.io/pandocs/CPU_Registers_and_Flags.html) |
 | STAT | the LCD status register, and the interrupt it can raise | [STAT](https://gbdev.io/pandocs/STAT.html) |
@@ -71,6 +74,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | System counter | a 16-bit number that goes up by one every dot since the console is turned on; the timer, the serial port and the sound take their pace from its bits | [TCAGBD](https://github.com/AntonioND/giibiiadvance/blob/master/docs/TCAGBD.pdf), 5.1 |
 | T-cycle | a tick of the CPU's clock: 4 in a machine cycle, in both speeds | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 2.2 |
 | Tile | an 8 × 8 image of 16 bytes | [Tile Data](https://gbdev.io/pandocs/Tile_Data.html) |
+| Tile map | a table of 32 × 32 bytes that says which tile goes in each place of a layer | [Tile Maps](https://gbdev.io/pandocs/Tile_Maps.html) |
 | TIMA, TMA, TAC | the timer's counter, the value it reloads and its control | [Timer](https://gbdev.io/pandocs/Timer_and_Divider_Registers.html) |
 | Undefined opcode | one of the 11 opcodes with no instruction, which lock the CPU up until the console is turned off | [CPU Instruction Set](https://gbdev.io/pandocs/CPU_Instruction_Set.html) |
 | VBlank | the 10 lines after the picture; mode 1 | [Rendering](https://gbdev.io/pandocs/Rendering.html#ppu-modes) |

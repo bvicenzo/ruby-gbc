@@ -30,6 +30,9 @@ Out: writes in the middle of a line beyond those rules (plan 14).
 - `Ppu::WindowPosition` owns the condition and the row counter, so the renderer only asks from which column the window
   is drawn.
 - A line is a stretch of background and a stretch of window. Each uses the whole-tile path with its own first tile.
+- `Ppu::Renderer#draw_dot` relies on the queue never being empty when a pixel is due, which the window breaks. This plan
+  brings those conditions: take a pixel only from a queue that has one, fill the queue only after the fetcher's last
+  read, and move on only with a full queue.
 
 ## Tasks
 

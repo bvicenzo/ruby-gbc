@@ -6,8 +6,8 @@ decision, it updates this document and its [Decisions log](#decisions-log). New 
 [`how-a-game-boy-works.md`](how-a-game-boy-works.md) first. Terms are in [`GLOSSARY.md`](GLOSSARY.md).
 
 The emulator is being built plan by plan ([index](../plans/README.md)); so far it reads cartridges, and has the bus with
-its clock, the CPU with its interrupts, the timer, the serial port and the PPU, joined in a `Console`. The PPU keeps the
-time of the picture, and draws nothing yet.
+its clock, the CPU with its interrupts, the timer, the serial port and the PPU, joined in a `Console`. The PPU draws
+the background; the window and the objects come next.
 Everything marked **(hypothesis)** is a design to be confirmed or replaced by the plan named beside it; the rest is
 settled.
 
@@ -194,10 +194,10 @@ speed and 2 in double speed ([Rendering](https://gbdev.io/pandocs/Rendering.html
    so in `Console#run_frame` the clock moves straight to the next deadline. The PPU always has one, because it ends a
    frame at VBlank, or, with the LCD off, when the time of a frame has passed. `Console#step` does not jump: it is for
    whoever watches each instruction.
-6. **Reading a position does not draw** *(the position since plan 10; the drawing is a hypothesis, plan 11)*. Games
-   poll LY and STAT in tight loops. Those reads need the PPU's position, not its pixels, so they compute
-   it from the clock and leave the drawing pending. Only writes that
-   change the picture (VRAM, OAM, LCDC, the scroll and window registers, the palettes) force it. The length of mode 3
+6. **Reading a position does not draw** (decision 8). Games poll LY and STAT in tight loops. Those reads need the PPU's
+   position, not its pixels, so they compute it from the clock and leave the drawing pending. Only two things force it:
+   a write that changes the picture (VRAM, LCDC, the scroll and the palette so far; OAM and the window come with plans
+   12 and 13), and the end of the frame. Nothing is drawn at the end of each line. The length of mode 3
    depends on the scroll, the window and the sprites of the line
    ([Mode 3 length](https://gbdev.io/pandocs/Rendering.html#mode-3-length)), so it is computed when the line starts and
    again after a write that changes it.
@@ -211,7 +211,12 @@ catch-up agrees with the Game Boy; the shortcut does not, so it stays behind.
 
 - A line is drawn 8 pixels at a time where a catch-up covers the whole tile and nothing changes inside it, and dot by
   dot otherwise (decision 14). Both paths must produce the same pixels, and a spec compares them.
-- The dot-by-dot path models the [pixel FIFO](https://gbdev.io/pandocs/pixel_fifo.html).
+- The dot-by-dot path models the [pixel FIFO](https://gbdev.io/pandocs/pixel_fifo.html), and defines what is right.
+- `Ppu::BackgroundFetcher` reads the tiles, `Ppu::Renderer` moves the pixels from the queue to the screen, and
+  `Ppu::Picture` holds the finished colours. The renderer alone knows from which dot each write counts; the
+  [table](../plans/11-background.md#when-each-thing-happens-in-a-line) is in plan 11.
+- The first picture after the LCD goes on is blank, and so are all while it is off
+  ([LCDC.7](https://gbdev.io/pandocs/LCDC.html#lcdc7--lcd-enable)).
 - Colours are precomputed into tables when a palette is written, not looked up through registers for each pixel.
 
 ### Frame buffer contract
@@ -251,6 +256,8 @@ reproducible.
 | `spec/support/` | test tooling: suites, runners, readers; not shipped |
 | `spec/support/test_roms/` | `TestRoms`: fetching the test ROMs, CPU cases and logs of `spec/fixtures/test_roms.yml` ([test ROMs](test-roms.md)) |
 | `spec/support/test_roms/rom_run.rb`, `log_comparison.rb` | `TestRoms::RomRun` runs a ROM until it says whether it passed; `TestRoms::LogComparison` compares the CPU with a reference log ([test ROMs](test-roms.md)) |
+| `spec/support/test_roms/picture_comparison.rb`, `rom_family.rb` | `TestRoms::PictureComparison` compares the screen with the picture that a suite expects; `TestRoms::RomFamily` runs many ROMs with names that start alike ([test ROMs](test-roms.md)) |
+| `spec/support/video_memory_image.rb`, `drawing_paths.rb` | `VideoMemoryImage` builds a video RAM from a few tiles; `DrawingPaths` draws the same lines by the two paths and gives the differences |
 | `spec/support/sm83_cases.rb` | `Sm83Cases`: the sm83 cases run on the CPU, over `FlatBus`, a memory with no ranges ([test ROMs](test-roms.md)) |
 | `spec/support/required_files.rb` | `RequiredFiles`: the tags `test_rom:` and `local_rom:`, which make an example pending when its files are missing |
 
@@ -335,13 +342,13 @@ the plan in the last column.
 | 5 | Opcode dispatch is a `case` on the high nibble, then on the low one | +21% under YJIT over a single `case` | inherited |
 | 6 | The clock advances at every bus access, before it; components catch up lazily | Exact access times without running every component every cycle | place of the clock settled in 09; hypothesis on the end of the cycle (06, 07, 14) |
 | 7 | Deadlines for events, and interrupts pushed to one controller | The CPU runs undisturbed between events | settled; the nearest one kept in one number since 09 |
-| 8 | Reading LY or STAT computes the position without drawing | Polling loops would otherwise cut every line into short runs | position settled in 10; hypothesis on the drawing (11) |
+| 8 | Reading LY or STAT computes the position without drawing | Polling loops would otherwise cut every line into short runs | settled, 10 and 11 |
 | 9 | Models are composed at construction; no model test on hot paths | No cost per cycle, and each difference has a place of its own | settled |
 | 10 | Flag tests on hot paths are inline operators | `anybits?` is a C call: 23% of a frame in ruby-nes | inherited |
 | 11 | Start from the documented post-boot state; boot ROMs are optional | Nothing copyrighted needed, and runs start at the game | settled |
 | 12 | Revisions: DMG-CPU C and CPU CGB E | The revisions most test suites were verified on | settled |
 | 13 | The frame buffer holds 15-bit colours for both models | One contract, one frontend path | settled |
-| 14 | Pixels are drawn a tile at a time, with a dot-by-dot path for the rest | -15% and then -27% per frame in ruby-nes | inherited, 11 |
+| 14 | Pixels are drawn a tile at a time, with a dot-by-dot path for the rest | -15% and then -27% per frame in ruby-nes; here -33% of the time of drawing, under YJIT | settled, 11 |
 | 15 | The APU advances over quiet stretches; muted channels never cut them | -18% per frame in ruby-nes | inherited, 21 |
 | 16 | raylib is the window, paced by the audio, with colours converted on the GPU | Installs with the bundle; 3.2 to 0.8 ms per presented frame | inherited, 18 |
 | 17 | The exact model is the default; a shortcut exists only as an optional fast mode the user approves | The study is about the hardware | settled |

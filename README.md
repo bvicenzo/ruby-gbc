@@ -3,8 +3,8 @@
 A Game Boy and Game Boy Color emulator written in pure Ruby.
 
 **Status: under construction.** It reads cartridges and tells what is in them, and its CPU passes the
-community's tests of instructions and interrupts. It keeps the time of the picture, but draws nothing and does not run
-games yet.
+community's tests of instructions and interrupts. It draws the background of the picture, but not the
+window nor the objects, and does not run games yet.
 
 It is a study project. It explores how the Game Boy works, and how fast an accurate emulator in modern Ruby can get,
 while the code stays readable for people who do not know the hardware. It follows
@@ -45,7 +45,13 @@ To see what the CPU does with it, one instruction to a line:
 bundle exec rake cpu:trace ROM='roms/game.gb' COUNT=10
 ```
 
-To measure the CPU alone (about a minute):
+To compare the screen of a test ROM with the picture that its suite expects:
+
+```sh
+bundle exec rake test_roms:compare ROM='blargg/halt_bug.gb'
+```
+
+To measure the CPU, with the picture that it makes the PPU draw (about a minute):
 
 ```sh
 bundle exec rake bench:cpu

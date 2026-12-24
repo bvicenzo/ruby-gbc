@@ -151,9 +151,11 @@ Read by the global skill `/implement-plan [NN]`. Do not copy or edit the skill.
 - `bundle exec rake cpu:trace ROM='roms/<file>' COUNT=10`: the CPU's state before each of the first instructions
 - `bundle exec rake test_roms:run ROM='<path>'`: runs a test ROM until it says whether it passed; the path starts from
   `spec/fixtures/test_roms/`
+- `bundle exec rake test_roms:compare ROM='<path>'`: compares the screen of a test ROM with the picture of its suite,
+  and leaves both in `tmp/pictures/`; same start of the path
 - `bundle exec rake 'cpu:doctor[6]'`: compares the CPU with a whole reference log, 1 to 11; use `RUBYOPT=--yjit`
-- `bundle exec rake bench:cpu`: the speed of the CPU alone with no JIT, YJIT and ZJIT; `RECORD='<title>'` keeps the
-  table in `docs/benchmarks.md`
+- `bundle exec rake bench:cpu`: the speed of the CPU, drawing included, with no JIT, YJIT and ZJIT; `RECORD='<title>'`
+  keeps the table in `docs/benchmarks.md`
 - `bundle exec rake bench:variants VARIANTS=a,b CONFIGURATIONS=yjit ROUNDS=3`: compares ways of writing the same code
 - `bundle exec rspec`: tests; `SLOW=1` adds the slow ones, always with `RUBYOPT=--yjit`; `COVERAGE=1` is a separate run
 - `bundle exec rubocop`: lint

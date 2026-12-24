@@ -98,6 +98,7 @@ optimisation helped one JIT more than the other, so the question stays open for 
 | Finding | Evidence | Source |
 |---|---|---|
 | YJIT must start after some interpreted frames | The CPU alone went from 9.1 to 31.8 million machine cycles a second. ruby-nes measures with the JIT on from the start, so its numbers may hide the same | [benchmarks](benchmarks.md#the-jit-starts-late) |
+| Drawing a tile at a time beats dot by dot here too | -33% of the time of drawing, under YJIT | [benchmarks](benchmarks.md#the-background) |
 | A pull toward the next event, kept as one number, beats asking each device | +14% under YJIT | [benchmarks](benchmarks.md#the-devices-called-by-deadline) |
 
 ## Tried and discarded

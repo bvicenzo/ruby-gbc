@@ -94,6 +94,10 @@ channels mixes the three colours: red is `(R * 13 + G * 2 + B) / 2`, green is `(
 `TestRoms::RomRun` runs a ROM until it says whether it passed, for up to a minute of the console's time.
 `spec/ruby/gbc/console_test_roms_spec.rb` has the ROMs that pass, and the table below has them too.
 
+`TestRoms::PictureComparison` runs a ROM until its picture is ready, and compares it with the PNG file of its suite, as
+shades and not as colours. `rake test_roms:compare ROM='<path>'` does it by hand, and leaves both pictures in
+`tmp/pictures/`. When a picture is ready comes from the notes of each suite, in the table above.
+
 The `sm83` cases pass for 499 of the 500 opcodes that have them. They compare the registers, the memory, each machine
 cycle, and whether interrupts are enabled or about to be. They also give the interrupt enable register, but only before
 the instruction, so there is nothing to compare.
@@ -139,4 +143,12 @@ and the comparison follows it there, not our console:
 | `gbmicrotest/stat_write_glitch_l154_d.gb` | DMG | cannot pass | | it expects no request in IF, but VBlank's comes before and the ROM never clears it; `_c`, which does, passes |
 | `gbmicrotest/halt_op_dupe_delay.gb` | DMG | cannot pass | | it expects `$55` in DIV, a time much longer than the ROM takes |
 | `gambatte`: the folders about the timing of the picture | DMG | tried by hand | 10 | what fails is about the scroll, the window and the objects (plan 14), but for two `m1/lyc147*_push_m1irq_late_enable`, whose stack is in the wave RAM of the sound (plan 22) |
+| `blargg`: `cpu_instrs`, `halt_bug`, `instr_timing`, `mem_timing` and `mem_timing-2`, by their pictures | DMG | passes | 11 | |
+| `little-things-gb/firstwhite.gb` | DMG | passes | 11 | the first picture after the LCD goes on is blank |
+| `scribbltests`: `lycscx`, `lycscy`, `palettely`, `scxly`, `statcount-auto` | DMG | passes | 11 | |
+| `mealybug-tearoom-tests/ppu/m3_bgp_change.gb` | DMG | passes | 11 | the only one of its folder with neither objects nor a window |
+| `gambatte`: 39 of `scx_during_m3` and 12 of `scy` | DMG | passes | 11 | those with `spx` in the name have objects (plans 13 and 14) |
+| `gambatte/dmgpalette_during_m3`: 9 of 17 | DMG | passes | 11 | |
+| `gambatte/dmgpalette_during_m3`: the other 8 | DMG | not followed | 11 | they disagree with Mealybug's pictures about one dot ([plan 11](../plans/11-background.md), decision 4) |
+| `bully/bully.gb` | DMG | fails | | on purpose: it asks for a RAM with random values at power on, and ours starts with zeros |
 | `mooneye-test-suite/acceptance`: `add_sp_e_timing`, `call_timing`, `call_timing2`, `call_cc_timing`, `call_cc_timing2`, `jp_timing`, `jp_cc_timing`, `ld_hl_sp_e_timing`, `push_timing`, `ret_timing`, `ret_cc_timing`, `reti_timing`, `rst_timing` | DMG | fails | 13 | each starts an OAM DMA to see when the CPU reads |

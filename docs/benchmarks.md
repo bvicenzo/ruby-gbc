@@ -18,7 +18,8 @@ what its conditions say, so each table has them. For what ruby-nes had already f
   machine code while it runs. `at start` means that the JIT was on from the first instruction; see below.
 
 This is the CPU, the bus, the cartridge, the timer and the serial port, with no sound. Since plan 10 the PPU is there
-too, and keeps the time of the picture without drawing it. A whole game will be much slower.
+too, and since plan 11 it draws the background, so numbers from before and after those plans do not compare. A whole
+game will be slower.
 
 ## Summary
 
@@ -97,6 +98,34 @@ commit before (`d91e6b8`), 5 runs in each round, in millions of machine cycles a
 | zjit | 9.0, 8.3, 8.4 | 8.3, 8.2, 7.8 | -8%, -1%, -7% |
 
 Under YJIT the difference is within the noise. Under ZJIT it is a loss, of a size that these rounds do not settle.
+
+### The background
+
+Plan 11 made the PPU draw the background at the end of each frame. In turns with the commit before (`eb4e94f`), 5 runs
+in each round, in millions of machine cycles a second:
+
+| Configuration | Before | After |
+|---|---|---|
+| yjit | 31.9, 32.4, 32.0 | 15.3, 15.2, 14.1 |
+| zjit | 9.2, 9.0, 9.1 | 3.8, 3.7, 3.7 |
+| interpreter | 4.1, 4.1, 4.2 | 2.6, 2.6, 2.6 |
+
+Under YJIT a frame went from about 0.55 to 1.15 ms, and the 0.6 ms between them is what drawing takes when it is
+measured alone. These ROMs do almost nothing in a frame but run instructions. There are 16.7 ms for a frame in real time.
+
+Drawing alone, a whole frame of random tiles, the median of 5 times 200 frames, in ms a frame:
+
+| Way of drawing | YJIT | ZJIT | No JIT |
+|---|---:|---:|---:|
+| whole tiles, no fine scroll | 0.59 | 2.54 | 2.65 |
+| whole tiles, fine scroll of 3 | 0.64 | 2.85 | not measured |
+| dot by dot | 0.88 | 3.58 | 7.34 |
+| dot by dot, and asked to catch up at every dot | 1.68 | 5.06 | not measured |
+
+- **The whole-tile path takes a third less time under YJIT**, and less than half with no JIT. It stays.
+- **ZJIT gains almost nothing over no JIT here.** Its own statistics say why it is slow: 98% of the calls that it could
+  not make directly had no profile, the record of which objects a call has met. It was not looked into further (plan
+  24).
 
 ### Verdicts on the variants
 
@@ -209,3 +238,13 @@ ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Int
 | yjit | clock_in_cpu | 31.37 | 2991% | 33.5% | +1.3% | +2.9%, -0.2%, -27.8%, +4.4%, +1.3% |
 | zjit | baseline | 8.60 | 820% | 6.4% |  |  |
 | zjit | clock_in_cpu | 8.53 | 813% | 9.0% | +1.8% | +4.2%, +2.4%, +1.8%, -8.3%, +1.5% |
+
+### The CPU and the background, plan 11
+
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 0.85 at the start; rounds: 1, runs in each: 5
+
+| Configuration | Variant | Million machine cycles a second | Real time | Spread | Change | By round |
+|---|---|---:|---:|---:|---:|---|
+| interpreter | baseline | 2.67 | 254% | 1.5% |  |  |
+| yjit | baseline | 15.19 | 1449% | 14.7% |  |  |
+| zjit | baseline | 3.69 | 352% | 1.7% |  |  |

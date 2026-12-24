@@ -68,22 +68,22 @@ These are SameBoy's dots. When the CPU ends a write at the dot `d`, the new valu
 
 ## Tasks
 
-- [ ] The picture comparison over `chunky_png`, which reports the first pixel that differs, and `test_roms:compare`
-- [ ] `Ppu::Picture`
-- [ ] `Ppu::BackgroundFetcher`: SCX, SCY, both tile maps and both ways of numbering tiles
-- [ ] `Ppu::Renderer`: the per-dot path, `LCDC.0` off, and the dot of each write
-- [ ] The whole-tile path, and a spec that runs both over the same lines
-- [ ] The `Ppu` and the `Console`: the frame buffer, and the blank pictures
-- [ ] The ROMs in the suite
+- [x] The picture comparison over `chunky_png`, which reports the first pixel that differs, and `test_roms:compare`
+- [x] `Ppu::Picture`
+- [x] `Ppu::BackgroundFetcher`: SCX, SCY, both tile maps and both ways of numbering tiles
+- [x] `Ppu::Renderer`: the per-dot path, `LCDC.0` off, and the dot of each write
+- [x] The whole-tile path, and a spec that runs both over the same lines
+- [x] The `Ppu` and the `Console`: the frame buffer, and the blank pictures
+- [x] The ROMs in the suite
 
 ## Acceptance criteria
 
-- [ ] Blargg's `halt_bug` and `cpu_instrs` match their reference pictures.
-- [ ] So do `instr_timing` and both `mem_timing`, `firstwhite`, the 5 of scribbltests with a picture for the DMG,
+- [x] Blargg's `halt_bug` and `cpu_instrs` match their reference pictures.
+- [x] So do `instr_timing` and both `mem_timing`, `firstwhite`, the 5 of scribbltests with a picture for the DMG,
       Mealybug's `m3_bgp_change`, and Gambatte's `scy` and `scx_during_m3` with no objects.
-- [ ] The two paths draw the same pixels for every fine scroll and for register writes at every dot of a line.
-- [ ] The whole-tile path is measured against the per-dot one and recorded.
-- [ ] Drawing allocates nothing.
+- [x] The two paths draw the same pixels for every fine scroll and for register writes at every dot of a line.
+- [x] The whole-tile path is measured against the per-dot one and recorded.
+- [x] Drawing allocates nothing.
 
 ## Decisions
 
@@ -99,6 +99,15 @@ These are SameBoy's dots. When the CPU ends a write at the dot `d`, the new valu
 6. **`bully` does not pass, on purpose.** It asks for a RAM with random values at power on. Ours always starts the same,
    so that two runs are equal.
 
+## What was done
+
+- The background is drawn, a tile at a time or dot by dot, and `Console#frame_buffer` has the picture.
+- `rake test_roms:compare` and the suite compare screens with the reference pictures. 72 of them match: 12 ROMs one by
+  one, and 60 of Gambatte in three families.
+- Every write counts from the dot in which the CPU ends it. The refined plan had a rule for each register; starting to
+  draw at the dot 86, as SameBoy does, made them one.
+- Whole tiles take a third less time than dot by dot, under YJIT ([benchmarks](../docs/benchmarks.md#the-background)).
+
 ## References
 
 [Tile Data](https://gbdev.io/pandocs/Tile_Data.html), [Tile Maps](https://gbdev.io/pandocs/Tile_Maps.html),
@@ -108,7 +117,8 @@ These are SameBoy's dots. When the CPU ends a write at the dot `d`, the new valu
 ## Manual test
 
 1. Run `RUBYOPT=--yjit bundle exec rake test_roms:compare ROM='blargg/cpu_instrs/cpu_instrs.gb'`. Expected: "identical",
-   and two PNG files under `tmp/` that look the same.
+   and two PNG files under
+   `tmp/pictures/` that look the same.
 
 ## Jargon
 

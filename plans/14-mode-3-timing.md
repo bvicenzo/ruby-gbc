@@ -33,6 +33,9 @@ Out: the CGB's differences (plan 26).
   to its dot and computes it again.
 - The per-dot path becomes the reference model of the queue. The whole-tile path stays for what no write interrupts.
 - This plan is work for the autonomous loop: one failing ROM at a time, stopping after three failed attempts at one.
+- Most of Mealybug's `m3_*` ROMs put an object in every line to move the timing, so what they say of SCX, SCY and LCDC
+  counts only after plan 13. Plan 11 has the dots to confirm: SameBoy says that SCX is seen a dot before ours, and
+  Gambatte's pictures say that it is not.
 
 ## Tasks
 
