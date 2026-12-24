@@ -2,9 +2,11 @@
 
 module Ruby
   module Gbc
-    # The counter that goes up at every dot since the console was turned on, and that the timer and the serial port watch
-    # (https://gbdev.io/pandocs/Timer_Obscure_Behaviour.html). Programs see its high byte, in the register DIV, and can
-    # only take it back to 0. It is not stored: it is the clock, seen from the last time that it was 0.
+    # The counter that goes up at every dot since the console was turned on
+    # (https://github.com/AntonioND/giibiiadvance/blob/master/docs/TCAGBD.pdf, 5.1), and that the timer and the serial
+    # port watch (https://gbdev.io/pandocs/Timer_Obscure_Behaviour.html, which counts the same in machine cycles).
+    # Programs see its high byte, in the register DIV, and can only take it back to 0. It is not stored: it is the
+    # clock, seen from the last time that it was 0.
     class SystemCounter
       DIVIDER = 0xFF04
       ADDRESSES = [DIVIDER].freeze
@@ -16,8 +18,8 @@ module Ruby
         @devices = []
       end
 
-      # Tells which device watches the counter. When a program resets it, the device receives `catch_up` just before, and
-      # then `counter_reset` with the value that the counter had.
+      # Tells which device watches the counter. When a program resets it, the device receives `catch_up` just before,
+      # and then `counter_reset` with the value that the counter had.
       def attach(device)
         @devices << device
       end

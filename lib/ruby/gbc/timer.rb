@@ -19,6 +19,7 @@ module Ruby
       # The bits of TAC: the timer is on, and which of the rates it has.
       ENABLE = Bits::BIT_2
       CLOCK_SELECT_MASK = 0b0000_0011
+      # The others read 1 (https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers).
       UNUSED_CONTROL_BITS = 0b1111_1000
       # How often the count goes up, by the number in the clock select.
       DOTS_PER_TICK = [1024, 16, 64, 256].freeze
@@ -70,7 +71,7 @@ module Ruby
       def counter_reset(last_value)
         count = count_at(last_value)
 
-        go_on(count, since: 0, edge: signal_at?(last_value))
+        resume_counting(count, since: 0, edge: signal_at?(last_value))
       end
 
       private
@@ -96,12 +97,12 @@ module Ruby
       # be a falling edge. This is the circuit of the DMG
       # (https://gbdev.io/pandocs/Timer_Obscure_Behaviour.html#relation-between-timer-and-divider-register).
       def write_control(value)
-        now = @system_counter.value
-        count = count_at(now)
-        signal_before = signal_at?(now)
+        counter_value = @system_counter.value
+        count = count_at(counter_value)
+        signal_before = signal_at?(counter_value)
         choose_rate(value & (ENABLE | CLOCK_SELECT_MASK))
 
-        go_on(count, since: now, edge: signal_before && !signal_at?(now))
+        resume_counting(count, since: counter_value, edge: signal_before && !signal_at?(counter_value))
       end
 
       def choose_rate(control)
@@ -122,7 +123,7 @@ module Ruby
       end
 
       # Goes on after a write to DIV or TAC, which may have been an edge, and which does not stop a reload.
-      def go_on(count, since:, edge:)
+      def resume_counting(count, since:, edge:)
         return count_until_reload(count, since:, deadline: @deadline) if overflowing?
 
         count += 1 if edge

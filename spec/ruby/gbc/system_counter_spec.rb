@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# The register DIV, at $FF04, and the 16-bit counter that it is the high byte of:
-# https://gbdev.io/pandocs/Timer_Obscure_Behaviour.html
+# The register DIV, at $FF04, and the 16-bit counter that it is the high byte of, which goes up every dot:
+# https://github.com/AntonioND/giibiiadvance/blob/master/docs/TCAGBD.pdf, 5.1
 #
 # The counter keeps no time of its own: it looks at the clock of the bus, which these examples move with `idle_until`.
 RSpec.describe Ruby::Gbc::SystemCounter do

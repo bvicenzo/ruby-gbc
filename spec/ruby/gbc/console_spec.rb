@@ -43,6 +43,33 @@ RSpec.describe Ruby::Gbc::Console do
       expect(console.bus.read(0xFF02)).to eq(0x7E)
     end
 
+    # A bit takes two falling edges of the bit 7 of the system counter, every 256 dots. That bit is on when DIV is
+    # written, so the first of the 16 edges is at the write, and the others count from it.
+    it 'tells the serial port when DIV is written', :aggregate_failures do
+      console.bus.write(0xFF02, 0x81)
+      console.bus.write(0xFF04, 0)
+      console.bus.idle_until(8 + (15 * 256) - 8)
+
+      expect(console.bus.read(0xFF02)).to eq(0xFF)
+      expect(console.bus.read(0xFF02)).to eq(0x7F)
+    end
+
+    # In the middle of an instruction, the devices may be behind the clock when IF is read.
+    it 'has in IF the interrupt that the timer has just requested' do
+      console.bus.write(0xFF05, 0xFF)
+      console.bus.write(0xFF07, 0b101)
+      console.bus.idle_until(100)
+
+      expect(console.bus.read(0xFF0F)).to eq(0xE5)
+    end
+
+    it 'has in IF the interrupt that the serial port has just requested' do
+      console.bus.write(0xFF02, 0x81)
+      console.bus.idle_until(5000)
+
+      expect(console.bus.read(0xFF0F)).to eq(0xE9)
+    end
+
     it 'reaches the interrupts, where VBlank is already requested', :aggregate_failures do
       expect(console.bus.read(0xFF0F)).to eq(0xE1)
       expect(console.bus.read(0xFFFF)).to eq(0x00)

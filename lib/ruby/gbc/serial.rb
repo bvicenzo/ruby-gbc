@@ -17,8 +17,8 @@ module Ruby
       UNUSED_CONTROL_BITS = 0b0111_1110
 
       BITS_PER_BYTE = 8
-      # The clock of the port changes when the bit 7 of the system counter goes from 1 to 0, a falling edge. It takes two
-      # to move a bit, 512 dots, which makes the 8192 bits a second of the documentation.
+      # The clock of the port changes when the bit 7 of the system counter goes from 1 to 0, a falling edge. It takes
+      # two to move a bit, 512 dots, which makes the 8192 bits a second of the documentation.
       DOTS_PER_EDGE = 256
       EDGES_PER_BIT = 2
       EDGES_PER_TRANSFER = BITS_PER_BYTE * EDGES_PER_BIT
@@ -80,8 +80,9 @@ module Ruby
 
       private
 
-      # Any write ends the transfer that was running, and leaves in SB the bits that had moved, as in SameBoy, which
-      # counts the bits from zero again (https://github.com/LIJI32/SameBoy/blob/master/Core/memory.c, GB_IO_SC).
+      # Any write ends the transfer that was running, and leaves in SB the bits that had moved. SameBoy also counts from
+      # zero again, but a write in the second half of a bit moves that bit first
+      # (https://github.com/LIJI32/SameBoy/blob/master/Core/memory.c, GB_IO_SC). No test ROM that we found judges it.
       def write_control(value)
         @data = data_now
         @control = value & (TRANSFER_ENABLE | CLOCK_SELECT)

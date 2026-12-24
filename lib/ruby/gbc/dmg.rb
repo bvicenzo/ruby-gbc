@@ -9,10 +9,10 @@ module Ruby
       # (https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers).
       INTERRUPTS_REQUESTED_AFTER_BOOT = InterruptController::VBLANK
 
-      # The system counter when the console hands over to the game. TCAGBD 5.1 gives $ABCC, one machine cycle more,
-      # because it counts from the fetch of the first instruction, which the CPU does during the last one of the boot ROM
-      # (https://github.com/AntonioND/giibiiadvance/blob/master/docs/TCAGBD.pdf). Here that fetch still has to come. The
-      # ROM that judges it: https://github.com/Gekkio/mooneye-test-suite/blob/main/acceptance/boot_div-dmgABCmgb.s
+      # The system counter when the console hands over to the game, right for
+      # https://github.com/Gekkio/mooneye-test-suite/blob/main/acceptance/boot_div-dmgABCmgb.s. TCAGBD 5.1 gives $ABCC,
+      # one machine cycle more (https://github.com/AntonioND/giibiiadvance/blob/master/docs/TCAGBD.pdf). We take it to
+      # count from after the fetch of the first instruction, which here still has to come.
       SYSTEM_COUNTER_AFTER_BOOT = 0xABC8
 
       # What the boot ROM leaves in the CPU when it hands over to the game

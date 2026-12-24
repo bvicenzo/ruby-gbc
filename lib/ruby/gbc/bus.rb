@@ -84,7 +84,9 @@ module Ruby
       end
 
       # The byte that `read` would give now, with no time passing, for whoever looks at the console from outside. The
-      # clock goes back first, so that the machine cycle of the read ends at the present.
+      # clock goes back first, so that the machine cycle of the read ends at the present. Between two instructions of a
+      # `Console`, the timer, the serial port and IF are already one machine cycle ahead of it (docs/architecture.md,
+      # Clock model).
       def peek(address)
         @elapsed_dots -= @dots_per_machine_cycle
         read(address)
