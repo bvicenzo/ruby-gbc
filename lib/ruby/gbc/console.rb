@@ -26,8 +26,9 @@ module Ruby
           registers: Dmg::PICTURE_REGISTERS_AFTER_BOOT,
           shades:
         )
+        @joypad = Joypad.new(interrupts: @interrupts)
         registers = Dmg.registers_after_boot(cartridge.header)
-        @cpu = Cpu.new(bus: @bus, interrupts: @interrupts, registers:)
+        @cpu = Cpu.new(bus: @bus, interrupts: @interrupts, joypad: @joypad, registers:)
         connect_devices
         connect_picture
         @ppu.video_memory.load(Dmg::BootLogo.video_bytes(cartridge.rom))
@@ -37,8 +38,16 @@ module Ruby
       # Runs one instruction, or one machine cycle of a CPU at rest.
       def step
         @cpu.step
-        dot = next_look_at_interrupts
+        return look_at_rest unless @cpu.running?
+
+        dot = @bus.elapsed_dots + Bus::DOTS_PER_MACHINE_CYCLE
         @interrupts.catch_up_devices(dot) if dot >= @interrupts.next_deadline
+      end
+
+      # The buttons that are held from now on, as one number: the sum of those of `Joypad`. Whoever plays gives them
+      # before each frame.
+      def buttons=(held)
+        @joypad.buttons = held
       end
 
       # Runs until a frame ends, which is when VBlank starts, and to the end of the instruction that was running. With the
@@ -59,6 +68,7 @@ module Ruby
         @bus.connect(SystemCounter::ADDRESSES, @system_counter)
         @bus.connect(Timer::ADDRESSES, @timer)
         @bus.connect(Serial::ADDRESSES, @serial)
+        @bus.connect(Joypad::ADDRESSES, @joypad)
         @system_counter.attach(@timer)
         @system_counter.attach(@serial)
         @interrupts.attach(@timer)
@@ -78,20 +88,27 @@ module Ruby
       end
 
       # A CPU that runs looks at the interrupts at the end of the machine cycle that fetches the next instruction, and
-      # gives that instruction up if there is one. So the devices tell now what they will request until then. No program
-      # can see it too early, because the first access of an instruction comes after its fetch. A CPU at rest fetches
-      # nothing. (docs/architecture.md, Clock model)
-      def next_look_at_interrupts
-        @bus.elapsed_dots + (@cpu.running? ? Bus::DOTS_PER_MACHINE_CYCLE : DOTS_UNTIL_LOOK_AT_REST)
+      # gives that instruction up if there is one. So in `step` the devices tell now what they will request until then.
+      # No program can see it too early, because the first access of an instruction comes after its fetch. A CPU at rest
+      # fetches nothing, and looks sooner. (docs/architecture.md, Clock model)
+      def look_at_rest
+        hold_system_counter if @cpu.stopped?
+        dot = @bus.elapsed_dots + DOTS_UNTIL_LOOK_AT_REST
+        @interrupts.catch_up_devices(dot) if dot >= @interrupts.next_deadline
       end
 
       # A CPU at rest does nothing until a device interrupts it, so the time goes straight to when one will.
       def step_or_rest
-        return step if @cpu.running? || @interrupts.pending != 0
+        return step if @cpu.running? || @cpu.wakes_up?
 
         @bus.idle_until(@interrupts.next_deadline - DOTS_UNTIL_LOOK_AT_REST)
-        @interrupts.catch_up_devices(next_look_at_interrupts)
+        look_at_rest
       end
+
+      # `STOP` takes the counter back to 0, and it only counts again when the console wakes up
+      # (https://gbdev.io/pandocs/Timer_and_Divider_Registers.html#ff04--div-divider-register). The other devices go on
+      # (docs/architecture.md, Known gaps).
+      def hold_system_counter = @system_counter.reset
     end
   end
 end

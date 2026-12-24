@@ -369,6 +369,22 @@ RSpec.describe Ruby::Gbc::Cpu do
       end
     end
 
+    # The same chart: STOP is then a NOP.
+    context 'when STOP runs with an interrupt pending and a selected button held' do
+      subject(:cpu) { described_class.new(bus: FlatBus.new(0x0000 => 0x10, 0x0001 => 0x04), interrupts:, joypad:) }
+
+      let(:joypad) { Ruby::Gbc::Joypad.new(interrupts:) }
+
+      it 'has 1 byte, and the CPU goes on', :aggregate_failures do
+        joypad.buttons = Ruby::Gbc::Joypad::A
+        interrupts.write(0xFFFF, 0b1_0000)
+        2.times { cpu.step }
+
+        expect(cpu).to be_running
+        expect(cpu.registers).to have_attributes(register_b: 1, program_counter: 0x0002)
+      end
+    end
+
     context 'when an undefined opcode locked the CPU up, and an interrupt is pending' do
       subject(:cpu) { described_class.new(bus: FlatBus.new(0x0000 => 0xD3), interrupts:, interrupts_enabled: true) }
 

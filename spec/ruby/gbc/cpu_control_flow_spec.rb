@@ -449,6 +449,48 @@ RSpec.describe Ruby::Gbc::Cpu do
       end
     end
 
+    # What follows is the chart of https://gbdev.io/pandocs/Reducing_Power_Consumption.html. The other cases, with an
+    # interrupt pending, are in cpu_interrupts_spec.rb. The directions are selected.
+    context 'when STOP has run, and a button is held' do
+      subject(:cpu) { described_class.new(bus: FlatBus.new(0x0000 => 0x10, 0x0002 => 0x04), joypad:) }
+
+      let(:joypad) { Ruby::Gbc::Joypad.new(interrupts: Ruby::Gbc::InterruptController.new) }
+
+      before do
+        joypad.write(0xFF00, 0b0010_0000)
+        cpu.step
+      end
+
+      it 'goes on with the next instruction, if its group is selected', :aggregate_failures do
+        joypad.buttons = Ruby::Gbc::Joypad::UP
+
+        expect { cpu.step }.to change(cpu, :running?).from(false).to(true)
+        expect(cpu).not_to be_stopped
+        expect(cpu.registers).to have_attributes(register_b: 1, program_counter: 0x0003)
+      end
+
+      it 'stays stopped if its group is not selected' do
+        joypad.buttons = Ruby::Gbc::Joypad::START
+
+        expect { cpu.step }.not_to change(cpu, :stopped?).from(true)
+      end
+    end
+
+    context 'when STOP runs with a selected button already held' do
+      subject(:cpu) { described_class.new(bus: FlatBus.new(0x0000 => 0x10, 0x0001 => 0x04), joypad:) }
+
+      let(:joypad) { Ruby::Gbc::Joypad.new(interrupts: Ruby::Gbc::InterruptController.new) }
+
+      it 'halts, after its second byte', :aggregate_failures do
+        joypad.buttons = Ruby::Gbc::Joypad::A
+        cpu.step
+
+        expect(cpu).to be_halted
+        expect(cpu).not_to be_stopped
+        expect(cpu.registers).to have_attributes(register_b: 0, program_counter: 0x0002)
+      end
+    end
+
     context 'when a program calls a routine in a loop' do
       subject(:cpu) { described_class.new(bus: FlatBus.new(program), registers:) }
 

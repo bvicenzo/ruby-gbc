@@ -36,11 +36,19 @@ module Ruby
       # The address of the next byte to run.
       attr_reader :program_counter
 
-      # `interrupts` is where the devices request theirs. `interrupts_enabled` is the switch IME, which is off when a
-      # game starts (https://gbdev.io/pandocs/Interrupts.html).
-      def initialize(bus:, interrupts: InterruptController.new, registers: Registers.new, interrupts_enabled: false)
+      # `interrupts` is where the devices request theirs, and `joypad` says when a button takes the console out of STOP.
+      # `interrupts_enabled` is the switch IME, which is off when a game starts
+      # (https://gbdev.io/pandocs/Interrupts.html).
+      def initialize(
+        bus:,
+        interrupts: InterruptController.new,
+        joypad: Joypad.new(interrupts:),
+        registers: Registers.new,
+        interrupts_enabled: false
+      )
         @bus = bus
         @interrupts = interrupts
+        @joypad = joypad
         load_registers(registers)
         @interrupts_enabled = interrupts_enabled
         @enabling_interrupts = false
@@ -99,6 +107,14 @@ module Ruby
       # (https://gbdev.io/pandocs/CPU_Instruction_Set.html).
       def locked? = @locked
 
+      # Whether a CPU at rest has something to wake up for: a pending interrupt if it is halted, even if it does not take
+      # interrupts, and a button of a selected group if it is stopped. Nothing wakes up one that is locked.
+      def wakes_up?
+        return @interrupts.pending != 0 if @halted
+
+        @stopped && @joypad.wire_low?
+      end
+
       # The undefined opcode that locked the CPU up, or nil.
       def locking_opcode = @locked ? @locking_opcode : nil
 
@@ -133,12 +149,12 @@ module Ruby
         (high << 8) | low # glossary: combine-bytes
       end
 
-      # A pending interrupt wakes up a halted CPU, even one that does not take interrupts, and in no time: the step
-      # does what it would have done with no HALT. Nothing here wakes up the others.
+      # Waking up takes no time: the step does what it would have done with no HALT or STOP.
       def step_at_rest
-        return @bus.rest unless @halted && @interrupts.pending != 0
+        return @bus.rest unless wakes_up?
 
         @halted = false
+        @stopped = false
         @running = true
         step
       end
@@ -192,11 +208,15 @@ module Ruby
       end
 
       # The byte after STOP is part of it, and has no effect. With an interrupt pending, STOP has only 1 byte, and that
-      # one is left to run (https://gbdev.io/pandocs/Reducing_Power_Consumption.html, the chart).
+      # one runs. The console does not stop if a button is already held: it halts, or, with an interrupt pending, does
+      # nothing (https://gbdev.io/pandocs/Reducing_Power_Consumption.html, the chart).
       def stop
-        fetch_byte if @interrupts.pending.zero?
+        interrupt_pending = @interrupts.pending != 0
+        fetch_byte unless interrupt_pending
+        return if @joypad.wire_low? && interrupt_pending
+
         @running = false
-        @stopped = true
+        @joypad.wire_low? ? @halted = true : @stopped = true
       end
 
       def lock_up(opcode)

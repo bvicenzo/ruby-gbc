@@ -68,19 +68,19 @@ When the console stops, DIV goes back to 0, and stays there until a wire goes lo
 
 ## Tasks
 
-- [ ] `Joypad`: selection, reading, both groups selected at once
-- [ ] The interrupt
-- [ ] `STOP` with the buttons, and DIV
-- [ ] `Joypad::Script`
+- [x] `Joypad`: selection, reading, both groups selected at once
+- [x] The interrupt
+- [x] `STOP` with the buttons, and DIV
+- [x] `Joypad::Script`
 
 ## Acceptance criteria
 
-- [ ] Each button is read in its group and only there.
-- [ ] A press requests the interrupt only when its group is selected; selecting the group of a button already held
+- [x] Each button is read in its group and only there.
+- [x] A press requests the interrupt only when its group is selected; selecting the group of a button already held
       requests it too.
-- [ ] GBMicrotest's `poweron_joy_000` passes, and the ROMs of Gambatte about the OAM DMA that read JOYP.
-- [ ] A stopped console wakes up with a selected button, and not with another.
-- [ ] The same script gives the same frames twice.
+- [x] GBMicrotest's `poweron_joy_000` passes, and the ROMs of Gambatte about the OAM DMA that read JOYP.
+- [x] A stopped console wakes up with a selected button, and not with another.
+- [x] The same script gives the same frames twice.
 
 ## Decisions
 
@@ -89,6 +89,13 @@ When the console stops, DIV goes back to 0, and stays there until a wire goes lo
    ([Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers)).
 3. **A script says which buttons are held from a frame on**, and not each press and release. The last line counts until
    the end, so what is held in any frame is easy to read.
+
+## What was done
+
+- The joypad with its interrupt, and `Console#buttons=`, which takes all the buttons that are held as one number.
+- `STOP` follows the whole chart, and a button takes the console out of it.
+- `Joypad::Script` reads the buttons of a run from a YAML file, and says in a sentence what is wrong with it.
+- `poweron_joy_000` of GBMicrotest passes, and 26 more ROMs of Gambatte.
 
 ## References
 

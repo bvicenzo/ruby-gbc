@@ -709,6 +709,12 @@ RSpec.describe Ruby::Gbc::Console do
       it { expect(family).to have_attributes(size: 13, failures: {}) }
     end
 
+    context 'when it runs the ROM poweron_joy_000 of GBMicrotest', test_rom: 'gbmicrotest/poweron_joy_000.gb' do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('gbmicrotest/poweron_joy_000.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
     context 'when it runs the ROMs of GBMicrotest about the OAM DMA', test_rom: 'gbmicrotest/dma_timing_a.gb' do
       subject(:family) { TestRoms::RomFamily.new('gbmicrotest/{dma_0x*,dma_timing_a,poweron_dma_000}.gb') }
 

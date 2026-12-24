@@ -6,8 +6,8 @@ decision, it updates this document and its [Decisions log](#decisions-log). New 
 [`how-a-game-boy-works.md`](how-a-game-boy-works.md) first. Terms are in [`GLOSSARY.md`](GLOSSARY.md).
 
 The emulator is being built plan by plan ([index](../plans/README.md)); so far it reads cartridges, and has the bus with
-its clock, the CPU with its interrupts, the timer, the serial port and the PPU, joined in a `Console`. The PPU draws
-the whole picture, and the OAM DMA fills the table of the objects.
+its clock, the CPU with its interrupts, the timer, the serial port, the joypad and the PPU, joined in a `Console`. The
+PPU draws the whole picture, and the OAM DMA fills the table of the objects.
 Everything marked **(hypothesis)** is a design to be confirmed or replaced by the plan named beside it; the rest is
 settled.
 
@@ -66,7 +66,7 @@ After that, the highest multiple of real time. ZJIT and the interpreter are meas
 | `Timer` | TIMA, its overflow and its interrupt | 07 |
 | `Ppu` | modes, STAT, the picture | 10-14 |
 | `OamDma` | the copy of the 160 bytes of OAM, and its conflicts with the CPU | 13 |
-| `Joypad` | the button matrix and its interrupt | 15 |
+| `Joypad`, `Joypad::Script` | the button matrix and its interrupt; the buttons of a whole run, written down before it | 15 |
 | `Apu`, `Audio` | the four channels; resampling and output filter | 21-23 |
 | `Debug` | looking at a run from outside: `Debug::Tracer` writes the CPU's state before each instruction, and `Debug::Stepper` tells what the next step will do | 05 |
 | `Frontends` | headless, raylib window; never loaded by the core | 16, 18 |
@@ -330,7 +330,7 @@ advance.
 | MMM01 cartridges, collections of games, have their real header in the last 32 KiB of the ROM; we read the first game's, at `$0100` | [MMM01](https://gbdev.io/pandocs/MMM01.html) | backlog |
 | Cartridges with RAM and no mapper (types `$08` and `$09`) get 8 KiB of it; how they really behave is unknown, and no licensed game uses them | [Cartridge type](https://gbdev.io/pandocs/The_Cartridge_Header.html#0147--cartridge-type) | not planned (plan 02, decision 3) |
 | A read that nothing answers in the cartridge gives `$FF`; on the hardware, bits that were 0 just before may still be read as 0 | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 3.1 | not planned (plan 02) |
-| `STOP` rests like `HALT`: time goes on, though the hardware stops its clocks and resets DIV, and nothing wakes it. With a selected button held it halts or does nothing instead. The sources disagree on how long the second byte takes: gb-opcodes gives 1 machine cycle to the whole instruction, and SameBoy, which we follow, 2, with a note that nobody verified it | [Using the STOP Instruction](https://gbdev.io/pandocs/Reducing_Power_Consumption.html), [Timer](https://gbdev.io/pandocs/Timer_and_Divider_Registers.html), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/sm83_cpu.c) | plans 15 (DIV and the button) and 28 (the speed switch) |
+| While the console is in `STOP`, DIV stays at 0, but the timer, the PPU and the others go on, though the hardware stops its clocks. No licensed game stops a DMG. The sources disagree on how long the second byte takes: gb-opcodes gives 1 machine cycle to the whole instruction, and SameBoy, which we follow, 2, with a note that nobody verified it | [Using the STOP Instruction](https://gbdev.io/pandocs/Reducing_Power_Consumption.html), [Timer](https://gbdev.io/pandocs/Timer_and_Divider_Registers.html), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/sm83_cpu.c) | plan 28, with the speed switch |
 | A write to SC in the second half of a bit starts the transfer again without moving that bit; SameBoy moves it first. No test ROM that we found judges it | [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/memory.c), GB_IO_SC | link cable, backlog |
 | When the type and the RAM size of a header contradict each other, the type decides: RAM with no size is 8 KiB, and a size with no RAM is ignored. SameBoy goes by the size in both cases | [Cartridge header](https://gbdev.io/pandocs/The_Cartridge_Header.html#0149--ram-size), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/mbc.c) | not planned (plan 08, decision 3) |
 | The PPU reads the bytes that an OAM DMA is copying if one runs in mode 3; ours reads the finished table | [OAM DMA](https://gbdev.io/pandocs/OAM_DMA_Transfer.html) | not planned: in a prototype it did not change `strikethrough`, the only ROM that shows it (plan 14, decision 6) |

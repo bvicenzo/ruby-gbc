@@ -35,7 +35,11 @@ module Ruby
         Bits.wrap_to_byte(value >> 8) # glossary: high-byte
       end
 
-      def write(_address, _value)
+      # Whatever a program writes, the counter goes back to 0.
+      def write(_address, _value) = reset
+
+      # `STOP` does it too.
+      def reset
         @devices.each(&:catch_up)
         last_value = value
         @zero_dot = @clock.elapsed_dots

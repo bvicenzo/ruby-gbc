@@ -140,7 +140,7 @@ and others.
 | Gambatte, `tima`, `div` and `serial` | 151 | 0 | 0 |  |
 | Gambatte, `window` | 183 | 2 | 0 | `late_wy_FFto2_ly2_scx3_3_dmg08_cgb04c_out0`, `m2int_wxA6_spxA7_m0irq_2_dmg08_cgb04c_out2` |
 | Gambatte, `sprites` | 95 | 1 | 0 | `10spritesPrLine_10xposA7_m0irq_2_dmg08_cgb04c_out2` |
-| Gambatte, `oamdma` and `oam_access` | 250 | 23 | 145 | `oamdma_late_halt_stat_2_dmg08_cgb04c_out3`, `oamdma_src0000_busypopFEFF_dmg08_cgb04c_out6576FFEF`, `oamdma_src0000_busypushFF01_dmg08_out657600DF_cgb04c_out657612DF`, `oamdma_src7F00_busypopFEFF_dmg08_cgb04c_out6576FFEF`, `oamdma_src7F00_busypushFF01_dmg08_out657600DF_cgb04c_out657612DF`, `oamdma_src8000_busypopFEFF_dmg08_cgb04c_out6576FFEF`, `oamdma_src8000_busypushFF01_dmg08_out657600DF_cgb04c_out657612DF`, `oamdma_src9F00_busypopFEFF_dmg08_cgb04c_out6576FFEF`, `oamdma_src9F00_busypushFF01_dmg08_out657600DF_cgb04c_out657612DF`, `oamdma_srcC000_busypopFEFF_dmg08_cgb04c_out6576FFEF` and 13 more |
+| Gambatte, `oamdma` and `oam_access` | 272 | 1 | 145 | `oamdma_late_halt_stat_2_dmg08_cgb04c_out3` |
 | Gambatte, `halt` and `irq_precedence` | 82 | 13 | 0 | `late_m0int_halt_m0stat_scx2_3a_dmg08_cgb04c_out0`, `late_m0int_halt_m0stat_scx3_2b_dmg08_cgb04c_out2`, `late_m0int_halt_m0stat_scx3_3a_dmg08_cgb04c_out0`, `late_m0int_halt_m0stat_scx3_3b_dmg08_out0_cgb04c_out2`, `late_m0irq_halt_dec_scx2_2_dmg08_cgb04c_out6`, `late_m0irq_halt_dec_scx3_2_dmg08_cgb04c_out6`, `late_m0irq_halt_m0stat_scx3_2b_dmg08_cgb04c_out2`, `late_m0irq_halt_m0stat_scx3_3b_dmg08_cgb04c_out2`, `late_m0irq_retrigger_scx1_1_dmg08_cgb04c_outE2`, `late_m0irq_vs_tima_scx2_1_dmg08_cgb04c_out4` and 3 more |
 | Gambatte, STAT, LY and mode 3 | 631 | 8 | 0 | `enable_wxA6_2x_spxA7_3_dmg08_cgb04c_out2`, `lycdisable_ff45_scx3_3_dmg08_cgb04c_out0`, `lyc147++_ly148_push_m1irq_late_enable_dmg08_cgb04c_out3`, `lyc147_ly148_push_m1irq_late_enable_dmg08_cgb04c_out2`, `lyc148_ly148_push_m1irq_late_enable_dmg08_cgb04c_out0`, `m2int_m0irq_scx3_ifw_2_dmg08_cgb04c_out0`, `m2int_m0irq_scx3_ifw_4_dmg08_cgb04c_out0`, `m0statwirq_scx2_2_dmg08_out2` |
 <!-- /report -->
@@ -168,7 +168,7 @@ and others.
 | `gbmicrotest`: 149 of `hblank_int_scx*`, `hblank_scx*`, `int_hblank_*_scx*`, `sprite*`, `ppu_sprite0_*` and `win*` | DMG | passes | 14 | |
 | `gbmicrotest`: `dma_0x*`, `dma_timing_a`, `poweron_dma_000` | DMG | passes | 13 | |
 | `gbmicrotest`: `dma_basic`, `400-dma` | DMG | no answer | | their code never writes to `$FF82`; what is in `$FF80` is a program |
-| `gbmicrotest/poweron_joy_000.gb` | DMG | fails | 15 | the joypad |
+| `gbmicrotest/poweron_joy_000.gb` | DMG | passes | 15 | |
 | `gbmicrotest`: 31 that never write an answer, such as `000-oam_lock`, `lcdon_write_timing`, `toggle_lcdc` and `ly_while_lcd_off` | DMG | no answer | | their code never writes to `$FF82` |
 | `gbmicrotest/stat_write_glitch_l154_d.gb` | DMG | cannot pass | | it expects no request in IF, but VBlank's comes before and the ROM never clears it; `_c`, which does, passes |
 | `gbmicrotest/halt_op_dupe_delay.gb` | DMG | cannot pass | | it expects `$55` in DIV, a time much longer than the ROM takes |
@@ -187,9 +187,9 @@ and others.
 | `mooneye-test-suite/acceptance`: `oam_dma_start`, `oam_dma_timing`, `oam_dma_restart`, `oam_dma/basic`, `oam_dma/reg_read`, `bits/mem_oam` | DMG | passes | 13 | |
 | `mooneye-test-suite/acceptance/oam_dma/sources-GS.gb` | DMG | fails | 17 | its cartridge has an MBC5 |
 | `gambatte/oamdma`: 354 of the 393 for the DMG | DMG | passes | 13 | tried by hand, with a stand-in for the MBC5 of half of them |
-| `gambatte/oamdma`: 26 of `*_busypopFEFF` and `*_busypushFF01` | DMG | fails | 15 | the joypad |
+| `gambatte/oamdma`: 26 of `*_busypopFEFF` and `*_busypushFF01` | DMG | passes | 15 | they read or write JOYP |
 | `gambatte/oamdma`: 14 of the 16 `late_sp*` | DMG | passes | 14 | tried by hand, with a stand-in for the MBC5; they judge from which dot on, and until which, the PPU finds no object |
-| `gambatte/oamdma`: `late_sp00x_2`, `late_sp39x_1` and `oamdma_late_halt_stat_2` | DMG | fails | | known gaps |
+| `gambatte/oamdma`: `late_sp00x_2`, `late_sp02x_2` and `oamdma_late_halt_stat_2` | DMG | fails | | known gaps |
 | `gambatte/oamdma`: 4 of `oamdma_srcFE00_*` | DMG | cannot pass | | they read work RAM that no program wrote, and ours starts with zeros |
 | `gambatte/sprites`: 95 of 96 | DMG | passes | 14 | |
 | `gambatte`: `halt/late_m0*`, `irq_precedence/late_m0irq_*`, `m2int_m0irq_scx3_ifw_*`, `m0statwirq_scx2_2` and `lycdisable_ff45_scx3_3` | DMG | fails | | a known gap: a write or a HALT in the very machine cycle in which mode 0 starts |

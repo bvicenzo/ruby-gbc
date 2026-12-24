@@ -70,6 +70,10 @@ RSpec.describe Ruby::Gbc::Console do
       expect(console.bus.read(0xFF0F)).to eq(0xE9)
     end
 
+    it 'reaches the joypad, with both groups of buttons selected' do
+      expect(console.bus.read(0xFF00)).to eq(0xCF)
+    end
+
     # The boot ROM leaves the LCD on: https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers
     it 'reaches the PPU, in the VBlank where the boot ROM left it', :aggregate_failures do
       expect(console.bus.read(0xFF40)).to eq(0x91)
@@ -211,6 +215,42 @@ RSpec.describe Ruby::Gbc::Console do
     end
   end
 
+  describe '#buttons=' do
+    context 'when a program reads the joypad' do
+      subject(:console) { described_class.new(cartridge: Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build)) }
+
+      it 'holds those buttons down from now on' do
+        expect { console.buttons = Ruby::Gbc::Joypad::RIGHT | Ruby::Gbc::Joypad::START }
+          .to change { console.bus.peek(0xFF00) }.from(0xCF).to(0xC6)
+      end
+    end
+
+    # LDH A, ($00); LDH ($47), A; JR -6: the buttons are the palette of the picture.
+    context 'when two consoles get the buttons of the same script' do
+      subject(:consoles) { Array.new(2) { described_class.new(cartridge:, shades: [0, 1, 2, 3]) } }
+
+      let(:cartridge) do
+        image = RomImage.with_program([[0xF0, 0x00], [0xE0, 0x47], [0x18, 0xFA]], length: 3)
+
+        Ruby::Gbc::Cartridge::Loader.from_bytes(image)
+      end
+      let(:script) { Ruby::Gbc::Joypad::Script.parse('[{ frame: 2, held: [b] }, { frame: 4, held: [] }]') }
+
+      it 'has the same pictures in both, and those that the buttons make', :aggregate_failures do
+        first, second = consoles.map do |console|
+          Array.new(6) do |frame|
+            console.buttons = script.buttons_at(frame)
+            console.run_frame
+            console.frame_buffer.dup
+          end
+        end
+
+        expect(first).to eq(second)
+        expect(first.map(&:last)).to eq([3, 3, 1, 1, 3, 3])
+      end
+    end
+  end
+
   # A frame has 70 224 dots, and VBlank starts at the line 144: https://gbdev.io/pandocs/Rendering.html
   describe '#run_frame' do
     subject(:console) { described_class.new(cartridge:) }
@@ -254,6 +294,29 @@ RSpec.describe Ruby::Gbc::Console do
         console.run_frame
 
         expect { console.run_frame }.to change(console.bus, :elapsed_dots).by(70_224)
+      end
+    end
+
+    # STOP; INC B; JR -2. DIV goes back to 0 with STOP, and stays there
+    # (https://gbdev.io/pandocs/Timer_and_Divider_Registers.html#ff04--div-divider-register).
+    context 'when the console stops until a button is pressed' do
+      let(:image) { RomImage.with_program([[0x10, 0x00], [0x04], [0x18, 0xFE]], length: 3) }
+
+      before { 2.times { console.run_frame } }
+
+      it 'goes on in the frame in which one is held, and DIV from 0', :aggregate_failures do
+        expect(console.cpu).to be_stopped
+        expect(console.bus.peek(0xFF04)).to eq(0)
+
+        console.buttons = Ruby::Gbc::Joypad::START
+        console.step
+
+        expect(console.cpu.registers.register_b).to eq(1)
+        expect(console.bus.peek(0xFF04)).to eq(0)
+      end
+
+      it 'has frames all the same, of the usual length' do
+        expect { 3.times { console.run_frame } }.to change(console.bus, :elapsed_dots).by(3 * 70_224)
       end
     end
 
