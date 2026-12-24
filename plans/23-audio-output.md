@@ -21,7 +21,7 @@ crackles.
 
 ## Scope
 
-In: `Audio::Resampler`, the stream in `Frontends::Raylib`, pacing, mute, WAV output.
+In: `Audio::Resampler`, the stream in `Frontends::Window`, pacing, mute, WAV output.
 Out: a volume on screen (plan 37).
 
 ## Design notes

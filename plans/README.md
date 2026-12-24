@@ -52,7 +52,7 @@ each says what it depends on. New to emulators? Start with [`how-a-game-boy-work
 | 15 | [Joypad](15-joypad.md) | 10 | done |
 | 16 | [Headless frontend](16-headless-frontend.md) | 13, 15 | done |
 | 17 | [MBC3 and MBC5](17-mbc3-and-mbc5.md) | 08, 16 | done |
-| 18 | [Window and command line](18-raylib-window-and-cli.md) | 16, 17 | pending |
+| 18 | [Window and command line](18-raylib-window-and-cli.md) | 16, 17 | in progress |
 | 19 | [Frame benchmark](19-frame-benchmark.md) | 18 | pending |
 | 20 | [Battery saves](20-battery-saves.md) | 18 | pending |
 | 21 | [APU: pulse channels](21-apu-pulses.md) | 13 | pending |
