@@ -6,26 +6,26 @@ module TestRoms
     def passed? = outcome == :passed
   end
 
-  # Runs a test ROM until it says whether it passed. It listens to the three ways in which the suites do it
-  # (docs/test-roms.md): a text through the serial port, a text in the RAM of the cartridge, and values in the registers.
+  # Runs a test ROM until it says whether it passed. It listens to the four ways in which the suites do it
+  # (docs/test-roms.md): a text through the serial port, a text in the RAM of the cartridge, values in high RAM, and values
+  # in the registers.
   # The limit is a time of the emulated console, so the result does not depend on how fast this computer is.
   class RomRun
     # A minute of the console. The longest of these ROMs takes less.
     LIMIT_IN_FRAMES = 60 * 60
 
-    def self.from_file(path) = new(Ruby::Gbc::Cartridge::Loader.from_file(path))
+    def self.from_file(path, **) = new(Ruby::Gbc::Cartridge::Loader.from_file(path), **)
 
     def initialize(cartridge, cable: SerialText.new, limit_in_frames: LIMIT_IN_FRAMES)
       @console = Ruby::Gbc::Console.new(cartridge:, link: cable)
-      @console.bus.connect(LineCounter::ADDRESSES, LineCounter.new(@console.bus))
-      @reports = [cable, CartridgeRamText.new(@console.bus)]
+      @reports = [cable, CartridgeRamText.new(@console.bus), HighRamValue.new(@console, title: cartridge.header.title)]
       @registers = RegisterValues.new(@console)
       @limit_in_frames = limit_in_frames
     end
 
     def result
       (1..@limit_in_frames).each do |frame|
-        found = run_until_dot(frame * Ruby::Gbc::Console::DOTS_PER_FRAME)
+        found = run_until_dot(frame * Ruby::Gbc::Ppu::FrameTiming::DOTS_PER_FRAME)
         return found if found
       end
 

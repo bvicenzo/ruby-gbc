@@ -28,6 +28,11 @@ module Ruby
       include Dispatch
       include PrefixedDispatch
 
+      # The call of a handler discards the request some dots after its last access. SameBoy says 2
+      # (https://github.com/LIJI32/SameBoy/blob/master/Core/sm83_cpu.c, `GB_cpu_run`), and Gambatte's
+      # `irq_precedence/late_m0irq_retrigger_2` wants 3 (plans/10-ppu-registers-and-timing.md, decision 4).
+      DOTS_UNTIL_REQUEST_IS_DISCARDED = 3
+
       # The address of the next byte to run.
       attr_reader :program_counter
 
@@ -147,7 +152,7 @@ module Ruby
         source = @interrupts.highest_priority
         push_byte(@program_counter & Bits::BYTE_MASK) # glossary: low-byte
 
-        @program_counter = @interrupts.acknowledge(source)
+        @program_counter = @interrupts.acknowledge(source, @bus.elapsed_dots + DOTS_UNTIL_REQUEST_IS_DISCARDED)
       end
 
       # EI. The next step does the rest.

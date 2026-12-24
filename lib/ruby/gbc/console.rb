@@ -5,8 +5,9 @@ module Ruby
     # The whole machine: builds its parts for a cartridge, connects them, and runs them together. The CPU makes the time
     # pass, and the devices catch up with it (docs/architecture.md, Clock model).
     class Console
-      # https://gbdev.io/pandocs/Rendering.html
-      DOTS_PER_FRAME = 70_224
+      # A CPU at rest looks at the interrupts in the middle of each machine cycle, and not at its end
+      # (docs/architecture.md, Clock model).
+      DOTS_UNTIL_LOOK_AT_REST = 2
 
       attr_reader :bus, :cpu, :interrupts
 
@@ -17,10 +18,16 @@ module Ruby
         @system_counter = SystemCounter.new(clock: @bus, start: Dmg::SYSTEM_COUNTER_AFTER_BOOT)
         @timer = Timer.new(clock: @bus, system_counter: @system_counter, interrupts: @interrupts)
         @serial = Serial.new(clock: @bus, system_counter: @system_counter, interrupts: @interrupts, link:)
+        @ppu = Ppu.new(
+          clock: @bus,
+          interrupts: @interrupts,
+          position: Dmg::PICTURE_POSITION_AFTER_BOOT,
+          registers: Dmg::PICTURE_REGISTERS_AFTER_BOOT
+        )
         registers = Dmg.registers_after_boot(cartridge.header)
         @cpu = Cpu.new(bus: @bus, interrupts: @interrupts, registers:)
-        @frame_end = 0
         connect_devices
+        connect_picture
       end
 
       # Runs one instruction, or one machine cycle of a CPU at rest.
@@ -30,10 +37,11 @@ module Ruby
         @interrupts.catch_up_devices(dot) if dot >= @interrupts.next_deadline
       end
 
-      # Runs for the time of one frame. The last instruction may go past the end, and the next frame is shorter by that.
+      # Runs until a frame ends, which is when VBlank starts, and to the end of the instruction that was running. With the
+      # LCD off there is no VBlank, and a frame ends when the time of one has passed.
       def run_frame
-        @frame_end += DOTS_PER_FRAME
-        step_or_rest while @bus.elapsed_dots < @frame_end
+        frames = @ppu.frames
+        step_or_rest while @ppu.frames == frames
       end
 
       private
@@ -49,22 +57,26 @@ module Ruby
         @interrupts.attach(@serial)
       end
 
+      def connect_picture
+        @bus.connect(Ppu::ADDRESSES, @ppu)
+        @bus.connect_picture_memories(video_memory: @ppu.video_memory, object_memory: @ppu.object_memory)
+        @interrupts.attach(@ppu)
+      end
+
       # A CPU that runs looks at the interrupts at the end of the machine cycle that fetches the next instruction, and
       # gives that instruction up if there is one. So the devices tell now what they will request until then. No program
       # can see it too early, because the first access of an instruction comes after its fetch. A CPU at rest fetches
       # nothing. (docs/architecture.md, Clock model)
       def next_look_at_interrupts
-        return @bus.elapsed_dots unless @cpu.running?
-
-        @bus.elapsed_dots + Bus::DOTS_PER_MACHINE_CYCLE
+        @bus.elapsed_dots + (@cpu.running? ? Bus::DOTS_PER_MACHINE_CYCLE : DOTS_UNTIL_LOOK_AT_REST)
       end
 
       # A CPU at rest does nothing until a device interrupts it, so the time goes straight to when one will.
       def step_or_rest
         return step if @cpu.running? || @interrupts.pending != 0
 
-        @bus.idle_until([@interrupts.next_deadline, @frame_end].min)
-        @interrupts.catch_up_devices(@bus.elapsed_dots)
+        @bus.idle_until(@interrupts.next_deadline - DOTS_UNTIL_LOOK_AT_REST)
+        @interrupts.catch_up_devices(next_look_at_interrupts)
       end
     end
   end

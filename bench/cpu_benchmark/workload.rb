@@ -34,19 +34,13 @@ module CpuBenchmark
     # Building the console is not part of the time.
     def run_rom(cartridge)
       cable = TestRoms::SerialText.new
-      console = console_with(cartridge, cable)
+      console = Ruby::Gbc::Console.new(cartridge:, link: cable)
       start = @clock.call
       run_until_result(console, cable)
       seconds = @clock.call - start
       raise BrokenVariant, "a test ROM did not pass: #{cable.text.inspect}" unless cable.result&.passed?
 
       Sample.new(machine_cycles: console.bus.elapsed_dots / Ruby::Gbc::Bus::DOTS_PER_MACHINE_CYCLE, seconds:)
-    end
-
-    def console_with(cartridge, cable)
-      Ruby::Gbc::Console.new(cartridge:, link: cable).tap do |console|
-        console.bus.connect(TestRoms::LineCounter::ADDRESSES, TestRoms::LineCounter.new(console.bus))
-      end
     end
 
     def run_until_result(console, cable)

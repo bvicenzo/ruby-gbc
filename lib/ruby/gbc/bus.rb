@@ -46,6 +46,8 @@ module Ruby
         @work_ram_window_offsets = WORK_RAM_WINDOW_OFFSETS.dup
         @high_ram = Array.new(HIGH_RAM_ADDRESSES.size, 0)
         @unmapped = Unmapped.new
+        @video_memory = @unmapped
+        @object_memory = @unmapped
         @devices = Array.new(DEVICE_TABLE_ADDRESSES.size, @unmapped)
       end
 
@@ -54,6 +56,13 @@ module Ruby
       def connect(addresses, device)
         ensure_registers(addresses)
         addresses.each { |address| @devices[address - REGISTERS_START] = device }
+      end
+
+      # The two memories that the picture is made of, which belong to the PPU. Object memory also answers for the area
+      # after it. Each answers `read(address)` and `write(address, value)`.
+      def connect_picture_memories(video_memory:, object_memory:)
+        @video_memory = video_memory
+        @object_memory = object_memory
       end
 
       # A machine cycle in which the CPU does not access memory.
@@ -76,7 +85,7 @@ module Ruby
 
         case address >> BLOCK_ADDRESS_WIDTH # glossary: block-number
         when 0, 1, 2, 3 then @mapper.read_rom(address) # $0000-$7FFF
-        when 4 then @unmapped.read(address)            # $8000-$9FFF, video RAM
+        when 4 then @video_memory.read(address)        # $8000-$9FFF
         when 5 then @mapper.read_ram(address)          # $A000-$BFFF
         when 6 then read_work_ram(address)             # $C000-$DFFF
         else read_last_block(address)                  # $E000-$FFFF
@@ -98,7 +107,7 @@ module Ruby
 
         case address >> BLOCK_ADDRESS_WIDTH # glossary: block-number
         when 0, 1, 2, 3 then @mapper.write_rom(address, value) # $0000-$7FFF
-        when 4 then @unmapped.write(address, value)            # $8000-$9FFF, video RAM
+        when 4 then @video_memory.write(address, value)        # $8000-$9FFF
         when 5 then @mapper.write_ram(address, value)          # $A000-$BFFF
         when 6 then write_work_ram(address, value)             # $C000-$DFFF
         else write_last_block(address, value)                  # $E000-$FFFF
@@ -137,7 +146,7 @@ module Ruby
         elsif address >= REGISTERS_START
           @devices[address - REGISTERS_START].read(address)
         elsif address >= OBJECT_MEMORY_START
-          @unmapped.read(address)
+          @object_memory.read(address)
         else
           read_work_ram(address)
         end
@@ -149,7 +158,7 @@ module Ruby
         elsif address >= REGISTERS_START
           @devices[address - REGISTERS_START].write(address, value)
         elsif address >= OBJECT_MEMORY_START
-          @unmapped.write(address, value)
+          @object_memory.write(address, value)
         else
           write_work_ram(address, value)
         end

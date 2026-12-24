@@ -70,6 +70,22 @@ RSpec.describe Ruby::Gbc::Console do
       expect(console.bus.read(0xFF0F)).to eq(0xE9)
     end
 
+    # The boot ROM leaves the LCD on: https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers
+    it 'reaches the PPU, in the VBlank where the boot ROM left it', :aggregate_failures do
+      expect(console.bus.read(0xFF40)).to eq(0x91)
+      expect(console.bus.read(0xFF41)).to eq(0x85)
+      expect(console.bus.read(0xFF44)).to eq(0x00)
+      expect(console.bus.read(0xFF47)).to eq(0xFC)
+    end
+
+    it 'reaches the memories of the PPU', :aggregate_failures do
+      console.bus.write(0x8000, 0x12)
+      console.bus.write(0xFE00, 0x34)
+
+      expect(console.bus.read(0x8000)).to eq(0x12)
+      expect(console.bus.read(0xFE00)).to eq(0x34)
+    end
+
     it 'reaches the interrupts, where VBlank is already requested', :aggregate_failures do
       expect(console.bus.read(0xFF0F)).to eq(0xE1)
       expect(console.bus.read(0xFFFF)).to eq(0x00)
@@ -162,7 +178,7 @@ RSpec.describe Ruby::Gbc::Console do
     end
   end
 
-  # A frame has 70 224 dots: https://gbdev.io/pandocs/Rendering.html
+  # A frame has 70 224 dots, and VBlank starts at the line 144: https://gbdev.io/pandocs/Rendering.html
   describe '#run_frame' do
     subject(:console) { described_class.new(cartridge:) }
 
@@ -172,16 +188,18 @@ RSpec.describe Ruby::Gbc::Console do
       # JR -2, an instruction of 12 dots that jumps to itself.
       let(:image) { RomImage.build(replaced_bytes: { 0x0100 => 0x18, 0x0101 => 0xFE }) }
 
-      it 'runs for a frame, and to the end of its last instruction' do
+      it 'runs until VBlank starts, and to the end of its last instruction', :aggregate_failures do
         console.run_frame
 
-        expect(console.bus.elapsed_dots).to be_between(70_224, 70_224 + 11)
+        expect(console.bus.peek(0xFF44)).to eq(144)
+        expect(console.bus.peek(0xFF0F)).to eq(0xE1)
       end
 
       it 'does not add up what each frame had in excess' do
-        3.times { console.run_frame }
+        console.run_frame
 
-        expect(console.bus.elapsed_dots).to be_between(3 * 70_224, (3 * 70_224) + 11)
+        expect { 3.times { console.run_frame } }
+          .to change(console.bus, :elapsed_dots).by(be_between((3 * 70_224) - 11, (3 * 70_224) + 11))
       end
     end
 
@@ -191,7 +209,7 @@ RSpec.describe Ruby::Gbc::Console do
       it 'ends all the same, with the CPU at rest', :aggregate_failures do
         console.run_frame
 
-        expect(console.bus.elapsed_dots).to eq(70_224)
+        expect { console.run_frame }.to change(console.bus, :elapsed_dots).by(70_224)
         expect(console.cpu).to be_halted
       end
     end
@@ -202,7 +220,18 @@ RSpec.describe Ruby::Gbc::Console do
       it 'ends all the same' do
         console.run_frame
 
-        expect(console.bus.elapsed_dots).to eq(70_224)
+        expect { console.run_frame }.to change(console.bus, :elapsed_dots).by(70_224)
+      end
+    end
+
+    # LD A, $11; LDH ($40), A; HALT
+    context 'when the program turns the LCD off, and there is no VBlank' do
+      let(:image) { RomImage.with_program([[0x3E, 0x11], [0xE0, 0x40], [0x76]], length: 3) }
+
+      it 'ends when the time of a frame has passed' do
+        2.times { console.run_frame }
+
+        expect { console.run_frame }.to change(console.bus, :elapsed_dots).by(70_224)
       end
     end
 

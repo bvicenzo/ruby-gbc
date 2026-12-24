@@ -4,7 +4,8 @@
 # https://gbdev.io/pandocs/Rendering.html.
 #
 # Not facts about the hardware, but choices of plans/02-bus-and-clock.md: RAM starts with zeros (decision 2), an access
-# falls at the end of its machine cycle (decision 1), and $8000-$9FFF and $FE00-$FEFF answer $FF until plan 10.
+# falls at the end of its machine cycle (decision 1), and $8000-$9FFF and $FE00-$FEFF answer $FF until a PPU connects its
+# memories.
 RSpec.describe Ruby::Gbc::Bus do
   describe '#elapsed_dots' do
     subject(:bus) { described_class.new(mapper:) }
@@ -132,6 +133,27 @@ RSpec.describe Ruby::Gbc::Bus do
         expect(bus.read(0xFF07)).to eq(0x42)
         expect(bus.read(0xFF08)).to eq(0xFF)
       end
+    end
+  end
+
+  describe '#connect_picture_memories' do
+    subject(:bus) { described_class.new(mapper: instance_double(Ruby::Gbc::Mappers::RomAndRam)) }
+
+    let(:video_memory) { instance_double(Ruby::Gbc::Ppu::VideoMemory, read: 0x12, write: nil) }
+    let(:object_memory) { instance_double(Ruby::Gbc::Ppu::ObjectMemory, read: 0x34, write: nil) }
+
+    before { bus.connect_picture_memories(video_memory:, object_memory:) }
+
+    it 'makes video RAM answer from $8000 to $9FFF', :aggregate_failures do
+      expect([bus.read(0x8000), bus.read(0x9FFF)]).to eq([0x12, 0x12])
+      bus.write(0x9FFF, 0x56)
+      expect(video_memory).to have_received(:write).with(0x9FFF, 0x56)
+    end
+
+    it 'makes object memory answer from $FE00 to $FEFF, with the area after it', :aggregate_failures do
+      expect([bus.read(0xFE00), bus.read(0xFEFF)]).to eq([0x34, 0x34])
+      bus.write(0xFEFF, 0x56)
+      expect(object_memory).to have_received(:write).with(0xFEFF, 0x56)
     end
   end
 

@@ -204,59 +204,60 @@ RSpec.describe Ruby::Gbc::InterruptController do
     # https://github.com/Gekkio/mooneye-test-suite/blob/main/acceptance/interrupts/ie_push.s, round 1
     context 'when there is no source' do
       it 'gives $0000, and keeps the requests', :aggregate_failures do
-        expect(interrupts.acknowledge(0)).to eq(0x0000)
+        expect(interrupts.acknowledge(0, 0)).to eq(0x0000)
         expect(interrupts.read(0xFF0F)).to eq(0b1111_1111)
       end
     end
 
     context 'when the source is VBlank' do
       it 'gives the address of its handler, and discards only its request', :aggregate_failures do
-        expect(interrupts.acknowledge(described_class::VBLANK)).to eq(0x0040)
+        expect(interrupts.acknowledge(described_class::VBLANK, 0)).to eq(0x0040)
         expect(interrupts.read(0xFF0F)).to eq(0b1111_1110)
       end
     end
 
     context 'when the source is STAT' do
       it 'gives the address of its handler, and discards only its request', :aggregate_failures do
-        expect(interrupts.acknowledge(described_class::STAT)).to eq(0x0048)
+        expect(interrupts.acknowledge(described_class::STAT, 0)).to eq(0x0048)
         expect(interrupts.read(0xFF0F)).to eq(0b1111_1101)
       end
     end
 
     context 'when the source is the timer' do
       it 'gives the address of its handler, and discards only its request', :aggregate_failures do
-        expect(interrupts.acknowledge(described_class::TIMER)).to eq(0x0050)
+        expect(interrupts.acknowledge(described_class::TIMER, 0)).to eq(0x0050)
         expect(interrupts.read(0xFF0F)).to eq(0b1111_1011)
       end
     end
 
     context 'when the source is the serial port' do
       it 'gives the address of its handler, and discards only its request', :aggregate_failures do
-        expect(interrupts.acknowledge(described_class::SERIAL)).to eq(0x0058)
+        expect(interrupts.acknowledge(described_class::SERIAL, 0)).to eq(0x0058)
         expect(interrupts.read(0xFF0F)).to eq(0b1111_0111)
       end
     end
 
     context 'when the source is the joypad' do
       it 'gives the address of its handler, and discards only its request', :aggregate_failures do
-        expect(interrupts.acknowledge(described_class::JOYPAD)).to eq(0x0060)
+        expect(interrupts.acknowledge(described_class::JOYPAD, 0)).to eq(0x0060)
         expect(interrupts.read(0xFF0F)).to eq(0b1110_1111)
       end
     end
 
-    # The request goes at the end of the last machine cycle of the call. Gambatte's ROMs
-    # `tima/tc00_irq_late_retrigger` judge it: https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test
-    context 'when a device requests the same interrupt again, but did not catch up yet' do
+    # Gambatte's ROMs `tima/tc00_irq_late_retrigger` and `ly0/lycint152_lyc0irq_late_retrigger` judge it:
+    # https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test
+    context 'when a device requests the same interrupt again until that dot' do
       let(:device) { instance_double(Ruby::Gbc::Timer, deadline: Ruby::Gbc::NEVER) }
 
       before do
         interrupts.write(0xFF0F, 0b0_0100)
         interrupts.attach(device)
-        allow(device).to receive(:catch_up).and_invoke(-> { interrupts.request(described_class::TIMER) }, -> {})
+        allow(device).to receive(:catch_up)
+        allow(device).to receive(:catch_up).with(102) { interrupts.request(described_class::TIMER) }
       end
 
       it 'discards that request too' do
-        interrupts.acknowledge(described_class::TIMER)
+        interrupts.acknowledge(described_class::TIMER, 102)
 
         expect(interrupts.read(0xFF0F)).to eq(0b1110_0000)
       end
@@ -266,14 +267,14 @@ RSpec.describe Ruby::Gbc::InterruptController do
       before { interrupts.write(0xFFFF, 0b0_0011) }
 
       it 'is not pending any more' do
-        interrupts.acknowledge(described_class::VBLANK)
+        interrupts.acknowledge(described_class::VBLANK, 0)
 
         expect(interrupts.pending).to eq(0b0_0010)
       end
     end
 
     context 'when it is called many times' do
-      it('creates no object') { expect { interrupts.acknowledge(described_class::TIMER) }.to allocate_nothing }
+      it('creates no object') { expect { interrupts.acknowledge(described_class::TIMER, 0) }.to allocate_nothing }
     end
   end
 

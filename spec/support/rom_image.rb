@@ -36,12 +36,12 @@ module RomImage
   # An image with a program right after the header, and a jump to it where the console starts. Each instruction is a list
   # of bytes; the program has `length` of them, taken in order and from the first again when they run out, so that a CPU
   # can take that many steps inside it.
-  def self.with_program(instructions, length:)
+  def self.with_program(instructions, length:, title: '')
     program = instructions.cycle.first(length).flatten
 
     program_bytes = program.each_with_index.to_h { |byte, position| [PROGRAM_ADDRESS + position, byte] }
 
-    build(replaced_bytes: JUMP_TO_PROGRAM.merge(program_bytes))
+    build(title:, replaced_bytes: JUMP_TO_PROGRAM.merge(program_bytes))
   end
 
   # An image whose program sends a text through the serial port, and then jumps to where it is for ever.

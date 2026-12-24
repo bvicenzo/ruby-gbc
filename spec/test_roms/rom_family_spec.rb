@@ -1,0 +1,38 @@
+# frozen_string_literal: true
+
+require 'tmpdir'
+
+RSpec.describe TestRoms::RomFamily do
+  describe '#size' do
+    subject(:family) { described_class.new('line_*.gb', directory:, limit_in_frames: 1) }
+
+    let(:directory) { Dir.mktmpdir }
+
+    before { %w[line_a line_b other_a].each { |name| File.binwrite(File.join(directory, "#{name}.gb"), '') } }
+
+    after { FileUtils.remove_entry(directory) }
+
+    it('is how many ROMs have such a name') { expect(family.size).to eq(2) }
+  end
+
+  describe '#failures' do
+    subject(:family) { described_class.new('line_*.gb', directory:, limit_in_frames: 1) }
+
+    let(:directory) { Dir.mktmpdir }
+
+    # LD A, answer; LDH ($82), A; JR -2, as a ROM of GBMicrotest that ends at once.
+    before do
+      { 'line_a' => 0x01, 'line_b' => 0xFF, 'other_a' => 0xFF }.each do |name, answer|
+        program = [[0x3E, answer], [0xE0, 0x82], [0x18, 0xFE]]
+        image = RomImage.with_program(program, length: 3, title: 'microtest')
+        File.binwrite(File.join(directory, "#{name}.gb"), image)
+      end
+    end
+
+    after { FileUtils.remove_entry(directory) }
+
+    it 'has the ROMs that did not pass, and what they said' do
+      expect(family.failures).to eq('line_b' => 'the ROM got $00 and wanted $00')
+    end
+  end
+end

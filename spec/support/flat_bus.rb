@@ -33,4 +33,6 @@ class FlatBus
   def idle
     @cycles << IDLE_CYCLE
   end
+
+  def elapsed_dots = @cycles.size * Ruby::Gbc::Bus::DOTS_PER_MACHINE_CYCLE
 end
