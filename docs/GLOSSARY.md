@@ -45,6 +45,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | Mapper | the chip of a cartridge that decides which bank is seen at each address; the smallest cartridges have none | [MBCs](https://gbdev.io/pandocs/MBCs.html) |
 | MBC | memory bank controller, the mapper chip of a cartridge | [MBCs](https://gbdev.io/pandocs/MBCs.html) |
 | Mode 0-3 | the PPU's states: HBlank, VBlank, object search, drawing | [PPU modes](https://gbdev.io/pandocs/Rendering.html#ppu-modes) |
+| Multicart, MBC1M | a cartridge with several games and a menu, whose MBC1 is wired so that a register chooses the game | [MBC1M](https://gbdev.io/pandocs/MBC1.html#mbc1m-1-mib-multi-game-compilation-carts) |
 | OAM | object attribute memory: position, tile and flags of the 40 objects | [OAM](https://gbdev.io/pandocs/OAM.html) |
 | OAM DMA | the copy of 160 bytes into OAM, started by a write to `$FF46` | [OAM DMA](https://gbdev.io/pandocs/OAM_DMA_Transfer.html) |
 | Object (OBJ) | a movable image, what most people call a sprite | [OAM](https://gbdev.io/pandocs/OAM.html) |

@@ -122,5 +122,9 @@ and the comparison follows it there, not our console:
 | `blargg/instr_timing`, `blargg/mem_timing/individual` | DMG | passes | 07 | |
 | `gambatte`: the 151 of `tima`, `div` and `serial` marked `dmg08` | DMG | passes | 07 | tried by hand, by reading the tiles that they draw; the suite can have them when there is a picture |
 | `gbmicrotest`: the 58 of `timer_*`, `div_*`, `poweron_div*` and `int_timer_*` | DMG | passes | 07 | tried by hand |
+| `mooneye-test-suite/emulator-only/mbc1`: all 13 | DMG | passes | 08 | |
+| `blargg/cpu_instrs/cpu_instrs.gb`, `blargg/mem_timing/mem_timing.gb` | DMG | passes | 08 | the full versions, which change banks |
+| `gbmicrotest/mbc1_rom_banks.gb` | DMG | passes | 08 | tried by hand |
+| `mooneye-test-suite-wilbertpol/emulator-only/mbc1_rom_4banks.gb` | DMG | no answer | 10 | it waits for a line of the picture (LY) before it shows its result |
 | `mooneye-test-suite/acceptance`: `add_sp_e_timing`, `call_timing`, `call_timing2`, `call_cc_timing`, `call_cc_timing2`, `jp_timing`, `jp_cc_timing`, `ld_hl_sp_e_timing`, `push_timing`, `ret_timing`, `ret_cc_timing`, `reti_timing`, `rst_timing` | DMG | fails | 13 | each starts an OAM DMA to see when the CPU reads |
 | `mooneye-test-suite/acceptance`: `di_timing-GS`, `halt_ime0_ei`, `halt_ime0_nointr_timing`, `halt_ime1_timing2-GS` | DMG | no answer | 10 | each waits for a VBlank |
