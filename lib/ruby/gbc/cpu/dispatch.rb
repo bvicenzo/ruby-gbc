@@ -10,7 +10,7 @@ module Ruby
       # The comments name the instructions as table A.1 of https://gekkio.fi/files/gb-docs/gbctr.pdf does. `n` and `nn`
       # are the 8 or 16 bits after the opcode, `e` is 8 bits with a sign, and parentheses are the byte at an address. In a
       # row that is full, the last opcode is the `else`, because a `case` with no `else` has a branch that never runs.
-      module Dispatch
+      module Dispatch # rubocop:disable Metrics/ModuleLength
         private
 
         # The whole table is one method on purpose: Ruby jumps straight to the branch of a literal, and the table can be
@@ -23,9 +23,13 @@ module Ruby
             when 0x00 then nil # NOP
             when 0x01 then load_bc(fetch_word) # LD BC, nn
             when 0x02 then @bus.write(address_in_bc, @accumulator) # LD (BC), A
+            when 0x04 then @register_b = increment(@register_b) # INC B
+            when 0x05 then @register_b = decrement(@register_b) # DEC B
             when 0x06 then @register_b = fetch_byte # LD B, n
             when 0x08 then store_stack_pointer(fetch_word) # LD (nn), SP
             when 0x0A then @accumulator = @bus.read(address_in_bc) # LD A, (BC)
+            when 0x0C then @register_c = increment(@register_c) # INC C
+            when 0x0D then @register_c = decrement(@register_c) # DEC C
             when 0x0E then @register_c = fetch_byte # LD C, n
             else refuse(opcode)
             end
@@ -33,8 +37,12 @@ module Ruby
             case opcode
             when 0x11 then load_de(fetch_word) # LD DE, nn
             when 0x12 then @bus.write(address_in_de, @accumulator) # LD (DE), A
+            when 0x14 then @register_d = increment(@register_d) # INC D
+            when 0x15 then @register_d = decrement(@register_d) # DEC D
             when 0x16 then @register_d = fetch_byte # LD D, n
             when 0x1A then @accumulator = @bus.read(address_in_de) # LD A, (DE)
+            when 0x1C then @register_e = increment(@register_e) # INC E
+            when 0x1D then @register_e = decrement(@register_e) # DEC E
             when 0x1E then @register_e = fetch_byte # LD E, n
             else refuse(opcode)
             end
@@ -42,8 +50,13 @@ module Ruby
             case opcode
             when 0x21 then load_hl(fetch_word) # LD HL, nn
             when 0x22 then @bus.write(address_in_hl_then_increment, @accumulator) # LD (HL+), A
+            when 0x24 then @register_h = increment(@register_h) # INC H
+            when 0x25 then @register_h = decrement(@register_h) # DEC H
             when 0x26 then @register_h = fetch_byte # LD H, n
+            when 0x27 then decimal_adjust # DAA
             when 0x2A then @accumulator = @bus.read(address_in_hl_then_increment) # LD A, (HL+)
+            when 0x2C then @register_l = increment(@register_l) # INC L
+            when 0x2D then @register_l = decrement(@register_l) # DEC L
             when 0x2E then @register_l = fetch_byte # LD L, n
             else refuse(opcode)
             end
@@ -51,8 +64,12 @@ module Ruby
             case opcode
             when 0x31 then @stack_pointer = fetch_word # LD SP, nn
             when 0x32 then @bus.write(address_in_hl_then_decrement, @accumulator) # LD (HL-), A
+            when 0x34 then @bus.write(address_in_hl, increment(@bus.read(address_in_hl))) # INC (HL)
+            when 0x35 then @bus.write(address_in_hl, decrement(@bus.read(address_in_hl))) # DEC (HL)
             when 0x36 then @bus.write(address_in_hl, fetch_byte) # LD (HL), n
             when 0x3A then @accumulator = @bus.read(address_in_hl_then_decrement) # LD A, (HL-)
+            when 0x3C then @accumulator = increment(@accumulator) # INC A
+            when 0x3D then @accumulator = decrement(@accumulator) # DEC A
             when 0x3E then @accumulator = fetch_byte # LD A, n
             else refuse(opcode)
             end
@@ -132,16 +149,70 @@ module Ruby
             when 0x7F then nil # LD A, A
             else refuse(opcode)
             end
+          when 0x8
+            case opcode
+            when 0x80 then add(@register_b) # ADD B
+            when 0x81 then add(@register_c) # ADD C
+            when 0x82 then add(@register_d) # ADD D
+            when 0x83 then add(@register_e) # ADD E
+            when 0x84 then add(@register_h) # ADD H
+            when 0x85 then add(@register_l) # ADD L
+            when 0x86 then add(@bus.read(address_in_hl)) # ADD (HL)
+            when 0x87 then add(@accumulator) # ADD A
+            when 0x88 then add_with_carry(@register_b) # ADC B
+            when 0x89 then add_with_carry(@register_c) # ADC C
+            when 0x8A then add_with_carry(@register_d) # ADC D
+            when 0x8B then add_with_carry(@register_e) # ADC E
+            when 0x8C then add_with_carry(@register_h) # ADC H
+            when 0x8D then add_with_carry(@register_l) # ADC L
+            when 0x8E then add_with_carry(@bus.read(address_in_hl)) # ADC (HL)
+            else add_with_carry(@accumulator) # $8F, ADC A
+            end
+          when 0x9
+            case opcode
+            when 0x90 then subtract(@register_b) # SUB B
+            when 0x91 then subtract(@register_c) # SUB C
+            when 0x92 then subtract(@register_d) # SUB D
+            when 0x93 then subtract(@register_e) # SUB E
+            when 0x94 then subtract(@register_h) # SUB H
+            when 0x95 then subtract(@register_l) # SUB L
+            when 0x96 then subtract(@bus.read(address_in_hl)) # SUB (HL)
+            when 0x97 then subtract(@accumulator) # SUB A
+            when 0x98 then subtract_with_carry(@register_b) # SBC B
+            when 0x99 then subtract_with_carry(@register_c) # SBC C
+            when 0x9A then subtract_with_carry(@register_d) # SBC D
+            when 0x9B then subtract_with_carry(@register_e) # SBC E
+            when 0x9C then subtract_with_carry(@register_h) # SBC H
+            when 0x9D then subtract_with_carry(@register_l) # SBC L
+            when 0x9E then subtract_with_carry(@bus.read(address_in_hl)) # SBC (HL)
+            else subtract_with_carry(@accumulator) # $9F, SBC A
+            end
+          when 0xB
+            case opcode
+            when 0xB8 then compare(@register_b) # CP B
+            when 0xB9 then compare(@register_c) # CP C
+            when 0xBA then compare(@register_d) # CP D
+            when 0xBB then compare(@register_e) # CP E
+            when 0xBC then compare(@register_h) # CP H
+            when 0xBD then compare(@register_l) # CP L
+            when 0xBE then compare(@bus.read(address_in_hl)) # CP (HL)
+            when 0xBF then compare(@accumulator) # CP A
+            else refuse(opcode)
+            end
           when 0xC
             case opcode
             when 0xC1 then load_bc(pop_word) # POP BC
             when 0xC5 then push(@register_b, @register_c) # PUSH BC
+            when 0xC6 then add(fetch_byte) # ADD n
+            when 0xCE then add_with_carry(fetch_byte) # ADC n
             else refuse(opcode)
             end
           when 0xD
             case opcode
             when 0xD1 then load_de(pop_word) # POP DE
             when 0xD5 then push(@register_d, @register_e) # PUSH DE
+            when 0xD6 then subtract(fetch_byte) # SUB n
+            when 0xDE then subtract_with_carry(fetch_byte) # SBC n
             when 0xD3, 0xDB, 0xDD then lock_up(opcode) # undefined
             else refuse(opcode)
             end
@@ -164,6 +235,7 @@ module Ruby
             when 0xF8 then load_hl_from_adjusted_stack_pointer # LD HL, SP+e
             when 0xF9 then load_stack_pointer_from_hl # LD SP, HL
             when 0xFA then @accumulator = @bus.read(fetch_word) # LD A, (nn)
+            when 0xFE then compare(fetch_byte) # CP n
             when 0xF4, 0xFC, 0xFD then lock_up(opcode) # undefined
             else refuse(opcode)
             end

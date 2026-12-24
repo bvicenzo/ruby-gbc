@@ -1,0 +1,737 @@
+# frozen_string_literal: true
+
+RSpec.describe Ruby::Gbc::Cpu do
+  describe '#step' do
+    # What each opcode is: https://gekkio.fi/files/gb-docs/gbctr.pdf, table A.1. What it does: the cases of
+    # https://github.com/SingleStepTests/sm83.
+    context 'when the opcode is $04, INC B', test_rom: 'sm83/04.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/04.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/04.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $05, DEC B', test_rom: 'sm83/05.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/05.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/05.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $0C, INC C', test_rom: 'sm83/0c.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/0c.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/0c.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $0D, DEC C', test_rom: 'sm83/0d.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/0d.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/0d.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $14, INC D', test_rom: 'sm83/14.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/14.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/14.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $15, DEC D', test_rom: 'sm83/15.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/15.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/15.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $1C, INC E', test_rom: 'sm83/1c.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/1c.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/1c.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $1D, DEC E', test_rom: 'sm83/1d.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/1d.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/1d.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $24, INC H', test_rom: 'sm83/24.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/24.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/24.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $25, DEC H', test_rom: 'sm83/25.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/25.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/25.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $27, DAA', test_rom: 'sm83/27.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/27.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/27.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $2C, INC L', test_rom: 'sm83/2c.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/2c.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/2c.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $2D, DEC L', test_rom: 'sm83/2d.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/2d.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/2d.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $34, INC (HL)', test_rom: 'sm83/34.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/34.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/34.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $35, DEC (HL)', test_rom: 'sm83/35.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/35.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/35.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $3C, INC A', test_rom: 'sm83/3c.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/3c.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/3c.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $3D, DEC A', test_rom: 'sm83/3d.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/3d.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/3d.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $80, ADD B', test_rom: 'sm83/80.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/80.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/80.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $81, ADD C', test_rom: 'sm83/81.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/81.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/81.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $82, ADD D', test_rom: 'sm83/82.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/82.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/82.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $83, ADD E', test_rom: 'sm83/83.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/83.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/83.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $84, ADD H', test_rom: 'sm83/84.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/84.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/84.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $85, ADD L', test_rom: 'sm83/85.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/85.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/85.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $86, ADD (HL)', test_rom: 'sm83/86.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/86.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/86.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $87, ADD A', test_rom: 'sm83/87.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/87.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/87.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $88, ADC B', test_rom: 'sm83/88.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/88.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/88.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $89, ADC C', test_rom: 'sm83/89.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/89.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/89.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $8A, ADC D', test_rom: 'sm83/8a.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/8a.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/8a.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $8B, ADC E', test_rom: 'sm83/8b.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/8b.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/8b.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $8C, ADC H', test_rom: 'sm83/8c.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/8c.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/8c.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $8D, ADC L', test_rom: 'sm83/8d.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/8d.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/8d.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $8E, ADC (HL)', test_rom: 'sm83/8e.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/8e.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/8e.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $8F, ADC A', test_rom: 'sm83/8f.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/8f.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/8f.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $90, SUB B', test_rom: 'sm83/90.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/90.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/90.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $91, SUB C', test_rom: 'sm83/91.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/91.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/91.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $92, SUB D', test_rom: 'sm83/92.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/92.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/92.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $93, SUB E', test_rom: 'sm83/93.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/93.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/93.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $94, SUB H', test_rom: 'sm83/94.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/94.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/94.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $95, SUB L', test_rom: 'sm83/95.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/95.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/95.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $96, SUB (HL)', test_rom: 'sm83/96.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/96.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/96.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $97, SUB A', test_rom: 'sm83/97.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/97.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/97.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $98, SBC B', test_rom: 'sm83/98.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/98.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/98.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $99, SBC C', test_rom: 'sm83/99.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/99.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/99.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $9A, SBC D', test_rom: 'sm83/9a.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/9a.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/9a.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $9B, SBC E', test_rom: 'sm83/9b.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/9b.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/9b.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $9C, SBC H', test_rom: 'sm83/9c.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/9c.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/9c.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $9D, SBC L', test_rom: 'sm83/9d.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/9d.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/9d.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $9E, SBC (HL)', test_rom: 'sm83/9e.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/9e.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/9e.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $9F, SBC A', test_rom: 'sm83/9f.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/9f.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/9f.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $B8, CP B', test_rom: 'sm83/b8.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/b8.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/b8.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $B9, CP C', test_rom: 'sm83/b9.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/b9.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/b9.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $BA, CP D', test_rom: 'sm83/ba.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/ba.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/ba.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $BB, CP E', test_rom: 'sm83/bb.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/bb.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/bb.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $BC, CP H', test_rom: 'sm83/bc.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/bc.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/bc.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $BD, CP L', test_rom: 'sm83/bd.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/bd.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/bd.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $BE, CP (HL)', test_rom: 'sm83/be.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/be.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/be.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $BF, CP A', test_rom: 'sm83/bf.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/bf.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/bf.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $C6, ADD n', test_rom: 'sm83/c6.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/c6.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/c6.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $CE, ADC n', test_rom: 'sm83/ce.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/ce.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/ce.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $D6, SUB n', test_rom: 'sm83/d6.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/d6.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/d6.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $DE, SBC n', test_rom: 'sm83/de.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/de.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/de.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $FE, CP n', test_rom: 'sm83/fe.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/fe.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/fe.json'))).to agree_with_the_cpu }
+    end
+
+    # The flags of every trap below: https://rgbds.gbdev.io/docs/gbz80.7.
+    context 'when ADD B finds the carry flag on' do
+      subject(:cpu) { described_class.new(bus: FlatBus.new(0xC000 => 0x80), registers:) }
+
+      let(:registers) do
+        described_class::Registers.new(program_counter: 0xC000, accumulator: 0x0E, register_b: 0x01, flags: 0x10)
+      end
+
+      it 'does not add it, and turns it off' do
+        cpu.step
+
+        expect(cpu.registers).to have_attributes(accumulator: 0x0F, flags: 0x00)
+      end
+    end
+
+    context 'when ADC B finds the carry flag on' do
+      subject(:cpu) { described_class.new(bus: FlatBus.new(0xC000 => 0x88), registers:) }
+
+      context 'and no bit carries' do
+        let(:registers) do
+          described_class::Registers.new(program_counter: 0xC000, accumulator: 0x0D, register_b: 0x01, flags: 0x10)
+        end
+
+        it 'adds it, and turns every flag off' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0x0F, flags: 0x00)
+        end
+      end
+
+      context 'and only bit 3 carries, because of it' do
+        let(:registers) do
+          described_class::Registers.new(program_counter: 0xC000, accumulator: 0x0E, register_b: 0x01, flags: 0x10)
+        end
+
+        it 'turns the half-carry flag on alone' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0x10, flags: 0x20)
+        end
+      end
+
+      context 'and bits 3 and 7 carry, because of it' do
+        let(:registers) do
+          described_class::Registers.new(program_counter: 0xC000, accumulator: 0xFE, register_b: 0x01, flags: 0x10)
+        end
+
+        it 'turns the zero, the half-carry and the carry flags on' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0x00, flags: 0xB0)
+        end
+      end
+
+      context 'and the operand is $FF' do
+        let(:registers) do
+          described_class::Registers.new(program_counter: 0xC000, accumulator: 0x12, register_b: 0xFF, flags: 0x10)
+        end
+
+        it 'leaves A as it was, and still turns the half-carry and the carry flags on' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0x12, flags: 0x30)
+        end
+      end
+    end
+
+    context 'when SUB B finds the carry flag on' do
+      subject(:cpu) { described_class.new(bus: FlatBus.new(0xC000 => 0x90), registers:) }
+
+      let(:registers) do
+        described_class::Registers.new(program_counter: 0xC000, accumulator: 0x11, register_b: 0x01, flags: 0x10)
+      end
+
+      it 'does not subtract it, and turns it off' do
+        cpu.step
+
+        expect(cpu.registers).to have_attributes(accumulator: 0x10, flags: 0x40)
+      end
+    end
+
+    context 'when SBC B finds the carry flag on' do
+      subject(:cpu) { described_class.new(bus: FlatBus.new(0xC000 => 0x98), registers:) }
+
+      context 'and nothing is borrowed' do
+        let(:registers) do
+          described_class::Registers.new(program_counter: 0xC000, accumulator: 0x12, register_b: 0x01, flags: 0x10)
+        end
+
+        it 'subtracts it, and turns the subtraction flag on alone' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0x10, flags: 0x40)
+        end
+      end
+
+      context 'and only bit 4 is borrowed from, because of it' do
+        let(:registers) do
+          described_class::Registers.new(program_counter: 0xC000, accumulator: 0x11, register_b: 0x01, flags: 0x10)
+        end
+
+        it 'turns the subtraction and the half-carry flags on' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0x0F, flags: 0x60)
+        end
+      end
+
+      context 'and A is equal to the operand' do
+        let(:registers) do
+          described_class::Registers.new(program_counter: 0xC000, accumulator: 0x11, register_b: 0x11, flags: 0x10)
+        end
+
+        it 'gives $FF, and turns the subtraction, the half-carry and the carry flags on' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0xFF, flags: 0x70)
+        end
+      end
+
+      context 'and the operand is $FF' do
+        let(:registers) do
+          described_class::Registers.new(program_counter: 0xC000, accumulator: 0x12, register_b: 0xFF, flags: 0x10)
+        end
+
+        it 'leaves A as it was, and still turns the half-carry and the carry flags on' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0x12, flags: 0x70)
+        end
+      end
+    end
+
+    context 'when CP B compares A' do
+      subject(:cpu) { described_class.new(bus: FlatBus.new(0xC000 => 0xB8), registers:) }
+
+      context 'and it is below the operand' do
+        let(:registers) do
+          described_class::Registers.new(program_counter: 0xC000, accumulator: 0x11, register_b: 0x12, flags: 0x00)
+        end
+
+        it 'turns the carry flag on, and leaves A alone' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0x11, flags: 0x70)
+        end
+      end
+
+      context 'and it is equal to the operand' do
+        let(:registers) do
+          described_class::Registers.new(program_counter: 0xC000, accumulator: 0x12, register_b: 0x12, flags: 0x00)
+        end
+
+        it 'turns the zero flag on, and leaves A alone' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0x12, flags: 0xC0)
+        end
+      end
+
+      context 'and it is above the operand' do
+        let(:registers) do
+          described_class::Registers.new(program_counter: 0xC000, accumulator: 0x13, register_b: 0x12, flags: 0x00)
+        end
+
+        it 'turns the subtraction flag on alone, and leaves A alone' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0x13, flags: 0x40)
+        end
+      end
+    end
+
+    context 'when INC B goes past $FF' do
+      subject(:cpu) { described_class.new(bus: FlatBus.new(0xC000 => 0x04), registers:) }
+
+      context 'and the carry flag was off' do
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, register_b: 0xFF, flags: 0x00) }
+
+        it 'gives zero, and leaves the carry flag off' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(register_b: 0x00, flags: 0xA0)
+        end
+      end
+
+      context 'and the carry flag was on' do
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, register_b: 0xFF, flags: 0x10) }
+
+        it 'gives zero, and leaves the carry flag on' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(register_b: 0x00, flags: 0xB0)
+        end
+      end
+    end
+
+    context 'when DEC B goes below $00' do
+      subject(:cpu) { described_class.new(bus: FlatBus.new(0xC000 => 0x05), registers:) }
+
+      context 'and the carry flag was off' do
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, register_b: 0x00, flags: 0x00) }
+
+        it 'gives $FF, and leaves the carry flag off' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(register_b: 0xFF, flags: 0x60)
+        end
+      end
+
+      context 'and the carry flag was on' do
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, register_b: 0x00, flags: 0x10) }
+
+        it 'gives $FF, and leaves the carry flag on' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(register_b: 0xFF, flags: 0x70)
+        end
+      end
+    end
+
+    # The value in A is the sum of two numbers of two decimal digits, one digit in each half of the byte.
+    context 'when DAA corrects an addition' do
+      subject(:cpu) { described_class.new(bus: FlatBus.new(0xC000 => 0x27), registers:) }
+
+      context 'and both digits are right' do
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, accumulator: 0x99, flags: 0x00) }
+
+        it 'leaves A as it was' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0x99, flags: 0x00)
+        end
+      end
+
+      context 'and the low digit is above 9' do
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, accumulator: 0x0A, flags: 0x00) }
+
+        it 'adds $06' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0x10, flags: 0x00)
+        end
+      end
+
+      context 'and the half-carry flag is on' do
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, accumulator: 0x12, flags: 0x20) }
+
+        it 'adds $06, and turns the half-carry flag off' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0x18, flags: 0x00)
+        end
+      end
+
+      context 'and the high digit is above 9' do
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, accumulator: 0xA0, flags: 0x00) }
+
+        it 'adds $60, and turns the zero and the carry flags on' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0x00, flags: 0x90)
+        end
+      end
+
+      context 'and only the correction of the low digit takes the high one above 9' do
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, accumulator: 0x9A, flags: 0x00) }
+
+        it 'adds $66, and turns the zero and the carry flags on' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0x00, flags: 0x90)
+        end
+      end
+
+      context 'and the carry flag is on' do
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, accumulator: 0x20, flags: 0x10) }
+
+        it 'adds $60, and leaves the carry flag on' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0x80, flags: 0x10)
+        end
+      end
+    end
+
+    # After a subtraction only the flags count. A digit above 9 with no borrow means that the operands were not decimal.
+    context 'when DAA corrects a subtraction' do
+      subject(:cpu) { described_class.new(bus: FlatBus.new(0xC000 => 0x27), registers:) }
+
+      context 'and nothing was borrowed' do
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, accumulator: 0xAA, flags: 0x40) }
+
+        it 'leaves A as it was, even with digits above 9' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0xAA, flags: 0x40)
+        end
+      end
+
+      context 'and the half-carry flag is on' do
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, accumulator: 0x0F, flags: 0x60) }
+
+        it 'subtracts $06, and turns the half-carry flag off' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0x09, flags: 0x40)
+        end
+      end
+
+      context 'and the carry flag is on' do
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, accumulator: 0x60, flags: 0x50) }
+
+        it 'subtracts $60, turns the zero flag on, and leaves the carry flag on' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0x00, flags: 0xD0)
+        end
+      end
+
+      context 'and both are on' do
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, accumulator: 0x05, flags: 0x70) }
+
+        it 'subtracts $66, below zero' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0x9F, flags: 0x50)
+        end
+      end
+    end
+
+    # The rule of the hot paths (docs/architecture.md). Each opcode is followed by a zero, which is its operand or
+    # a NOP. The program is in ROM, so its own writes cannot change it, and it is long enough for every step to run it.
+    context 'when a program with every arithmetic instruction runs on the real bus' do
+      subject(:cpu) { described_class.new(bus:, registers: described_class::Registers.new(program_counter: 0x0150)) }
+
+      let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge)) }
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(replaced_bytes: program)) }
+      let(:program) do
+        (opcodes.flat_map { |opcode| [opcode, 0x00] } * 10)
+          .each_with_index
+          .to_h { |byte, position| [0x0150 + position, byte] }
+      end
+      let(:opcodes) do
+        [
+          *(0x04..0x3C).step(0x08), # INC
+          *(0x05..0x3D).step(0x08), # DEC
+          0x27, # DAA
+          *0x80..0x9F, # ADD, ADC, SUB and SBC
+          *0xB8..0xBF, # CP
+          *(0xC6..0xDE).step(0x08), # ADD, ADC, SUB and SBC with an operand
+          0xFE # CP with an operand
+        ]
+      end
+
+      it('creates no object') { expect { 1_000.times { cpu.step } }.to allocate_nothing }
+    end
+  end
+end

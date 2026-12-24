@@ -189,7 +189,7 @@ RSpec.describe Ruby::Gbc::Cpu do
       end
     end
 
-    # The 144 opcodes of plans 04 and 05. None may pass in silence or lock the CPU up, or a gap of ours would look like
+    # The 82 opcodes of plans 04 and 05. None may pass in silence or lock the CPU up, or a gap of ours would look like
     # the hardware.
     context 'when the opcode is any of those not implemented yet' do
       subject(:steps) { opcodes.map { |opcode| -> { described_class.new(bus: FlatBus.new(0x0000 => opcode)).step } } }
@@ -199,20 +199,20 @@ RSpec.describe Ruby::Gbc::Cpu do
           *(0x10..0x30).step(0x10), # STOP, JR NZ and JR NC
           *(0x18..0x38).step(0x10), # JR, JR Z and JR C
           *(0x03..0x3B).step(0x08), # INC and DEC of pairs
-          *(0x04..0x3C).step(0x08), # INC of registers
-          *(0x05..0x3D).step(0x08), # DEC of registers
-          *(0x07..0x3F).step(0x08), # rotates of A, DAA, CPL, SCF and CCF
+          *(0x07..0x1F).step(0x08), # rotates of A
+          *(0x2F..0x3F).step(0x08), # CPL, SCF and CCF
           *(0x09..0x39).step(0x10), # ADD to HL
           0x76, # HALT
-          *0x80..0xBF, # arithmetic and logic with registers
-          0xC0, # from here on: jumps, calls, returns, RST, DI, EI, the prefix $CB, and arithmetic with an operand
+          *0xA0..0xB7, # logic with registers
+          0xC0, # from here on: jumps, calls, returns, RST, DI, EI, the prefix $CB, and logic with an operand
           *0xC2..0xC4,
-          *0xC6..0xD0,
+          *0xC7..0xCD,
+          0xCF,
+          0xD0,
           0xD2,
           0xD4,
-          *0xD6..0xDA,
+          *0xD7..0xDA,
           0xDC,
-          0xDE,
           0xDF,
           *0xE6..0xE9,
           0xEE,
@@ -221,7 +221,6 @@ RSpec.describe Ruby::Gbc::Cpu do
           0xF6,
           0xF7,
           0xFB,
-          0xFE,
           0xFF
         ]
       end
@@ -1016,7 +1015,7 @@ RSpec.describe Ruby::Gbc::Cpu do
 
     # The rule of the hot paths (docs/architecture.md). Each opcode is followed by two zeros, which are its operand or
     # NOPs. The program is in ROM, so its own writes cannot change it, and it is long enough for every step to run it.
-    context 'when a program with every instruction runs on the real bus' do
+    context 'when a program with every load runs on the real bus' do
       subject(:cpu) { described_class.new(bus:, registers: described_class::Registers.new(program_counter: 0x0150)) }
 
       let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge)) }

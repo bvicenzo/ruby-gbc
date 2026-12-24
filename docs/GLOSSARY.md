@@ -155,6 +155,11 @@ each helper with its first use.
 - Inline: `byte >> NIBBLE_WIDTH` (`NIBBLE_WIDTH = 4`). Helper: `Bits.high_nibble(byte)`.
 - The upper 4 bits as a number from 0 to 15; it picks the row of the opcode table.
 
+### low-nibble
+
+- Inline: `byte & LOW_NIBBLE_MASK` (`LOW_NIBBLE_MASK = 0x0F`). Helper: `Bits.low_nibble(byte)`.
+- The lower 4 bits: the units of a number with a decimal digit in each half of the byte.
+
 ### low-bits
 
 - Inline: `value & MASK`, the mask a run of ones from bit 0. Helper: `Bits.low_bits(value, MASK)`.

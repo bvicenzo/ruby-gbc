@@ -3,6 +3,7 @@
 require_relative 'cpu/flags'
 require_relative 'cpu/registers'
 require_relative 'cpu/loads'
+require_relative 'cpu/arithmetic'
 require_relative 'cpu/dispatch'
 
 module Ruby
@@ -17,6 +18,7 @@ module Ruby
       class UnimplementedOpcode < Gbc::Error; end
 
       include Loads
+      include Arithmetic
       include Dispatch
 
       def initialize(bus:, registers: Registers.new)
