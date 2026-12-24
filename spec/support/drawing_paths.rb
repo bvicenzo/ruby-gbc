@@ -14,13 +14,16 @@ class DrawingPaths
   WINDOW_COLUMNS = (0..168)
   DOTS_PER_LINE = Ruby::Gbc::Ppu::FrameTiming::DOTS_PER_LINE
 
-  # `change` is a method of the renderer that takes a dot and a value. The others are the registers from the start on.
-  # LCDC has by default the background on, and its tiles at $8000.
-  def initialize(video_bytes, change: :change_scroll_y, value: 0, control: 0b1001_0001, window_x: 0, window_y: 0)
+  # The registers when the lines start, by the method of the renderer that changes each. LCDC has the background on, and
+  # its tiles at $8000.
+  REGISTERS = { change_control: 0b1001_0001, change_window_x: 0, change_window_y: 0 }.freeze
+
+  # `change` is a method of the renderer that takes a dot and a value. `registers` has what differs from `REGISTERS`.
+  def initialize(video_bytes, change: :change_scroll_y, value: 0, registers: {})
     @video_bytes = video_bytes
     @change = change
     @value = value
-    @registers = { change_control: control, change_window_x: window_x, change_window_y: window_y }
+    @registers = REGISTERS.merge(registers)
   end
 
   # The fine scroll and the dot of each write that gave two different pictures.

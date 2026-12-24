@@ -128,6 +128,30 @@ Drawing alone, a whole frame of random tiles, the median of 5 times 200 frames, 
   statistics say why it is slow: 98% of the calls that it could not make directly had no profile, the record of which
   objects a call has met. It was not looked into further (plan 24).
 
+### The window
+
+Plan 12 added the window. In turns with the commit before (`34ca3e9`), 3 rounds of `bench:cpu`, whose ROMs have no
+window, in millions of machine cycles a second:
+
+| Configuration | Before | After |
+|---|---|---|
+| yjit | 14.8, 15.4, 15.5 | 14.4, 13.4, 14.6 |
+| zjit | 3.6, 3.8, 3.6 | 3.5, 3.5, 3.4 |
+
+Drawing alone, under YJIT, in ms a frame, in the same three rounds:
+
+| Way of drawing | Before | After |
+|---|---|---|
+| whole tiles, no window | 0.64, 0.62, 0.62 | 0.71, 0.66, 0.68 |
+| dot by dot, and asked to catch up at every dot | 1.79, 1.75, 1.75 | 2.27, 2.06, 2.14 |
+
+- **To draw the background now takes about 0.06 ms more a frame**, or a tenth, even with no window: before each tile the
+  renderer has to ask whether the window starts in it.
+- **How it asks matters.** `start.between?(position, position + 7)` took 0.72 ms a frame, and the same test with `<` and
+  `>=` took 0.63, in the same round. A `between?` with constant limits, on the line before it, costs nothing that can be
+  measured. The second form stays.
+- Putting the window's test in the fetcher inside a single `if` gained nothing, and was dropped.
+
 ### Verdicts on the variants
 
 Against the code with that change already in. "Kept" needs 3% under YJIT; what also makes the code harder to read, or

@@ -7,7 +7,7 @@ decision, it updates this document and its [Decisions log](#decisions-log). New 
 
 The emulator is being built plan by plan ([index](../plans/README.md)); so far it reads cartridges, and has the bus with
 its clock, the CPU with its interrupts, the timer, the serial port and the PPU, joined in a `Console`. The PPU draws
-the background; the window and the objects come next.
+the background and the window; the objects come next.
 Everything marked **(hypothesis)** is a design to be confirmed or replaced by the plan named beside it; the rest is
 settled.
 
@@ -196,8 +196,8 @@ speed and 2 in double speed ([Rendering](https://gbdev.io/pandocs/Rendering.html
    whoever watches each instruction.
 6. **Reading a position does not draw** (decision 8). Games poll LY and STAT in tight loops. Those reads need the PPU's
    position, not its pixels, so they compute it from the clock and leave the drawing pending. Only two things force it:
-   a write that changes the picture (VRAM, LCDC, the scroll and the palette so far; OAM and the window come with plans
-   12 and 13), and the end of the frame. Nothing is drawn at the end of each line. The length of mode 3
+   a write that changes the picture (VRAM, LCDC, the scroll, the window and the palette so far; OAM comes with plan
+   13), and the end of the frame. Nothing is drawn at the end of each line. The length of mode 3
    depends on the scroll, the window and the sprites of the line
    ([Mode 3 length](https://gbdev.io/pandocs/Rendering.html#mode-3-length)), so it is computed when the line starts and
    again after a write that changes it.
@@ -212,9 +212,11 @@ catch-up agrees with the Game Boy; the shortcut does not, so it stays behind.
 - A line is drawn 8 pixels at a time where a catch-up covers the whole tile and nothing changes inside it, and dot by
   dot otherwise (decision 14). Both paths must produce the same pixels, and a spec compares them.
 - The dot-by-dot path models the [pixel FIFO](https://gbdev.io/pandocs/pixel_fifo.html), and defines what is right.
-- `Ppu::BackgroundFetcher` reads the tiles, `Ppu::Renderer` moves the pixels from the queue to the screen, and
-  `Ppu::Picture` holds the finished colours. The renderer alone knows from which dot each write counts; the
-  [table](../plans/11-background.md#when-each-thing-happens-in-a-line) is in plan 11.
+- `Ppu::BackgroundFetcher` reads the tiles of the background or of the window, `Ppu::WindowPosition` says in which
+  column the window starts and which of its rows comes next, `Ppu::Renderer` moves the pixels from the queue to the
+  screen, and `Ppu::Picture` holds the finished colours. The renderer alone knows from which dot each write counts; the
+  [table](../plans/11-background.md#when-each-thing-happens-in-a-line) is in plan 11, and the
+  [rules of the window](../plans/12-window.md#when-the-window-starts) in plan 12.
 - The first picture after the LCD goes on is blank, and so are all while it is off
   ([LCDC.7](https://gbdev.io/pandocs/LCDC.html#lcdc7--lcd-enable)).
 - Colours are precomputed into tables when a palette is written, not looked up through registers for each pixel.

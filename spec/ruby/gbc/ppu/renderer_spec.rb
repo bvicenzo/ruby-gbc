@@ -263,7 +263,10 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
     end
 
     context 'when it draws many dots at once and there is a window' do
-      subject(:paths) { DrawingPaths.new(VideoMemoryImage.black_under_stripes, control: 0b1111_0001) }
+      subject(:paths) do
+        DrawingPaths
+          .new(VideoMemoryImage.black_under_stripes, registers: { change_control: 0b1111_0001 })
+      end
 
       it('draws the same as dot by dot, with every WX') { expect(paths.differences_by_window_column).to be_empty }
     end
@@ -274,8 +277,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
           VideoMemoryImage.black_under_stripes,
           change: :change_window_x,
           value: 7 + 83,
-          control: 0b1111_0001,
-          window_x: 7 + 42
+          registers: { change_control: 0b1111_0001, change_window_x: 7 + 42 }
         )
       end
 
@@ -288,9 +290,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
           VideoMemoryImage.black_under_stripes,
           change: :change_window_y,
           value: 2,
-          control: 0b1111_0001,
-          window_x: 7 + 42,
-          window_y: 100
+          registers: { change_control: 0b1111_0001, change_window_x: 7 + 42, change_window_y: 100 }
         )
       end
 
@@ -303,8 +303,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
           VideoMemoryImage.black_under_stripes,
           change: :change_control,
           value: 0b1101_0001,
-          control: 0b1111_0001,
-          window_x: 7 + 42
+          registers: { change_control: 0b1111_0001, change_window_x: 7 + 42 }
         )
       end
 
@@ -317,9 +316,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
           VideoMemoryImage.black_under_stripes,
           change: :change_control,
           value: 0b1111_0001,
-          control: 0b1101_0001,
-          window_x: 7 + 42,
-          window_y: 2
+          registers: { change_control: 0b1101_0001, change_window_x: 7 + 42, change_window_y: 2 }
         )
       end
 

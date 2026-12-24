@@ -147,6 +147,10 @@ and the comparison follows it there, not our console:
 | `little-things-gb/firstwhite.gb` | DMG | passes | 11 | the first picture after the LCD goes on is blank |
 | `scribbltests`: `lycscx`, `lycscy`, `palettely`, `scxly`, `statcount-auto` | DMG | passes | 11 | |
 | `mealybug-tearoom-tests/ppu/m3_bgp_change.gb` | DMG | passes | 11 | the only one of its folder with neither objects nor a window |
+| `mealybug-tearoom-tests/ppu`: `m2_win_en_toggle`, `m3_lcdc_win_en_change_multiple`, `m3_window_timing`, `m3_window_timing_wx_0`, `m3_wx_6_change` | DMG | passes | 12 | the `DMG-blob` pictures |
+| `mealybug-tearoom-tests/ppu`: `m3_lcdc_win_en_change_multiple_wx`, `m3_wx_4_change`, `m3_wx_5_change` | DMG | fails | 14 | writes to WX in the middle of a line, next to where the window starts |
+| `gambatte/window/on_screen`: the 18 with a picture for the DMG | DMG | passes | 12 | 14 of them have WX = 166 |
+| `turtle-tests`: `window_y_trigger`, `window_y_trigger_wx_offscreen` | DMG | passes | 12 | |
 | `gambatte`: 39 of `scx_during_m3` and 12 of `scy` | DMG | passes | 11 | those with `spx` in the name have objects (plans 13 and 14) |
 | `gambatte/dmgpalette_during_m3`: 9 of 17 | DMG | passes | 11 | |
 | `gambatte/dmgpalette_during_m3`: the other 8 | DMG | not followed | 11 | they disagree with Mealybug's pictures about one dot ([plan 11](../plans/11-background.md), decision 4) |

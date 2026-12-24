@@ -12,8 +12,8 @@ module Ruby
       # (https://gbdev.io/pandocs/pixel_fifo.html). Plan 11 has the table of dots. Where the window starts, the queue is
       # emptied, and the fetcher goes on with the tiles of the window (plan 12).
       #
-      # When 8 dots in a row have to be drawn, the tile goes to the screen at once; `draw_dot` does the rest, and is what
-      # defines the right answer.
+      # When 8 dots in a row have to be drawn, the tile goes to the screen at once; `draw_dot` does the rest, and is
+      # what defines the right answer.
       class Renderer
         DOTS_PER_LINE = FrameTiming::DOTS_PER_LINE
         VBLANK_LENGTH = (FrameTiming::LINES_PER_FRAME - Picture::HEIGHT) * DOTS_PER_LINE
@@ -41,8 +41,8 @@ module Ruby
         FIRST_PIXEL_SHIFT = (TILE_WIDTH - 1) * BITS_PER_PIXEL
         QUEUE_MASK = (1 << (TILE_WIDTH * BITS_PER_PIXEL)) - 1
 
-        # The dots of the three reads of a tile, from when the fetcher starts with it, and the first in which the row may
-        # go into the queue, if it is empty.
+        # The dots of the three reads of a tile, from when the fetcher starts with it, and the first in which the row
+        # may go into the queue, if it is empty.
         TILE_READ = 0
         LOW_READ = 2
         HIGH_READ = 4
@@ -146,8 +146,8 @@ module Ruby
           @fetch_dot = 0
         end
 
-        # The line reaches the window with the registers of that moment, so this comes before a write to one of them, and
-        # before the first pixel.
+        # The line reaches the window with the registers of that moment, so this comes before a write to one of them,
+        # and before the first pixel.
         def compare_line(dot)
           @window.reach_line(@line) if dot > @line_start + LINE_COMPARED
         end
@@ -163,8 +163,8 @@ module Ruby
           start_line
         end
 
-        # When the fetcher starts with a tile the queue has just been filled, so that is when a whole tile can go, if the
-        # window does not start in the middle of it.
+        # When the fetcher starts with a tile the queue has just been filled, so that is when a whole tile can go, if
+        # the window does not start in the middle of it.
         def advance(dot)
           if @fetch_dot == TILE_READ && @next_dot + TILE_WIDTH <= dot && whole_tile?
             draw_tile

@@ -57,21 +57,21 @@ Two values of WX are special:
 
 ## Tasks
 
-- [ ] `Ppu::WindowPosition`
-- [ ] The window in the fetcher
-- [ ] The window in the per-dot path, then in the whole-tile path
-- [ ] `LCDC.5`, `LCDC.6`, and `LCDC.0`, which hides the window too on the DMG
-- [ ] The ROMs in the suite
+- [x] `Ppu::WindowPosition`
+- [x] The window in the fetcher
+- [x] The window in the per-dot path, then in the whole-tile path
+- [x] `LCDC.5`, `LCDC.6`, and `LCDC.0`, which hides the window too on the DMG
+- [x] The ROMs in the suite
 
 ## Acceptance criteria
 
-- [ ] Both paths draw the same for every WX, with the window turned on and off between lines, and with a write at every
+- [x] Both paths draw the same for every WX, with the window turned on and off between lines, and with a write at every
       dot of a line.
-- [ ] Mealybug's `m2_win_en_toggle` matches the `DMG-blob` picture. So do `m3_window_timing`, `m3_window_timing_wx_0`,
+- [x] Mealybug's `m2_win_en_toggle` matches the `DMG-blob` picture. So do `m3_window_timing`, `m3_window_timing_wx_0`,
       `m3_lcdc_win_en_change_multiple` and `m3_wx_6_change`.
-- [ ] So do the 18 of Gambatte's `window/on_screen` with a picture for the DMG, and both of turtle-tests.
-- [ ] No picture of plan 11 changes.
-- [ ] Drawing allocates nothing.
+- [x] So do the 18 of Gambatte's `window/on_screen` with a picture for the DMG, and both of turtle-tests.
+- [x] No picture of plan 11 changes.
+- [x] Drawing allocates nothing.
 
 ## Decisions
 
@@ -94,6 +94,13 @@ Two values of WX are special:
    with the other.
 7. **What happens when WX changes with the window already there, or passes it by one, is for plan 14.** SameBoy has three
    more rules, listed there with the ROMs that need them.
+
+## What was done
+
+- The window is drawn over the background, in both paths. 25 more screens match their pictures: 5 of Mealybug, the 18 of
+  Gambatte and the 2 of turtle-tests.
+- `Ppu::WindowPosition` has all that is odd about WX and WY, and the renderer only asks it for a column and a row.
+- Drawing takes about a tenth more time, window or not ([benchmarks](../docs/benchmarks.md#the-window)).
 
 ## References
 

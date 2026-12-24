@@ -2,10 +2,11 @@
 
 module Ruby
   module Gbc
-    # The PPU, the part that draws the picture, for now only the background and the window: its registers, its two memories, and the time
-    # of its routine (https://gbdev.io/pandocs/Rendering.html). It does nothing at each dot. When a program asks where it
-    # is, it computes that from the clock; it has a `deadline`, the next time that it has something to request; and the
-    # renderer draws only when a write is about to change the picture, or when the frame ends.
+    # The PPU, the part that draws the picture, for now only the background and the window: its registers, its two
+    # memories, and the time of its routine (https://gbdev.io/pandocs/Rendering.html). It does nothing at each dot. When
+    # a program asks where it is, it computes that from the clock; it has a `deadline`, the next time that it has
+    # something to request; and the renderer draws only when a write is about to change the picture, or when the frame
+    # ends.
     class Ppu
       # https://gbdev.io/pandocs/LCDC.html
       LCD_CONTROL = 0xFF40
@@ -19,8 +20,8 @@ module Ruby
       # https://gbdev.io/pandocs/Window.html
       WINDOW_Y = 0xFF4A
       WINDOW_X = 0xFF4B
-      # The palettes of the objects only keep their values here. $FF46, among all these, is that of the OAM DMA, which is
-      # another device (plan 13).
+      # The palettes of the objects only keep their values here. $FF46, among all these, is that of the OAM DMA, which
+      # is another device (plan 13).
       FIRST_REGISTER = 0xFF40
       LAST_REGISTER = 0xFF4B
       OAM_DMA = 0xFF46
@@ -42,9 +43,9 @@ module Ruby
 
       attr_reader :video_memory, :object_memory
 
-      # `clock` answers `elapsed_dots`. `position` is where the frame is when the clock starts, in dots from the start of
-      # line 0, and `registers` has the values that are not 0 then, by address. `shades` has the colours of white, light
-      # grey, dark grey and black.
+      # `clock` answers `elapsed_dots`. `position` is where the frame is when the clock starts, in dots from the start
+      # of line 0, and `registers` has the values that are not 0 then, by address. `shades` has the colours of white,
+      # light grey, dark grey and black.
       def initialize(clock:, interrupts:, position:, shades:, registers: { LCD_CONTROL => LCD_ENABLE })
         @clock = clock
         @interrupts = interrupts
@@ -97,8 +98,8 @@ module Ruby
 
       private
 
-      # Video RAM starts with zeros, without the logo of the boot ROM (docs/architecture.md, Known gaps). When the clock starts in the middle of a frame, the first to
-      # be drawn is the next.
+      # Video RAM starts with zeros, without the logo of the boot ROM (docs/architecture.md, Known gaps). When the clock
+      # starts in the middle of a frame, the first to be drawn is the next.
       def connect_renderer(shades)
         video_bytes = Array.new(VideoMemory::SIZE, 0)
         @picture = Picture.new(shades:)

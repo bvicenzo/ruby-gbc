@@ -40,6 +40,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | IE, IF | the registers of enabled and of requested interrupts | [Interrupts](https://gbdev.io/pandocs/Interrupts.html) |
 | IME, EI, DI | interrupt master enable, a switch inside the CPU for all the interrupts, and the instructions that turn it on, one instruction late, and off | [Interrupts](https://gbdev.io/pandocs/Interrupts.html) |
 | JOYP | the joypad register, `$FF00`; historically P1 | [Joypad Input](https://gbdev.io/pandocs/Joypad_Input.html) |
+| Layer | an image drawn over or under another; the DMG has the background, the window over it, and the objects | [Rendering](https://gbdev.io/pandocs/Rendering.html) |
 | LCDC | LCD control: what is drawn, and from where | [LCDC](https://gbdev.io/pandocs/LCDC.html) |
 | LFSR | linear-feedback shift register: the noise channel's pseudo-random generator | [Audio details](https://gbdev.io/pandocs/Audio_details.html#noise-channel-ch4) |
 | LY, LYC | the line being drawn, and the line to compare it with | [STAT](https://gbdev.io/pandocs/STAT.html) |
@@ -82,6 +83,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | Window, of a bank | the fixed range of addresses where the CPU sees whichever bank is chosen | [MBCs](https://gbdev.io/pandocs/MBCs.html) |
 | Window, of the picture | the second layer of tiles, drawn over the background from WX, WY on | [Window](https://gbdev.io/pandocs/Window.html) |
 | WRAM | work RAM, the console's main memory | [Memory Map](https://gbdev.io/pandocs/Memory_Map.html) |
+| WX, WY | where the window starts: the column plus 7, and the line | [Window](https://gbdev.io/pandocs/Window.html) |
 
 ### Register names
 

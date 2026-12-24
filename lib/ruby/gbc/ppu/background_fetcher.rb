@@ -3,9 +3,9 @@
 module Ruby
   module Gbc
     class Ppu
-      # Reads the background, or the window over it, from video RAM, one row of a tile at a time: the number of the tile,
-      # from a map, and then its two bytes (https://gbdev.io/pandocs/pixel_fifo.html#fifo-pixel-fetcher). Each of the
-      # three reads uses the registers as they are in its moment.
+      # Reads the background, or the window over it, from video RAM, one row of a tile at a time: the number of the
+      # tile, from a map, and then its two bytes (https://gbdev.io/pandocs/pixel_fifo.html#fifo-pixel-fetcher). Each of
+      # the three reads uses the registers as they are in its moment.
       class BackgroundFetcher
         # Where things are in the video RAM (https://gbdev.io/pandocs/Tile_Maps.html), from its start.
         FIRST_MAP = 0x9800 - VideoMemory::START
