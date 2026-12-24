@@ -324,3 +324,16 @@ ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Int
 | interpreter | baseline | 2.67 | 254% | 1.5% |  |  |
 | yjit | baseline | 15.19 | 1449% | 14.7% |  |  |
 | zjit | baseline | 3.69 | 352% | 1.7% |  |  |
+
+### Playing in a window, plan 18
+
+On 2026-12-24, with YJIT, on the computer of the tables above. The window was hidden, and the keys were simulated. The
+speed leaves out the first 300 frames. "With no wait" is how fast it can go.
+
+| Game | What was played | Frames | With no wait | With the pacing |
+|---|---|---:|---:|---:|
+| Pokémon Red | from the title to the first room | 9001 | 532 frames a second, 8.9 times the console | 59.73 frames a second, with 13% of a processor |
+| The King of Fighters '95 | from the title through a fight | 6001 | 380 frames a second, 6.4 times the console | 59.73 frames a second, with 11% of a processor |
+
+It is one run of each, to know if the games are playable, and not a comparison. There is no sound yet, and a window that
+is seen may cost a little more.

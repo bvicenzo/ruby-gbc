@@ -3,9 +3,8 @@
 A Game Boy and Game Boy Color emulator written in pure Ruby.
 
 **Status: under construction.** It reads cartridges and tells what is in them, and its CPU passes the
-community's tests of instructions and interrupts. It draws the whole picture: the background, the
-window and the moving objects. It reads the buttons too, but there is no window to play in
-and no sound yet: for now it plays a ROM and saves the last picture.
+community's tests of instructions and interrupts. It plays games of the original Game Boy in a window, with the
+keyboard. There is no sound yet, no saves, and no Game Boy Color.
 
 It is a study project. It explores how the Game Boy works, and how fast an accurate emulator in modern Ruby can get,
 while the code stays readable for people who do not know the hardware. It follows
@@ -23,6 +22,20 @@ while the code stays readable for people who do not know the hardware. It follow
 - [Benchmarks](docs/benchmarks.md): how fast it is, and what each attempt to make it faster gave
 - [Inherited findings](docs/inherited-findings.md): what ruby-nes already proved about fast Ruby
 
+## Playing
+
+```sh
+bundle exec exe/ruby-gbc roms/game.gb
+```
+
+The arrows are the directions, X is A, Z is B, Enter is Start and the Right Shift is Select. P stops the game, S saves
+the picture, F shows the frames per second and Escape quits. `bundle exec exe/ruby-gbc --help` lists them, and the
+options.
+
+The window uses [raylib](https://www.raylib.com), which comes with `bundle install`. On Linux it needs OpenGL; if the
+program says that the library cannot be opened, install the package that has `libOpenGL.so.0` (`libopengl0` on Debian
+and Ubuntu, `libglvnd` on Arch). It draws through X11, so a Wayland desktop needs XWayland, which most of them bring.
+
 ## Development
 
 The Ruby version is in `mise.toml`; with [mise](https://mise.jdx.dev/) installed:
@@ -33,6 +46,8 @@ bundle install
 bundle exec rake test_roms:fetch   # test ROMs, CPU cases and logs: 170 MB to download, 480 MB on disk
 bundle exec rake                   # tests and lint
 ```
+
+The specs of the window open hidden windows, and need a display: `WINDOW=1 bundle exec rspec --tag window`.
 
 To play 300 frames of a ROM with no window, and save the last picture:
 

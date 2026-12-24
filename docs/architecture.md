@@ -70,7 +70,9 @@ After that, the highest multiple of real time. ZJIT and the interpreter are meas
 | `Apu`, `Audio` | the four channels; resampling and output filter | 21-23 |
 | `Debug` | looking at a run from outside: `Debug::Tracer` writes the CPU's state before each instruction, and `Debug::Stepper` tells what the next step will do | 05 |
 | `Frontends::Driver` | runs the console frame by frame for a frontend: buttons in, picture out; starts the JIT | 16 |
-| `Frontends::Headless`, and later the window | the frontends; never loaded by the core | 16, 18 |
+| `Frontends::Headless`, `Frontends::Window` | the frontends: with no window, and with one; never loaded by the core | 16, 18 |
+| `Frontends::Window::Picture` | the frame on the graphics card, whose shader turns the colours into those of the monitor | 18 |
+| `Frontends::FramePacing` | waits, so that the game has the pace of the console | 18 |
 | `CommandLine` | what `ruby-gbc` does with its arguments; every failure ends in one sentence | 16 |
 
 **The APU raises no interrupt.** The five sources are VBlank, STAT, timer, serial and joypad
@@ -377,7 +379,7 @@ the plan in the last column.
 | 13 | The frame buffer holds 15-bit colours for both models | One contract, one frontend path | settled |
 | 14 | Pixels are drawn a tile at a time, with a dot-by-dot path for the rest | -15% and then -27% per frame in ruby-nes; here -33% of the time of drawing, under YJIT | settled, 11 |
 | 15 | The APU advances over quiet stretches; muted channels never cut them | -18% per frame in ruby-nes | inherited, 21 |
-| 16 | raylib is the window, paced by the audio, with colours converted on the GPU | Installs with the bundle; 3.2 to 0.8 ms per presented frame | inherited, 18 |
+| 16 | raylib is the window, paced by the audio, with colours converted on the GPU | Installs with the bundle; 3.2 to 0.8 ms per presented frame | settled, 18; the sound in 23 |
 | 17 | The exact model is the default; a shortcut exists only as an optional fast mode the user approves | The study is about the hardware | settled |
 | 18 | Digests cover every frame and every sample of a run | ruby-nes hashed only the last frame, which hides an error in between | settled; frames since 16 |
 | 19 | The test tooling reads ZIP with `rubyzip` and PNG with `chunky_png`, both development dependencies only | Two mature gems, with no dependencies of their own, instead of two readers to write and maintain; the shipped gem does not need them | settled, 00 and 11 |

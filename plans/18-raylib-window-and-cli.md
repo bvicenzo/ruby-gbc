@@ -38,18 +38,18 @@ Out: sound (plan 23), gamepads (plan 35), menus (plans 36 and 37).
 
 ## Tasks
 
-- [ ] Add `raylib-bindings` and the window's lifecycle
-- [ ] Upload, shader and scale
-- [ ] Keyboard to buttons, opposite directions filtered
-- [ ] Pacing, pause, screenshot, a frame rate display
-- [ ] The CI job, with the picture compared to the headless one
+- [x] Add `raylib-bindings` and the window's lifecycle
+- [x] Upload, shader and scale
+- [x] Keyboard to buttons, opposite directions filtered
+- [x] Pacing, pause, screenshot, a frame rate display
+- [x] The CI job, with the picture compared to the headless one
 
 ## Acceptance criteria
 
-- [ ] One DMG reference game plays with the keyboard from its title into the game. **Milestone M4.**
-- [ ] The picture in the window equals the headless frame, pixel by pixel, at scale 1.
-- [ ] Closing the window, Escape and an error all leave the terminal clean.
-- [ ] The frame rate reached is recorded, whatever it is.
+- [x] One DMG reference game plays with the keyboard from its title into the game. **Milestone M4.**
+- [x] The picture in the window equals the headless frame, pixel by pixel, at scale 1.
+- [x] Closing the window, Escape and an error all leave the terminal clean.
+- [x] The frame rate reached is recorded, whatever it is.
 
 ## Decisions
 
@@ -73,6 +73,15 @@ Out: sound (plan 23), gamepads (plan 35), menus (plans 36 and 37).
 9. **Two windows are opened, both hidden.** raylib knows the size of the monitor only while one is open, so the first is
    there to ask. The second has the right size from the start: changing the size of a window takes the system some time,
    and the first picture came out small.
+
+## What was done
+
+- `ruby-gbc <rom>` opens a window. `Frontends::Window` shows the picture and reads the keyboard; the parts that decide
+  something (`Keyboard`, `FramePacing`, `FrameRate`, `Window::Scale`) need no window and have specs of their own.
+- The 32768 colours that the console can show come out of the graphics card as they are in the PNG files.
+- Milestone M4: through the real window class, hidden and with simulated keys, Pokémon Red was played from its title to
+  the first room, and The King of Fighters '95 from its title through a fight. The speeds are in `docs/benchmarks.md`.
+- `CommandLine::Command` has what `ruby-gbc <rom>` and `ruby-gbc run <rom>` have in common.
 
 ## References
 

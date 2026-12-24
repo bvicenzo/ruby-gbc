@@ -121,6 +121,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | Mealybug Tearoom | a suite of free test programs, not a game, that change the picture in the middle of a line; `rake test_roms:fetch` downloads it |
 | Pending interrupt | requested by a device and enabled by the program, waiting for its turn |
 | PCMEM | in a trace, the four bytes from the program counter on: the instruction about to run, and what follows it |
+| Pacing | keeping the game at the speed of the console, by waiting after each frame |
 | Post-boot state | the registers as the boot ROM leaves them, where this emulator starts |
 | Real time | 59.73 frames per second, the console's own pace |
 | Run | a stretch over which a sound channel's output does not change, advanced at once |
@@ -143,9 +144,12 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | JSON, YAML | text formats for data |
 | KiB, MiB | kibibyte and mebibyte: 1024 bytes, and 1024 times that; `KIBIBYTE` in the code |
 | Manifest | the list of the packages to fetch, each with its version and checksum: `spec/fixtures/test_roms.yml` |
+| OpenGL | the interface through which programs draw with the graphics card |
 | Pending | an RSpec example that is reported but not run, with the reason |
 | PNG, ZIP | an image format and an archive format; both compress with zlib |
+| raylib | the library, written in C, that opens the window, draws and reads the keyboard |
 | RGB555 | a colour of 15 bits, 5 for each of red, green and blue |
+| Shader | a small program that the graphics card runs for each pixel |
 | SHA-256 | the hash used for checksums and digests |
 | Spinel | matz's ahead-of-time Ruby compiler |
 | TDD | test-driven development: the test is written, and seen failing, before the code |
