@@ -248,24 +248,37 @@ module Ruby
             end
           when 0xC
             case opcode
+            when 0xC0 then return_if(!@flags.zero?) # RET NZ
             when 0xC1 then load_bc(pop_word) # POP BC
             when 0xC2 then jump_if(!@flags.zero?) # JP NZ, nn
             when 0xC3 then jump(fetch_word) # JP nn
+            when 0xC4 then call_if(!@flags.zero?) # CALL NZ, nn
             when 0xC5 then push(@register_b, @register_c) # PUSH BC
             when 0xC6 then add(fetch_byte) # ADD n
+            when 0xC7 then call(0x00) # RST $00
+            when 0xC8 then return_if(@flags.zero?) # RET Z
+            when 0xC9 then return_from_call # RET
             when 0xCA then jump_if(@flags.zero?) # JP Z, nn
             when 0xCB then execute_prefixed(fetch_byte) # the prefix of the second table
+            when 0xCC then call_if(@flags.zero?) # CALL Z, nn
+            when 0xCD then call(fetch_word) # CALL nn
             when 0xCE then add_with_carry(fetch_byte) # ADC n
-            else refuse(opcode)
+            else call(0x08) # $CF, RST $08
             end
           when 0xD
             case opcode
+            when 0xD0 then return_if(!@flags.carry?) # RET NC
             when 0xD1 then load_de(pop_word) # POP DE
             when 0xD2 then jump_if(!@flags.carry?) # JP NC, nn
+            when 0xD4 then call_if(!@flags.carry?) # CALL NC, nn
             when 0xD5 then push(@register_d, @register_e) # PUSH DE
             when 0xD6 then subtract(fetch_byte) # SUB n
+            when 0xD7 then call(0x10) # RST $10
+            when 0xD8 then return_if(@flags.carry?) # RET C
             when 0xDA then jump_if(@flags.carry?) # JP C, nn
+            when 0xDC then call_if(@flags.carry?) # CALL C, nn
             when 0xDE then subtract_with_carry(fetch_byte) # SBC n
+            when 0xDF then call(0x18) # RST $18
             when 0xD3, 0xDB, 0xDD then lock_up(opcode) # undefined
             else refuse(opcode)
             end
@@ -276,12 +289,13 @@ module Ruby
             when 0xE2 then @bus.write(address_in_high_page(@register_c), @accumulator) # LDH (C), A
             when 0xE5 then push(@register_h, @register_l) # PUSH HL
             when 0xE6 then and_with(fetch_byte) # AND n
+            when 0xE7 then call(0x20) # RST $20
             when 0xE8 then add_to_stack_pointer # ADD SP, e
             when 0xE9 then @program_counter = address_in_hl # JP HL
             when 0xEA then @bus.write(fetch_word, @accumulator) # LD (nn), A
             when 0xEE then exclusive_or_with(fetch_byte) # XOR n
-            when 0xE3, 0xE4, 0xEB, 0xEC, 0xED then lock_up(opcode) # undefined
-            else refuse(opcode)
+            when 0xEF then call(0x28) # RST $28
+            else lock_up(opcode) # $E3, $E4, $EB, $EC and $ED, undefined
             end
           else # row $F
             case opcode
@@ -290,10 +304,12 @@ module Ruby
             when 0xF2 then @accumulator = @bus.read(address_in_high_page(@register_c)) # LDH A, (C)
             when 0xF5 then push(@accumulator, @flags.to_byte) # PUSH AF
             when 0xF6 then or_with(fetch_byte) # OR n
+            when 0xF7 then call(0x30) # RST $30
             when 0xF8 then load_hl_from_adjusted_stack_pointer # LD HL, SP+e
             when 0xF9 then load_stack_pointer_from_hl # LD SP, HL
             when 0xFA then @accumulator = @bus.read(fetch_word) # LD A, (nn)
             when 0xFE then compare(fetch_byte) # CP n
+            when 0xFF then call(0x38) # RST $38
             when 0xF4, 0xFC, 0xFD then lock_up(opcode) # undefined
             else refuse(opcode)
             end

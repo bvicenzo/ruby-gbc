@@ -198,23 +198,9 @@ RSpec.describe Ruby::Gbc::Cpu do
         [
           0x10, # STOP
           0x76, # HALT
-          0xC0, # from here on: calls, returns, RST, DI and EI
-          0xC4,
-          *0xC7..0xC9,
-          0xCC,
-          0xCD,
-          0xCF,
-          0xD0,
-          0xD4,
-          *0xD7..0xD9,
-          0xDC,
-          0xDF,
-          0xE7,
-          0xEF,
-          0xF3,
-          0xF7,
-          0xFB,
-          0xFF
+          0xD9, # RETI
+          0xF3, # DI
+          0xFB # EI
         ]
       end
 

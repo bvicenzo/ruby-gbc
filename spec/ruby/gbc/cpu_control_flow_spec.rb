@@ -34,6 +34,12 @@ RSpec.describe Ruby::Gbc::Cpu do
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/38.json'))).to agree_with_the_cpu }
     end
 
+    context 'when the opcode is $C0, RET NZ', test_rom: 'sm83/c0.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/c0.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/c0.json'))).to agree_with_the_cpu }
+    end
+
     context 'when the opcode is $C2, JP NZ, nn', test_rom: 'sm83/c2.json' do
       it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/c2.json'))).to agree_with_the_cpu }
 
@@ -46,10 +52,58 @@ RSpec.describe Ruby::Gbc::Cpu do
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/c3.json'))).to agree_with_the_cpu }
     end
 
+    context 'when the opcode is $C4, CALL NZ, nn', test_rom: 'sm83/c4.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/c4.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/c4.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $C7, RST $00', test_rom: 'sm83/c7.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/c7.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/c7.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $C8, RET Z', test_rom: 'sm83/c8.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/c8.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/c8.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $C9, RET', test_rom: 'sm83/c9.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/c9.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/c9.json'))).to agree_with_the_cpu }
+    end
+
     context 'when the opcode is $CA, JP Z, nn', test_rom: 'sm83/ca.json' do
       it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/ca.json'))).to agree_with_the_cpu }
 
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/ca.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $CC, CALL Z, nn', test_rom: 'sm83/cc.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/cc.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/cc.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $CD, CALL nn', test_rom: 'sm83/cd.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/cd.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/cd.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $CF, RST $08', test_rom: 'sm83/cf.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/cf.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/cf.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $D0, RET NC', test_rom: 'sm83/d0.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/d0.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/d0.json'))).to agree_with_the_cpu }
     end
 
     context 'when the opcode is $D2, JP NC, nn', test_rom: 'sm83/d2.json' do
@@ -58,16 +112,70 @@ RSpec.describe Ruby::Gbc::Cpu do
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/d2.json'))).to agree_with_the_cpu }
     end
 
+    context 'when the opcode is $D4, CALL NC, nn', test_rom: 'sm83/d4.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/d4.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/d4.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $D7, RST $10', test_rom: 'sm83/d7.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/d7.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/d7.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $D8, RET C', test_rom: 'sm83/d8.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/d8.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/d8.json'))).to agree_with_the_cpu }
+    end
+
     context 'when the opcode is $DA, JP C, nn', test_rom: 'sm83/da.json' do
       it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/da.json'))).to agree_with_the_cpu }
 
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/da.json'))).to agree_with_the_cpu }
     end
 
+    context 'when the opcode is $DC, CALL C, nn', test_rom: 'sm83/dc.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/dc.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/dc.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $DF, RST $18', test_rom: 'sm83/df.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/df.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/df.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $E7, RST $20', test_rom: 'sm83/e7.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/e7.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/e7.json'))).to agree_with_the_cpu }
+    end
+
     context 'when the opcode is $E9, JP HL', test_rom: 'sm83/e9.json' do
       it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/e9.json'))).to agree_with_the_cpu }
 
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/e9.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $EF, RST $28', test_rom: 'sm83/ef.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/ef.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/ef.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $F7, RST $30', test_rom: 'sm83/f7.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/f7.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/f7.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $FF, RST $38', test_rom: 'sm83/ff.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/ff.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/ff.json'))).to agree_with_the_cpu }
     end
 
     # The offset counts from the instruction after JR: https://gekkio.fi/files/gb-docs/gbctr.pdf, 7.7.
@@ -142,6 +250,61 @@ RSpec.describe Ruby::Gbc::Cpu do
 
           expect(cpu.registers).to have_attributes(program_counter: 0xC003)
           expect(bus.cycles).to eq([[0xC000, 0xCA, 'r-m'], [0xC001, 0x34, 'r-m'], [0xC002, 0x12, 'r-m']])
+        end
+      end
+    end
+
+    # https://gekkio.fi/files/gb-docs/gbctr.pdf, 7.7.
+    context 'when a conditional call finds its condition false' do
+      subject(:cpu) { described_class.new(bus:, registers:) }
+
+      let(:bus) { FlatBus.new(0xC000 => 0xCC, 0xC001 => 0x34, 0xC002 => 0x12) }
+      let(:registers) { described_class::Registers.new(program_counter: 0xC000, stack_pointer: 0xFFFE) }
+
+      it 'reads the operand, goes on at the next instruction, and leaves the stack alone', :aggregate_failures do
+        cpu.step
+
+        expect(cpu.registers).to have_attributes(program_counter: 0xC003, stack_pointer: 0xFFFE)
+        expect(bus.cycles).to eq([[0xC000, 0xCC, 'r-m'], [0xC001, 0x34, 'r-m'], [0xC002, 0x12, 'r-m']])
+      end
+    end
+
+    context 'when a conditional return finds its condition false' do
+      subject(:cpu) { described_class.new(bus:, registers:) }
+
+      let(:bus) { FlatBus.new(0xC000 => 0xC8, 0xD000 => 0x34, 0xD001 => 0x12) }
+      let(:registers) { described_class::Registers.new(program_counter: 0xC000, stack_pointer: 0xD000) }
+
+      it 'goes on at the next instruction after one more cycle, and leaves the stack alone', :aggregate_failures do
+        cpu.step
+
+        expect(cpu.registers).to have_attributes(program_counter: 0xC001, stack_pointer: 0xD000)
+        expect(bus.cycles).to eq([[0xC000, 0xC8, 'r-m'], [nil, nil, '---']])
+      end
+    end
+
+    context 'when a routine returns' do
+      subject(:cpu) { described_class.new(bus:, registers:) }
+
+      let(:registers) { described_class::Registers.new(program_counter: 0xC0FD, stack_pointer: 0xFFFE) }
+
+      context 'and CALL called it' do
+        let(:bus) { FlatBus.new(0xC0FD => 0xCD, 0xC0FE => 0x34, 0xC0FF => 0x12, 0x1234 => 0xC9) }
+
+        it 'goes on after the call, with the stack pointer where it was' do
+          2.times { cpu.step }
+
+          expect(cpu.registers).to eq(registers.with(program_counter: 0xC100))
+        end
+      end
+
+      context 'and RST called it' do
+        let(:bus) { FlatBus.new(0xC0FD => 0xEF, 0x0028 => 0xC9) }
+
+        it 'goes on after the call, with the stack pointer where it was' do
+          2.times { cpu.step }
+
+          expect(cpu.registers).to eq(registers.with(program_counter: 0xC0FE))
         end
       end
     end
