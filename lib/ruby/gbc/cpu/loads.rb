@@ -68,12 +68,13 @@ module Ruby
         def load_hl_from_adjusted_stack_pointer
           offset = fetch_byte
           @bus.idle
-          load_hl(adjust_stack_pointer(offset))
+          load_hl(adjusted_stack_pointer(offset))
         end
 
-        # The stack pointer plus a byte with a sign. The half-carry and the carry are those of the low byte plus the
-        # operand, as if neither had a sign. The zero flag goes off even when the result is zero.
-        def adjust_stack_pointer(offset)
+        # The stack pointer plus a byte with a sign, for an instruction to put in a register, and the flags of that sum.
+        # The half-carry and the carry are those of the low byte plus the operand, as if neither had a sign. The zero flag
+        # goes off even when the result is zero.
+        def adjusted_stack_pointer(offset)
           low_sum = (@stack_pointer & Bits::BYTE_MASK) + offset # glossary: low-byte
           @flags.zero = false
           @flags.subtraction = false
