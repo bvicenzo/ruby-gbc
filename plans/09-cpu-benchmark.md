@@ -39,7 +39,7 @@ Out: whole frames (plan 19), changes to the core beyond what a variant proves.
 |---|---|
 | clock in the CPU instead of the bus | what the exact clock costs, and where it is cheapest |
 | pairs as one 16-bit value | architecture decision and plan 03, open decision 1 |
-| `$CB` decoded by fields | plan 04, open decision 1 |
+| `$CB` decoded by fields | plan 04, decision 1 |
 | `Bits` helpers on per-instruction paths | whether readable helpers are affordable, one of the findings to settle here |
 | interrupt check inlined | what the check costs per instruction |
 

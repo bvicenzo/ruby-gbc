@@ -1,6 +1,6 @@
 # 04 — CPU: arithmetic and bits
 
-**Status:** pending
+**Status:** in progress (base 608696f)
 **Depends on:** [03](03-cpu-registers-and-loads.md)
 **Loop:** plan loop, correctness loop
 
@@ -18,40 +18,62 @@ the CPU leaves about the last result, such as "it was zero" or "it overflowed", 
 - Flags Z, N, H and C ([CPU Registers and Flags](https://gbdev.io/pandocs/CPU_Registers_and_Flags.html)).
 - `$CB` opens a second table of 256 opcodes, regular in its operand and its operation
   ([gb-opcodes](https://gbdev.io/gb-opcodes/optables/)).
-- Traps to cover with examples of their own, each from [RGBDS' gbz80(7)](https://rgbds.gbdev.io/docs/gbz80.7): `DAA`
-  after additions and after subtractions; `ADD SP, e8` and its H and C from the low byte; `RLCA`, `RLA`, `RRCA` and
-  `RRA`, which clear Z while their `$CB` counterparts set it; `INC` and `DEC`, which leave C alone; `ADD HL, r16`, which
-  leaves Z alone.
+- `DAA` has a single source. Its section in [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 7.4, says "TODO", so we
+  follow the algorithm of [RGBDS' gbz80(7)](https://rgbds.gbdev.io/docs/gbz80.7), which gives the result of all 1000
+  sm83 cases.
+- Traps to cover with examples of their own, each from [RGBDS' gbz80(7)](https://rgbds.gbdev.io/docs/gbz80.7):
+  - `DAA` after additions and after subtractions.
+  - `ADC` and `SBC`: the carry that comes in counts for H and C too.
+  - `CP` leaves A alone.
+  - `INC` and `DEC` of a byte leave C alone; those of a pair leave every flag alone.
+  - `ADD HL, r16` leaves Z alone, and takes H from bit 11 and C from bit 15.
+  - `ADD SP, e8` takes H and C from the low byte, and turns Z off.
+  - `RLCA`, `RLA`, `RRCA` and `RRA` turn Z off, while their `$CB` counterparts turn it on when the result is zero.
+  - `SWAP` turns C off, and `BIT` leaves it alone.
 
 ## Scope
 
-In: the instructions above.
-Out: control flow (plan 05).
+In: the 109 instructions of arithmetic, logic and rotation in the main table, the prefix `$CB`, and the 256 opcodes of
+its table.
+Out: control flow, the 34 opcodes that are left (plan 05).
 
 ## Design notes
 
 - One method per operation taking and returning a byte; the dispatch reads the operand and writes the result.
+- `Cpu::Arithmetic`, `Cpu::Logic`, `Cpu::Rotations` and `Cpu::SingleBits` hold the operations, and
+  `Cpu::PrefixedDispatch` the `$CB` table.
+- `ADD SP, e8` makes the same sum as `LD HL, SP+e8`, in 4 machine cycles instead of 3, so both use
+  `adjusted_stack_pointer`, which moves from `Cpu::Loads` to `Cpu::Arithmetic`.
 - `(HL)` operands read on one machine cycle and write on the next.
 - Half-carry uses the inline idiom of the glossary.
 - `BIT`, `RES` and `SET` take their mask from the dispatch as a constant, never by a shift of a varying amount.
+
+## Decisions
+
+Settled with the user on 2026-12-24.
+
+1. **The `$CB` table is a second two-level `case`**, with a line per opcode, like the main table. It can be compared with
+   the published one line by line, and it is the shape that YJIT ran best
+   ([inherited findings](../docs/inherited-findings.md)). Plan 09 measures it against decoding by fields.
+2. **The specs of `Cpu#step` are split by group of instructions**, because each opcode has a context of its own and one
+   file would pass 3000 lines. `cpu_spec.rb` keeps the registers, the undefined opcodes and the loads;
+   `cpu_arithmetic_spec.rb` has this plan's part of the main table, and `cpu_prefixed_opcodes_spec.rb` the `$CB` table.
 
 ## Tasks
 
 - [ ] Addition, subtraction and comparison, with and without carry
 - [ ] Logic, `INC`, `DEC`, `CPL`, `SCF`, `CCF`, `DAA`
 - [ ] 16-bit arithmetic
-- [ ] Rotates and shifts of A, then the `$CB` table
+- [ ] Rotates of A
+- [ ] The `$CB` table: rotates, shifts and `SWAP`, then `BIT`, `RES` and `SET`
 
 ## Acceptance criteria
 
-- [ ] All sm83 cases of the covered opcodes and of all 256 `$CB` opcodes pass.
+- [ ] All sm83 cases of the 109 opcodes and of the 256 `$CB` opcodes pass: registers, memory and machine cycles.
 - [ ] Each trap listed above has a named example.
+- [ ] The 34 opcodes of plan 05 are still refused with one sentence.
+- [ ] No instruction of this plan allocates, on the real bus.
 - [ ] Branch coverage of the new files is complete.
-
-## Open decisions
-
-1. Whether the `$CB` table is a second two-level `case` or is decoded by fields. Recommendation: the `case`, measured
-   against the other in plan 09.
 
 ## References
 
@@ -61,9 +83,14 @@ Out: control flow (plan 05).
 
 ## Manual test
 
-1. Run the CPU specs as in plan 03. Expected: the arithmetic and `$CB` groups listed and green.
+1. Run `SLOW=1 RUBYOPT=--yjit bundle exec rspec spec/ruby/gbc/cpu_arithmetic_spec.rb
+   spec/ruby/gbc/cpu_prefixed_opcodes_spec.rb`. Expected: every opcode of this plan listed by its name, and green.
 
 ## Jargon
 
 - **Half-carry**: a carry between the lower and upper 4 bits of a byte.
 - **DAA**: corrects a sum so that each half of the byte is a decimal digit; scores use it.
+- **BCD**, binary-coded decimal: a byte that holds two decimal digits, one in each half; `$42` stands for 42.
+- **Rotate and shift**: move every bit one place to a side. A rotate brings the bit that falls out back in at the other
+  end, and a shift drops it.
+- **Prefix**: a byte, `$CB`, that says that the next one is an opcode of a second table.
