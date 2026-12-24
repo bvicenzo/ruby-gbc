@@ -428,5 +428,111 @@ RSpec.describe Ruby::Gbc::Cpu do
         expect(cpu).to be_stopped
       end
     end
+
+    context 'when a program calls a routine in a loop' do
+      subject(:cpu) { described_class.new(bus: FlatBus.new(program), registers:) }
+
+      let(:registers) { described_class::Registers.new(program_counter: 0xC000, stack_pointer: 0xFFFE) }
+      let(:program) do
+        [
+          [0x06, 0x03], # $C000: LD B, 3
+          [0xCD, 0x09, 0xC0], # $C002: CALL $C009
+          0x05, # $C005: DEC B
+          [0x20, 0xFA], # $C006: JR NZ, $C002
+          0x76, # $C008: HALT
+          [0xC6, 0x02], # $C009: ADD 2
+          0xC9 # $C00B: RET
+        ].flatten.each_with_index.to_h { |byte, position| [0xC000 + position, byte] }
+      end
+
+      it 'runs the routine once for each turn, and then goes on', :aggregate_failures do
+        17.times { cpu.step } # LD, 3 turns of 5 instructions, and HALT
+
+        expect(cpu).to be_halted
+        expect(cpu.registers)
+          .to have_attributes(accumulator: 6, register_b: 0, program_counter: 0xC009, stack_pointer: 0xFFFE)
+      end
+    end
+
+    # The rule of the hot paths (docs/architecture.md). Every flag is off all the time, so NZ and NC hold, and Z and C do
+    # not. The last instruction goes back to the first, because the matcher takes the 1000 steps twice.
+    context 'when a program with every jump, call and return runs on the real bus' do
+      subject(:cpu) { described_class.new(bus:, registers:) }
+
+      let(:registers) do
+        described_class::Registers
+          .new(program_counter: 0x0150, stack_pointer: 0xFFFE, register_h: 0x01, register_l: 0x50)
+      end
+      let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge)) }
+      let(:cartridge) do
+        Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(replaced_bytes: { **routines, **program }))
+      end
+      let(:routines) do
+        {
+          0x0000 => 0xC9, # RET
+          0x0008 => 0xC0, # RET NZ
+          0x0010 => 0xD0, # RET NC
+          0x0018 => 0xD9, # RETI
+          0x0020 => 0xC8, # RET Z, which does not return
+          0x0021 => 0xD8, # RET C, which does not return
+          0x0022 => 0xC9,
+          0x0028 => 0xC9,
+          0x0030 => 0xC9,
+          0x0038 => 0xC9
+        }
+      end
+      let(:program) do
+        [
+          [0x18, 0x00], # $0150: JR to the next instruction, as all the jumps below
+          [0x20, 0x00], # $0152: JR NZ
+          [0x28, 0x00], # $0154: JR Z
+          [0x30, 0x00], # $0156: JR NC
+          [0x38, 0x00], # $0158: JR C
+          [0xC3, 0x5D, 0x01], # $015A: JP
+          [0xC2, 0x60, 0x01], # $015D: JP NZ
+          [0xCA, 0x63, 0x01], # $0160: JP Z
+          [0xD2, 0x66, 0x01], # $0163: JP NC
+          [0xDA, 0x69, 0x01], # $0166: JP C
+          *(0xC7..0xFF).step(0x08), # $0169: RST, to each of the routines
+          [0xCD, 0x00, 0x00], # $0171: CALL
+          [0xC4, 0x00, 0x00], # $0174: CALL NZ
+          [0xCC, 0x00, 0x00], # $0177: CALL Z
+          [0xD4, 0x00, 0x00], # $017A: CALL NC
+          [0xDC, 0x00, 0x00], # $017D: CALL C
+          0xFB, # $0180: EI
+          0xF3, # $0181: DI
+          [0x21, 0x50, 0x01], # $0182: LD HL, $0150
+          0xE9 # $0185: JP HL
+        ].flatten.each_with_index.to_h { |byte, position| [RomImage::PROGRAM_ADDRESS + position, byte] }
+      end
+
+      # One turn is the 27 instructions of the program and 13 of the routines.
+      it 'comes back to its start' do
+        expect { 40.times { cpu.step } }.not_to change(cpu, :registers).from(registers)
+      end
+
+      it('creates no object') { expect { 1_000.times { cpu.step } }.to allocate_nothing }
+    end
+
+    # The matcher takes the step twice, and a CPU halts or stops only once, so there are two of them.
+    context 'when the CPU goes to rest on the real bus' do
+      subject(:cpus) { Array.new(2) { described_class.new(bus:, registers:) } }
+
+      let(:registers) { described_class::Registers.new(program_counter: 0x0150) }
+      let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge)) }
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.with_program(instructions, length: 1)) }
+
+      context 'and HALT is what stops it' do
+        let(:instructions) { [[0x76]] }
+
+        it('creates no object') { expect { cpus.shift.step }.to allocate_nothing }
+      end
+
+      context 'and STOP is what stops it' do
+        let(:instructions) { [[0x10, 0x00]] }
+
+        it('creates no object') { expect { cpus.shift.step }.to allocate_nothing }
+      end
+    end
   end
 end
