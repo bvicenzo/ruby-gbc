@@ -118,6 +118,13 @@ RSpec.describe Ruby::Gbc::Ppu::PixelMixer do
       mixer.change_object_palette(1, 0b00_00_10_00)
       expect { mixer.put_pixel(0, 0, 0) }.to change { picture.drawn_frame[0] }.to(2)
     end
+
+    it 'joins the next value with the last one, and not with an older', :aggregate_failures do
+      mixer.change_object_palette(1, 0b00_00_00_00)
+      mixer.join_object_palette(1, 0b00_00_10_00)
+
+      expect { mixer.put_pixel(0, 0, 0) }.to change { picture.drawn_frame[0] }.from(0).to(2)
+    end
   end
 
   describe '#join_control' do

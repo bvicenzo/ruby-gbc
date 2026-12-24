@@ -218,7 +218,8 @@ catch-up agrees with the Game Boy; the shortcut does not, so it stays behind.
 - `Ppu::BackgroundFetcher` reads the tiles of the background or of the window, `Ppu::WindowPosition` says in which
   column the window starts and which of its rows comes next, and `Ppu::Renderer` moves the pixels out of the queue.
   `Ppu::ObjectSearch` finds the objects of a line, and `Ppu::ObjectLine` lays them over each other. `Ppu::PixelMixer`
-  chooses between the background and the objects, and `Ppu::Picture` holds the finished colours. The renderer alone knows from which dot each write counts; the
+  chooses between the background and the objects, and `Ppu::Picture` holds the finished colours. The renderer
+  alone knows from which dot each write counts; the
   [table](../plans/11-background.md#when-each-thing-happens-in-a-line) is in plan 11, and the
   [rules of the window](../plans/12-window.md#when-the-window-starts) in plan 12.
 - The first picture after the LCD goes on is blank, and so are all while it is off

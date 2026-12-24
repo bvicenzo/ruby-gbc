@@ -25,7 +25,8 @@ module Ruby
           @timing.video_memory_readable?(@clock.elapsed_dots) ? @bytes[address - START] : LOCKED
         end
 
-        # The byte at an address, for the OAM DMA, which the lock does not stop.
+        # The byte at an address, for the OAM DMA, which the lock does not stop. SameBoy does the same (read_vram,
+        # https://github.com/LIJI32/SameBoy/blob/master/Core/memory.c).
         def source_byte(address) = @bytes[address - START]
 
         def write(address, value)

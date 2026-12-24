@@ -35,19 +35,12 @@ module Ruby
 
         # A palette is written much less often than a pixel is drawn, so its colours are looked up here.
         def background_palette=(value)
-          @background_colours[0] = @shades[value & SHADE_MASK] # glossary: low-bits
-          @background_colours[1] = @shades[(value >> 2) & SHADE_MASK] # glossary: bit-field
-          @background_colours[2] = @shades[(value >> 4) & SHADE_MASK] # glossary: bit-field
-          @background_colours[3] = @shades[(value >> 6) & SHADE_MASK] # glossary: bit-field
+          look_up(value, @background_colours, 0)
         end
 
         # `number` is 0 for the first palette of the objects, and 1 for the second.
         def change_object_palette(number, value)
-          first = number * COLOURS_PER_PALETTE
-          @object_colours[first] = @shades[value & SHADE_MASK] # glossary: low-bits
-          @object_colours[first + 1] = @shades[(value >> 2) & SHADE_MASK] # glossary: bit-field
-          @object_colours[first + 2] = @shades[(value >> 4) & SHADE_MASK] # glossary: bit-field
-          @object_colours[first + 3] = @shades[(value >> 6) & SHADE_MASK] # glossary: bit-field
+          look_up(value, @object_colours, number * COLOURS_PER_PALETTE)
         end
 
         # The next frame is drawn over the one before the last. It gives nothing back, because a double assignment at
@@ -61,6 +54,16 @@ module Ruby
         def complete_blank
           @drawn_frame.fill(@shades[WHITE])
           complete
+        end
+
+        private
+
+        # Puts the 4 colours of a palette in a list, from one place on.
+        def look_up(palette, colours, first)
+          colours[first] = @shades[palette & SHADE_MASK] # glossary: low-bits
+          colours[first + 1] = @shades[(palette >> 2) & SHADE_MASK] # glossary: bit-field
+          colours[first + 2] = @shades[(palette >> 4) & SHADE_MASK] # glossary: bit-field
+          colours[first + 3] = @shades[(palette >> 6) & SHADE_MASK] # glossary: bit-field
         end
       end
     end

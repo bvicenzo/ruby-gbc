@@ -96,7 +96,8 @@ The machine cycles are counted from the one in which the program writes to `$FF4
    ROMs of Gambatte in `oamdma` decide: in a prototype, 43 more of them failed with SameBoy's rule, most of them
    `*_busypush*`, than with Gambatte's.
 3. **HALT stops the DMA**, though Pan Docs does not say it. SameBoy and Gambatte do it, and Gambatte's
-   `oamdmasrc80_halt_*` measure it.
+   `oamdmasrc80_halt_*` measure it. They write their answer on the screen and have no picture to compare, so they were
+   run by hand, and the suite has examples of its own.
 4. **Mooneye's `oam_dma/sources-GS` waits for plan 17**, because its cartridge has an MBC5.
 
 ## What was done

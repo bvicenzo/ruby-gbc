@@ -43,17 +43,26 @@ module Ruby
         dot = @bus.elapsed_dots
         @page = value
         @source = value << PAGE_SHIFT
-        copy_from(place_at(dot) + 1) if dot < @end
+        copy_from(place_at(dot) + 1, dot) if dot < @end
         @next_start = dot + DELAY
         @starting = true
         @object_memory.start_transfer(@next_start, @next_start + DOTS)
         @bus.share_with(self)
       end
 
+      # An access is about to end at this dot, so the copy starts now if its time has come. It may be late: an interrupt
+      # keeps the CPU busy for some machine cycles before the first access.
+      def catch_up(dot)
+        start_copy if @starting && dot > @next_start
+      end
+
+      # Whether the bus has to ask about the accesses after this dot.
+      def running?(dot) = @starting || dot < @end
+
       # Whether an access that ends at this dot is a conflict. On the DMG video RAM has wires of its own, and the
       # cartridge and work RAM share the others. OAM, the registers and high RAM are on none of them.
       def conflict?(address, dot)
-        return false if address >= Bus::OBJECT_MEMORY_START || dot <= @start || dot > @end
+        return false if address >= Bus::OBJECT_MEMORY_START || dot > @end
 
         VIDEO_MEMORY.cover?(address) == VIDEO_MEMORY.cover?(@source)
       end
@@ -67,20 +76,15 @@ module Ruby
         place = place_at(dot)
         value &= @object_memory.transferred(place) if @source >= WORK_RAM_START # glossary: bits-off
 
+        @object_memory.prepare_transfer(dot)
         @object_memory.transfer(place, value)
-      end
-
-      # An access has ended at this dot. Says whether the bus still has to ask about the next one.
-      def advance(dot)
-        start_copy if @starting && dot >= @next_start
-
-        @starting || dot < @end
       end
 
       # The CPU is at rest, and the DMA waits for it. The first machine cycle still counts, because the CPU spends it
       # with the opcode after the HALT. Gambatte's ROMs show it (plan 13, decision 3).
       def wait(dots)
         dot = @bus.elapsed_dots
+        catch_up(dot)
         dots -= DOTS_PER_BYTE unless @rested_until == dot - dots
         @rested_until = dot
         @start += dots
@@ -96,10 +100,13 @@ module Ruby
         @starting = false
         @start = @next_start
         @end = @start + DOTS
-        copy_from(0)
+        copy_from(0, @start)
       end
 
-      def copy_from(place)
+      # The bytes change after this dot.
+      def copy_from(place, dot)
+        @object_memory.prepare_transfer(dot)
+
         while place < SIZE
           @object_memory.transfer(place, @bus.source_byte(@source + place))
           place += 1

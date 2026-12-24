@@ -153,6 +153,20 @@ RSpec.describe Ruby::Gbc::Ppu::ObjectLine do
       end
     end
 
+    # https://gbdev.io/pandocs/OAM.html#byte-1--x-position: from the X of 168 on, nothing is on the screen.
+    context 'when only the first pixel of the object is on the screen' do
+      subject(:object_line) { described_class.new(video_bytes:, object_bytes:) }
+
+      let(:video_bytes) { VideoMemoryImage.with(0x8010 => [0xFF, 0x00]) }
+      let(:object_bytes) { ObjectMemoryImage.with([16, 167, 1, 0]) }
+
+      it 'has it in the last column' do
+        object_line.lay(ObjectSearchResult.of(object_bytes))
+
+        expect(object_line.pixels[8 + 158, 2]).to eq([0, 1])
+      end
+    end
+
     context 'when the object is out of the screen' do
       subject(:object_line) { described_class.new(video_bytes:, object_bytes:) }
 

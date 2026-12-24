@@ -754,7 +754,6 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
     end
   end
 
-  # https://gbdev.io/pandocs/LCDC.html
   # The object is in the first 8 columns, and the pixel of the column 0 comes out at the dot 94.
   describe '#change_object_palette' do
     subject(:renderer) { RendererBuilder.with_objects(video_bytes:, object_bytes:, picture:) }
@@ -831,7 +830,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
     end
 
     it 'takes them from the lines that are searched in that time, and not from the others' do
-      renderer.hide_objects(300, 300 + 640)
+      renderer.hide_objects(300, 940)
       renderer.catch_up(5 * 456)
 
       expect(picture.drawn_frame.each_slice(160).first(5).map(&:first)).to eq([1, 0, 0, 1, 1])
@@ -845,6 +844,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
     end
   end
 
+  # https://gbdev.io/pandocs/LCDC.html
   describe '#change_control' do
     context 'when the background goes off' do
       subject(:renderer) { RendererBuilder.with_no_objects(fetcher:, picture:) }

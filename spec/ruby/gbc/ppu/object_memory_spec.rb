@@ -117,9 +117,11 @@ RSpec.describe Ruby::Gbc::Ppu::ObjectMemory do
       expect(object_memory.read(0xFE00)).to eq(0x12)
     end
 
-    it 'hides the objects from the PPU in that time' do
+    # The dot in which it starts is in the future, and a write until then may still change the picture.
+    it 'hides the objects from the PPU in that time, and draws only what comes before now', :aggregate_failures do
       object_memory.start_transfer(66_004, 66_644)
 
+      expect(renderer).to have_received(:catch_up_with_search).with(66_000).twice
       expect(renderer).to have_received(:hide_objects).with(66_004, 66_644)
     end
 
@@ -129,6 +131,38 @@ RSpec.describe Ruby::Gbc::Ppu::ObjectMemory do
       object_memory.start_transfer(66_108, 66_748)
 
       expect(object_memory.read(0xFE00)).to eq(0xFF)
+    end
+  end
+
+  # The CPU was at rest, and the DMA waited for it.
+  describe '#delay_transfer_end' do
+    subject(:object_memory) { ObjectMemoryBuilder.with(clock:, renderer:) }
+
+    let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 66_000) }
+    let(:renderer) { instance_double(Ruby::Gbc::Ppu::Renderer, catch_up_with_search: nil, hide_objects: nil) }
+
+    before { object_memory.start_transfer(66_004, 66_644) }
+
+    it 'hides the memory from the CPU and the PPU until the new end', :aggregate_failures do
+      object_memory.delay_transfer_end(67_000)
+      allow(clock).to receive(:elapsed_dots).and_return(67_000)
+
+      expect(object_memory.read(0xFE00)).to eq(0xFF)
+      expect(renderer).to have_received(:hide_objects).with(66_004, 67_000)
+    end
+  end
+
+  # The PPU may still need the old bytes for the lines that it did not draw yet.
+  describe '#prepare_transfer' do
+    subject(:object_memory) { ObjectMemoryBuilder.with(clock:, renderer:) }
+
+    let(:clock) { instance_double(Ruby::Gbc::Bus) }
+    let(:renderer) { instance_double(Ruby::Gbc::Ppu::Renderer, catch_up_with_search: nil) }
+
+    it 'draws what comes before that dot' do
+      object_memory.prepare_transfer(66_004)
+
+      expect(renderer).to have_received(:catch_up_with_search).with(66_004)
     end
   end
 

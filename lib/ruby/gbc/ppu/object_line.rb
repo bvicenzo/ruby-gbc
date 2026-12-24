@@ -113,8 +113,8 @@ module Ruby
         end
 
         def lay_pixels(column, colour_numbers, attributes)
-          kind = (attributes >> PALETTE_SHIFT) & PALETTE_MASK # glossary: bit-field
-          kind |= BEHIND if (attributes & BEHIND_BACKGROUND) != 0 # glossary: flag-set
+          palette_and_priority = (attributes >> PALETTE_SHIFT) & PALETTE_MASK # glossary: bit-field
+          palette_and_priority |= BEHIND if (attributes & BEHIND_BACKGROUND) != 0 # glossary: flag-set
           flipped = (attributes & SIDE_TO_SIDE) != 0 # glossary: flag-set
           # The last pixel of the tile is in the lowest bits.
           pixel = flipped ? column : column + WIDTH - 1
@@ -122,7 +122,7 @@ module Ruby
 
           while colour_numbers != 0
             colour_number = colour_numbers & BackgroundFetcher::PIXEL_MASK # glossary: low-bits
-            @pixels[pixel] = kind | colour_number if colour_number != 0 # glossary: bits-on
+            @pixels[pixel] = palette_and_priority | colour_number if colour_number != 0 # glossary: bits-on
             colour_numbers >>= BackgroundFetcher::BITS_PER_PIXEL # glossary: move-bits
             pixel += step
           end

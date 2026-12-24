@@ -48,15 +48,20 @@ module Ruby
 
         # A DMA has the memory after one dot and until another. If one had it already, it is as if it went on.
         def start_transfer(after_dot, until_dot)
+          prepare_transfer(@clock.elapsed_dots)
           @transfer_after = after_dot unless transferring?(after_dot)
-          @transfer_until = until_dot
-          @renderer.hide_objects(@transfer_after, until_dot)
+          delay_transfer_end(until_dot)
         end
 
         # The DMA had to wait, so it ends later.
         def delay_transfer_end(until_dot)
           @transfer_until = until_dot
           @renderer.hide_objects(@transfer_after, until_dot)
+        end
+
+        # The bytes, or who may see them, are about to change after this dot, so the PPU draws first what comes before.
+        def prepare_transfer(dot)
+          @renderer.catch_up_with_search(dot)
         end
 
         # The DMA puts a byte in one of the 160 places.

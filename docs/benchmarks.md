@@ -169,7 +169,9 @@ A whole frame of two test ROMs, under YJIT, in ms:
 | Blargg's `halt_bug`, with no object | 2.54, 2.65, 2.50 | 2.60, 2.31, 2.34 |
 | `dmg-acid2`, with objects in most lines | 1.10, 1.16, 1.08 | 1.89, 1.75, 1.72 |
 
-- **The search costs something in every line, with or without objects.** With one method called for each of the 40
+- **`bench:cpu` does about 10% less under YJIT**, some 0.1 ms a frame. The likely cause is the search, which now runs
+  in every line, with or without objects. ZJIT gained instead, and it was not looked into.
+- **How the search is written matters.** With one method called for each of the 40
   objects, a frame of `halt_bug` took 3.1 ms. A loop that calls nothing until it finds an object took 2.3, and stays.
 - **The tiles under an object go dot by dot**, which is what makes `dmg-acid2` slower. A way of drawing them 8 pixels at
   a time was not tried: plan 14 changes the time of those tiles.

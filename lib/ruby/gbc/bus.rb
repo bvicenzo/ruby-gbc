@@ -114,10 +114,14 @@ module Ruby
       # The byte that `read` would give now, with no time passing, for whoever looks at the console from outside. The
       # clock goes back first, so that the machine cycle of the read ends at the present. Between two instructions of a
       # `Console`, the timer, the serial port and IF are already one machine cycle ahead of it (docs/architecture.md,
-      # Clock model).
+      # Clock model). Looking does not change what the bus knows about the OAM DMA.
       def peek(address)
+        shared = @shared
         @elapsed_dots -= @dots_per_machine_cycle
-        read(address)
+        byte = read(address)
+        @shared = shared
+
+        byte
       end
 
       # Puts a byte, from $00 to $FF, at an address, from $0000 to $FFFF. Takes one machine cycle.
@@ -149,23 +153,26 @@ module Ruby
 
       # An access while the OAM DMA runs. The access itself may start another DMA.
       def read_shared(address)
+        @oam_dma.catch_up(@elapsed_dots)
         conflict = @oam_dma.conflict?(address, @elapsed_dots)
         byte = conflict ? @oam_dma.copied_byte(@elapsed_dots) : read_alone(address)
-        @shared = @oam_dma.advance(@elapsed_dots)
+        @shared = @oam_dma.running?(@elapsed_dots)
 
         byte
       end
 
       def write_shared(address, value)
+        @oam_dma.catch_up(@elapsed_dots)
         conflict = @oam_dma.conflict?(address, @elapsed_dots)
         conflict ? @oam_dma.spoil(@elapsed_dots, value) : write_alone(address, value)
-        @shared = @oam_dma.advance(@elapsed_dots)
+        @shared = @oam_dma.running?(@elapsed_dots)
       end
 
       # The access as it always is, as if there were no DMA. The clock has already moved, so it goes back first.
       def read_alone(address)
         @shared = false
-        peek(address)
+        @elapsed_dots -= @dots_per_machine_cycle
+        read(address)
       end
 
       def write_alone(address, value)

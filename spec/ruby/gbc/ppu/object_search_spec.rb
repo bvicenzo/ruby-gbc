@@ -66,6 +66,17 @@ RSpec.describe Ruby::Gbc::Ppu::ObjectSearch do
       end
     end
 
+    context 'when the object is the last of the 40' do
+      subject(:search) { described_class.new(ObjectMemoryImage.with(*Array.new(39) { [0] * 4 }, [16, 80, 0, 0])) }
+
+      it 'finds it' do
+        search.start(0, 0)
+        search.catch_up(84)
+
+        expect(search.addresses.first(search.size)).to eq([156])
+      end
+    end
+
     context 'when an object is partly above the screen' do
       subject(:search) { described_class.new(ObjectMemoryImage.with([10, 80, 0, 0])) }
 
@@ -80,16 +91,18 @@ RSpec.describe Ruby::Gbc::Ppu::ObjectSearch do
     # https://gbdev.io/pandocs/OAM.html#drawing-priority
     context 'when a line has many objects' do
       subject(:search) do
-        objects = [30, 10, 20, 10].map { |column| [16, column, 0, 0] }
+        objects = [[16, 30], [15, 10], [14, 20], [13, 10]].map { |position| [*position, 0, 0] }
 
         described_class.new(ObjectMemoryImage.with(*objects))
       end
 
-      it 'puts the leftmost first, and of two in the same column, the first in memory' do
+      it 'puts the leftmost first, and of two in the same column, the first in memory', :aggregate_failures do
         search.start(0, 0)
         search.catch_up(84)
 
         expect(search.addresses.first(search.size)).to eq([4, 12, 8, 0])
+        expect(search.columns.first(search.size)).to eq([10, 10, 20, 30])
+        expect(search.rows.first(search.size)).to eq([1, 3, 2, 0])
       end
     end
 

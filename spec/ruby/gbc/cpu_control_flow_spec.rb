@@ -408,6 +408,24 @@ RSpec.describe Ruby::Gbc::Cpu do
       end
     end
 
+    # The OAM DMA waits for a CPU at rest (plan 13, decision 3).
+    context 'when HALT has run while an OAM DMA runs' do
+      subject(:cpu) { described_class.new(bus:, registers:) }
+
+      let(:registers) { described_class::Registers.new(program_counter: 0x0150) }
+      let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge)) }
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.with_program([[0x76]], length: 1)) }
+      let(:oam_dma) { instance_double(Ruby::Gbc::OamDma, wait: nil) }
+
+      it 'makes it wait one machine cycle at each step' do
+        cpu.step
+        bus.share_with(oam_dma)
+        2.times { cpu.step }
+
+        expect(oam_dma).to have_received(:wait).with(4).twice
+      end
+    end
+
     # STOP has 2 bytes, and the second is ignored (https://gbdev.io/pandocs/Reducing_Power_Consumption.html). The sm83
     # cases of $10 say 1 byte, so they are not run (plans/05-cpu-control-flow.md, decision 1). The second byte here is
     # INC B, which would show if it ran.

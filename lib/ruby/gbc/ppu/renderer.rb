@@ -100,9 +100,8 @@ module Ruby
           @object_search.catch_up(dot)
         end
 
-        # The PPU finds no object after one dot and until another.
+        # The PPU finds no object after one dot and until another. Whoever says it has made the renderer catch up before.
         def hide_objects(after_dot, until_dot)
-          catch_up_with_search(after_dot)
           @object_search.hide_objects(after_dot, until_dot)
         end
 

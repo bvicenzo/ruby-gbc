@@ -47,6 +47,17 @@ RSpec.describe Ruby::Gbc::OamDma do
       end
     end
 
+    # No DMA ran before this one, and the console has been on for less time than one takes.
+    context 'when the console has just started' do
+      subject(:bus) { ScreenlessBus.with({}, rom: { 0x4000 => [0x12] * 160 }) }
+
+      it 'copies nothing in the first machine cycle either' do
+        bus.write(0xFF46, 0x40)
+
+        expect(bus.read(0xFE9F)).to eq(0)
+      end
+    end
+
     context 'when the source is ROM' do
       subject(:bus) { ScreenlessBus.with({}, rom: { 0x7F00 => [*1..160] }) }
 
@@ -124,6 +135,29 @@ RSpec.describe Ruby::Gbc::OamDma do
       end
     end
 
+    # An interrupt that comes right after the write: https://gbdev.io/pandocs/OAM_DMA_Transfer.html#interrupts
+    context 'when the CPU is busy inside before it reads' do
+      subject(:bus) { ScreenlessBus.with({ 0xC100 => [*1..160] }) }
+
+      it 'gives the byte that is being copied by then' do
+        bus.write(0xFF46, 0xC1)
+        3.times { bus.idle }
+
+        expect(bus.read(0xC000)).to eq(3)
+      end
+    end
+
+    context 'when somebody looks at the memory from outside in the first machine cycle' do
+      subject(:bus) { ScreenlessBus.with({ 0xC100 => [*1..160], 0xC000 => [0x77] }) }
+
+      it 'shows what is there' do
+        bus.write(0xFF46, 0xC1)
+        bus.read(0xFF80)
+
+        expect(bus.peek(0xC000)).to eq(0x77)
+      end
+    end
+
     context 'when the CPU reads while the source is video RAM' do
       subject(:bus) { ScreenlessBus.with({ 0x8000 => [*1..160], 0xC000 => [0x77] }, rom: { 0x4000 => [0x66] }) }
 
@@ -170,6 +204,37 @@ RSpec.describe Ruby::Gbc::OamDma do
       end
     end
 
+    context 'when the CPU writes while the source is the RAM of the cartridge' do
+      subject(:bus) { ScreenlessBus.with({ 0xA100 => [0b0000_1111] * 160 }) }
+
+      it 'puts the byte in OAM as it is' do
+        bus.write(0xFF46, 0xA1)
+        bus.read(0xFF80)
+        bus.write(0xC000, 0b0011_1100)
+        160.times { bus.read(0xFF80) }
+
+        expect([0xC000, 0xFE00].map { |address| bus.read(address) }).to eq([0, 0b0011_1100])
+      end
+    end
+
+    # The console starts 60 dots before the line 0, so the dot 616 is in the mode 3 of the line 1, and the last read in
+    # the mode 0 of the line 2. The lock of video RAM is for the CPU. SameBoy does the same (read_vram,
+    # https://github.com/LIJI32/SameBoy/blob/master/Core/memory.c).
+    context 'when the source is video RAM and the PPU is drawing' do
+      subject(:bus) { Ruby::Gbc::Console.new(cartridge:).bus }
+
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
+
+      it 'copies what is there' do
+        bus.write(0x8000, 0x12)
+        bus.idle_until(616)
+        bus.write(0xFF46, 0x80)
+        161.times { bus.read(0xFF80) }
+
+        expect(bus.read(0xFE00)).to eq(0x12)
+      end
+    end
+
     # Mooneye's `oam_dma_restart`, and Gambatte's `oamdma_src8000_srcchange0000_busyinc`.
     context 'when another starts while one runs' do
       subject(:bus) { ScreenlessBus.with({ 0xC100 => [*1..160], 0x8000 => [*11..170] }) }
@@ -189,6 +254,30 @@ RSpec.describe Ruby::Gbc::OamDma do
         bus.write(0xFF46, 0x80)
 
         expect(Array.new(162) { bus.read(0xFE00) }).to eq(([0xFF] * 161) + [11])
+      end
+    end
+
+    # The object 10 is in the line 1, and the PPU looks at it in the dot 23 of the line, before the DMA starts. Its
+    # tile, the byte 42, is copied in the machine cycle 44, after the line started to be drawn.
+    context 'when the table changes after a line used it' do
+      subject(:frame) { InterruptedFrame.new(objects: { 10 => [16 + 1, 8, 1, 0] }) }
+
+      it 'leaves the line as it was when the CPU spoils a byte' do
+        frame.go_to(line: 1, dot: 20)
+        frame.bus.write(0xFF46, 0xC1)
+        43.times { frame.bus.read(0xFF80) }
+        frame.bus.write(0xC000, 0)
+
+        expect(frame.finish[160, 8]).to all(eq(1))
+      end
+
+      it 'leaves the line as it was when another DMA starts' do
+        frame.go_to(line: 1, dot: 20)
+        frame.bus.write(0xFF46, 0xC1)
+        30.times { frame.bus.read(0xFF80) }
+        frame.bus.write(0xFF46, 0xC2)
+
+        expect(frame.finish[160, 8]).to all(eq(1))
       end
     end
 
@@ -238,6 +327,55 @@ RSpec.describe Ruby::Gbc::OamDma do
         end
 
         expect(bus.read(0xC000)).to eq(2)
+      end
+    end
+
+    # The first machine cycle at rest copies the last byte, and the DMA does not get to let OAM go.
+    context 'when the CPU goes to rest one machine cycle before the end' do
+      subject(:bus) { ScreenlessBus.with({ 0xC100 => [*1..160] }) }
+
+      it 'keeps OAM hidden all that time' do
+        bus.write(0xFF46, 0xC1)
+        160.times { bus.read(0xFF80) }
+        10.times { bus.rest }
+
+        expect(bus.peek(0xFE00)).to eq(0xFF)
+      end
+
+      it 'does the same if somebody looked at the memory from outside', :aggregate_failures do
+        bus.write(0xFF46, 0xC1)
+        160.times { bus.read(0xFF80) }
+        bus.rest
+        bus.peek(0xFF80)
+        10.times { bus.rest }
+
+        expect(bus.peek(0xFE00)).to eq(0xFF)
+      end
+    end
+
+    context 'when the DMA ended before the CPU goes to rest' do
+      subject(:bus) { ScreenlessBus.with({ 0xC100 => [*1..160] }) }
+
+      it 'leaves OAM free' do
+        bus.write(0xFF46, 0xC1)
+        162.times { bus.read(0xFF80) }
+        10.times { bus.rest }
+
+        expect(bus.peek(0xFE00)).to eq(1)
+      end
+    end
+
+    # The rest goes from the line 2 to the line 11, and the PPU draws them later.
+    context 'when the DMA ended before the CPU goes to rest and the lines after it have objects' do
+      subject(:frame) { InterruptedFrame.new(objects: { 0 => [16 + 6, 8, 1, 0] }) }
+
+      it 'does not hide the objects from the PPU' do
+        frame.go_to(line: 1, dot: 20)
+        frame.bus.write(0xFF46, 0xC1)
+        162.times { frame.bus.read(0xFF80) }
+        1000.times { frame.bus.rest }
+
+        expect(frame.finish[6 * 160, 8]).to all(eq(1))
       end
     end
 

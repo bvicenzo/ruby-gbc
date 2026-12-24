@@ -314,6 +314,20 @@ RSpec.describe Ruby::Gbc::Ppu do
       end
     end
 
+    # The palettes of the objects are not written after the clock starts.
+    context 'when there is an object and its palette is the one of the start' do
+      let(:position) { 0 }
+      let(:registers) { { 0xFF40 => 0b1001_0011, 0xFF47 => 0b11_10_01_00, 0xFF49 => 0b00_01_00_00 } }
+
+      it 'has the shades of that palette' do
+        (0x8010..0x801F).step(2) { |address| ppu.video_memory.write(address + 1, 0xFF) }
+        [16 + 9, 8, 1, 0b0001_0000].each_with_index { |byte, place| ppu.object_memory.write(0xFE00 + place, byte) }
+        ppu.catch_up((144 * 456) + 4)
+
+        expect(ppu.frame_buffer[9 * 160, 9]).to eq(([1] * 8) + [0])
+      end
+    end
+
     # The tall object is in the first 16 lines, and it moves at the end of the line 9, after its mode 3.
     context 'when object memory changes in the middle of the frame' do
       let(:position) { 0 }
