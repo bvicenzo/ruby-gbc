@@ -1,6 +1,6 @@
 # 06 — Interrupts, HALT and serial
 
-**Status:** in progress (base 57de46e)
+**Status:** done (2026-12-24)
 **Depends on:** [05](05-cpu-control-flow.md)
 **Loop:** plan loop, correctness loop
 
