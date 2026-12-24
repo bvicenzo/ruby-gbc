@@ -1010,17 +1010,14 @@ RSpec.describe Ruby::Gbc::Cpu do
     end
 
     # The rule of the hot paths (docs/architecture.md). Each opcode is followed by two zeros, which are its operand or
-    # NOPs. The program is in ROM, so its own writes cannot change it, and it is long enough for every step to run it.
+    # NOPs. The program is in ROM, so its own writes cannot change it, and it has 2000 instructions, because the matcher
+    # takes the 1000 steps twice.
     context 'when a program with every load runs on the real bus' do
       subject(:cpu) { described_class.new(bus:, registers: described_class::Registers.new(program_counter: 0x0150)) }
 
       let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge)) }
-      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(replaced_bytes: program)) }
-      let(:program) do
-        (opcodes.flat_map { |opcode| [opcode, 0x00, 0x00] } * 10)
-          .each_with_index
-          .to_h { |byte, position| [0x0150 + position, byte] }
-      end
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.with_program(instructions, length: 2_000)) }
+      let(:instructions) { opcodes.map { |opcode| [opcode, 0x00, 0x00] } }
       let(:opcodes) do
         [
           0x00, # NOP

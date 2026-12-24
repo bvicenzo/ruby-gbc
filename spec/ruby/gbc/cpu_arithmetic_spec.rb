@@ -944,10 +944,12 @@ RSpec.describe Ruby::Gbc::Cpu do
       end
     end
 
-    # After a subtraction only the flags count. A digit above 9 with no borrow means that the operands were not decimal.
+    # After a subtraction only the flags count. From the second example on, the values
+    # are those of 10 - 1, of 0 - 10, and of 0 - 99 - 1, where the last 1 is the carry of SBC.
     context 'when DAA corrects a subtraction' do
       subject(:cpu) { described_class.new(bus: FlatBus.new(0xC000 => 0x27), registers:) }
 
+      # Two decimal numbers cannot give this.
       context 'and nothing was borrowed' do
         let(:registers) { described_class::Registers.new(program_counter: 0xC000, accumulator: 0xAA, flags: 0x40) }
 
@@ -969,22 +971,22 @@ RSpec.describe Ruby::Gbc::Cpu do
       end
 
       context 'and the carry flag is on' do
-        let(:registers) { described_class::Registers.new(program_counter: 0xC000, accumulator: 0x60, flags: 0x50) }
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, accumulator: 0xF0, flags: 0x50) }
 
-        it 'subtracts $60, turns the zero flag on, and leaves the carry flag on' do
+        it 'subtracts $60, and leaves the carry flag on' do
           cpu.step
 
-          expect(cpu.registers).to have_attributes(accumulator: 0x00, flags: 0xD0)
+          expect(cpu.registers).to have_attributes(accumulator: 0x90, flags: 0x50)
         end
       end
 
       context 'and both are on' do
-        let(:registers) { described_class::Registers.new(program_counter: 0xC000, accumulator: 0x05, flags: 0x70) }
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, accumulator: 0x66, flags: 0x70) }
 
-        it 'subtracts $66, below zero' do
+        it 'subtracts $66, turns the zero flag on, and leaves the carry flag on' do
           cpu.step
 
-          expect(cpu.registers).to have_attributes(accumulator: 0x9F, flags: 0x50)
+          expect(cpu.registers).to have_attributes(accumulator: 0x00, flags: 0xD0)
         end
       end
     end
@@ -1297,18 +1299,15 @@ RSpec.describe Ruby::Gbc::Cpu do
       end
     end
 
-    # The rule of the hot paths (docs/architecture.md). Each opcode is followed by a zero, which is its operand or
-    # a NOP. The program is in ROM, so its own writes cannot change it, and it is long enough for every step to run it.
+    # The rule of the hot paths (docs/architecture.md). Each opcode is followed by a zero, which is its operand or a
+    # NOP. The program is in ROM, so its own writes cannot change it, and it has 2000 instructions, because the matcher
+    # takes the 1000 steps twice.
     context 'when a program with every arithmetic instruction runs on the real bus' do
       subject(:cpu) { described_class.new(bus:, registers: described_class::Registers.new(program_counter: 0x0150)) }
 
       let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge)) }
-      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(replaced_bytes: program)) }
-      let(:program) do
-        (opcodes.flat_map { |opcode| [opcode, 0x00] } * 10)
-          .each_with_index
-          .to_h { |byte, position| [0x0150 + position, byte] }
-      end
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.with_program(instructions, length: 2_000)) }
+      let(:instructions) { opcodes.map { |opcode| [opcode, 0x00] } }
       let(:opcodes) do
         [
           *(0x03..0x3B).step(0x08), # INC and DEC of pairs

@@ -14,6 +14,8 @@ module RomImage
   CODE_ADDRESSES = { cgb_flag: 0x0143, type: 0x0147, rom_size: 0x0148, ram_size: 0x0149 }.freeze
   CHECKSUMMED_ADDRESSES = (0x0134..0x014C)
   CHECKSUM_ADDRESS = 0x014D
+  # The first byte after the header.
+  PROGRAM_ADDRESS = 0x0150
 
   # The bytes of an image, as a binary String. `length` is its real size, and `codes` are the header's own codes, by the
   # names of CODE_ADDRESSES; without `cgb_flag`, $0143 is the 16th byte of the title. `replaced_bytes`, a hash of address
@@ -27,6 +29,14 @@ module RomImage
     replaced_bytes.each { |address, byte| image.setbyte(address, byte) }
 
     image
+  end
+
+  # An image with a program right after the header. Each instruction is a list of bytes; the program has `length` of them,
+  # taken in order and from the first again when they run out, so that a CPU can take that many steps inside it.
+  def self.with_program(instructions, length:)
+    program = instructions.cycle.first(length).flatten
+
+    build(replaced_bytes: program.each_with_index.to_h { |byte, position| [PROGRAM_ADDRESS + position, byte] })
   end
 
   # Each of the bytes subtracts itself and 1 from a checksum that starts at zero, so all of them at once subtract their

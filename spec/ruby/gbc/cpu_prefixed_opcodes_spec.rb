@@ -2140,10 +2140,9 @@ RSpec.describe Ruby::Gbc::Cpu do
     end
 
     context 'when SWAP B exchanges the halves of a byte' do
-      subject(:cpu) { described_class.new(bus:, registers:) }
+      subject(:cpu) { described_class.new(bus: FlatBus.new(0xC000 => 0xCB, 0xC001 => 0x30), registers:) }
 
       context 'and the byte is zero' do
-        let(:bus) { FlatBus.new(0xC000 => 0xCB, 0xC001 => 0x30) }
         let(:registers) { described_class::Registers.new(program_counter: 0xC000, register_b: 0x00, flags: 0x70) }
 
         it 'turns the zero flag on alone' do
@@ -2154,7 +2153,6 @@ RSpec.describe Ruby::Gbc::Cpu do
       end
 
       context 'and the byte is not zero' do
-        let(:bus) { FlatBus.new(0xC000 => 0xCB, 0xC001 => 0x30) }
         let(:registers) { described_class::Registers.new(program_counter: 0xC000, register_b: 0x1F, flags: 0xF0) }
 
         it 'turns every flag off, the carry flag too' do
@@ -2166,10 +2164,9 @@ RSpec.describe Ruby::Gbc::Cpu do
     end
 
     context 'when BIT 7, B looks at a bit' do
-      subject(:cpu) { described_class.new(bus:, registers:) }
+      subject(:cpu) { described_class.new(bus: FlatBus.new(0xC000 => 0xCB, 0xC001 => 0x78), registers:) }
 
       context 'and it is off, with the carry flag off' do
-        let(:bus) { FlatBus.new(0xC000 => 0xCB, 0xC001 => 0x78) }
         let(:registers) { described_class::Registers.new(program_counter: 0xC000, register_b: 0x7F, flags: 0x40) }
 
         it 'turns the zero and the half-carry flags on, and leaves the byte and the carry flag alone' do
@@ -2180,7 +2177,6 @@ RSpec.describe Ruby::Gbc::Cpu do
       end
 
       context 'and it is on, with the carry flag on' do
-        let(:bus) { FlatBus.new(0xC000 => 0xCB, 0xC001 => 0x78) }
         let(:registers) { described_class::Registers.new(program_counter: 0xC000, register_b: 0x80, flags: 0xD0) }
 
         it 'turns the zero flag off and the half-carry flag on, and leaves the byte and the carry flag alone' do
@@ -2192,10 +2188,9 @@ RSpec.describe Ruby::Gbc::Cpu do
     end
 
     context 'when RES 0, B turns a bit off' do
-      subject(:cpu) { described_class.new(bus:, registers:) }
+      subject(:cpu) { described_class.new(bus: FlatBus.new(0xC000 => 0xCB, 0xC001 => 0x80), registers:) }
 
       context 'and every flag was off' do
-        let(:bus) { FlatBus.new(0xC000 => 0xCB, 0xC001 => 0x80) }
         let(:registers) { described_class::Registers.new(program_counter: 0xC000, register_b: 0x01, flags: 0x00) }
 
         it 'gives zero, and leaves them off' do
@@ -2206,7 +2201,6 @@ RSpec.describe Ruby::Gbc::Cpu do
       end
 
       context 'and every flag was on' do
-        let(:bus) { FlatBus.new(0xC000 => 0xCB, 0xC001 => 0x80) }
         let(:registers) { described_class::Registers.new(program_counter: 0xC000, register_b: 0xFF, flags: 0xF0) }
 
         it 'leaves the other bits and the flags on' do
@@ -2218,10 +2212,9 @@ RSpec.describe Ruby::Gbc::Cpu do
     end
 
     context 'when SET 0, B turns a bit on' do
-      subject(:cpu) { described_class.new(bus:, registers:) }
+      subject(:cpu) { described_class.new(bus: FlatBus.new(0xC000 => 0xCB, 0xC001 => 0xC0), registers:) }
 
       context 'and every flag was off' do
-        let(:bus) { FlatBus.new(0xC000 => 0xCB, 0xC001 => 0xC0) }
         let(:registers) { described_class::Registers.new(program_counter: 0xC000, register_b: 0x00, flags: 0x00) }
 
         it 'leaves the other bits and the flags off' do
@@ -2232,7 +2225,6 @@ RSpec.describe Ruby::Gbc::Cpu do
       end
 
       context 'and every flag was on' do
-        let(:bus) { FlatBus.new(0xC000 => 0xCB, 0xC001 => 0xC0) }
         let(:registers) { described_class::Registers.new(program_counter: 0xC000, register_b: 0x01, flags: 0xF0) }
 
         it 'leaves a bit that was on as it was, and the flags on' do
@@ -2243,18 +2235,14 @@ RSpec.describe Ruby::Gbc::Cpu do
       end
     end
 
-    # The rule of the hot paths (docs/architecture.md). The program is in ROM, so its own writes cannot change it, and it is
-    # long enough for every step to run it.
+    # The rule of the hot paths (docs/architecture.md). The program is in ROM, so its own writes cannot change it, and
+    # it has 2000 instructions, because the matcher takes the 1000 steps twice.
     context 'when a program with every opcode of the $CB table runs on the real bus' do
       subject(:cpu) { described_class.new(bus:, registers: described_class::Registers.new(program_counter: 0x0150)) }
 
       let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge)) }
-      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(replaced_bytes: program)) }
-      let(:program) do
-        (opcodes.flat_map { |opcode| [0xCB, opcode] } * 10)
-          .each_with_index
-          .to_h { |byte, position| [0x0150 + position, byte] }
-      end
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.with_program(instructions, length: 2_000)) }
+      let(:instructions) { opcodes.map { |opcode| [0xCB, opcode] } }
       let(:opcodes) { [*0x00..0xFF] }
 
       it('creates no object') { expect { 1_000.times { cpu.step } }.to allocate_nothing }
