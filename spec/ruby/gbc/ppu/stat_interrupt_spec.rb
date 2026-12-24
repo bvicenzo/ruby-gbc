@@ -243,6 +243,21 @@ RSpec.describe Ruby::Gbc::Ppu::StatInterrupt do
       end
     end
 
+    # In the line 0 mode 2 lasts only an instant, but it requests its interrupt.
+    context 'when line 0 starts, with the source of mode 2' do
+      # The write itself may request one, because of the bug of the DMG.
+      before do
+        stat.write(150 * 456, 0b0010_0000)
+        interrupts.write(0xFF0F, 0)
+      end
+
+      it 'requests the interrupt' do
+        stat.catch_up(70_224 + 4)
+
+        expect(interrupts.read(0xFF0F)).to eq(0b1110_0010)
+      end
+    end
+
     context 'when two deadlines came' do
       before { stat.write(100, 0b0010_0000) }
 

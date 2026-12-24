@@ -281,6 +281,31 @@ RSpec.describe Ruby::Gbc::OamDma do
       end
     end
 
+    # The PPU reads the object, whose first column is the 158 of the line 1, while the DMA starts. To say when mode 0
+    # comes, it draws up to some dots ahead.
+    context 'when the PPU draws ahead while it starts' do
+      # With no look ahead, and with one after each instruction. The attributes are read some dots after the DMA starts,
+      # or just after it.
+      subject(:pictures) do
+        [0, 1].map do |looks|
+          [240, 244].map do |first_dot|
+            frame = InterruptedFrame.new(objects: { 0 => [16 + 1, 166, 1, 0] })
+            frame.bus.write(0xFF41, 0b0000_1000)
+            frame.go_to(line: 1, dot: first_dot)
+            frame.bus.write(0xFF46, 0xC2)
+            frame.bus.read(0xFF80)
+            looks.times { frame.look_ahead }
+            frame.bus.idle
+            looks.times { frame.look_ahead }
+            20.times { frame.bus.read(0xFF80) }
+            frame.finish[160, 160]
+          end
+        end
+      end
+
+      it('gives the same picture as if it did not') { expect(pictures.first).to eq(pictures.last) }
+    end
+
     context 'when a whole DMA runs' do
       subject(:bus) { ScreenlessBus.with({}) }
 

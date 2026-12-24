@@ -34,7 +34,7 @@ Out: the CGB's differences (plan 26).
 It does not compute it. A formula would have to repeat all that delays a pixel: the scroll, the window, up to 10
 objects, and every write in the middle of the line. The renderer already does all that, so it is the one that is asked.
 
-- A read of STAT, or an access to video RAM or OAM, before the dot 252 of a line needs no answer: no line is shorter.
+- A read of STAT, or an access to video RAM or OAM, before the dot 253 of a line needs no answer: no line is shorter.
   After it, the renderer draws up to that dot, and says whether the line is over.
 - The interrupt of mode 0 needs the answer before it happens. So the PPU sets its next event for the first dot in which
   the line could end, as if nothing else would delay it. If by then something has, it sets another. An object or a
@@ -42,7 +42,10 @@ objects, and every write in the middle of the line. The renderer already does al
 
 ## When a tile and an object are read
 
-The dots count from the one in which the fetcher starts. Each read takes two dots, and what counts is the second.
+The dots count from the one in which the fetcher starts. Each read takes two dots, and what counts is the second. The
+order of the reads is that of [Pixel FIFO](https://gbdev.io/pandocs/pixel_fifo.html#fifo-pixel-fetcher), and the dots are
+SameBoy's ([display.c](https://github.com/LIJI32/SameBoy/blob/master/Core/display.c), `advance_fetcher_state_machine` and
+`GB_display_run`). Mealybug's `m3_lcdc_tile_sel_change` and `m3_lcdc_obj_size_change` judge them.
 
 | Dot | Tile of the background or of the window | Object, from when the queue has pixels and the tile is ready |
 |---|---|---|
@@ -50,8 +53,8 @@ The dots count from the one in which the fetcher starts. Each read takes two dot
 | 1 | its number, from the map | the number of its tile and its attributes |
 | 3 | its low byte | |
 | 4 | | its low byte |
-| 5 | its high byte | |
-| 6 | the row goes into the queue, if this is empty | its high byte, and the next pixel comes out |
+| 5 | its high byte; then the row goes into the queue, if this is empty | |
+| 6 | the first of those pixels comes out | its high byte, and the next pixel comes out |
 
 An object stops the pixels when the next one to come out is its first column. First the fetcher finishes its tile, and
 then the object takes 6 dots.
@@ -156,7 +159,7 @@ All of them are SameBoy's, and each has a picture of Mealybug that needs it:
 
 ## Manual test
 
-1. Run `bundle exec rake test_roms:report`. Expected: the PPU table of `docs/test-roms.md`, with the passing count of
+1. Run `RUBYOPT=--yjit bundle exec rake test_roms:report`. Expected: the PPU table of `docs/test-roms.md`, with the passing count of
    the plan.
 2. Run `bundle exec rake test_roms:compare ROM='mealybug-tearoom-tests/ppu/m3_scx_low_3_bits.gb'`. Expected:
    "identical".

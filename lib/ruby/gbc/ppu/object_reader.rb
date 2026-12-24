@@ -19,9 +19,6 @@ module Ruby
         LOW_READ = 4
         LAST_DOT = 5
 
-        # In the first two dots the fetcher of the background still moves.
-        DOTS_SHARED_WITH_FETCHER = 2
-
         TILE_SHIFT = 4
         BYTES_PER_ROW = 2
         ROW_MASK = ObjectSearch::HEIGHT - 1
@@ -77,8 +74,6 @@ module Ruby
 
         # Whether at least one of its dots is over.
         def started? = @dot.positive?
-
-        def shares_dot_with_fetcher? = @dot < DOTS_SHARED_WITH_FETCHER
 
         # One dot of the reading.
         def advance

@@ -50,8 +50,7 @@ module Ruby
         @bus.share_with(self)
       end
 
-      # An access is about to end at this dot, so the copy starts now if its time has come. It may be late: an interrupt
-      # keeps the CPU busy for some machine cycles before the first access.
+      # A machine cycle of the CPU is about to end at this dot, so the copy starts now if its time has come.
       def catch_up(dot)
         start_copy if @starting && dot > @next_start
       end
@@ -94,13 +93,17 @@ module Ruby
 
       private
 
+      # The PPU may still need what was there until the end of the machine cycle that copies the first byte. The one after
+      # it does not: by then the CPU has used the bus, or been busy or at rest, and any of the three starts the copy. So
+      # the picture does not depend on when the PPU draws.
+      #
       # Nobody can see a byte before the others, because the CPU and the PPU do not reach OAM until the end, and nothing
       # can change the source, because the writes to it are conflicts. So they are all copied now.
       def start_copy
         @starting = false
         @start = @next_start
         @end = @start + DOTS
-        copy_from(0, @start)
+        copy_from(0, @start + DOTS_PER_BYTE)
       end
 
       # The bytes change after this dot.

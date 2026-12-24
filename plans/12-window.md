@@ -88,6 +88,8 @@ Two values of WX are special:
 4. **WY is compared at a write too.** Pan Docs has the comparison only when a line starts. Mealybug's `m2_win_en_toggle`
    fails without the other, and SameBoy does the same. The exact dot at the start of a line, 1, is SameBoy's; no picture
    judges it.
+   [Plan 14](14-mode-3-timing.md) found ROMs that judge it: it is the dot 0, and the comparison after a write comes a dot
+   later.
 5. **A write to WX counts one dot later than the other registers.** Mealybug's `m3_wx_6_change` fails with a dot more
    and with a dot less.
 6. **With WX = 0, a fine scroll of `n` cuts `n` + 1 pixels more, and not `n`.** Pan Docs says that the window goes

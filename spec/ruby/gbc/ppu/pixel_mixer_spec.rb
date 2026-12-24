@@ -185,26 +185,18 @@ RSpec.describe Ruby::Gbc::Ppu::PixelMixer do
       expect(picture.drawn_frame[(2 * 160) + 157, 4]).to eq([0, 3, 3, 0])
     end
 
+    it 'does it for as many columns as the screen is behind' do
+      2.times { mixer.fall_behind }
+      mixer.put_pixel(2, 159, 3)
+      mixer.finish_line(2)
+
+      expect(picture.drawn_frame[(2 * 160) + 156, 5]).to eq([0, 3, 3, 3, 0])
+    end
+
     it 'changes nothing in a line that is whole' do
       mixer.put_pixel(2, 158, 3)
 
       expect { mixer.finish_line(2) }.not_to(change { picture.drawn_frame.sum })
-    end
-  end
-
-  describe '#free_line?' do
-    subject(:mixer) { described_class.new(picture:, object_line:) }
-
-    let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
-    let(:object_line) { ObjectLineImage.with_no_object }
-
-    it 'is false from the first object on' do
-      expect { object_line.lay(100, ObjectLineImage::ALL_OF_COLOUR_1, 0) }
-        .to change(mixer, :free_line?).from(true).to(false)
-    end
-
-    it('is false while the screen is behind') do
-      expect { mixer.fall_behind }.to change(mixer, :free_line?).from(true).to(false)
     end
   end
 

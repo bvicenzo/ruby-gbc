@@ -76,6 +76,7 @@ module Ruby
       # A machine cycle in which the CPU does not access memory, because it is busy inside.
       def idle
         @elapsed_dots += @dots_per_machine_cycle
+        @oam_dma.catch_up(@elapsed_dots) if @shared
       end
 
       # A machine cycle of a CPU at rest.

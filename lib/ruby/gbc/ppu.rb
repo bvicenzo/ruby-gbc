@@ -5,7 +5,8 @@ module Ruby
     # The PPU, the part that draws the picture: its registers, its two memories, and the time of its routine
     # (https://gbdev.io/pandocs/Rendering.html). It does nothing at each dot. When a program asks where it is, it
     # computes that from the clock; it has a `deadline`, the next time that it has something to request; and the renderer
-    # draws only when a write is about to change the picture, or when the frame ends.
+    # draws only when a write is about to change the picture, when the frame ends, or when somebody has to know whether a
+    # line is over.
     class Ppu
       # https://gbdev.io/pandocs/LCDC.html
       LCD_CONTROL = 0xFF40

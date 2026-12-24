@@ -43,6 +43,7 @@ module Ruby
           @row = BEFORE_FIRST_ROW
           @frame_reached = false
           @waiting = false
+          @covers_line = false
           find_start_column
         end
 
@@ -95,9 +96,10 @@ module Ruby
         end
 
         # The last position in which 8 pixels can come out before the window, or any of its rules, has something to do. If
-        # that is all behind `position`, or if the window cannot come in this frame, it is `NOWHERE`: there is no limit.
+        # that is all behind `position`, or if the window is not in this line and cannot come, it is `NOWHERE`: there is
+        # no limit.
         def last_position_before(position)
-          return NOWHERE unless @frame_reached
+          return NOWHERE unless @frame_reached || @covers_line
 
           start = @window_x - COLUMNS_BEFORE_SCREEN
 
@@ -111,10 +113,10 @@ module Ruby
 
         # The pixels of a line are about to come out. Says whether the window that waited covers it.
         def start_drawing
-          covers_line = @waiting && @enabled
+          @covers_line = @waiting && @enabled
           @waiting = false
 
-          covers_line
+          @covers_line
         end
 
         # The last pixel of a line came out. `shown` says whether the window was in it. If it was not, starting to wait

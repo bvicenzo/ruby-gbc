@@ -104,10 +104,9 @@ module Ruby
         def last_whole_tile
           return NO_POSITION unless @mixer.free_tile?(@position)
 
-          last = [@object_reader.next_column - COLUMNS_BEFORE_SCREEN - TILE_WIDTH, LAST_TILE_COLUMN].min
-          last = [last, @window.last_position_before(@position)].min
+          before_object = @object_reader.next_column - COLUMNS_BEFORE_SCREEN - TILE_WIDTH
 
-          @mixer.free_line? || last < @position ? last : @position
+          [before_object, @window.last_position_before(@position), LAST_TILE_COLUMN].min
         end
 
         def draw_tiles(dot, last_position)
@@ -116,6 +115,7 @@ module Ruby
 
         def draw_tile
           @mixer.put_tile(@line, @position, @queue.pixels)
+          @window_starting = false
           @position += TILE_WIDTH
           @next_dot += TILE_WIDTH
           return @finished = true if @position == Picture::WIDTH
@@ -183,10 +183,10 @@ module Ruby
 
         # First the tile has to be ready, and then the object is read. No pixel comes out.
         def read_object
-          return run_fetcher unless @object_reader.started? || @queue.object_allowed?
+          ready = @object_reader.started? || @queue.object_allowed?
+          run_fetcher
 
-          run_fetcher if @object_reader.shares_dot_with_fetcher?
-          @object_reader.advance
+          @object_reader.advance if ready
         end
 
         def take_pixel

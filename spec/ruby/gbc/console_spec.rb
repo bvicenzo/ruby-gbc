@@ -184,8 +184,6 @@ RSpec.describe Ruby::Gbc::Console do
     end
   end
 
-  # Video RAM starts empty, without the logo that the boot ROM leaves there, so the first picture is white
-  # (docs/architecture.md, Known gaps).
   # The program does nothing, so the screen is what the boot ROM left: a black logo on white. Its first tile is in the
   # column 32 of the line 64, and has 4 black pixels there.
   describe '#frame_buffer' do

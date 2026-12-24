@@ -121,26 +121,28 @@ and the comparison follows it there, not our console:
 ### How many pass
 
 `RUBYOPT=--yjit bundle exec rake test_roms:report` runs the ROMs about the timing, the interrupts and the picture for the
-DMG, and writes this table. It has those that do not pass too, and the next table says why.
+DMG, and writes this table. The next one says why the others fail. "Not run" are those whose cartridge has a chip that
+the emulator does not know yet (plan 17). Gambatte has more folders, which wait for their plans: `sound`, `speedchange`
+and others.
 
 <!-- report -->
-| ROMs | Pass | Of | The others |
-|---|---:|---:|---|
-| Mooneye, `acceptance/ppu` | 12 | 12 |  |
-| Mooneye, timer and interrupts | 14 | 14 |  |
-| Mooneye, OAM DMA | 5 | 6 | `sources-GS` |
-| The older Mooneye, `acceptance/gpu` | 47 | 47 |  |
-| GBMicrotest, timer | 58 | 58 |  |
-| GBMicrotest, mode 0, objects and window | 166 | 166 |  |
-| Mealybug, pictures of the DMG | 23 | 24 | `m3_lcdc_win_en_change_multiple_wx` |
-| `dmg-acid2` and `strikethrough` | 1 | 2 | `strikethrough` |
-| Gambatte, pictures of the DMG | 125 | 133 | `dmgpalette_during_m3_3`, `dmgpalette_during_m3_4`, `dmgpalette_during_m3_5`, `dmgpalette_during_m3_scx1_4`, `lycint_dmgpalette_during_m3_3`, `lycint_dmgpalette_during_m3_4`, `dmgpalette_during_m3_4`, `dmgpalette_during_m3_5` |
-| Gambatte, `tima`, `div` and `serial` | 151 | 151 |  |
-| Gambatte, `window` | 183 | 185 | `late_wy_FFto2_ly2_scx3_3_dmg08_cgb04c_out0`, `m2int_wxA6_spxA7_m0irq_2_dmg08_cgb04c_out2` |
-| Gambatte, `sprites` | 95 | 96 | `10spritesPrLine_10xposA7_m0irq_2_dmg08_cgb04c_out2` |
-| Gambatte, `oamdma` and `oam_access` | 250 | 418 | `late_sp00x_1_dmg08_cgb04c_out0`, `late_sp00x_2_dmg08_cgb04c_out3`, `late_sp00y_1_dmg08_cgb04c_out3`, `late_sp00y_2_dmg08_cgb04c_out0`, `late_sp01x_1_dmg08_cgb04c_out0`, `late_sp01x_2_dmg08_cgb04c_out3`, `late_sp01y_1_dmg08_cgb04c_out3`, `late_sp01y_2_dmg08_cgb04c_out0`, `late_sp02x_1_dmg08_cgb04c_out0`, `late_sp02x_2_dmg08_cgb04c_out3` and 158 more |
-| Gambatte, `halt` and `irq_precedence` | 82 | 95 | `late_m0int_halt_m0stat_scx2_3a_dmg08_cgb04c_out0`, `late_m0int_halt_m0stat_scx3_2b_dmg08_cgb04c_out2`, `late_m0int_halt_m0stat_scx3_3a_dmg08_cgb04c_out0`, `late_m0int_halt_m0stat_scx3_3b_dmg08_out0_cgb04c_out2`, `late_m0irq_halt_dec_scx2_2_dmg08_cgb04c_out6`, `late_m0irq_halt_dec_scx3_2_dmg08_cgb04c_out6`, `late_m0irq_halt_m0stat_scx3_2b_dmg08_cgb04c_out2`, `late_m0irq_halt_m0stat_scx3_3b_dmg08_cgb04c_out2`, `late_m0irq_retrigger_scx1_1_dmg08_cgb04c_outE2`, `late_m0irq_vs_tima_scx2_1_dmg08_cgb04c_out4` and 3 more |
-| Gambatte, STAT, LY and mode 3 | 631 | 639 | `enable_wxA6_2x_spxA7_3_dmg08_cgb04c_out2`, `lycdisable_ff45_scx3_3_dmg08_cgb04c_out0`, `lyc147++_ly148_push_m1irq_late_enable_dmg08_cgb04c_out3`, `lyc147_ly148_push_m1irq_late_enable_dmg08_cgb04c_out2`, `lyc148_ly148_push_m1irq_late_enable_dmg08_cgb04c_out0`, `m2int_m0irq_scx3_ifw_2_dmg08_cgb04c_out0`, `m2int_m0irq_scx3_ifw_4_dmg08_cgb04c_out0`, `m0statwirq_scx2_2_dmg08_out2` |
+| ROMs | Pass | Fail | Not run | Those that fail |
+|---|---:|---:|---:|---|
+| Mooneye, `acceptance/ppu` | 12 | 0 | 0 |  |
+| Mooneye, timer and interrupts | 14 | 0 | 0 |  |
+| Mooneye, OAM DMA | 5 | 0 | 1 |  |
+| The older Mooneye, `acceptance/gpu` | 47 | 0 | 0 |  |
+| GBMicrotest, timer | 58 | 0 | 0 |  |
+| GBMicrotest, mode 0, objects and window | 166 | 0 | 0 |  |
+| Mealybug, pictures of the DMG | 23 | 1 | 0 | `m3_lcdc_win_en_change_multiple_wx` |
+| `dmg-acid2` and `strikethrough` | 1 | 1 | 0 | `strikethrough` |
+| Gambatte, pictures of the DMG | 125 | 8 | 0 | `dmgpalette_during_m3_3`, `dmgpalette_during_m3_4`, `dmgpalette_during_m3_5`, `dmgpalette_during_m3_scx1_4`, `lycint_dmgpalette_during_m3_3`, `lycint_dmgpalette_during_m3_4`, `dmgpalette_during_m3_4`, `dmgpalette_during_m3_5` |
+| Gambatte, `tima`, `div` and `serial` | 151 | 0 | 0 |  |
+| Gambatte, `window` | 183 | 2 | 0 | `late_wy_FFto2_ly2_scx3_3_dmg08_cgb04c_out0`, `m2int_wxA6_spxA7_m0irq_2_dmg08_cgb04c_out2` |
+| Gambatte, `sprites` | 95 | 1 | 0 | `10spritesPrLine_10xposA7_m0irq_2_dmg08_cgb04c_out2` |
+| Gambatte, `oamdma` and `oam_access` | 250 | 23 | 145 | `oamdma_late_halt_stat_2_dmg08_cgb04c_out3`, `oamdma_src0000_busypopFEFF_dmg08_cgb04c_out6576FFEF`, `oamdma_src0000_busypushFF01_dmg08_out657600DF_cgb04c_out657612DF`, `oamdma_src7F00_busypopFEFF_dmg08_cgb04c_out6576FFEF`, `oamdma_src7F00_busypushFF01_dmg08_out657600DF_cgb04c_out657612DF`, `oamdma_src8000_busypopFEFF_dmg08_cgb04c_out6576FFEF`, `oamdma_src8000_busypushFF01_dmg08_out657600DF_cgb04c_out657612DF`, `oamdma_src9F00_busypopFEFF_dmg08_cgb04c_out6576FFEF`, `oamdma_src9F00_busypushFF01_dmg08_out657600DF_cgb04c_out657612DF`, `oamdma_srcC000_busypopFEFF_dmg08_cgb04c_out6576FFEF` and 13 more |
+| Gambatte, `halt` and `irq_precedence` | 82 | 13 | 0 | `late_m0int_halt_m0stat_scx2_3a_dmg08_cgb04c_out0`, `late_m0int_halt_m0stat_scx3_2b_dmg08_cgb04c_out2`, `late_m0int_halt_m0stat_scx3_3a_dmg08_cgb04c_out0`, `late_m0int_halt_m0stat_scx3_3b_dmg08_out0_cgb04c_out2`, `late_m0irq_halt_dec_scx2_2_dmg08_cgb04c_out6`, `late_m0irq_halt_dec_scx3_2_dmg08_cgb04c_out6`, `late_m0irq_halt_m0stat_scx3_2b_dmg08_cgb04c_out2`, `late_m0irq_halt_m0stat_scx3_3b_dmg08_cgb04c_out2`, `late_m0irq_retrigger_scx1_1_dmg08_cgb04c_outE2`, `late_m0irq_vs_tima_scx2_1_dmg08_cgb04c_out4` and 3 more |
+| Gambatte, STAT, LY and mode 3 | 631 | 8 | 0 | `enable_wxA6_2x_spxA7_3_dmg08_cgb04c_out2`, `lycdisable_ff45_scx3_3_dmg08_cgb04c_out0`, `lyc147++_ly148_push_m1irq_late_enable_dmg08_cgb04c_out3`, `lyc147_ly148_push_m1irq_late_enable_dmg08_cgb04c_out2`, `lyc148_ly148_push_m1irq_late_enable_dmg08_cgb04c_out0`, `m2int_m0irq_scx3_ifw_2_dmg08_cgb04c_out0`, `m2int_m0irq_scx3_ifw_4_dmg08_cgb04c_out0`, `m0statwirq_scx2_2_dmg08_out2` |
 <!-- /report -->
 
 ### One by one
@@ -190,6 +192,8 @@ DMG, and writes this table. It has those that do not pass too, and the next tabl
 | `gambatte/oamdma`: `late_sp00x_2`, `late_sp39x_1` and `oamdma_late_halt_stat_2` | DMG | fails | | known gaps |
 | `gambatte/oamdma`: 4 of `oamdma_srcFE00_*` | DMG | cannot pass | | they read work RAM that no program wrote, and ours starts with zeros |
 | `gambatte/sprites`: 95 of 96 | DMG | passes | 14 | |
+| `gambatte`: `halt/late_m0*`, `irq_precedence/late_m0irq_*`, `m2int_m0irq_scx3_ifw_*`, `m0statwirq_scx2_2` and `lycdisable_ff45_scx3_3` | DMG | fails | | a known gap: a write or a HALT in the very machine cycle in which mode 0 starts |
+| `gambatte`: `enable_wxA6_2x_spxA7_3`, `m2int_wxA6_spxA7_m0irq_2`, `10spritesPrLine_10xposA7_m0irq_2` and `late_wy_FFto2_ly2_scx3_3` | DMG | fails | | known gaps of one dot: an object or a window at the very end of a line, and a WY written just before the window |
 | `strikethrough/strikethrough.gb` | DMG | fails | | a known gap: an OAM DMA in the middle of mode 3; 7 pixels differ |
 | `gambatte`: 47 of `bgtiledata`, `bgtilemap`, `scy` and `scx_during_m3`, with `spx` in the name | DMG | passes | 14 | |
 | `gambatte`: 39 of `scx_during_m3` and 12 of `scy` | DMG | passes | 11 |  |

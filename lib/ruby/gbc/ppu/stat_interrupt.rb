@@ -8,8 +8,8 @@ module Ruby
       # Four things can ask for the interrupt: the modes 0, 1 and 2, and the line of LYC. They share one wire, which is
       # high while any of those selected in STAT holds, and the interrupt is requested when the wire goes from low to
       # high (https://gbdev.io/pandocs/Interrupt_Sources.html#int-48--stat-interrupt). What the wire is depends only on
-      # the position in the frame and on the registers, so nothing is done at each dot: at a `deadline`, when a selected
-      # source starts to hold, we look whether the wire was low just before.
+      # the position in the frame, on the registers and on whether the line is drawn, so nothing is done at each dot: at a
+      # `deadline`, when a selected source starts to hold, or may start, we look whether the wire was low just before.
       #
       # Where it does not follow the modes that STAT says, the source is SameBoy
       # (https://github.com/LIJI32/SameBoy/blob/master/Core/display.c), with TCAGBD, 8.9 to 8.11.

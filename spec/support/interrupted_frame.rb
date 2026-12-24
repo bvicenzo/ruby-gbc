@@ -30,6 +30,12 @@ class InterruptedFrame
     @bus.idle_until(START + (line * TIMING::DOTS_PER_LINE) + dot)
   end
 
+  # What the console does after each instruction: the devices say what they will request until the end of the next
+  # machine cycle.
+  def look_ahead
+    @console.interrupts.catch_up_devices(@bus.elapsed_dots + Ruby::Gbc::Bus::DOTS_PER_MACHINE_CYCLE)
+  end
+
   # Reading IF makes the PPU end the frame. Gives its picture.
   def finish
     @bus.idle_until(START + VBLANK + TIMING::LINE_SETTLED)

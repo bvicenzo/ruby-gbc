@@ -4,8 +4,9 @@ module Ruby
   module Gbc
     class Ppu
       # Draws the frames, line after line, with the `LineDrawer`. It works late: nobody sees a pixel before the frame
-      # ends, so it stays behind the clock until something that changes the picture is about to be written, or until the
-      # frame ends, and then catches up (docs/architecture.md, Rendering). It knows from which dot on each write counts.
+      # ends, so it stays behind the clock until something that changes the picture is about to be written, until the
+      # frame ends, or until it is asked whether a line is over, and then catches up (docs/architecture.md, Rendering).
+      # It knows from which dot on each write counts.
       class Renderer
         DOTS_PER_LINE = FrameTiming::DOTS_PER_LINE
         VBLANK_LENGTH = (FrameTiming::LINES_PER_FRAME - Picture::HEIGHT) * DOTS_PER_LINE

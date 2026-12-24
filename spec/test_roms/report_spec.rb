@@ -21,9 +21,9 @@ RSpec.describe TestRoms::Report do
 
       it 'has how many of each group pass, and the names of the others' do
         expect(report.to_markdown).to eq(<<~MARKDOWN)
-          | ROMs | Pass | Of | The others |
-          |---|---:|---:|---|
-          | A suite | 2 | 3 | `poor_1` |
+          | ROMs | Pass | Fail | Not run | Those that fail |
+          |---|---:|---:|---:|---|
+          | A suite | 2 | 1 | 0 | `poor_1` |
         MARKDOWN
       end
     end
@@ -45,10 +45,10 @@ RSpec.describe TestRoms::Report do
 
       after { FileUtils.remove_entry(directory) }
 
-      it('does not count them') { expect(report.to_markdown).to include('| A suite | 1 | 1 |  |') }
+      it('does not count them') { expect(report.to_markdown).to include('| A suite | 1 | 0 | 0 |  |') }
     end
 
-    context 'when a judge cannot judge a ROM' do
+    context 'when a cartridge has a chip that the emulator does not know' do
       subject(:report) { described_class.new(groups: [group], directory:) }
 
       let(:directory) { Dir.mktmpdir }
@@ -59,8 +59,8 @@ RSpec.describe TestRoms::Report do
 
       after { FileUtils.remove_entry(directory) }
 
-      it 'counts it as one that does not pass' do
-        expect(report.to_markdown).to include('| A suite | 0 | 1 | `strange` |')
+      it 'counts it apart' do
+        expect(report.to_markdown).to include('| A suite | 0 | 0 | 1 |  |')
       end
     end
 
@@ -75,6 +75,71 @@ RSpec.describe TestRoms::Report do
       after { FileUtils.remove_entry(directory) }
 
       it('names only the first') { expect(report.to_markdown).to match(/`rom_10`, .*`rom_19` and 26 more \|$/) }
+    end
+  end
+
+  # The table of the document is right only if these are.
+  describe 'the judges and the filters of its groups' do
+    context(
+      'when a ROM says its answer',
+      test_rom: %w[mooneye-test-suite/acceptance/ppu/stat_irq_blocking.gb gbmicrotest/stat_write_glitch_l154_d.gb]
+    ) do
+      it 'is true if it passed, and false if it did not', :aggregate_failures do
+        expect(described_class::ANSWERS.call(test_rom_path('mooneye-test-suite/acceptance/ppu/stat_irq_blocking.gb')))
+          .to be(true)
+        expect(described_class::ANSWERS.call(test_rom_path('gbmicrotest/stat_write_glitch_l154_d.gb'))).to be(false)
+      end
+    end
+
+    context 'when a ROM draws a picture', test_rom: %w[dmg-acid2/dmg-acid2.gb bully/bully.gb] do
+      it 'is true if it is that of the suite, and false if not', :aggregate_failures do
+        expect(described_class::PICTURE.call(test_rom_path('dmg-acid2/dmg-acid2.gb'))).to be(true)
+        expect(described_class::PICTURE.call(test_rom_path('bully/bully.gb'))).to be(false)
+      end
+    end
+
+    # The second is one of the known gaps.
+    context(
+      'when a ROM draws digits',
+      test_rom: %w[
+        gambatte/window/m2int_wxA6_m0irq_2_dmg08_cgb04c_out2.gbc
+        gambatte/window/m2int_wxA6_spxA7_m0irq_2_dmg08_cgb04c_out2.gbc
+      ]
+    ) do
+      it 'is true if they are those of its name, and false if not', :aggregate_failures do
+        expect(described_class::DIGITS.call(test_rom_path('gambatte/window/m2int_wxA6_m0irq_2_dmg08_cgb04c_out2.gbc')))
+          .to be(true)
+        expect(
+          described_class::DIGITS.call(test_rom_path('gambatte/window/m2int_wxA6_spxA7_m0irq_2_dmg08_cgb04c_out2.gbc'))
+        ).to be(false)
+      end
+    end
+
+    context 'when the name of a ROM has the answer of a console' do
+      it 'takes only those with one for the DMG', :aggregate_failures do
+        expect(described_class::WITH_DMG_ANSWER.call('a/late_1_dmg08_cgb04c_out3.gbc')).to be(true)
+        expect(described_class::WITH_DMG_ANSWER.call('a/late_1_dmg08_out3_cgb04c_out0.gbc')).to be(true)
+        expect(described_class::WITH_DMG_ANSWER.call('a/late_1_cgb04c_out3.gbc')).to be(false)
+        expect(described_class::WITH_DMG_ANSWER.call('a/late_1.gbc')).to be(false)
+      end
+    end
+
+    context 'when there are pictures next to a ROM' do
+      let(:directory) { Dir.mktmpdir }
+
+      before do
+        %w[one_dmg08.png two-dmg.png three_cgb04c.png four.png]
+          .each { |name| FileUtils.touch(File.join(directory, name)) }
+      end
+
+      after { FileUtils.remove_entry(directory) }
+
+      it 'takes only the ROMs with one of the DMG' do
+        taken = %w[one two three four]
+          .select { |name| described_class::WITH_DMG_PICTURE.call(File.join(directory, "#{name}.gb")) }
+
+        expect(taken).to eq(%w[one two])
+      end
     end
   end
 

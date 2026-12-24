@@ -5,10 +5,11 @@ module Ruby
     class Ppu
       # Where the PPU is in its routine: 154 lines of 456 dots, of which it draws the first 144
       # (https://gbdev.io/pandocs/Rendering.html). Nothing here moves with time: each method takes a dot of the clock,
-      # and computes what a program would see in it.
+      # and computes what a program would see in it. Only the end of mode 3 is not computed: the renderer says when it is
+      # (plan 14).
       #
-      # The CPU looks at the PPU only at the end of a machine cycle, so every limit is a multiple of 4 dots. They come
-      # from Mooneye's `lcdon_timing-GS` and `lcdon_write_timing-GS`
+      # The CPU looks at the PPU only at the end of a machine cycle, so the other limits are multiples of 4 dots. They
+      # come from Mooneye's `lcdon_timing-GS` and `lcdon_write_timing-GS`
       # (https://github.com/Gekkio/mooneye-test-suite/tree/main/acceptance/ppu) and from TCAGBD, 8.8 to 8.11
       # (https://github.com/AntonioND/giibiiadvance/blob/master/docs/TCAGBD.pdf), which agree. Plan 10 has the table.
       class FrameTiming
@@ -29,9 +30,10 @@ module Ruby
         # Before mode 3 is seen in STAT, the PPU already took VRAM, and let OAM go for 4 dots.
         OBJECT_SCAN_END = 80
         DRAWING_START = 84
-        # No line is drawn before this dot, so until then nobody has to be asked. It is the end of a line with no
-        # scroll, no window and no objects.
-        EARLIEST_DRAWING_END = DRAWING_START + 169
+        # The pixels start to leave the queue 1 dot after that. A line with no scroll, no window and no objects has 8
+        # that nobody sees, and then the 160 of the screen (plan 14). No other is shorter, so nobody has to be asked
+        # before it ends.
+        EARLIEST_DRAWING_END = DRAWING_START + 1 + 8 + 160
         # The interrupt of mode 0 comes this long after mode 0 is seen in STAT.
         HBLANK_REQUEST_DELAY = 1
         EARLIEST_HBLANK_REQUEST = EARLIEST_DRAWING_END + HBLANK_REQUEST_DELAY

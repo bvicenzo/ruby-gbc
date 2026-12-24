@@ -268,7 +268,8 @@ reproducible.
 | `spec/support/test_roms/` | `TestRoms`: fetching the test ROMs, CPU cases and logs of `spec/fixtures/test_roms.yml` ([test ROMs](test-roms.md)) |
 | `spec/support/test_roms/rom_run.rb`, `log_comparison.rb` | `TestRoms::RomRun` runs a ROM until it says whether it passed; `TestRoms::LogComparison` compares the CPU with a reference log ([test ROMs](test-roms.md)) |
 | `spec/support/test_roms/picture_comparison.rb`, `rom_family.rb` | `TestRoms::PictureComparison` compares the screen with the picture that a suite expects; `TestRoms::RomFamily` runs many ROMs with names that start alike ([test ROMs](test-roms.md)) |
-| `spec/support/video_memory_image.rb`, `drawing_paths.rb` | `VideoMemoryImage` builds a video RAM from a few tiles; `DrawingPaths` draws the same lines by the two paths and gives the differences |
+| `spec/support/test_roms/report.rb`, `screen_text.rb` | `TestRoms::Report` counts how many ROMs of each group pass; `TestRoms::ScreenText` reads the digits that Gambatte's ROMs draw ([test ROMs](test-roms.md)) |
+| `spec/support/video_memory_image.rb`, `drawing_paths.rb`, `random_pictures.rb` | `VideoMemoryImage` builds a video RAM from a few tiles; `DrawingPaths` and `RandomPictures` draw the same lines by the two paths and give the differences |
 | `spec/support/sm83_cases.rb` | `Sm83Cases`: the sm83 cases run on the CPU, over `FlatBus`, a memory with no ranges ([test ROMs](test-roms.md)) |
 | `spec/support/required_files.rb` | `RequiredFiles`: the tags `test_rom:` and `local_rom:`, which make an example pending when its files are missing |
 

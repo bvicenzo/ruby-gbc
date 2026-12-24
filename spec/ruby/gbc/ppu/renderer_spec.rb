@@ -375,6 +375,64 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
       it('draws the same as dot by dot') { expect(paths.differences).to be_empty }
     end
 
+    context 'when it draws many dots at once and many registers change in each line' do
+      subject(:pictures) { RandomPictures.new(1..1500) }
+
+      it('draws the same as dot by dot') { expect(pictures.differences).to be_empty }
+    end
+
+    # A window that waits since the last line of the frame before covers the line 0, which has not reached WY. Mealybug's
+    # `m3_wx_4_change` shows the pixel that enters where WX comes again.
+    context 'when it draws many dots at once and WX comes again in a window that waited' do
+      subject(:pictures) do
+        [456, 1].map do |step|
+          picture = Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3])
+          renderer = RendererBuilder.with_no_objects(fetcher:, picture:)
+          renderer.change_control(0, 0b1111_0001)
+          renderer.change_window_x(0, 166)
+          renderer.change_window_y(0, 143)
+          renderer.start(0)
+          renderer.catch_up(70_224 + 50)
+          renderer.change_window_x(70_224 + 50, 7 + 40)
+          (70_224 + 50).step(70_224 + 456, step) { |dot| renderer.catch_up(dot) }
+          renderer.catch_up(70_224 + 456)
+          picture.drawn_frame.first(160)
+        end
+      end
+
+      let(:fetcher) { Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.black_under_stripes) }
+
+      it 'has that pixel both ways', :aggregate_failures do
+        expect(pictures.first).to eq(pictures.last)
+        expect(pictures.last[39, 3]).to eq([2, 0, 1])
+      end
+    end
+
+    # The window starts in the column 33, and its first tile goes out whole, because WX is far by then.
+    context 'when it draws many dots at once and WX comes again after the first tile of the window' do
+      subject(:pictures) do
+        [456, 1].map do |step|
+          picture = Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3])
+          renderer = RendererBuilder.with_no_objects(fetcher:, picture:)
+          renderer.change_control(0, 0b1111_0001)
+          renderer.change_window_x(0, 40)
+          renderer.start(0)
+          { 128 => 160, 140 => 48, 456 => 48 }.each do |dot_of_write, window_x|
+            (0..dot_of_write).step(step) { |dot| renderer.catch_up(dot) }
+            renderer.change_window_x(dot_of_write, window_x)
+          end
+          picture.drawn_frame.first(160)
+        end
+      end
+
+      let(:fetcher) { Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.black_under_stripes) }
+
+      it 'has a pixel of the colour number 0 there both ways', :aggregate_failures do
+        expect(pictures.first).to eq(pictures.last)
+        expect(pictures.last[40, 3]).to eq([1, 0, 2])
+      end
+    end
+
     # https://gbdev.io/pandocs/OAM.html. The background has stripes of 8 pixels, 0 to 3 in turns, and the tile 4 has the
     # colour number 1 in its left half. LCDC has 1001_0011: the objects are on.
     context 'when a line has an object' do
@@ -840,6 +898,24 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
       expect(picture.drawn_frame[160, 9]).to eq(([1] * 8) + [2])
     end
 
+    # The comparison comes a dot after the write, and the pixel of the column 20 at the dot 113. A window that is one
+    # column late starts all the same (plan 14).
+    it 'shows the window in this line if it is compared one dot after its column' do
+      renderer.change_window_x(0, 7 + 20)
+      renderer.change_window_y(113, 0)
+      renderer.catch_up(456)
+
+      expect(picture.drawn_frame[18, 4]).to eq([3, 3, 1, 1])
+    end
+
+    it 'does not show it if it is compared later' do
+      renderer.change_window_x(0, 7 + 20)
+      renderer.change_window_y(114, 0)
+      renderer.catch_up(456)
+
+      expect(picture.drawn_frame.first(160)).to all(eq(3))
+    end
+
     # The PPU compares WY when the line starts, before this write.
     it 'keeps the window of a line that it no longer has' do
       renderer.change_window_y(300, 1)
@@ -1067,25 +1143,53 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
       end
     end
 
-    # The object is read from the dot 98 to the 103.
-    context 'when the objects go off while one is read' do
+    # The object is in the columns -4 to 3, and takes 7 dots, so the pixel of the column 0 comes out at the dot 100.
+    context 'when the objects go off just as the first pixel comes out' do
       subject(:renderer) { RendererBuilder.with_objects(video_bytes:, object_bytes:, picture:) }
 
       let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
       let(:video_bytes) { VideoMemoryImage.stripes_and([0xFF, 0x00] * 8) }
-      let(:object_bytes) { ObjectMemoryImage.with([16, 8, 4, 0]) }
+      let(:object_bytes) { ObjectMemoryImage.with([16, 4, 4, 0]) }
 
       before do
         renderer.change_control(0, 0b1001_0011)
         renderer.start(0)
       end
 
-      it 'gives it up, and the pixels come out again', :aggregate_failures do
-        renderer.change_control(102, 0b1001_0001)
+      it 'counts a dot sooner, and that pixel does not have them either' do
+        renderer.change_control(100 + 2, 0b1001_0001)
+        renderer.catch_up(456)
+
+        expect(picture.drawn_frame.first(3)).to eq([0, 0, 0])
+      end
+
+      it 'counts as always for the others' do
+        renderer.change_control(100 + 3, 0b1001_0001)
+        renderer.catch_up(456)
+
+        expect(picture.drawn_frame.first(3)).to eq([1, 1, 0])
+      end
+    end
+
+    # The object starts in the column 8, whose pixel would come out at the dot 101. It is read from the 106 to the 111.
+    context 'when the objects go off while one is read' do
+      subject(:renderer) { RendererBuilder.with_objects(video_bytes:, object_bytes:, picture:) }
+
+      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+      let(:video_bytes) { VideoMemoryImage.stripes_and([0xFF, 0xFF] * 8) }
+      let(:object_bytes) { ObjectMemoryImage.with([16, 16, 4, 0]) }
+
+      before do
+        renderer.change_control(0, 0b1001_0011)
+        renderer.start(0)
+      end
+
+      it 'gives it up a dot sooner, at the dot 108, and the pixels come out again', :aggregate_failures do
+        renderer.change_control(110, 0b1001_0001)
 
         expect(renderer).not_to be_line_drawn(0, 253 + 6)
         expect(renderer).to be_line_drawn(0, 253 + 7)
-        expect(picture.drawn_frame.first(8)).to all(eq(0))
+        expect(picture.drawn_frame[8, 8]).to all(eq(1))
       end
     end
 
@@ -1145,6 +1249,51 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
         renderer.catch_up(9 * 456)
 
         expect(picture.drawn_frame[8 * 160]).to eq(0)
+      end
+    end
+
+    # The line 1 is that of WY, and the window goes off after the line starts, with nobody having asked for its pixels.
+    context 'when the window goes off in the line of WY, and on again in the next' do
+      subject(:renderer) { RendererBuilder.with_no_objects(fetcher:, picture:) }
+
+      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+      let(:fetcher) { Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.black_under_stripes) }
+
+      before do
+        renderer.change_control(0, 0b1111_0001)
+        renderer.change_window_x(0, 7)
+        renderer.change_window_y(0, 1)
+        renderer.start(0)
+      end
+
+      it 'has the window from the next line on', :aggregate_failures do
+        renderer.change_control(456 + 40, 0b1101_0001)
+        renderer.change_control((2 * 456) + 40, 0b1111_0001)
+        renderer.catch_up(3 * 456)
+
+        expect(picture.drawn_frame[160 + 1, 159]).to all(eq(3))
+        expect(picture.drawn_frame[2 * 160, 9]).to eq(([1] * 8) + [2])
+      end
+    end
+
+    # The window starts in the column 20, at the dot 113, and its first tile takes 6 dots.
+    context 'when the window goes off while its first tile is read' do
+      subject(:renderer) { RendererBuilder.with_no_objects(fetcher:, picture:) }
+
+      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+      let(:fetcher) { Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.black_under_stripes) }
+
+      before do
+        renderer.change_control(0, 0b1111_0001)
+        renderer.change_window_x(0, 7 + 20)
+        renderer.start(0)
+      end
+
+      it 'leaves no pixel of the colour number 0 in its place' do
+        renderer.change_control(117, 0b1101_0001)
+        renderer.catch_up(456)
+
+        expect(picture.drawn_frame[18, 12]).to eq([3, 3] + ([1] * 8) + [3, 3])
       end
     end
 

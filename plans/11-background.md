@@ -34,6 +34,9 @@ Out: window (plan 12), objects (plan 13), exact mode 3 timing (plan 14), colour 
 
 ## When each thing happens in a line
 
+> [Plan 14](14-mode-3-timing.md) measured all of this again, with objects in the lines. There every dot is one less, and
+> most writes count from the dot before the CPU ends them, which gives the same pictures.
+
 With no window and no objects, the PPU does the same thing at the same dot of every line. "Dot" is that of the line, as
 in [plan 10](10-ppu-registers-and-timing.md), and `n` is the fine scroll, the low 3 bits of SCX.
 

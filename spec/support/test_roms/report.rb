@@ -2,7 +2,8 @@
 
 module TestRoms
   # Runs many ROMs, counts how many pass in each group, and writes the table of docs/test-roms.md. Unlike the suite, it
-  # has the ROMs that do not pass too.
+  # has the ROMs that do not pass too. Those whose cartridge has a chip that the emulator does not know yet are not run,
+  # and are counted apart.
   class Report
     # `patterns` are of file names. `judge` takes the path of a ROM and says whether it passes, and `filter` whether it
     # is one of the group.
@@ -93,8 +94,8 @@ module TestRoms
       gambatte('STAT, LY and mode 3', 'enable_display,ly*,lcdirq_precedence,m0*,m1,m2*,miscmstatirq,vram*')
     ].freeze
 
-    HEADER = "| ROMs | Pass | Of | The others |\n|---|---:|---:|---|\n"
-    # How many of the ROMs that do not pass are named.
+    HEADER = "| ROMs | Pass | Fail | Not run | Those that fail |\n|---|---:|---:|---:|---|\n"
+    # How many of the ROMs that fail are named.
     NAMES_LIMIT = 10
     MARKED = %r{(<!-- report -->\n).*(<!-- /report -->)}m
 
@@ -116,21 +117,22 @@ module TestRoms
 
     def row(group)
       paths = Dir.glob(group.patterns.map { |pattern| File.join(@directory, pattern) }).select(&group.filter)
-      others = paths.reject { |path| passes?(path, group.judge) }
+      by_outcome = paths.group_by { |path| outcome(path, group.judge) }
+      failed = by_outcome.fetch(:failed, [])
+      counts = [by_outcome.fetch(:passed, []), failed, by_outcome.fetch(:not_run, [])].map(&:size)
 
-      "| #{group.title} | #{paths.size - others.size} | #{paths.size} | #{names(others)} |\n"
+      "| #{[group.title, *counts, names(failed)].join(' | ')} |\n"
     end
 
-    # A cartridge that is not supported yet does not pass.
-    def passes?(path, judge)
-      judge.call(path)
-    rescue Ruby::Gbc::Error
-      false
+    def outcome(path, judge)
+      judge.call(path) ? :passed : :failed
+    rescue Ruby::Gbc::Mappers::Unsupported
+      :not_run
     end
 
-    def names(others)
-      listed = others.first(NAMES_LIMIT).map { |path| "`#{File.basename(path, '.*')}`" }.join(', ')
-      left = others.size - NAMES_LIMIT
+    def names(failed)
+      listed = failed.first(NAMES_LIMIT).map { |path| "`#{File.basename(path, '.*')}`" }.join(', ')
+      left = failed.size - NAMES_LIMIT
 
       left.positive? ? "#{listed} and #{left} more" : listed
     end

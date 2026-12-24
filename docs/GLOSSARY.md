@@ -57,6 +57,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | Open bus, undriven | a read that nothing answers; on the Game Boy it gives `$FF`, or nearly always | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 3.1 |
 | Overflow, reload | the timer going past `$FF` to `$00`, and taking the value of TMA one machine cycle later | [Timer obscure behaviour](https://gbdev.io/pandocs/Timer_Obscure_Behaviour.html) |
 | PC, program counter | the CPU's register with the address of the next byte to run | [CPU registers](https://gbdev.io/pandocs/CPU_Registers_and_Flags.html) |
+| Penalty, of mode 3 | dots of a line in which no pixel comes out, because of the scroll, the window or an object | [Mode 3 length](https://gbdev.io/pandocs/Rendering.html#mode-3-length) |
 | Prefix | the opcode `$CB`, which says that the next byte is an opcode of a second table | [CPU Instruction Set](https://gbdev.io/pandocs/CPU_Instruction_Set.html) |
 | PPU | Pixel-Processing Unit, the picture hardware | [Rendering](https://gbdev.io/pandocs/Rendering.html) |
 | Register, of a mapper | a number that the chip in the cartridge keeps, such as the chosen bank; a game sets it by writing to an address of the ROM | [MBC1](https://gbdev.io/pandocs/MBC1.html#registers) |
