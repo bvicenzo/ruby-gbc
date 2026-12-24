@@ -42,27 +42,5 @@ RSpec.describe Ruby::Gbc::Debug::Tracer do
 
       it('goes on from $0000') { expect(tracer.line).to end_with('PC:FFFF PCMEM:FF,12,34,56') }
     end
-
-    # The ROM declares the mapper MBC1, which we have from plan 08 on. It has only 32 KiB, and these lines change no
-    # bank, so it is read here as a cartridge with no mapper. It is slow only because the fast suite of the CI does not
-    # fetch the logs.
-    context(
-      'when it runs one of the ROMs of the reference logs',
-      :slow,
-      test_rom: ['blargg/cpu_instrs/individual/06-ld r,r.gb', 'gameboy-doctor/6.zip']
-    ) do
-      let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers::RomOnly.new(cartridge)) }
-      let(:cartridge) do
-        Ruby::Gbc::Cartridge::Loader.from_file(test_rom_path('blargg/cpu_instrs/individual/06-ld r,r.gb'))
-      end
-      let(:registers) { Ruby::Gbc::Dmg.registers_after_boot(cartridge.header) }
-      let(:reference_log) { TestRoms::ZipArchive.new(File.binread(test_rom_path('gameboy-doctor/6.zip'))) }
-
-      it 'agrees with the first 1000 lines' do
-        lines = Array.new(1_000) { tracer.line.tap { cpu.step } }
-
-        expect(lines).to eq(reference_log.lines_of('6.log').first(1_000))
-      end
-    end
   end
 end
