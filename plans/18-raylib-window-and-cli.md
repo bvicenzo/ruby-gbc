@@ -1,6 +1,6 @@
 # 18 — Window and command line
 
-**Status:** in progress (base b8194fa)
+**Status:** done (2026-12-24)
 **Depends on:** [16](16-headless-frontend.md), [17](17-mbc3-and-mbc5.md)
 **Loop:** plan loop
 
