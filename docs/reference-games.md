@@ -32,4 +32,13 @@ The SHA-256 identifies the exact dump, so that a result can be repeated:
 
 ## Results
 
-No game runs yet. Plan 17 adds the first results.
+Played with no window on 2026-12-24, by `ruby-gbc run` on the DMG, and looked at by eye. The buttons came from a script.
+
+| Game | What it shows |
+|---|---|
+| Pokémon Red | the opening, the title, and, after Start, the menu with NEW GAME |
+| The King of Fighters '95 | the opening, and, after Start, the title with PRESS START |
+| Nettou The King of Fighters '96 | the opening, and, after Start, the title with PUSH START |
+| Pokémon Crystal | its own notice, "This Game Pak is designed only for use on the Game Boy Color", as on a real DMG |
+
+They have no sound yet, and nothing is saved when they end.

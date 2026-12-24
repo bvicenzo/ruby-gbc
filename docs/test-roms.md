@@ -74,7 +74,7 @@ Where the columns come from, all read on 2026-12-23:
 | [`age-test-roms`](https://github.com/c-sp/age-test-roms) | PPU timing, `HALT`, double speed | MIT | registers, or picture |
 | [`gambatte`](https://github.com/pokemon-speedrunning/gambatte-core) | about 3500 small tests of everything | GPL-2.0 | after 15 frames, a value on the screen or sound, as the file name says; or picture, if there is a PNG next to the ROM |
 | [`gbmicrotest`](https://github.com/aappleby/GBMicrotest) | timing, one detail per ROM | MIT | `$FF82` holds `$01` if it passed and `$FF` if it failed |
-| [`mbc3-tester`](https://github.com/EricKirschenmann/MBC3-Tester-gb) | the ROM banks of the MBC3 | none declared | picture, after 40 frames |
+| [`mbc3-tester`](https://github.com/EricKirschenmann/MBC3-Tester-gb) | the ROM banks of the MBC3 | none declared | picture, after 41 frames: 40 of them change banks |
 | [`rtc3test`](https://github.com/aaaaaa123456789/rtc3test) | the clock of the MBC3 | Unlicense | picture, for each of three tests chosen with the buttons |
 | [`scribbltests`](https://github.com/Hacktix/scribbltests) | the scroll, LYC and the window | MIT | picture, after 10 frames; 270 for `statcount-auto`. `fairylake`, `statcount` and `winpos` have no picture |
 | [`strikethrough`](https://github.com/Hacktix/strikethrough.gb) | a strange behaviour of OAM DMA | MIT | picture, after half a second |
@@ -122,7 +122,7 @@ and the comparison follows it there, not our console:
 
 `RUBYOPT=--yjit bundle exec rake test_roms:report` runs the ROMs about the timing, the interrupts and the picture for the
 DMG, and writes this table. The next one says why the others fail. "Not run" are those whose cartridge has a chip that
-the emulator does not know yet (plan 17). Gambatte has more folders, which wait for their plans: `sound`, `speedchange`
+the emulator does not know yet. Gambatte has more folders, which wait for their plans: `sound`, `speedchange`
 and others.
 
 <!-- report -->
@@ -130,7 +130,7 @@ and others.
 |---|---:|---:|---:|---|
 | Mooneye, `acceptance/ppu` | 12 | 0 | 0 |  |
 | Mooneye, timer and interrupts | 14 | 0 | 0 |  |
-| Mooneye, OAM DMA | 5 | 0 | 1 |  |
+| Mooneye, OAM DMA | 6 | 0 | 0 |  |
 | The older Mooneye, `acceptance/gpu` | 47 | 0 | 0 |  |
 | GBMicrotest, timer | 58 | 0 | 0 |  |
 | GBMicrotest, mode 0, objects and window | 166 | 0 | 0 |  |
@@ -140,7 +140,7 @@ and others.
 | Gambatte, `tima`, `div` and `serial` | 151 | 0 | 0 |  |
 | Gambatte, `window` | 183 | 2 | 0 | `late_wy_FFto2_ly2_scx3_3_dmg08_cgb04c_out0`, `m2int_wxA6_spxA7_m0irq_2_dmg08_cgb04c_out2` |
 | Gambatte, `sprites` | 95 | 1 | 0 | `10spritesPrLine_10xposA7_m0irq_2_dmg08_cgb04c_out2` |
-| Gambatte, `oamdma` and `oam_access` | 272 | 1 | 145 | `oamdma_late_halt_stat_2_dmg08_cgb04c_out3` |
+| Gambatte, `oamdma` and `oam_access` | 411 | 7 | 0 | `late_sp00x_2_dmg08_cgb04c_out3`, `late_sp02x_2_dmg08_cgb04c_out3`, `oamdma_late_halt_stat_2_dmg08_cgb04c_out3`, `oamdma_srcFE00_busyread0000_dmg08_cgb04c_out0`, `oamdma_srcFE00_busyreadA000_dmg08_cgb04c_out0`, `oamdma_srcFE00_busyreadC000_dmg08_out0_cgb_xoutblank`, `oamdma_srcFE00_readFE00_dmg08_cgb04c_out0` |
 | Gambatte, `halt` and `irq_precedence` | 82 | 13 | 0 | `late_m0int_halt_m0stat_scx2_3a_dmg08_cgb04c_out0`, `late_m0int_halt_m0stat_scx3_2b_dmg08_cgb04c_out2`, `late_m0int_halt_m0stat_scx3_3a_dmg08_cgb04c_out0`, `late_m0int_halt_m0stat_scx3_3b_dmg08_out0_cgb04c_out2`, `late_m0irq_halt_dec_scx2_2_dmg08_cgb04c_out6`, `late_m0irq_halt_dec_scx3_2_dmg08_cgb04c_out6`, `late_m0irq_halt_m0stat_scx3_2b_dmg08_cgb04c_out2`, `late_m0irq_halt_m0stat_scx3_3b_dmg08_cgb04c_out2`, `late_m0irq_retrigger_scx1_1_dmg08_cgb04c_outE2`, `late_m0irq_vs_tima_scx2_1_dmg08_cgb04c_out4` and 3 more |
 | Gambatte, STAT, LY and mode 3 | 631 | 8 | 0 | `enable_wxA6_2x_spxA7_3_dmg08_cgb04c_out2`, `lycdisable_ff45_scx3_3_dmg08_cgb04c_out0`, `lyc147++_ly148_push_m1irq_late_enable_dmg08_cgb04c_out3`, `lyc147_ly148_push_m1irq_late_enable_dmg08_cgb04c_out2`, `lyc148_ly148_push_m1irq_late_enable_dmg08_cgb04c_out0`, `m2int_m0irq_scx3_ifw_2_dmg08_cgb04c_out0`, `m2int_m0irq_scx3_ifw_4_dmg08_cgb04c_out0`, `m0statwirq_scx2_2_dmg08_out2` |
 <!-- /report -->
@@ -185,10 +185,12 @@ and others.
 | `dmg-acid2/dmg-acid2.gb` | DMG | passes | 13 | |
 | `mooneye-test-suite/manual-only/sprite_priority.gb` | DMG | passes | 13 | |
 | `mooneye-test-suite/acceptance`: `oam_dma_start`, `oam_dma_timing`, `oam_dma_restart`, `oam_dma/basic`, `oam_dma/reg_read`, `bits/mem_oam` | DMG | passes | 13 | |
-| `mooneye-test-suite/acceptance/oam_dma/sources-GS.gb` | DMG | fails | 17 | its cartridge has an MBC5 |
-| `gambatte/oamdma`: 354 of the 393 for the DMG | DMG | passes | 13 | tried by hand, with a stand-in for the MBC5 of half of them |
+| `mooneye-test-suite/acceptance/oam_dma/sources-GS.gb` | DMG | passes | 17 | |
+| `mooneye-test-suite/emulator-only/mbc5`: all 8 | DMG | passes | 17 | |
+| `mbc3-tester` | DMG | passes | 17 | its ROM has 4 MiB, which only an MBC30 reaches. Its notes say that the picture is ready after 40 frames, and ours is in the 41st. SameBoy goes through the same pictures, one frame later than ours, as its count starts before the first picture (plan 17, decision 4) |
+| `gambatte/oamdma`: 354 of the 393 for the DMG | DMG | passes | 13 | half of them have an MBC5, and run since plan 17 |
 | `gambatte/oamdma`: 26 of `*_busypopFEFF` and `*_busypushFF01` | DMG | passes | 15 | they read or write JOYP |
-| `gambatte/oamdma`: 14 of the 16 `late_sp*` | DMG | passes | 14 | tried by hand, with a stand-in for the MBC5; they judge from which dot on, and until which, the PPU finds no object |
+| `gambatte/oamdma`: 14 of the 16 `late_sp*` | DMG | passes | 14 | they judge from which dot on, and until which, the PPU finds no object |
 | `gambatte/oamdma`: `late_sp00x_2`, `late_sp02x_2` and `oamdma_late_halt_stat_2` | DMG | fails | | known gaps |
 | `gambatte/oamdma`: 4 of `oamdma_srcFE00_*` | DMG | cannot pass | | they read work RAM that no program wrote, and ours starts with zeros |
 | `gambatte/sprites`: 95 of 96 | DMG | passes | 14 | |

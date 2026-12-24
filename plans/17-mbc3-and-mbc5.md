@@ -35,16 +35,16 @@ Out: the clock (plan 30), rumble (ignored, a known gap), MBC2 and the rarer mapp
 
 ## Tasks
 
-- [ ] `Mappers::Mbc3`
-- [ ] `Mappers::Mbc5`
-- [ ] Boot each reference game headless and record the result in `docs/reference-games.md`
+- [x] `Mappers::Mbc3`
+- [x] `Mappers::Mbc5`
+- [x] Boot each reference game headless and record the result in `docs/reference-games.md`
 
 ## Acceptance criteria
 
-- [ ] The 8 ROMs of Mooneye's `emulator-only/mbc5` pass.
-- [ ] Mooneye's `acceptance/oam_dma/sources-GS` passes. It was left by plan 13 because its cartridge has an MBC5.
-- [ ] `mbc3-tester` matches its DMG picture after 41 frames (decision 4).
-- [ ] Each DMG reference game present in `roms/` reaches its title screen headless.
+- [x] The 8 ROMs of Mooneye's `emulator-only/mbc5` pass.
+- [x] Mooneye's `acceptance/oam_dma/sources-GS` passes. It was left by plan 13 because its cartridge has an MBC5.
+- [x] `mbc3-tester` matches its DMG picture after 41 frames (decision 4).
+- [x] Each DMG reference game present in `roms/` reaches its title screen headless.
 
 ## Decisions
 
@@ -61,6 +61,14 @@ Out: the clock (plan 30), rumble (ignored, a known gap), MBC2 and the rarer mapp
 5. **A number that chooses neither a bank nor a register of the clock** gives `$FF` in a cartridge with a clock. In one
    without it, the numbers start again from the first bank, as in SameBoy. Pan Docs does not say.
 
+## What was done
+
+- `Mappers::Mbc3` and `Mappers::Mbc5`, on the windows of plan 08. The size of the ROM tells an MBC30.
+- The 8 ROMs of Mooneye about the MBC5, `sources-GS` and `mbc3-tester` pass. The 145 ROMs of Gambatte that were waiting
+  for the MBC5 run too: 139 pass, and the other 6 fail for reasons already known (`docs/test-roms.md`).
+- The four reference games were played with no window, and what each shows is in `docs/reference-games.md`. Pokémon
+  Crystal says that it needs a Game Boy Color, as it does on a real DMG.
+
 ## References
 
 [MBC3](https://gbdev.io/pandocs/MBC3.html), [MBC5](https://gbdev.io/pandocs/MBC5.html),
@@ -70,8 +78,9 @@ Out: the clock (plan 30), rumble (ignored, a known gap), MBC2 and the rarer mapp
 
 ## Manual test
 
-1. Run `bundle exec exe/ruby-gbc run roms/<Pokémon Red> --frames 1500 --screenshot tmp/red.png`. Expected: a picture of
-   the introduction or the title.
+1. Run `bundle exec exe/ruby-gbc run roms/pokemon-red.gb --frames 400 --screenshot tmp/red.png`. Expected: a picture of
+   the introduction, with the words GAME FREAK.
+2. The same with `roms/pokemon-crystal.gbc` and 600 frames. Expected: a notice that the game is only for the Color.
 
 ## Jargon
 
