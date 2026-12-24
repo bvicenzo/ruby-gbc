@@ -18,6 +18,7 @@ end
 
 require 'ruby/gbc'
 require_relative 'support/allocation_free_code'
+require_relative 'support/drawing_paths'
 require_relative 'support/flat_bus'
 require_relative 'support/local_roms'
 require_relative 'support/required_files'
