@@ -46,10 +46,13 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | Object (OBJ) | a movable image, what most people call a sprite | [OAM](https://gbdev.io/pandocs/OAM.html) |
 | Opcode | the byte that says which instruction to run; `$CB` opens a second table of 256 | [CPU Instruction Set](https://gbdev.io/pandocs/CPU_Instruction_Set.html) |
 | Open bus, undriven | a read that nothing answers; on the Game Boy it gives `$FF`, or nearly always | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 3.1 |
+| PC, program counter | the CPU's register with the address of the next byte to run | [CPU registers](https://gbdev.io/pandocs/CPU_Registers_and_Flags.html) |
 | PPU | Pixel-Processing Unit, the picture hardware | [Rendering](https://gbdev.io/pandocs/Rendering.html) |
+| Register pair | two 8-bit registers used as one 16-bit number: BC, DE, HL, and AF on the stack | [CPU registers](https://gbdev.io/pandocs/CPU_Registers_and_Flags.html) |
 | RTC | real-time clock, `TIMER` in the cartridge type table, in some MBC3 cartridges | [MBC3](https://gbdev.io/pandocs/MBC3.html) |
 | SCX, SCY | the background's horizontal and vertical scroll | [Scrolling](https://gbdev.io/pandocs/Scrolling.html) |
 | SM83 | the CPU core, a relative of the 8080 and the Z80 | [Specifications](https://gbdev.io/pandocs/Specifications.html) |
+| SP, stack pointer; stack | the CPU's register with the address of the top of the stack, a pile in memory that grows towards the lower addresses: `PUSH` puts two bytes on it, and `POP` takes them back | [CPU registers](https://gbdev.io/pandocs/CPU_Registers_and_Flags.html) |
 | STAT | the LCD status register, and the interrupt it can raise | [STAT](https://gbdev.io/pandocs/STAT.html) |
 | STAT blocking | a STAT source that rises while another holds the line high raises no interrupt | [Interrupt Sources](https://gbdev.io/pandocs/Interrupt_Sources.html) |
 | T-cycle | a tick of the CPU's clock: 4 in a machine cycle, in both speeds | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 2.2 |

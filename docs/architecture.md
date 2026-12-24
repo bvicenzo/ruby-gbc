@@ -5,9 +5,9 @@ conventions; `CLAUDE.md` only summarises it, and the plans record the history of
 decision, it updates this document and its [Decisions log](#decisions-log). New to emulators? Read
 [`how-a-game-boy-works.md`](how-a-game-boy-works.md) first. Terms are in [`GLOSSARY.md`](GLOSSARY.md).
 
-The emulator is being built plan by plan ([index](../plans/README.md)); so far it reads cartridges,
-and has the bus with its clock. Everything marked **(hypothesis)** is a design to be confirmed or replaced by the plan
-named beside it; the rest is settled.
+The emulator is being built plan by plan ([index](../plans/README.md)); so far it reads cartridges, and has the bus with
+its clock and a CPU that runs the loads. Everything marked **(hypothesis)** is a design to be confirmed or replaced by
+the plan named beside it; the rest is settled.
 
 ## Purpose
 
@@ -117,6 +117,23 @@ Source: [Memory Map](https://gbdev.io/pandocs/Memory_Map.html).
 - VRAM and OAM are blocked to the CPU in some PPU modes
   ([Accessing video memory](https://gbdev.io/pandocs/Accessing_VRAM_and_OAM.html)), so an access there is a sync point.
 
+## CPU
+
+Sources: [CPU Registers and Flags](https://gbdev.io/pandocs/CPU_Registers_and_Flags.html),
+[CPU Instruction Set](https://gbdev.io/pandocs/CPU_Instruction_Set.html),
+[gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf) chapters 5 to 7.
+
+- `Cpu#step` runs one instruction: it reads the opcode at the program counter, and `Cpu::Dispatch` runs it. The table is
+  one method, with a line per opcode, to be compared with the published one.
+- An instruction takes its time from its accesses: each machine cycle is one `read`, `write` or `idle` of the bus, in
+  the documented order. There is no table of cycles.
+- The CPU keeps each 8-bit register in a variable of its own, and each flag in a boolean of `Cpu::Flags`. A pair such as
+  HL is combined when an instruction needs it (decision 23).
+- `Cpu::Registers` is a copy of all the registers, with F as a byte. A CPU starts from one, and `Cpu#registers` gives
+  one. It creates an object, so instructions never use it.
+- An undefined opcode locks the CPU up (decision 25).
+- An opcode with no code yet raises `Cpu::UnimplementedOpcode`, until plan 05 completes the table.
+
 ## Clock model
 
 **Units.** Time is counted in **dots**: 4 194 304 a second, the same in both speeds. A machine cycle is 4 dots in normal
@@ -195,6 +212,7 @@ reproducible.
 | `bench/`, `rakelib/` | benchmarks, and rake tasks with the classes that only they use (plan 00 on) |
 | `spec/support/` | test tooling: suites, runners, readers; not shipped |
 | `spec/support/test_roms/` | `TestRoms`: fetching the test ROMs, CPU cases and logs of `spec/fixtures/test_roms.yml` ([test ROMs](test-roms.md)) |
+| `spec/support/sm83_cases.rb` | `Sm83Cases`: the sm83 cases run on the CPU, over `FlatBus`, a memory with no ranges ([test ROMs](test-roms.md)) |
 | `spec/support/required_files.rb` | `RequiredFiles`: the tags `test_rom:` and `local_rom:`, which make an example pending when its files are missing |
 
 - **The path follows the constant**: `Ruby::Gbc::Cartridge::Header` is `lib/ruby/gbc/cartridge/header.rb`.
@@ -285,3 +303,6 @@ the plan in the last column.
 | 20 | No threads or Ractors in the core | Message passing would cost more than it saves | inherited |
 | 21 | Real time is 59.73 frames per second | The Game Boy's rate, not 60 | settled |
 | 22 | Banked memory is read through a table of window offsets | One read path for every mapper; about 3% in ruby-nes | inherited, 08 |
+| 23 | A register pair is two 8-bit variables, combined when it is needed | Most loads use one half, and the code reads as the opcode table | hypothesis on cost (09) |
+| 24 | An instruction starts by reading its own opcode, though the hardware reads it while the previous one ends | The same accesses on the same cycles, and simpler; interrupts may need more | settled, interrupts in 06 |
+| 25 | An undefined opcode locks the CPU up, which is a state to ask about and not an error; time goes on | It is what the console does, and one test suite ends that way on purpose | settled |

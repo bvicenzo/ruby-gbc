@@ -75,20 +75,21 @@ Settled with the user on 2026-12-23.
 
 ## Tasks
 
-- [ ] `Cpu::Flags`: composing and splitting F, whose low 4 bits are always 0
-- [ ] `FlatBus` in `spec/support/`: the bytes of a case, and a log of the machine cycles
-- [ ] `Sm83Cases` in `spec/support/`: load a file, run a case, compare registers, memory and accesses
-- [ ] Fetch, dispatch, the undefined opcodes and the ones without an implementation yet
-- [ ] 8-bit loads, 16-bit loads, `PUSH` and `POP`
+- [x] `Cpu::Registers`: the values of the registers at one moment, to start a CPU from and to compare
+- [x] `Cpu::Flags`: composing and splitting F, whose low 4 bits are always 0
+- [x] `FlatBus` in `spec/support/`: the bytes of a case, and a log of the machine cycles
+- [x] `Sm83Cases` in `spec/support/`: load a file, run a case, compare registers, memory and accesses
+- [x] Fetch, dispatch, the undefined opcodes and the ones without an implementation yet
+- [x] 8-bit loads, 16-bit loads, `PUSH` and `POP`
 
 ## Acceptance criteria
 
-- [ ] All sm83 cases of the 101 opcodes pass: registers, memory and the machine cycle of each access.
-- [ ] `LD HL, SP+e` and `POP AF` have examples of their own for the flags.
-- [ ] Each of the 11 undefined opcodes locks the CPU up, which says which one it was and lets time pass.
-- [ ] Every opcode without an implementation is refused with one sentence.
-- [ ] No instruction of this plan allocates, on the real bus.
-- [ ] Branch coverage of the new files is complete.
+- [x] All sm83 cases of the 101 opcodes pass: registers, memory and the machine cycle of each access.
+- [x] `LD HL, SP+e` and `POP AF` have examples of their own for the flags.
+- [x] Each of the 11 undefined opcodes locks the CPU up, which says which one it was and lets time pass.
+- [x] Every opcode without an implementation is refused with one sentence.
+- [x] No instruction of this plan allocates, on the real bus.
+- [x] Branch coverage of the new files is complete.
 
 ## References
 
