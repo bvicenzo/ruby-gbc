@@ -136,6 +136,16 @@ RSpec.describe Sm83Cases do
         end
       end
 
+      context 'when the instruction halts the CPU, and the case has no more cycles' do
+        let(:initial) { Sm83CaseData.state(pc: 0xC000, ram: [[0xC000, 0x76]]) }
+        let(:final) { Sm83CaseData.state(pc: 0xC001, ram: [[0xC000, 0x76]]) }
+        let(:cycles) { [[0xC000, 0x76, 'r-m']] }
+
+        it 'says so, because nothing else would show it' do
+          expect(sm83_case.difference).to eq('00 0000: the CPU is at rest, but the case has no cycles of rest')
+        end
+      end
+
       # The cases of HALT, $76, go on for some cycles after the instruction, which takes one.
       context 'when the instruction halts the CPU, and the case has more cycles' do
         let(:initial) { Sm83CaseData.state(pc: 0xC000, ram: [[0xC000, 0x76]]) }

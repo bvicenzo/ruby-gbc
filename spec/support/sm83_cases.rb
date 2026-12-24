@@ -35,18 +35,24 @@ module Sm83Cases
     def difference
       bus = FlatBus.new(initial.fetch(:ram).to_h)
       cpu = Ruby::Gbc::Cpu.new(bus:, registers: registers_in(initial), interrupts_enabled: enabled?(initial))
-      run_instruction(cpu, bus)
+      cpu.step
 
-      found = cpu_difference(cpu) || memory_difference(bus.bytes) || cycle_difference(bus.cycles)
+      found = rest_difference(cpu, bus) || cpu_difference(cpu) || bus_difference(bus)
       found && "#{name}: #{found}"
     end
 
     private
 
-    # The cases of HALT have two cycles more than the instruction takes: those of a CPU that is already at rest.
-    def run_instruction(cpu, bus)
-      cpu.step
-      cpu.step while cpu.halted? && bus.cycles.size < @attributes.fetch(:cycles).size
+    # The cases of HALT have two cycles more than the instruction takes: those of a CPU that is already at rest. In the
+    # others the CPU goes on, and nothing else in them would show that it does not.
+    def rest_difference(cpu, bus)
+      return if cpu.running?
+
+      cycles_left = @attributes.fetch(:cycles).size - bus.cycles.size
+      return 'the CPU is at rest, but the case has no cycles of rest' unless cycles_left.positive?
+
+      cycles_left.times { cpu.step }
+      nil
     end
 
     def initial = @attributes.fetch(:initial)
@@ -77,6 +83,8 @@ module Sm83Cases
 
       compare(register, hexadecimal(value), hexadecimal(expected_values.fetch(register)))
     end
+
+    def bus_difference(bus) = memory_difference(bus.bytes) || cycle_difference(bus.cycles)
 
     # A byte written where the case has none shows in the cycles.
     def memory_difference(bytes)
