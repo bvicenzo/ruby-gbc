@@ -1,6 +1,6 @@
 # 03 — CPU: registers and loads
 
-**Status:** in progress (base 129b351)
+**Status:** done (2026-12-24)
 **Depends on:** [02](02-bus-and-clock.md)
 **Loop:** plan loop, correctness loop
 
@@ -90,6 +90,18 @@ Settled with the user on 2026-12-23.
 - [x] Every opcode without an implementation is refused with one sentence.
 - [x] No instruction of this plan allocates, on the real bus.
 - [x] Branch coverage of the new files is complete.
+
+## What was done
+
+- `Cpu.new(bus:, registers:)` runs one instruction at each `step`: `NOP`, the 85 loads of 8 bits, the 7 of 16 bits, and
+  the 8 of `PUSH` and `POP`. `Cpu::Dispatch` is the table and `Cpu::Loads` has what does not fit in one of its lines.
+- `Cpu::Registers`, which the plan did not have, is a copy of all the registers. A CPU starts from one, the sm83 cases
+  compare it, and plan 06 can write the state after the boot ROM with it.
+- The 11 undefined opcodes lock the CPU up, and the 144 of plans 04 and 05 raise `Cpu::UnimplementedOpcode`. One example
+  goes through all the 144, and its list shrinks as those plans implement them.
+- `expect(Sm83Cases.sample(path)).to agree_with_the_cpu`, in `spec/support/`, runs the first 20 cases of an opcode, and
+  `Sm83Cases.load` all 1000. A failure shows only the first difference.
+- `Lint/DuplicateBranch` is off for the opcode table alone, where some instructions do the same as others.
 
 ## References
 
