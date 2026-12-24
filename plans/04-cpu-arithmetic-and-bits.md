@@ -53,8 +53,8 @@ Out: control flow, the 34 opcodes that are left (plan 05).
 
 Settled with the user on 2026-12-24.
 
-1. **The `$CB` table is a second two-level `case`**, with a line per opcode, like the main table. It can be compared with
-   the published one line by line, and it is the shape that YJIT ran best
+1. **The `$CB` table is a second two-level `case`**, with a line per opcode, like the main table. It can be compared
+   with the published one line by line, and it is the shape that YJIT ran best
    ([inherited findings](../docs/inherited-findings.md)). Plan 09 measures it against decoding by fields.
 2. **The specs of `Cpu#step` are split by group of instructions**, because each opcode has a context of its own and one
    file would pass 3000 lines. `cpu_spec.rb` keeps the registers, the undefined opcodes and the loads;
