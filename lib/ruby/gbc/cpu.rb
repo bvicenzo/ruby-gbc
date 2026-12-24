@@ -19,9 +19,6 @@ module Ruby
     # The hardware reads the next opcode while it finishes an instruction (https://gekkio.fi/files/gb-docs/gbctr.pdf,
     # 6.1). Here an instruction starts by reading its own opcode, which puts every access on the same machine cycle.
     class Cpu
-      # An opcode that has an instruction, but whose instruction we do not have yet. Plan 05 completes the table.
-      class UnimplementedOpcode < Gbc::Error; end
-
       include Loads
       include Arithmetic
       include Logic
@@ -47,13 +44,17 @@ module Ruby
         @program_counter = registers.program_counter
         @interrupts_enabled = interrupts_enabled
         @enabling_interrupts = false
+        @running = true
+        @halted = false
+        @stopped = false
         @locked = false
         @locking_opcode = 0
       end
 
-      # Runs the instruction at the program counter. A CPU that is locked up only lets one machine cycle pass.
+      # Runs the instruction at the program counter. A CPU that is halted, stopped or locked up only lets one machine
+      # cycle pass.
       def step
-        return @bus.idle if @locked
+        return @bus.idle unless @running
 
         finish_enabling_interrupts if @enabling_interrupts
         execute(fetch_byte)
@@ -80,6 +81,13 @@ module Ruby
 
       # Whether the last instruction was EI, whose effect waits for one more instruction.
       def enabling_interrupts? = @enabling_interrupts
+
+      # Whether HALT put the CPU to rest until an interrupt (https://gbdev.io/pandocs/halt.html).
+      def halted? = @halted
+
+      # Whether STOP put the whole console to rest until a button is pressed
+      # (https://gbdev.io/pandocs/Reducing_Power_Consumption.html).
+      def stopped? = @stopped
 
       # Whether an undefined opcode stopped the CPU. On the hardware, only turning the console off gets it out of there
       # (https://gbdev.io/pandocs/CPU_Instruction_Set.html).
@@ -122,16 +130,22 @@ module Ruby
         @interrupts_enabled = false
       end
 
-      def lock_up(opcode)
-        @locked = true
-        @locking_opcode = opcode
+      def halt
+        @running = false
+        @halted = true
       end
 
-      def refuse(opcode)
-        address = Bits.wrap_to_word(@program_counter - 1)
-        message = format('opcode $%<opcode>02X at $%<address>04X is not implemented yet', opcode:, address:)
+      # The byte after STOP is part of it, and has no effect.
+      def stop
+        fetch_byte
+        @running = false
+        @stopped = true
+      end
 
-        raise UnimplementedOpcode, message
+      def lock_up(opcode)
+        @running = false
+        @locked = true
+        @locking_opcode = opcode
       end
     end
   end

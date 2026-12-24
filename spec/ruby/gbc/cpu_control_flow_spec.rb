@@ -34,6 +34,12 @@ RSpec.describe Ruby::Gbc::Cpu do
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/38.json'))).to agree_with_the_cpu }
     end
 
+    context 'when the opcode is $76, HALT', test_rom: 'sm83/76.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/76.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/76.json'))).to agree_with_the_cpu }
+    end
+
     context 'when the opcode is $C0, RET NZ', test_rom: 'sm83/c0.json' do
       it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/c0.json'))).to agree_with_the_cpu }
 
@@ -383,6 +389,43 @@ RSpec.describe Ruby::Gbc::Cpu do
         cpu.step
 
         expect(cpu).to be_interrupts_enabled
+      end
+    end
+
+    # Plan 06 wakes the CPU up: https://gbdev.io/pandocs/halt.html
+    context 'when HALT has run' do
+      subject(:cpu) { described_class.new(bus:) }
+
+      let(:bus) { FlatBus.new(0x0000 => 0x76) }
+
+      before { cpu.step }
+
+      it 'runs nothing more, and lets one machine cycle pass at each step', :aggregate_failures do
+        expect { 2.times { cpu.step } }.not_to change(cpu, :registers)
+        expect(bus.cycles).to eq([[0x0000, 0x76, 'r-m'], [nil, nil, '---'], [nil, nil, '---']])
+        expect(cpu).to be_halted
+      end
+    end
+
+    # STOP has 2 bytes, and the second is ignored (https://gbdev.io/pandocs/Reducing_Power_Consumption.html). The sm83
+    # cases of $10 say 1 byte, so they are not run (plans/05-cpu-control-flow.md, decision 1). The second byte here is
+    # INC B, which would show if it ran.
+    context 'when STOP has run' do
+      subject(:cpu) { described_class.new(bus:) }
+
+      let(:bus) { FlatBus.new(0x0000 => 0x10, 0x0001 => 0x04) }
+
+      before { cpu.step }
+
+      it 'has read its second byte, and ignored it', :aggregate_failures do
+        expect(cpu.registers).to eq(described_class::Registers.new(program_counter: 0x0002))
+        expect(bus.cycles).to eq([[0x0000, 0x10, 'r-m'], [0x0001, 0x04, 'r-m']])
+      end
+
+      it 'runs nothing more, and lets one machine cycle pass at each step', :aggregate_failures do
+        expect { 2.times { cpu.step } }.not_to change(cpu, :registers)
+        expect(bus.cycles.last(2)).to eq([[nil, nil, '---'], [nil, nil, '---']])
+        expect(cpu).to be_stopped
       end
     end
   end

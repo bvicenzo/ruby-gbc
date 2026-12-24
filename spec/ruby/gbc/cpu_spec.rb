@@ -52,6 +52,18 @@ RSpec.describe Ruby::Gbc::Cpu do
     it('is false in a new CPU') { expect(cpu).not_to be_enabling_interrupts }
   end
 
+  describe '#halted?' do
+    subject(:cpu) { described_class.new(bus: FlatBus.new({})) }
+
+    it('is false in a new CPU') { expect(cpu).not_to be_halted }
+  end
+
+  describe '#stopped?' do
+    subject(:cpu) { described_class.new(bus: FlatBus.new({})) }
+
+    it('is false in a new CPU') { expect(cpu).not_to be_stopped }
+  end
+
   describe '#locked?' do
     subject(:cpu) { described_class.new(bus: FlatBus.new({})) }
 
@@ -199,30 +211,6 @@ RSpec.describe Ruby::Gbc::Cpu do
         expect(bus.cycles).to eq([[0x0000, 0xD3, 'r-m'], [nil, nil, '---'], [nil, nil, '---']])
         expect(cpu).to be_locked
       end
-    end
-
-    context 'when the opcode is $76, HALT, which is not implemented yet' do
-      subject(:cpu) { described_class.new(bus: FlatBus.new(0x0000 => 0x76)) }
-
-      it 'refuses it, telling the opcode and its address' do
-        expect { cpu.step }
-          .to raise_error(described_class::UnimplementedOpcode, 'opcode $76 at $0000 is not implemented yet')
-      end
-    end
-
-    # The two opcodes left of plan 05. None may pass in silence or lock the CPU up, or a gap of ours would look like
-    # the hardware.
-    context 'when the opcode is any of those not implemented yet' do
-      subject(:steps) { opcodes.map { |opcode| -> { described_class.new(bus: FlatBus.new(0x0000 => opcode)).step } } }
-
-      let(:opcodes) do
-        [
-          0x10, # STOP
-          0x76 # HALT
-        ]
-      end
-
-      it('refuses every one of them') { expect(steps).to all(raise_error(described_class::UnimplementedOpcode)) }
     end
 
     # What each opcode is: https://gekkio.fi/files/gb-docs/gbctr.pdf, table A.1. What it does: the cases of

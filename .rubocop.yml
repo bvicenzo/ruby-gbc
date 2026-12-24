@@ -38,3 +38,8 @@ Style/BitwisePredicate:
 Lint/DuplicateBranch:
   Exclude:
     - 'lib/ruby/gbc/cpu/dispatch.rb'
+
+# The last opcode of a full row is its `else`, and that of the row $7, LD A, A, does nothing.
+Style/EmptyElse:
+  Exclude:
+    - 'lib/ruby/gbc/cpu/dispatch.rb'

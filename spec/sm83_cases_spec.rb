@@ -136,6 +136,15 @@ RSpec.describe Sm83Cases do
         end
       end
 
+      # The cases of HALT, $76, go on for some cycles after the instruction, which takes one.
+      context 'when the instruction halts the CPU, and the case has more cycles' do
+        let(:initial) { Sm83CaseData.state(pc: 0xC000, ram: [[0xC000, 0x76]]) }
+        let(:final) { Sm83CaseData.state(pc: 0xC001, ram: [[0xC000, 0x76]]) }
+        let(:cycles) { [[0xC000, 0x76, 'r-m'], [0xC000, 0x76, '---'], [0xC000, 0x76, '---']] }
+
+        it('lets the CPU rest for the others') { expect(sm83_case.difference).to be_nil }
+      end
+
       context 'when the CPU does what the case has' do
         let(:initial) { Sm83CaseData.state(pc: 0xC000, b: 0x02, ime: 1, ram: [[0xC000, 0x00]]) }
         let(:final) { Sm83CaseData.state(pc: 0xC001, b: 0x02, ime: 1, ram: [[0xC000, 0x00]]) }

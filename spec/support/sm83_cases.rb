@@ -35,13 +35,19 @@ module Sm83Cases
     def difference
       bus = FlatBus.new(initial.fetch(:ram).to_h)
       cpu = Ruby::Gbc::Cpu.new(bus:, registers: registers_in(initial), interrupts_enabled: enabled?(initial))
-      cpu.step
+      run_instruction(cpu, bus)
 
       found = cpu_difference(cpu) || memory_difference(bus.bytes) || cycle_difference(bus.cycles)
       found && "#{name}: #{found}"
     end
 
     private
+
+    # The cases of HALT have two cycles more than the instruction takes: those of a CPU that is already at rest.
+    def run_instruction(cpu, bus)
+      cpu.step
+      cpu.step while cpu.halted? && bus.cycles.size < @attributes.fetch(:cycles).size
+    end
 
     def initial = @attributes.fetch(:initial)
 

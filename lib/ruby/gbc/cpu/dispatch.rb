@@ -39,6 +39,7 @@ module Ruby
             end
           when 0x1
             case opcode
+            when 0x10 then stop # STOP
             when 0x11 then load_de(fetch_word) # LD DE, nn
             when 0x12 then @bus.write(address_in_de, @accumulator) # LD (DE), A
             when 0x13 then load_de(increment_word(address_in_de)) # INC DE
@@ -53,8 +54,7 @@ module Ruby
             when 0x1C then @register_e = increment(@register_e) # INC E
             when 0x1D then @register_e = decrement(@register_e) # DEC E
             when 0x1E then @register_e = fetch_byte # LD E, n
-            when 0x1F then keep_rotated_accumulator(rotate_right(@accumulator)) # RRA
-            else refuse(opcode)
+            else keep_rotated_accumulator(rotate_right(@accumulator)) # $1F, RRA
             end
           when 0x2
             case opcode
@@ -159,6 +159,7 @@ module Ruby
             when 0x73 then @bus.write(address_in_hl, @register_e) # LD (HL), E
             when 0x74 then @bus.write(address_in_hl, @register_h) # LD (HL), H
             when 0x75 then @bus.write(address_in_hl, @register_l) # LD (HL), L
+            when 0x76 then halt # HALT
             when 0x77 then @bus.write(address_in_hl, @accumulator) # LD (HL), A
             when 0x78 then @accumulator = @register_b # LD A, B
             when 0x79 then @accumulator = @register_c # LD A, C
@@ -167,8 +168,7 @@ module Ruby
             when 0x7C then @accumulator = @register_h # LD A, H
             when 0x7D then @accumulator = @register_l # LD A, L
             when 0x7E then @accumulator = @bus.read(address_in_hl) # LD A, (HL)
-            when 0x7F then nil # LD A, A
-            else refuse(opcode)
+            else nil # $7F, LD A, A
             end
           when 0x8
             case opcode
