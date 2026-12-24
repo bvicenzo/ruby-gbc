@@ -17,8 +17,8 @@ what its conditions say, so each table has them. For what ruby-nes had already f
 - **Configuration**: Ruby with no JIT (`interpreter`), or with one of its two JITs, the compilers that turn code into
   machine code while it runs. `at start` means that the JIT was on from the first instruction; see below.
 
-This is the CPU, the bus, the cartridge, the timer and the serial port, with no picture and no sound. A whole game will
-be much slower.
+This is the CPU, the bus, the cartridge, the timer and the serial port, with no sound. Since plan 10 the PPU is there
+too, and keeps the time of the picture without drawing it. A whole game will be much slower.
 
 ## Summary
 
@@ -85,6 +85,18 @@ of 3 runs, in millions of machine cycles a second, in turns with the commit befo
 
 An earlier session, under YJIT only, gave +14%, +13%, +13%, +14% and +15% in five rounds. With no JIT the rounds do not
 agree, so that gain is likely but not measured well.
+
+### The PPU without pixels
+
+Plan 10 connected the PPU, which has something to do at least once in each frame. The same machine, in turns with the
+commit before (`d91e6b8`), 5 runs in each round, in millions of machine cycles a second:
+
+| Configuration | Before | After | Change by round |
+|---|---|---|---|
+| yjit | 31.6, 30.2, 29.8 | 32.2, 29.6, 29.1 | +2%, -2%, -2% |
+| zjit | 9.0, 8.3, 8.4 | 8.3, 8.2, 7.8 | -8%, -1%, -7% |
+
+Under YJIT the difference is within the noise. Under ZJIT it is a loss, of a size that these rounds do not settle.
 
 ### Verdicts on the variants
 

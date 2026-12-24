@@ -132,6 +132,10 @@ and the comparison follows it there, not our console:
 | `blargg/halt_bug.gb` | DMG | passes | 10 | |
 | `mooneye-test-suite-wilbertpol/acceptance/gpu`: 34 for the DMG | DMG | passes | 10 | the others of the folder for the DMG are about the length of mode 3 (plan 14) |
 | `gbmicrotest`: 259 about LY, LYC, STAT, the locks, the interrupts of the PPU and `HALT` | DMG | passes | 10 | by families, with names that start alike |
+| `gbmicrotest`: 79 of `hblank_int_scx*`, `hblank_scx3_*`, `int_hblank_*_scx*`, `sprite*`, `ppu_sprite0_*` and `win*` | DMG | fails | 14 | the scroll, the objects and the window make mode 3 longer |
+| `gbmicrotest`: `dma_0x*`, `dma_timing_a` | DMG | fails | 13 | OAM DMA |
+| `gbmicrotest/poweron_joy_000.gb` | DMG | fails | 15 | the joypad |
+| `gbmicrotest`: 31 that never write an answer, such as `000-oam_lock`, `lcdon_write_timing`, `toggle_lcdc` and `ly_while_lcd_off` | DMG | no answer | | their code never writes to `$FF82` |
 | `gbmicrotest/stat_write_glitch_l154_d.gb` | DMG | cannot pass | | it expects no request in IF, but VBlank's comes before and the ROM never clears it; `_c`, which does, passes |
 | `gbmicrotest/halt_op_dupe_delay.gb` | DMG | cannot pass | | it expects `$55` in DIV, a time much longer than the ROM takes |
 | `gambatte`: the folders about the timing of the picture | DMG | tried by hand | 10 | what fails is about the scroll, the window and the objects (plan 14), but for two `m1/lyc147*_push_m1irq_late_enable`, whose stack is in the wave RAM of the sound (plan 22) |

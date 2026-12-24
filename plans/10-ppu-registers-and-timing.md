@@ -35,8 +35,8 @@ Out: pixels (plans 11 to 13), mode 3 longer than its minimum (plan 14), the OAM 
 ## What happens in a line
 
 The CPU looks at the PPU once in a machine cycle, so what matters is what each of its reads sees. This table is what
-Mooneye's `lcdon_timing-GS` and `lcdon_write_timing-GS` expect, and it agrees with TCAGBD 8.8 to 8.11. "Dot" is that of
-the read, counted from the one in which LY changes.
+Mooneye's `lcdon_timing-GS` and `lcdon_write_timing-GS` expect, and it agrees with TCAGBD 8.8 to 8.11, but for
+decision 6. "Dot" is that of the read, counted from the one in which LY changes.
 
 | | Lines 1 to 143 | Line 0 | The first line after the LCD is turned on |
 |---|---|---|---|
@@ -110,7 +110,11 @@ the read, counted from the one in which LY changes.
    `lyc153_late_ff45_enable_3`), and the call of a handler discards the request 3 dots after its last access, not 2
    (`late_m0irq_retrigger_2`).
 5. **With the LCD off, the wire of STAT keeps only its part of LYC**, with the bit retained (Gambatte's
-   `lcdoff_lycirqen_1` to `_4`).
+   `lcdoff_lycirqen_1` to `_4`). If the LCD goes off in the 4 dots in which nothing is compared, the bit is 0 and the
+   wire still holds the last comparison, as in SameBoy. No ROM that we know judges that case.
+6. **Mode 2 requests its interrupt at line 144, and in no other line of VBlank.** TCAGBD 8.11.1 shows a request also in
+   lines 145 to 153, in a section marked "TODO: Checking this right now". SameBoy does not have them, and with them
+   Gambatte's `lycint152_m2irq_1` and `lyc0m2int_m2irq_1` fail.
 
 ## What was done
 
@@ -125,7 +129,8 @@ the read, counted from the one in which LY changes.
   names start alike, for the suites with hundreds of small ones. `LineCounter` went away.
 - **What does not pass** is in the results of [Test ROMs](../docs/test-roms.md), with the plan that closes each. Two
   ROMs of GBMicrotest cannot pass, and the reason is there.
-- **Speed:** the CPU alone gives 31.9 million machine cycles a second under YJIT, as before the PPU.
+- **Speed:** the CPU alone runs as fast as before under YJIT, within the noise, and 1% to 8% slower under ZJIT
+  ([Benchmarks](../docs/benchmarks.md)).
 
 ## References
 

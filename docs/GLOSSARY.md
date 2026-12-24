@@ -235,6 +235,11 @@ each helper with its first use.
 - Inline: `byte & ~MASK` and `byte | MASK`. Nothing off the hot paths needs it so far.
 - The bits of the mask go off, or on, and the others stay. `~` flips every bit of the mask.
 
+### keep-bits
+
+- Inline: `value & MASK`, with a mask of any shape. Nothing off the hot paths needs it so far.
+- The bits of the mask stay, and the others go off. When the mask starts at bit 0, it is `low-bits`.
+
 ### flag-set, flag-clear
 
 - Inline: `(value & FLAG) != 0` and `(value & FLAG) == 0`. Off hot paths: `anybits?` and `nobits?`.

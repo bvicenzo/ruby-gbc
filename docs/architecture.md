@@ -6,7 +6,8 @@ decision, it updates this document and its [Decisions log](#decisions-log). New 
 [`how-a-game-boy-works.md`](how-a-game-boy-works.md) first. Terms are in [`GLOSSARY.md`](GLOSSARY.md).
 
 The emulator is being built plan by plan ([index](../plans/README.md)); so far it reads cartridges, and has the bus with
-its clock, the CPU with its interrupts, the timer and the serial port, joined in a `Console`. It has no picture yet.
+its clock, the CPU with its interrupts, the timer, the serial port and the PPU, joined in a `Console`. The PPU keeps the
+time of the picture, and draws nothing yet.
 Everything marked **(hypothesis)** is a design to be confirmed or replaced by the plan named beside it; the rest is
 settled.
 
@@ -187,7 +188,8 @@ speed and 2 in double speed ([Rendering](https://gbdev.io/pandocs/Rendering.html
    looks from outside with `Bus#peek` can. A CPU at rest fetches nothing, and looks in the middle of its machine cycle,
    so there the components go only 2 dots ahead (decision 31).
    VBlank and LYC come in the first half of a machine cycle, so a halted CPU notices them as soon as one that runs
-   would. The timer and mode 0 come after the middle, and it notices them one machine cycle later.
+   would. The timer, mode 0 and mode 2 (but for line 0) come after the middle, and it notices them one machine cycle
+   later.
 5. **HALT jumps.** A halted CPU does nothing until an interrupt is pending ([halt](https://gbdev.io/pandocs/halt.html)),
    so in `Console#run_frame` the clock moves straight to the next deadline. The PPU always has one, because it ends a
    frame at VBlank, or, with the LCD off, when the time of a frame has passed. `Console#step` does not jump: it is for
