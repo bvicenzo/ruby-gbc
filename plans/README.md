@@ -51,7 +51,7 @@ each says what it depends on. New to emulators? Start with [`how-a-game-boy-work
 | 14 | [Mode 3 timing](14-mode-3-timing.md) | 13 | done |
 | 15 | [Joypad](15-joypad.md) | 10 | done |
 | 16 | [Headless frontend](16-headless-frontend.md) | 13, 15 | done |
-| 17 | [MBC3 and MBC5](17-mbc3-and-mbc5.md) | 08, 16 | in progress |
+| 17 | [MBC3 and MBC5](17-mbc3-and-mbc5.md) | 08, 16 | done |
 | 18 | [Window and command line](18-raylib-window-and-cli.md) | 16, 17 | pending |
 | 19 | [Frame benchmark](19-frame-benchmark.md) | 18 | pending |
 | 20 | [Battery saves](20-battery-saves.md) | 18 | pending |

@@ -1,6 +1,6 @@
 # 17 — MBC3 and MBC5
 
-**Status:** in progress (base 54b0297)
+**Status:** done (2026-12-24)
 **Depends on:** [08](08-mbc1.md), [16](16-headless-frontend.md)
 **Loop:** plan loop, correctness loop
 
