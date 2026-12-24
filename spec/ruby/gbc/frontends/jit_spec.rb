@@ -1,0 +1,89 @@
+# frozen_string_literal: true
+
+require 'ruby/gbc/frontends/jit'
+
+RSpec.describe Ruby::Gbc::Frontends::Jit do
+  describe '.new' do
+    context 'when this Ruby was built without the JIT' do
+      before { hide_const('RubyVM::ZJIT') }
+
+      it 'raises Unavailable' do
+        expect { described_class.new('zjit') }
+          .to raise_error(described_class::Unavailable, 'this Ruby was built without zjit')
+      end
+    end
+  end
+
+  describe '.default' do
+    before { allow(RubyVM::ZJIT).to receive_messages(enable: true, enabled?: false) }
+
+    context 'when this Ruby has YJIT' do
+      before { allow(RubyVM::YJIT).to receive_messages(enable: true, enabled?: false) }
+
+      it 'is YJIT' do
+        described_class.default.start
+
+        expect(RubyVM::YJIT).to have_received(:enable)
+      end
+    end
+
+    context 'when this Ruby was built without YJIT' do
+      before { hide_const('RubyVM::YJIT') }
+
+      it 'is none' do
+        described_class.default.start
+
+        expect(RubyVM::ZJIT).not_to have_received(:enable)
+      end
+    end
+  end
+
+  describe '.running' do
+    before { allow(RubyVM::YJIT).to receive(:enabled?).and_return(false) }
+
+    context 'when no JIT is on' do
+      before { allow(RubyVM::ZJIT).to receive(:enabled?).and_return(false) }
+
+      it { expect(described_class.running).to be_nil }
+    end
+
+    context 'when one is on' do
+      before { allow(RubyVM::ZJIT).to receive(:enabled?).and_return(true) }
+
+      it { expect(described_class.running).to eq('zjit') }
+    end
+  end
+
+  describe '#start' do
+    before { allow(RubyVM::ZJIT).to receive_messages(enable: true, enabled?: false) }
+
+    # Ruby would print a warning.
+    context 'when a JIT is on already' do
+      before { allow(RubyVM::YJIT).to receive_messages(enable: true, enabled?: true) }
+
+      it 'leaves it' do
+        described_class.new('zjit').start
+
+        expect(RubyVM::ZJIT).not_to have_received(:enable)
+      end
+    end
+
+    context 'when none is on' do
+      before { allow(RubyVM::YJIT).to receive_messages(enable: true, enabled?: false) }
+
+      it 'turns the one that was asked for on', :aggregate_failures do
+        described_class.new('zjit').start
+
+        expect(RubyVM::ZJIT).to have_received(:enable)
+        expect(RubyVM::YJIT).not_to have_received(:enable)
+      end
+
+      it 'turns none on for `none`', :aggregate_failures do
+        described_class.new('none').start
+
+        expect(RubyVM::ZJIT).not_to have_received(:enable)
+        expect(RubyVM::YJIT).not_to have_received(:enable)
+      end
+    end
+  end
+end

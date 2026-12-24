@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative '../lib/ruby/gbc'
+require_relative '../lib/ruby/gbc/frontends/jit'
 require_relative '../spec/support/test_roms'
 
 # Measures how fast the CPU runs without a JIT, with YJIT and with ZJIT, and compares it with variants of its own code
