@@ -6,8 +6,9 @@ decision, it updates this document and its [Decisions log](#decisions-log). New 
 [`how-a-game-boy-works.md`](how-a-game-boy-works.md) first. Terms are in [`GLOSSARY.md`](GLOSSARY.md).
 
 The emulator is being built plan by plan ([index](../plans/README.md)); so far it reads cartridges, and has the bus with
-its clock and a CPU that runs the loads. Everything marked **(hypothesis)** is a design to be confirmed or replaced by
-the plan named beside it; the rest is settled.
+its clock and a CPU that runs everything but the jumps, the calls and the instructions about interrupts and rest.
+Everything marked **(hypothesis)** is a design to be confirmed or replaced by the plan named beside it; the rest is
+settled.
 
 ## Purpose
 
@@ -125,6 +126,11 @@ Sources: [CPU Registers and Flags](https://gbdev.io/pandocs/CPU_Registers_and_Fl
 
 - `Cpu#step` runs one instruction: it reads the opcode at the program counter, and `Cpu::Dispatch` runs it. The table is
   one method, with a line per opcode, to be compared with the published one.
+- The opcode `$CB` is a prefix: the byte after it is an opcode of a second table, `Cpu::PrefixedDispatch`, with the same
+  shape (decision 26).
+- A line of the table reads the operand, calls an operation and keeps the result, as in
+  `@register_b = increment(@register_b)`. The operations are in `Cpu::Loads`, `Cpu::Arithmetic`, `Cpu::Logic`,
+  `Cpu::Rotations` and `Cpu::SingleBits`, and set the flags.
 - An instruction takes its time from its accesses: each machine cycle is one `read`, `write` or `idle` of the bus, in
   the documented order. There is no table of cycles.
 - The CPU keeps each 8-bit register in a variable of its own, and each flag in a boolean of `Cpu::Flags`. A pair such as
@@ -306,3 +312,4 @@ the plan in the last column.
 | 23 | A register pair is two 8-bit variables, combined when it is needed | Most loads use one half, and the code reads as the opcode table | hypothesis on cost (09) |
 | 24 | An instruction starts by reading its own opcode, though the hardware reads it while the previous one ends | The same accesses on the same cycles, and simpler; interrupts may need more | settled, interrupts in 06 |
 | 25 | An undefined opcode locks the CPU up, which is a state to ask about and not an error; time goes on | It is what the console does, and one test suite ends that way on purpose | settled |
+| 26 | The `$CB` table is a two-level `case` of 256 lines, like the main one, and not decoded by fields | It is compared with the published table line by line, and the shape is the one that ran best | hypothesis on cost (09) |

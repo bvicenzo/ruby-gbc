@@ -93,9 +93,10 @@ channels mixes the three colours: red is `(R * 13 + G * 2 + B) / 2`, green is `(
 
 No ROM runs yet. Plan 06 adds the first results, one row per ROM.
 
-The `sm83` cases pass for the 101 opcodes of plan 03: `NOP`, the loads, `PUSH` and `POP`. They compare the registers,
-the memory and each machine cycle, but not the interrupt registers, which wait for plan 05. The cases were translated
-from the CPU of another emulator, Ares, and not recorded on a console
+The `sm83` cases pass for 466 opcodes: the 101 of plan 03, which are `NOP`, the loads, `PUSH` and `POP`, and the 365 of
+plan 04, which are the arithmetic, the logic, the rotates and the whole `$CB` table. They compare the registers, the
+memory and each machine cycle, but not the interrupt registers, which wait for plan 05. The cases were translated from
+the CPU of another emulator, Ares, and not recorded on a console
 ([their README](https://github.com/SingleStepTests/sm83)), so the ROMs still have the last word.
 
 | ROM | Model | Result | Plan | Notes |

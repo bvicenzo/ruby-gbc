@@ -61,19 +61,19 @@ Settled with the user on 2026-12-24.
 
 ## Tasks
 
-- [ ] Addition, subtraction and comparison, with and without carry
-- [ ] Logic, `INC`, `DEC`, `CPL`, `SCF`, `CCF`, `DAA`
-- [ ] 16-bit arithmetic
-- [ ] Rotates of A
-- [ ] The `$CB` table: rotates, shifts and `SWAP`, then `BIT`, `RES` and `SET`
+- [x] Addition, subtraction and comparison, with and without carry
+- [x] Logic, `INC`, `DEC`, `CPL`, `SCF`, `CCF`, `DAA`
+- [x] 16-bit arithmetic
+- [x] Rotates of A
+- [x] The `$CB` table: rotates, shifts and `SWAP`, then `BIT`, `RES` and `SET`
 
 ## Acceptance criteria
 
-- [ ] All sm83 cases of the 109 opcodes and of the 256 `$CB` opcodes pass: registers, memory and machine cycles.
-- [ ] Each trap listed above has a named example.
-- [ ] The 34 opcodes of plan 05 are still refused with one sentence.
-- [ ] No instruction of this plan allocates, on the real bus.
-- [ ] Branch coverage of the new files is complete.
+- [x] All sm83 cases of the 109 opcodes and of the 256 `$CB` opcodes pass: registers, memory and machine cycles.
+- [x] Each trap listed above has a named example.
+- [x] The 34 opcodes of plan 05 are still refused with one sentence.
+- [x] No instruction of this plan allocates, on the real bus.
+- [x] Branch coverage of the new files is complete.
 
 ## References
 

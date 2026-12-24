@@ -11,11 +11,13 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | Background (BG) | the scrolling layer made of tiles picked by a tile map | [Tile Maps](https://gbdev.io/pandocs/Tile_Maps.html) |
 | Bank | a slice of a memory too large to be visible at once, swapped into a fixed window of addresses | [MBCs](https://gbdev.io/pandocs/MBCs.html) |
 | Battery, rumble, sensor | what a cartridge may have besides its memory: a battery that keeps the RAM alive, a motor that shakes the console, and a sensor of its movement | [Cartridge type](https://gbdev.io/pandocs/The_Cartridge_Header.html#0147--cartridge-type) |
+| BCD | binary-coded decimal: a byte that holds two decimal digits, one in each half, so `$42` stands for 42; scores are often kept this way | [RGBDS gbz80(7)](https://rgbds.gbdev.io/docs/gbz80.7) |
 | BGP, OBP0, OBP1 | the DMG's background palette and its two object palettes | [Palettes](https://gbdev.io/pandocs/Palettes.html) |
 | Boot ROM | the program inside the console that runs before the cartridge | [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html) |
 | `Cgb` (CGB) | the Game Boy Color, by its hardware name | [Specifications](https://gbdev.io/pandocs/Specifications.html) |
 | CGB Mode, Non-CGB Mode | the Color with its extras on, or behaving like the original for a game that does not declare support | [CGB Registers](https://gbdev.io/pandocs/CGB_Registers.html) |
 | CRAM | the CGB's palette memory | [Palettes](https://gbdev.io/pandocs/Palettes.html#lcd-color-palettes-cgb-only) |
+| DAA | decimal adjust accumulator: the instruction that corrects a sum or a difference of two BCD numbers, so that the result is BCD too | [RGBDS gbz80(7)](https://rgbds.gbdev.io/docs/gbz80.7) |
 | DAC | digital-to-analogue converter; each sound channel has one, and switching it off switches the channel off | [DACs](https://gbdev.io/pandocs/Audio_details.html#dacs) |
 | DIV | the visible upper byte of the system counter | [Timer](https://gbdev.io/pandocs/Timer_and_Divider_Registers.html) |
 | DIV-APU | the counter that clocks the sound's envelopes, lengths and sweep, driven by a bit of DIV | [DIV-APU](https://gbdev.io/pandocs/Audio_details.html#div-apu) |
@@ -47,8 +49,10 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | Opcode | the byte that says which instruction to run; `$CB` opens a second table of 256 | [CPU Instruction Set](https://gbdev.io/pandocs/CPU_Instruction_Set.html) |
 | Open bus, undriven | a read that nothing answers; on the Game Boy it gives `$FF`, or nearly always | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 3.1 |
 | PC, program counter | the CPU's register with the address of the next byte to run | [CPU registers](https://gbdev.io/pandocs/CPU_Registers_and_Flags.html) |
+| Prefix | the opcode `$CB`, which says that the next byte is an opcode of a second table | [CPU Instruction Set](https://gbdev.io/pandocs/CPU_Instruction_Set.html) |
 | PPU | Pixel-Processing Unit, the picture hardware | [Rendering](https://gbdev.io/pandocs/Rendering.html) |
 | Register pair | two 8-bit registers used as one 16-bit number: BC, DE, HL, and AF on the stack | [CPU registers](https://gbdev.io/pandocs/CPU_Registers_and_Flags.html) |
+| Rotate, shift | the instructions that move every bit of a byte one place to a side; a rotate brings a bit in at the other end, and a shift drops the one that falls out | [RGBDS gbz80(7)](https://rgbds.gbdev.io/docs/gbz80.7) |
 | RTC | real-time clock, `TIMER` in the cartridge type table, in some MBC3 cartridges | [MBC3](https://gbdev.io/pandocs/MBC3.html) |
 | SCX, SCY | the background's horizontal and vertical scroll | [Scrolling](https://gbdev.io/pandocs/Scrolling.html) |
 | SM83 | the CPU core, a relative of the 8080 and the Z80 | [Specifications](https://gbdev.io/pandocs/Specifications.html) |
