@@ -186,6 +186,18 @@ each helper with its first use.
 - Inline: `byte ^ BYTE_MASK`. Nothing off the hot paths needs it so far.
 - Every 0 becomes 1 and every 1 becomes 0, as `CPL` does: `$35` gives `$CA`.
 
+### move-bits
+
+- Inline: `(byte << 1) & BYTE_MASK` and `byte >> 1`, joined with `|` to the bit that comes in, if any: `| 1` at the
+  low end, `| (1 << 7)` at the high one. Nothing off the hot paths needs it so far.
+- Every bit of a byte goes one place to the left or to the right, as in the rotates and shifts: `$81` moved to the right
+  gives `$40`.
+
+### outer-bit
+
+- Inline: `byte >> 7` and `byte & BIT_0` (`BIT_0 = 0x01`). Nothing off the hot paths needs it so far.
+- The bit at one end of a byte, as 0 or 1: the one that falls out when the bits move to that side.
+
 ### flag-set, flag-clear
 
 - Inline: `(value & FLAG) != 0` and `(value & FLAG) == 0`. Off hot paths: `anybits?` and `nobits?`.

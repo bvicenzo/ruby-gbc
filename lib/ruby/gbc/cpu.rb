@@ -5,6 +5,7 @@ require_relative 'cpu/registers'
 require_relative 'cpu/loads'
 require_relative 'cpu/arithmetic'
 require_relative 'cpu/logic'
+require_relative 'cpu/rotations'
 require_relative 'cpu/dispatch'
 
 module Ruby
@@ -21,6 +22,7 @@ module Ruby
       include Loads
       include Arithmetic
       include Logic
+      include Rotations
       include Dispatch
 
       def initialize(bus:, registers: Registers.new)

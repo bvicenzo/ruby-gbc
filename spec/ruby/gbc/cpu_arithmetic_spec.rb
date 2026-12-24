@@ -22,6 +22,12 @@ RSpec.describe Ruby::Gbc::Cpu do
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/05.json'))).to agree_with_the_cpu }
     end
 
+    context 'when the opcode is $07, RLCA', test_rom: 'sm83/07.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/07.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/07.json'))).to agree_with_the_cpu }
+    end
+
     context 'when the opcode is $09, ADD HL, BC', test_rom: 'sm83/09.json' do
       it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/09.json'))).to agree_with_the_cpu }
 
@@ -46,6 +52,12 @@ RSpec.describe Ruby::Gbc::Cpu do
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/0d.json'))).to agree_with_the_cpu }
     end
 
+    context 'when the opcode is $0F, RRCA', test_rom: 'sm83/0f.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/0f.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/0f.json'))).to agree_with_the_cpu }
+    end
+
     context 'when the opcode is $13, INC DE', test_rom: 'sm83/13.json' do
       it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/13.json'))).to agree_with_the_cpu }
 
@@ -62,6 +74,12 @@ RSpec.describe Ruby::Gbc::Cpu do
       it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/15.json'))).to agree_with_the_cpu }
 
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/15.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $17, RLA', test_rom: 'sm83/17.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/17.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/17.json'))).to agree_with_the_cpu }
     end
 
     context 'when the opcode is $19, ADD HL, DE', test_rom: 'sm83/19.json' do
@@ -86,6 +104,12 @@ RSpec.describe Ruby::Gbc::Cpu do
       it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/1d.json'))).to agree_with_the_cpu }
 
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/1d.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $1F, RRA', test_rom: 'sm83/1f.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/1f.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/1f.json'))).to agree_with_the_cpu }
     end
 
     context 'when the opcode is $23, INC HL', test_rom: 'sm83/23.json' do
@@ -1224,6 +1248,55 @@ RSpec.describe Ruby::Gbc::Cpu do
       end
     end
 
+    # The same rotates in the $CB table turn the zero flag on (cpu_prefixed_opcodes_spec.rb).
+    context 'when a rotate of A gives zero' do
+      subject(:cpu) { described_class.new(bus:, registers:) }
+
+      context 'and it is RLCA' do
+        let(:bus) { FlatBus.new(0xC000 => 0x07) }
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, accumulator: 0x00, flags: 0xF0) }
+
+        it 'turns every flag off, the zero flag too' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0x00, flags: 0x00)
+        end
+      end
+
+      context 'and it is RRCA' do
+        let(:bus) { FlatBus.new(0xC000 => 0x0F) }
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, accumulator: 0x00, flags: 0xF0) }
+
+        it 'turns every flag off, the zero flag too' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0x00, flags: 0x00)
+        end
+      end
+
+      context 'and it is RLA' do
+        let(:bus) { FlatBus.new(0xC000 => 0x17) }
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, accumulator: 0x80, flags: 0xE0) }
+
+        it 'turns the carry flag on alone' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0x00, flags: 0x10)
+        end
+      end
+
+      context 'and it is RRA' do
+        let(:bus) { FlatBus.new(0xC000 => 0x1F) }
+        let(:registers) { described_class::Registers.new(program_counter: 0xC000, accumulator: 0x01, flags: 0xE0) }
+
+        it 'turns the carry flag on alone' do
+          cpu.step
+
+          expect(cpu.registers).to have_attributes(accumulator: 0x00, flags: 0x10)
+        end
+      end
+    end
+
     # The rule of the hot paths (docs/architecture.md). Each opcode is followed by a zero, which is its operand or
     # a NOP. The program is in ROM, so its own writes cannot change it, and it is long enough for every step to run it.
     context 'when a program with every arithmetic instruction runs on the real bus' do
@@ -1241,6 +1314,7 @@ RSpec.describe Ruby::Gbc::Cpu do
           *(0x03..0x3B).step(0x08), # INC and DEC of pairs
           *(0x04..0x3C).step(0x08), # INC
           *(0x05..0x3D).step(0x08), # DEC
+          *(0x07..0x1F).step(0x08), # rotates of A
           *(0x09..0x39).step(0x10), # ADD to HL
           0x27, # DAA
           0x2F, # CPL

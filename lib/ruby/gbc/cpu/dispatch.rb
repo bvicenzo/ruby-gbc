@@ -27,6 +27,7 @@ module Ruby
             when 0x04 then @register_b = increment(@register_b) # INC B
             when 0x05 then @register_b = decrement(@register_b) # DEC B
             when 0x06 then @register_b = fetch_byte # LD B, n
+            when 0x07 then keep_rotated_accumulator(rotate_left_circular(@accumulator)) # RLCA
             when 0x08 then store_stack_pointer(fetch_word) # LD (nn), SP
             when 0x09 then add_to_hl(address_in_bc) # ADD HL, BC
             when 0x0A then @accumulator = @bus.read(address_in_bc) # LD A, (BC)
@@ -34,7 +35,7 @@ module Ruby
             when 0x0C then @register_c = increment(@register_c) # INC C
             when 0x0D then @register_c = decrement(@register_c) # DEC C
             when 0x0E then @register_c = fetch_byte # LD C, n
-            else refuse(opcode)
+            else keep_rotated_accumulator(rotate_right_circular(@accumulator)) # $0F, RRCA
             end
           when 0x1
             case opcode
@@ -44,12 +45,14 @@ module Ruby
             when 0x14 then @register_d = increment(@register_d) # INC D
             when 0x15 then @register_d = decrement(@register_d) # DEC D
             when 0x16 then @register_d = fetch_byte # LD D, n
+            when 0x17 then keep_rotated_accumulator(rotate_left(@accumulator)) # RLA
             when 0x19 then add_to_hl(address_in_de) # ADD HL, DE
             when 0x1A then @accumulator = @bus.read(address_in_de) # LD A, (DE)
             when 0x1B then decrement_de # DEC DE
             when 0x1C then @register_e = increment(@register_e) # INC E
             when 0x1D then @register_e = decrement(@register_e) # DEC E
             when 0x1E then @register_e = fetch_byte # LD E, n
+            when 0x1F then keep_rotated_accumulator(rotate_right(@accumulator)) # RRA
             else refuse(opcode)
             end
           when 0x2
