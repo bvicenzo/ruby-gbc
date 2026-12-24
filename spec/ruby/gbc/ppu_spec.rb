@@ -5,7 +5,7 @@
 # of plans/10-ppu-registers-and-timing.md.
 RSpec.describe Ruby::Gbc::Ppu do
   describe '#read' do
-    subject(:ppu) { described_class.new(clock:, interrupts: Ruby::Gbc::InterruptController.new, position: 0) }
+    subject(:ppu) { described_class.new(clock:, interrupts: Ruby::Gbc::InterruptController.new, position: 0, shades: [0, 1, 2, 3]) }
 
     let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: (2 * 456) + 100) }
 
@@ -39,7 +39,8 @@ RSpec.describe Ruby::Gbc::Ppu do
     context 'when a program asks for the line again and again' do
       it 'creates no object' do
         bus = Ruby::Gbc::Bus.new(mapper: nil)
-        ppu = described_class.new(clock: bus, interrupts: Ruby::Gbc::InterruptController.new, position: 0)
+        interrupts = Ruby::Gbc::InterruptController.new
+        ppu = described_class.new(clock: bus, interrupts:, position: 0, shades: [0, 1, 2, 3])
 
         expect { ppu.read(0xFF44) }.to allocate_nothing
       end
@@ -53,7 +54,7 @@ RSpec.describe Ruby::Gbc::Ppu do
   end
 
   describe '#write' do
-    subject(:ppu) { described_class.new(clock:, interrupts:, position: 0) }
+    subject(:ppu) { described_class.new(clock:, interrupts:, position: 0, shades: [0, 1, 2, 3]) }
 
     let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 1000) }
     let(:interrupts) { Ruby::Gbc::InterruptController.new }
@@ -131,7 +132,7 @@ RSpec.describe Ruby::Gbc::Ppu do
   end
 
   describe '#catch_up' do
-    subject(:ppu) { described_class.new(clock:, interrupts:, position: 0) }
+    subject(:ppu) { described_class.new(clock:, interrupts:, position: 0, shades: [0, 1, 2, 3]) }
 
     let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 0) }
     let(:interrupts) { Ruby::Gbc::InterruptController.new }
@@ -190,6 +191,105 @@ RSpec.describe Ruby::Gbc::Ppu do
       end
 
       it('ends the frame at once, and only one') { expect { ppu.catch_up(140_000) }.to change(ppu, :frames).by(1) }
+    end
+  end
+
+  # A frame ends when VBlank starts, 2 dots after the line 144 does. The background is all of the tile 0, which here goes from the
+  # colour number 0 to the 3.
+  describe '#frame_buffer' do
+    subject!(:ppu) { described_class.new(clock:, interrupts:, position: 0, registers:, shades: [0, 1, 2, 3]) }
+
+    let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 0) }
+    let(:interrupts) { Ruby::Gbc::InterruptController.new }
+
+    context 'when no frame ended' do
+      let(:registers) { { 0xFF40 => 0b1001_0001, 0xFF47 => 0b11_10_01_00 } }
+
+      it('is all white') { expect(ppu.frame_buffer).to all(eq(0)).and have_attributes(size: 160 * 144) }
+    end
+
+    # The end of the line 9, after its mode 3.
+    context 'when video RAM changes in the middle of the frame' do
+      let(:registers) { { 0xFF40 => 0b1001_0001, 0xFF47 => 0b11_10_01_00 } }
+
+      before { allow(clock).to receive(:elapsed_dots).and_return((9 * 456) + 300) }
+
+      it 'has what was there before in the lines above, and what is there now in those below', :aggregate_failures do
+        (0x8000..0x800F).each { |address| ppu.video_memory.write(address, 0xFF) }
+        ppu.catch_up((144 * 456) + 4)
+
+        expect(ppu.frame_buffer.first(10 * 160)).to all(eq(0))
+        expect(ppu.frame_buffer.drop(10 * 160)).to all(eq(3))
+      end
+    end
+
+    context 'when a register of the picture changes in the middle of the frame' do
+      let(:registers) { { 0xFF40 => 0b1001_0001, 0xFF47 => 0b11_10_01_00 } }
+
+      before { allow(clock).to receive(:elapsed_dots).and_return((9 * 456) + 300) }
+
+      it 'has the old palette above, and the new one below', :aggregate_failures do
+        ppu.write(0xFF47, 0b11_10_01_10)
+        ppu.catch_up((144 * 456) + 4)
+
+        expect(ppu.frame_buffer.first(10 * 160)).to all(eq(0))
+        expect(ppu.frame_buffer.drop(10 * 160)).to all(eq(2))
+      end
+
+      # The first tile of the row 1 of the map is black.
+      it 'has the new vertical scroll below' do
+        (0x8010..0x801F).each { |address| ppu.video_memory.write(address, 0xFF) }
+        ppu.video_memory.write(0x9820, 1)
+        ppu.write(0xFF42, 256 - 2)
+        ppu.catch_up((144 * 456) + 4)
+
+        expect(ppu.frame_buffer.each_slice(160).map(&:first)).to eq(([0] * 10) + ([3] * 8) + ([0] * 126))
+      end
+
+      it 'has the new horizontal scroll below' do
+        (0x8010..0x801F).each { |address| ppu.video_memory.write(address, 0xFF) }
+        ppu.video_memory.write(0x9841, 1)
+        ppu.write(0xFF43, 8)
+        ppu.catch_up((144 * 456) + 4)
+
+        expect(ppu.frame_buffer[16 * 160, 9]).to eq(([3] * 8) + [0])
+      end
+
+      it 'has the new background below' do
+        (0x8010..0x801F).each { |address| ppu.video_memory.write(address, 0xFF) }
+        (0x9C00..0x9FFF).each { |address| ppu.video_memory.write(address, 1) }
+        ppu.write(0xFF40, 0b1001_1001)
+        ppu.catch_up((144 * 456) + 4)
+
+        expect(ppu.frame_buffer.drop(10 * 160)).to all(eq(3))
+      end
+    end
+
+    # https://gbdev.io/pandocs/LCDC.html#lcdc7--lcd-enable: the screen is blank while the LCD is off, and in the first
+    # frame after it goes on. The palette makes all of a drawn frame black.
+    context 'when the LCD is off' do
+      let(:registers) { { 0xFF40 => 0b1001_0001, 0xFF47 => 0b11_11_11_11 } }
+
+      it 'goes white when the time of the frame passes', :aggregate_failures do
+        expect { ppu.catch_up((144 * 456) + 4) }.to change { ppu.frame_buffer.uniq }.from([0]).to([3])
+
+        allow(clock).to receive(:elapsed_dots).and_return((144 * 456) + 100)
+        ppu.write(0xFF40, 0)
+
+        expect { ppu.catch_up((144 * 456) + 70_224 + 4) }.to change { ppu.frame_buffer.uniq }.from([3]).to([0])
+      end
+    end
+
+    context 'when the LCD goes on again' do
+      let(:registers) { { 0xFF40 => 0, 0xFF47 => 0b11_11_11_11 } }
+
+      it 'has nothing in the first frame, and the picture in the second', :aggregate_failures do
+        ppu.write(0xFF40, 0)
+        ppu.write(0xFF40, 0b1001_0001)
+
+        expect { ppu.catch_up((144 * 456) + 4) }.not_to(change { ppu.frame_buffer.uniq })
+        expect { ppu.catch_up((144 * 456) + 70_224 + 4) }.to change { ppu.frame_buffer.uniq }.from([0]).to([3])
+      end
     end
   end
 end

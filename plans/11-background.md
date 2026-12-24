@@ -39,20 +39,21 @@ in [plan 10](10-ppu-registers-and-timing.md), and `n` is the fine scroll, the lo
 
 | Dot | What happens |
 |---|---|
-| 84 | mode 3 starts. The queue has 8 pixels that nobody will see |
-| 84 + 8k | the fetcher reads the number of the tile `k` from the map |
-| 84 + 8k + 2, + 4 | it reads the two bytes of that tile's row |
-| 84 + 8k + 7 | the queue is empty, and the 8 new pixels go into it |
-| 92 + n + x | the pixel of column `x` comes out; the `n` before column 0 are dropped |
+| 84 | mode 3 is seen in STAT |
+| 86 | the first pixel leaves the queue. It has 8, which nobody will see |
+| 86 + 8k | the fetcher reads the number of the tile `k` from the map |
+| 86 + 8k + 2, + 4 | it reads the two bytes of that tile's row |
+| 86 + 8k + 7 | the queue is empty, and the 8 new pixels go into it |
+| 94 + n + x | the pixel of column `x` comes out; the `n` before column 0 are dropped |
 
-A write that the CPU finishes at the dot `d` counts from:
+These are SameBoy's dots. When the CPU ends a write at the dot `d`, the new value counts from the dot `d` on:
 
-| Register | Dot | Judge |
+| Register | Judge | If it counted from another dot |
 |---|---|---|
-| SCX | `d` + 1 | 39 pictures of Gambatte's `scx_during_m3`; `d` + 2 suits them too |
-| SCY | `d` | 12 pictures of Gambatte's `scy`; `d` + 1 suits them too, and SameBoy chooses between them |
-| BGP | `d`, and at `d` - 1 the old and the new value joined by OR | Mealybug's `m3_bgp_change` (decision 4) |
-| LCDC | `d`, and its bit 0 also at `d` - 1 if it goes on | SameBoy. The ROMs about it have objects (plans 13 and 14) |
+| SCX | the 39 pictures of Gambatte's `scx_during_m3` with no objects | from `d` - 1, as SameBoy does, 2 of them fail |
+| SCY | the 12 of Gambatte's `scy` with no objects | they allow `d` - 1 too. SameBoy says `d` |
+| BGP | Mealybug's `m3_bgp_change` | it fails. At `d` - 1 the screen has the old value and the new one joined by OR (decision 4) |
+| LCDC | none yet: the ROMs about it have objects (plans 13 and 14) | SameBoy says `d`, and joins the values of bit 0 at `d` - 1 as with BGP |
 
 ## Design notes
 

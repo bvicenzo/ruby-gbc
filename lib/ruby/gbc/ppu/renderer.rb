@@ -15,8 +15,9 @@ module Ruby
         DOTS_PER_LINE = FrameTiming::DOTS_PER_LINE
         VBLANK_LENGTH = (FrameTiming::LINES_PER_FRAME - Picture::HEIGHT) * DOTS_PER_LINE
 
-        # From the start of a line, the dot in which the first pixel leaves the queue.
-        START = FrameTiming::DRAWING_START
+        # From the start of a line, the dot in which the first pixel leaves the queue. STAT says mode 3 since 2 dots
+        # before. It is the dot of SameBoy, and suits the pictures of Gambatte and Mealybug (plan 11).
+        START = FrameTiming::DRAWING_START + 2
 
         # The position is the column of the screen whose pixel comes out next. A line starts with 16 pixels to drop: the
         # queue has 8 that come from no tile. While the position is one of the first 8, the PPU compares it with the
@@ -74,10 +75,10 @@ module Ruby
           advance(dot) while @next_dot < dot
         end
 
-        # Each of these takes the dot in which the CPU ended a write, draws what comes before the new value counts, and
-        # changes it. The dots come from the test ROMs (plan 11).
+        # Each of these takes the dot in which the CPU ended a write, draws what comes before it, and changes what the
+        # register does. The test ROMs say that the new value counts from that dot on (plan 11).
         def change_scroll_x(dot, value)
-          catch_up(dot + 1)
+          catch_up(dot)
           @scroll_x = value
           @fetcher.scroll_x = value
         end
@@ -87,7 +88,7 @@ module Ruby
           @fetcher.scroll_y = value
         end
 
-        # For one dot, the screen has the old value and the new one together.
+        # In the dot before, the screen has the old value and the new one together.
         def change_background_palette(dot, value)
           catch_up(dot - 1)
           @picture.background_palette = @background_palette | value # glossary: bits-on

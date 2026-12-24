@@ -20,6 +20,11 @@ module Ruby
       # `poweron_ly`, `poweron_stat`, `poweron_oam` and `poweron_vram` (https://github.com/aappleby/GBMicrotest).
       PICTURE_POSITION_AFTER_BOOT = (Ppu::FrameTiming::LAST_LINE * Ppu::FrameTiming::DOTS_PER_LINE) + 396
 
+      # The four shades of the screen, from white to black, as the 15-bit colours of the frame buffer. Each step is a
+      # third of the 31 that a channel of 5 bits holds, and the three channels are equal, so they are neutral greys.
+      # Whoever creates the console may give others.
+      GREY_SHADES = [31, 21, 10, 0].map { |level| level * 0b00001_00001_00001 }.freeze
+
       # The registers of the PPU that are not 0 then
       # (https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers). The boot ROM does not write the palettes of
       # the objects, which have no fixed value there; GBMicrotest's `poweron_obp0_000` and `poweron_obp1_000` expect $FF.

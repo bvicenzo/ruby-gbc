@@ -12,12 +12,13 @@ module Ruby
         # What a read gives while the PPU has the memory.
         LOCKED = 0xFF
 
-        # `clock` answers `elapsed_dots`, and `timing` says when the PPU has the memory. It starts with zeros, which is
-        # what the boot ROM leaves in most of it (https://gbdev.io/pandocs/Power_Up_Sequence.html).
-        def initialize(clock:, timing:)
+        # `bytes` is what the memory has, which the renderer reads too. `clock` answers `elapsed_dots`, and `timing`
+        # says when the PPU has the memory.
+        def initialize(bytes:, clock:, timing:, renderer:)
+          @bytes = bytes
           @clock = clock
           @timing = timing
-          @bytes = Array.new(SIZE, 0)
+          @renderer = renderer
         end
 
         def read(address)
@@ -25,7 +26,11 @@ module Ruby
         end
 
         def write(address, value)
-          @bytes[address - START] = value if @timing.video_memory_writable?(@clock.elapsed_dots)
+          dot = @clock.elapsed_dots
+          return unless @timing.video_memory_writable?(dot)
+
+          @renderer.catch_up(dot)
+          @bytes[address - START] = value
         end
       end
     end

@@ -2,9 +2,10 @@
 
 module Ruby
   module Gbc
-    # The PPU, the part that draws the picture, for now with no pixels: its registers, its two memories, and the time of
-    # its routine (https://gbdev.io/pandocs/Rendering.html). It does nothing at each dot. When a program asks where it
-    # is, it computes that from the clock; and it has a `deadline`, the next time that it has something to request.
+    # The PPU, the part that draws the picture, for now only the background: its registers, its two memories, and the time
+    # of its routine (https://gbdev.io/pandocs/Rendering.html). It does nothing at each dot. When a program asks where it
+    # is, it computes that from the clock; it has a `deadline`, the next time that it has something to request; and the
+    # renderer draws only when a write is about to change the picture, or when the frame ends.
     class Ppu
       # https://gbdev.io/pandocs/LCDC.html
       LCD_CONTROL = 0xFF40
@@ -12,7 +13,10 @@ module Ruby
       STATUS = 0xFF41
       LINE = 0xFF44
       LINE_COMPARE = 0xFF45
-      # The scroll, the palettes and the position of the window only keep their values here. $FF46, between them, is
+      # https://gbdev.io/pandocs/Scrolling.html
+      SCROLL_Y = 0xFF42
+      SCROLL_X = 0xFF43
+      # The palettes of the objects and the position of the window only keep their values here. $FF46, among them, is
       # that of the OAM DMA, which is another device (plan 13).
       FIRST_REGISTER = 0xFF40
       LAST_REGISTER = 0xFF4B
@@ -34,20 +38,23 @@ module Ruby
       attr_reader :video_memory, :object_memory
 
       # `clock` answers `elapsed_dots`. `position` is where the frame is when the clock starts, in dots from the start of
-      # line 0, and `registers` has the values that are not 0 then, by address.
-      def initialize(clock:, interrupts:, position:, registers: { LCD_CONTROL => LCD_ENABLE })
+      # line 0, and `registers` has the values that are not 0 then, by address. `shades` has the colours of white, light
+      # grey, dark grey and black.
+      def initialize(clock:, interrupts:, position:, shades:, registers: { LCD_CONTROL => LCD_ENABLE })
         @clock = clock
         @interrupts = interrupts
         @registers = Array.new(LAST_REGISTER - FIRST_REGISTER + 1, 0)
         registers.each { |address, value| @registers[address - FIRST_REGISTER] = value }
         @timing = FrameTiming.new(position:)
         @stat = StatInterrupt.new(timing: @timing, interrupts:)
-        @video_memory = VideoMemory.new(clock:, timing: @timing)
+        connect_renderer(shades)
         @object_memory = ObjectMemory.new(clock:, timing: @timing)
         @frames = 0
         @last_frame_end = clock.elapsed_dots
         wait_for_vblank(clock.elapsed_dots)
       end
+
+      def frame_buffer = @picture.frame_buffer
 
       # Where the PPU is does not depend on what it had to request, so reading it leaves everything as it is.
       def read(address)
@@ -61,6 +68,7 @@ module Ruby
 
       def write(address, value)
         catch_up
+        change_picture(address, value)
 
         case address
         when LCD_CONTROL then write_lcd_control(value)
@@ -84,6 +92,32 @@ module Ruby
 
       private
 
+      # Video RAM starts with zeros, which is what the boot ROM leaves in most of it
+      # (https://gbdev.io/pandocs/Power_Up_Sequence.html). When the clock starts in the middle of a frame, the first to
+      # be drawn is the next.
+      def connect_renderer(shades)
+        video_bytes = Array.new(VideoMemory::SIZE, 0)
+        @picture = Picture.new(shades:)
+        @renderer = Renderer.new(fetcher: BackgroundFetcher.new(video_bytes), picture: @picture)
+        @video_memory = VideoMemory.new(bytes: video_bytes, clock: @clock, timing: @timing, renderer: @renderer)
+        [LCD_CONTROL, SCROLL_Y, SCROLL_X, BACKGROUND_PALETTE]
+          .each { |address| change_picture(address, @registers[address - FIRST_REGISTER]) }
+        @blank = !@timing.running?
+        @renderer.start(@timing.next_dot_at(0, after: @clock.elapsed_dots - 1))
+      end
+
+      # The renderer knows what each of these changes, and from which dot on.
+      def change_picture(address, value)
+        dot = @clock.elapsed_dots
+
+        case address
+        when LCD_CONTROL then @renderer.change_control(dot, value)
+        when SCROLL_Y then @renderer.change_scroll_y(dot, value)
+        when SCROLL_X then @renderer.change_scroll_x(dot, value)
+        when BACKGROUND_PALETTE then @renderer.change_background_palette(dot, value)
+        end
+      end
+
       def write_lcd_control(value)
         was_running = @timing.running?
         @registers[LCD_CONTROL - FIRST_REGISTER] = value
@@ -93,9 +127,12 @@ module Ruby
         turn_off if was_running && !runs
       end
 
+      # The screen stays blank in the first frame, so that one is not drawn
+      # (https://gbdev.io/pandocs/LCDC.html#lcdc7--lcd-enable).
       def turn_on
         dot = @clock.elapsed_dots
         @timing.start(dot)
+        @renderer.start(@timing.next_dot_at(0, after: dot))
         @stat.lcd_started(dot)
         wait_for_vblank(dot)
       end
@@ -105,14 +142,23 @@ module Ruby
         dot = @clock.elapsed_dots
         @stat.lcd_stopped(dot)
         @timing.stop
+        @renderer.stop
+        @blank = true
         @frame_end = [@last_frame_end + FrameTiming::DOTS_PER_FRAME, dot].max
       end
 
       def end_frame
         @frames += 1
+        complete_picture
         @last_frame_end = @frame_end
         @interrupts.request(InterruptController::VBLANK) if @timing.running?
         @frame_end += FrameTiming::DOTS_PER_FRAME
+      end
+
+      def complete_picture
+        @renderer.catch_up(@frame_end)
+        @blank ? @picture.complete_blank : @picture.complete
+        @blank = !@timing.running?
       end
 
       def wait_for_vblank(dot)

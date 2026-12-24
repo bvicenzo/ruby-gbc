@@ -179,6 +179,31 @@ RSpec.describe Ruby::Gbc::Console do
   end
 
   # A frame has 70 224 dots, and VBlank starts at the line 144: https://gbdev.io/pandocs/Rendering.html
+  # The boot ROM leaves its logo in video RAM, and we do not have it: the first picture is white.
+  describe '#frame_buffer' do
+    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
+
+    context 'when nobody chooses the shades' do
+      subject(:console) { described_class.new(cartridge:) }
+
+      it 'has the white of a neutral grey scale, in 15 bits' do
+        console.run_frame
+
+        expect(console.frame_buffer).to all(eq(0x7FFF)).and have_attributes(size: 160 * 144)
+      end
+    end
+
+    context 'when somebody chooses the shades' do
+      subject(:console) { described_class.new(cartridge:, shades: [4, 3, 2, 1]) }
+
+      it 'has those' do
+        console.run_frame
+
+        expect(console.frame_buffer).to all(eq(4))
+      end
+    end
+  end
+
   describe '#run_frame' do
     subject(:console) { described_class.new(cartridge:) }
 

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-# The dots are those of plan 10 and plan 11: the line starts at dot 0, mode 3 at 84, and the first pixel comes out at 92.
+# The dots are those of plan 10 and plan 11: the line starts at dot 0, mode 3 at 84, the first tile is read at 86, and the
+# first pixel comes out at 94.
 # The shades here are the numbers 0 to 3, and the screen has stripes of 8 pixels: white, light, dark, black, and again.
 RSpec.describe Ruby::Gbc::Ppu::Renderer do
   # https://gbdev.io/pandocs/pixel_fifo.html#fifo-pixel-fetcher
@@ -22,20 +23,20 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
 
       before { renderer.start(1000) }
 
-      it 'draws the pixel of the column 8 at the dot 100 of the line, and not before', :aggregate_failures do
-        expect { renderer.catch_up(1000 + 100) }.not_to(change { picture.drawn_frame[8] })
-        expect { renderer.catch_up(1000 + 101) }.to change { picture.drawn_frame[8] }.from(0).to(1)
+      it 'draws the pixel of the column 8 at the dot 102 of the line, and not before', :aggregate_failures do
+        expect { renderer.catch_up(1000 + 102) }.not_to(change { picture.drawn_frame[8] })
+        expect { renderer.catch_up(1000 + 103) }.to change { picture.drawn_frame[8] }.from(0).to(1)
       end
 
       it 'draws the whole line, tile after tile' do
-        renderer.catch_up(1000 + 252)
+        renderer.catch_up(1000 + 254)
 
         expect(picture.drawn_frame.first(160)).to eq((([0] * 8) + ([1] * 8) + ([2] * 8) + ([3] * 8)) * 5)
       end
 
       it 'does not start the next line before its time', :aggregate_failures do
-        expect { renderer.catch_up(1000 + 456 + 100) }.not_to(change { picture.drawn_frame[160 + 8] })
-        expect { renderer.catch_up(1000 + 456 + 101) }.to change { picture.drawn_frame[160 + 8] }.from(0).to(1)
+        expect { renderer.catch_up(1000 + 456 + 102) }.not_to(change { picture.drawn_frame[160 + 8] })
+        expect { renderer.catch_up(1000 + 456 + 103) }.to change { picture.drawn_frame[160 + 8] }.from(0).to(1)
       end
 
       it 'draws the 144 lines' do
@@ -49,7 +50,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
         renderer.catch_up(1000 + (144 * 456))
         picture.complete
 
-        expect { renderer.catch_up(1000 + 70_224 + 101) }.to change { picture.drawn_frame.sum }.from(0).to(1)
+        expect { renderer.catch_up(1000 + 70_224 + 103) }.to change { picture.drawn_frame.sum }.from(0).to(1)
       end
 
       it('creates no object') { expect { renderer.catch_up(1000 + (144 * 456)) }.to allocate_nothing }
@@ -74,8 +75,8 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
       end
 
       it 'draws the pixel of the column 5 that many dots later', :aggregate_failures do
-        expect { renderer.catch_up(100) }.not_to(change { picture.drawn_frame[5] })
-        expect { renderer.catch_up(101) }.to change { picture.drawn_frame[5] }.from(0).to(1)
+        expect { renderer.catch_up(102) }.not_to(change { picture.drawn_frame[5] })
+        expect { renderer.catch_up(103) }.to change { picture.drawn_frame[5] }.from(0).to(1)
       end
     end
 
@@ -143,16 +144,16 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
 
       before { renderer.start(0) }
 
-      # The third tile, whose number is read at the dot 84 + 16.
-      it 'counts for a tile that is read 1 dot later, or more' do
-        renderer.change_scroll_x(99, 8)
+      # The third tile, whose number is read at the dot 86 + 16.
+      it 'counts for a tile that is read in the same dot, or later' do
+        renderer.change_scroll_x(102, 8)
         renderer.catch_up(456)
 
         expect(picture.drawn_frame[8, 16]).to eq(([1] * 8) + ([3] * 8))
       end
 
-      it 'does not count for a tile that is read in the same dot' do
-        renderer.change_scroll_x(100, 8)
+      it 'does not count for the tile that was read 1 dot before' do
+        renderer.change_scroll_x(103, 8)
         renderer.catch_up(456)
 
         expect(picture.drawn_frame[8, 24]).to eq(([1] * 8) + ([2] * 8) + ([0] * 8))
@@ -171,14 +172,14 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
       end
 
       it 'counts while that many pixels were not dropped yet' do
-        renderer.change_scroll_x(84, 3)
+        renderer.change_scroll_x(86, 3)
         renderer.catch_up(456)
 
         expect(picture.drawn_frame.first(6)).to eq([0, 0, 0, 0, 0, 1])
       end
 
       it 'does not cut the line once the first pixel was drawn' do
-        renderer.change_scroll_x(100, 0)
+        renderer.change_scroll_x(102, 0)
         renderer.catch_up(456)
 
         expect(picture.drawn_frame.first(4)).to eq([0, 0, 0, 1])
@@ -188,10 +189,10 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
       # stops when it comes to it again, 8 dots later. SameBoy does this too
       # (https://github.com/LIJI32/SameBoy/blob/master/Core/display.c).
       it 'makes the line start 8 dots later when the count has passed it', :aggregate_failures do
-        renderer.change_scroll_x(86, 1)
+        renderer.change_scroll_x(89, 1)
 
-        expect { renderer.catch_up(92 + 8 + 1 + 7) }.not_to(change { picture.drawn_frame.sum })
-        expect { renderer.catch_up(92 + 8 + 1 + 8) }.to(change { picture.drawn_frame.sum })
+        expect { renderer.catch_up(94 + 8 + 1 + 7) }.not_to(change { picture.drawn_frame.sum })
+        expect { renderer.catch_up(94 + 8 + 1 + 8) }.to(change { picture.drawn_frame.sum })
       end
     end
   end
@@ -211,14 +212,14 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
     before { renderer.start(0) }
 
     it 'counts for a tile that is read in the same dot, or later' do
-      renderer.change_scroll_y(100, 8)
+      renderer.change_scroll_y(102, 8)
       renderer.catch_up(456)
 
       expect(picture.drawn_frame[8, 16]).to eq(([1] * 8) + ([2] * 8))
     end
 
     it 'does not count for the tile that was read 1 dot before' do
-      renderer.change_scroll_y(101, 8)
+      renderer.change_scroll_y(103, 8)
       renderer.catch_up(456)
 
       expect(picture.drawn_frame[16, 16]).to eq(([1] * 8) + ([2] * 8))
@@ -239,7 +240,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
     end
 
     it 'counts from its dot on, and in the dot before joins the old value and the new one' do
-      renderer.change_background_palette(92 + 5, 0b10)
+      renderer.change_background_palette(94 + 5, 0b10)
       renderer.catch_up(456)
 
       expect(picture.drawn_frame.first(8)).to eq([1, 1, 1, 1, 3, 2, 2, 2])
@@ -262,7 +263,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
       end
 
       it 'draws the colour number 0 of the palette from that dot on' do
-        renderer.change_control(92 + 5, 0b1001_0000)
+        renderer.change_control(94 + 5, 0b1001_0000)
         renderer.catch_up(456)
 
         expect(picture.drawn_frame.first(8)).to eq([3, 3, 3, 3, 3, 1, 1, 1])
@@ -285,7 +286,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
       end
 
       it 'draws it from the dot before on' do
-        renderer.change_control(92 + 5, 0b1001_0001)
+        renderer.change_control(94 + 5, 0b1001_0001)
         renderer.catch_up(456)
 
         expect(picture.drawn_frame.first(8)).to eq([0, 0, 0, 0, 3, 3, 3, 3])
@@ -304,7 +305,7 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
       before { renderer.start(0) }
 
       it 'counts for a tile that is read in the same dot, or later' do
-        renderer.change_control(100, 0b1001_1001)
+        renderer.change_control(102, 0b1001_1001)
         renderer.catch_up(456)
 
         expect(picture.drawn_frame[8, 16]).to eq(([0] * 8) + ([1] * 8))

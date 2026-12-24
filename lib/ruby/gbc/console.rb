@@ -11,8 +11,9 @@ module Ruby
 
       attr_reader :bus, :cpu, :interrupts
 
-      # `link` is what is at the other end of the cable of the serial port.
-      def initialize(cartridge:, link: Serial::NothingConnected.new)
+      # `link` is what is at the other end of the cable of the serial port, and `shades` are the colours of white, light
+      # grey, dark grey and black.
+      def initialize(cartridge:, link: Serial::NothingConnected.new, shades: Dmg::GREY_SHADES)
         @bus = Bus.new(mapper: Mappers.build(cartridge))
         @interrupts = InterruptController.new(requested: Dmg::INTERRUPTS_REQUESTED_AFTER_BOOT)
         @system_counter = SystemCounter.new(clock: @bus, start: Dmg::SYSTEM_COUNTER_AFTER_BOOT)
@@ -22,7 +23,8 @@ module Ruby
           clock: @bus,
           interrupts: @interrupts,
           position: Dmg::PICTURE_POSITION_AFTER_BOOT,
-          registers: Dmg::PICTURE_REGISTERS_AFTER_BOOT
+          registers: Dmg::PICTURE_REGISTERS_AFTER_BOOT,
+          shades:
         )
         registers = Dmg.registers_after_boot(cartridge.header)
         @cpu = Cpu.new(bus: @bus, interrupts: @interrupts, registers:)
@@ -43,6 +45,10 @@ module Ruby
         frames = @ppu.frames
         step_or_rest while @ppu.frames == frames
       end
+
+      # The picture of the last frame that ended: 160 × 144 colours of 15 bits, row by row. It is valid until the next
+      # frame ends (docs/architecture.md, Frame buffer contract).
+      def frame_buffer = @ppu.frame_buffer
 
       private
 
