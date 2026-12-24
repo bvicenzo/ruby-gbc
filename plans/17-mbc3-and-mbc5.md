@@ -1,6 +1,6 @@
 # 17 — MBC3 and MBC5
 
-**Status:** pending
+**Status:** in progress (base 54b0297)
 **Depends on:** [08](08-mbc1.md), [16](16-headless-frontend.md)
 **Loop:** plan loop, correctness loop
 
@@ -31,7 +31,7 @@ Out: the clock (plan 30), rumble (ignored, a known gap), MBC2 and the rarer mapp
 ## Design notes
 
 - Both reuse `Mappers::BankWindows`; only the register decoding differs.
-- MBC3's clock registers are selectable and read as a stopped clock until plan 30, with a warning once.
+- MBC3's clock registers are selectable and read as a stopped clock until plan 30 (decision 3).
 
 ## Tasks
 
@@ -43,12 +43,23 @@ Out: the clock (plan 30), rumble (ignored, a known gap), MBC2 and the rarer mapp
 
 - [ ] The 8 ROMs of Mooneye's `emulator-only/mbc5` pass.
 - [ ] Mooneye's `acceptance/oam_dma/sources-GS` passes. It was left by plan 13 because its cartridge has an MBC5.
-- [ ] `mbc3-tester` matches its DMG picture after 40 frames.
+- [ ] `mbc3-tester` matches its DMG picture after 41 frames (decision 4).
 - [ ] Each DMG reference game present in `roms/` reaches its title screen headless.
 
-## Open decisions
+## Decisions
 
-1. MBC30 support, which Pan Docs says only the Japanese Pokémon Crystal uses. Recommendation: not now.
+1. **The MBC30 is supported**, although the first recommendation was "not now". It is an MBC3 that reaches twice as much
+   memory. The ROM of `mbc3-tester` has 4 MiB, which only an MBC30 reaches, and its picture has every bank ticked. The
+   header does not tell the two chips apart, so the size of the ROM does: above 2 MiB, the bank's number has 8 bits.
+2. **Only `$0A` enables the RAM of an MBC5.** Pan Docs says that any value with `$A` in the low 4 bits does. gb-ctr
+   (18.1) says that the register has 8 bits and wants exactly `$0A`, and SameBoy does the same. No test ROM of ours
+   decides it, so the two that agree do.
+3. **The stopped clock gives no warning.** The core prints nothing; it is a known gap in `docs/architecture.md`.
+4. **`mbc3-tester` is judged after 41 frames, and not 40.** Its notes say "after first 40 frames". The ROM ticks its last
+   bank after the fortieth, so the tick is on the screen in the next one. SameBoy goes through the same pictures, with
+   the same number of pixels left to change in each. The picture that we expect was not touched.
+5. **A number that chooses neither a bank nor a register of the clock** gives `$FF` in a cartridge with a clock. In one
+   without it, the numbers start again from the first bank, as in SameBoy. Pan Docs does not say.
 
 ## References
 
@@ -64,4 +75,5 @@ Out: the clock (plan 30), rumble (ignored, a known gap), MBC2 and the rarer mapp
 
 ## Jargon
 
+- **MBC30**: a larger version of the MBC3, with twice as many banks.
 - **Rumble**: a motor in the cartridge that shakes the console.
