@@ -30,6 +30,7 @@ module Ruby
         @cpu = Cpu.new(bus: @bus, interrupts: @interrupts, registers:)
         connect_devices
         connect_picture
+        connect_oam_dma
       end
 
       # Runs one instruction, or one machine cycle of a CPU at rest.
@@ -67,6 +68,12 @@ module Ruby
         @bus.connect(Ppu::ADDRESSES, @ppu)
         @bus.connect_picture_memories(video_memory: @ppu.video_memory, object_memory: @ppu.object_memory)
         @interrupts.attach(@ppu)
+      end
+
+      def connect_oam_dma
+        oam_dma = OamDma.new(bus: @bus, object_memory: @ppu.object_memory, page: Dmg::OAM_DMA_PAGE_AFTER_BOOT)
+
+        @bus.connect(OamDma::ADDRESSES, oam_dma)
       end
 
       # A CPU that runs looks at the interrupts at the end of the machine cycle that fetches the next instruction, and

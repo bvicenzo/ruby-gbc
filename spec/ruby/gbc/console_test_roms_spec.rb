@@ -643,6 +643,43 @@ RSpec.describe Ruby::Gbc::Console do
       it { expect(family).to have_attributes(size: 17, failures: {}) }
     end
 
+    context(
+      'when it runs the ROMs of Mooneye about the OAM DMA',
+      test_rom: 'mooneye-test-suite/acceptance/oam_dma_start.gb'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new('oam_dma_*.gb', 'oam_dma/{basic,reg_read}.gb', 'bits/mem_oam.gb', directory:)
+      end
+
+      let(:directory) { File.join(TestRoms::DIRECTORY, 'mooneye-test-suite/acceptance') }
+
+      it { expect(family).to have_attributes(size: 6, failures: {}) }
+    end
+
+    # They start a DMA to see in which machine cycle the CPU reads or writes.
+    context(
+      'when it runs the ROMs of Mooneye that measure the CPU with a DMA',
+      test_rom: 'mooneye-test-suite/acceptance/call_timing.gb'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new(
+          '{add_sp_e,jp,jp_cc,ld_hl_sp_e,push,ret,ret_cc,reti,rst}_timing.gb',
+          '{call,call_cc}_timing{,2}.gb',
+          directory:
+        )
+      end
+
+      let(:directory) { File.join(TestRoms::DIRECTORY, 'mooneye-test-suite/acceptance') }
+
+      it { expect(family).to have_attributes(size: 13, failures: {}) }
+    end
+
+    context 'when it runs the ROMs of GBMicrotest about the OAM DMA', test_rom: 'gbmicrotest/dma_timing_a.gb' do
+      subject(:family) { TestRoms::RomFamily.new('gbmicrotest/{dma_0x*,dma_timing_a,poweron_dma_000}.gb') }
+
+      it { expect(family).to have_attributes(size: 7, failures: {}) }
+    end
+
     context 'when it runs the ROM halt_bug of Blargg', test_rom: 'blargg/halt_bug.gb' do
       subject(:run) { TestRoms::RomRun.from_file(test_rom_path('blargg/halt_bug.gb')) }
 
@@ -798,6 +835,25 @@ RSpec.describe Ruby::Gbc::Console do
 
   # The screen, compared with the picture that the suite expects.
   describe '#frame_buffer' do
+    # A face, in which each feature is wrong if a rule of the objects is: https://github.com/mattcurrie/dmg-acid2
+    context 'when it runs the ROM dmg-acid2', test_rom: 'dmg-acid2/dmg-acid2.gb' do
+      subject(:comparison) { TestRoms::PictureComparison.of(test_rom_path('dmg-acid2/dmg-acid2.gb')) }
+
+      it { expect(comparison.difference).to be_nil }
+    end
+
+    context(
+      'when it runs the ROM sprite_priority of Mooneye',
+      test_rom: 'mooneye-test-suite/manual-only/sprite_priority.gb'
+    ) do
+      subject(:comparison) do
+        TestRoms::PictureComparison
+          .of(test_rom_path('mooneye-test-suite/manual-only/sprite_priority.gb'))
+      end
+
+      it { expect(comparison.difference).to be_nil }
+    end
+
     context 'when it runs the ROM cpu_instrs of Blargg', :slow, test_rom: 'blargg/cpu_instrs/cpu_instrs.gb' do
       subject(:comparison) { TestRoms::PictureComparison.of(test_rom_path('blargg/cpu_instrs/cpu_instrs.gb')) }
 

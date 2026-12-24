@@ -25,6 +25,14 @@ RSpec.describe Ruby::Gbc::Bus do
     it('creates no object') { expect { bus.idle }.to allocate_nothing }
   end
 
+  describe '#rest' do
+    subject(:bus) { described_class.new(mapper:) }
+
+    let(:mapper) { instance_double(Ruby::Gbc::Mappers::RomAndRam) }
+
+    it('lets one machine cycle pass') { expect { bus.rest }.to change(bus, :elapsed_dots).by(4) }
+  end
+
   describe '#idle_until' do
     subject(:bus) { described_class.new(mapper:) }
 

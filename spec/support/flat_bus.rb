@@ -34,5 +34,8 @@ class FlatBus
     @cycles << IDLE_CYCLE
   end
 
+  # On the wires, a CPU at rest looks like one that is busy inside.
+  def rest = idle
+
   def elapsed_dots = @cycles.size * Ruby::Gbc::Bus::DOTS_PER_MACHINE_CYCLE
 end

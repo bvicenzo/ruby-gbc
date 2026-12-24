@@ -53,6 +53,12 @@ module Ruby
           @renderer.hide_objects(@transfer_after, until_dot)
         end
 
+        # The DMA had to wait, so it ends later.
+        def delay_transfer_end(until_dot)
+          @transfer_until = until_dot
+          @renderer.hide_objects(@transfer_after, until_dot)
+        end
+
         # The DMA puts a byte in one of the 160 places.
         def transfer(place, value)
           @bytes[place] = value

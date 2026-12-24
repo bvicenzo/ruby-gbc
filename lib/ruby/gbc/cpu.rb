@@ -136,7 +136,7 @@ module Ruby
       # A pending interrupt wakes up a halted CPU, even one that does not take interrupts, and in no time: the step
       # does what it would have done with no HALT. Nothing here wakes up the others.
       def step_at_rest
-        return @bus.idle unless @halted && @interrupts.pending != 0
+        return @bus.rest unless @halted && @interrupts.pending != 0
 
         @halted = false
         @running = true

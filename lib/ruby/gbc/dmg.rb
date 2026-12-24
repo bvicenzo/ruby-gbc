@@ -20,6 +20,10 @@ module Ruby
       # `poweron_ly`, `poweron_stat`, `poweron_oam` and `poweron_vram` (https://github.com/aappleby/GBMicrotest).
       PICTURE_POSITION_AFTER_BOOT = (Ppu::FrameTiming::LAST_LINE * Ppu::FrameTiming::DOTS_PER_LINE) + 396
 
+      # What $FF46, the register of the OAM DMA, reads then
+      # (https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers).
+      OAM_DMA_PAGE_AFTER_BOOT = 0xFF
+
       # The four shades of the screen, from white to black, as the 15-bit colours of the frame buffer. Each step is a
       # third of the 31 that a channel of 5 bits holds, and the three channels are equal, so they are neutral greys.
       # Whoever creates the console may give others.

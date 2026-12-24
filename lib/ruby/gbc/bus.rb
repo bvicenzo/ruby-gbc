@@ -48,6 +48,8 @@ module Ruby
         @unmapped = Unmapped.new
         @video_memory = @unmapped
         @object_memory = @unmapped
+        @oam_dma = nil
+        @shared = false
         @devices = Array.new(DEVICE_TABLE_ADDRESSES.size, @unmapped)
       end
 
@@ -65,15 +67,31 @@ module Ruby
         @object_memory = object_memory
       end
 
-      # A machine cycle in which the CPU does not access memory.
+      # From now on, and until it ends, the OAM DMA uses the memories too, and may get in the way of the CPU.
+      def share_with(oam_dma)
+        @oam_dma = oam_dma
+        @shared = true
+      end
+
+      # A machine cycle in which the CPU does not access memory, because it is busy inside.
       def idle
         @elapsed_dots += @dots_per_machine_cycle
       end
 
-      # As many machine cycles with no access as it takes to reach a time, given in dots.
+      # A machine cycle of a CPU at rest.
+      def rest
+        @elapsed_dots += @dots_per_machine_cycle
+        @oam_dma.wait(@dots_per_machine_cycle) if @shared
+      end
+
+      # As many machine cycles of a CPU at rest as it takes to reach a time, given in dots.
       def idle_until(dot)
         machine_cycles = (dot - @elapsed_dots).ceildiv(@dots_per_machine_cycle)
-        @elapsed_dots += machine_cycles * @dots_per_machine_cycle if machine_cycles.positive?
+        return unless machine_cycles.positive?
+
+        dots = machine_cycles * @dots_per_machine_cycle
+        @elapsed_dots += dots
+        @oam_dma.wait(dots) if @shared
       end
 
       # The byte at an address, from $0000 to $FFFF. Takes one machine cycle.
@@ -82,6 +100,7 @@ module Ruby
       # while it would compare the block with named constants one by one.
       def read(address)
         @elapsed_dots += @dots_per_machine_cycle
+        return read_shared(address) if @shared
 
         case address >> BLOCK_ADDRESS_WIDTH # glossary: block-number
         when 0, 1, 2, 3 then @mapper.read_rom(address) # $0000-$7FFF
@@ -104,6 +123,7 @@ module Ruby
       # Puts a byte, from $00 to $FF, at an address, from $0000 to $FFFF. Takes one machine cycle.
       def write(address, value)
         @elapsed_dots += @dots_per_machine_cycle
+        return write_shared(address, value) if @shared
 
         case address >> BLOCK_ADDRESS_WIDTH # glossary: block-number
         when 0, 1, 2, 3 then @mapper.write_rom(address, value) # $0000-$7FFF
@@ -114,7 +134,45 @@ module Ruby
         end
       end
 
+      # The byte that the OAM DMA finds at an address, with no time passing and no locks. It never sees OAM, the
+      # registers nor high RAM: for it, the echo of work RAM goes on up to $FFFF.
+      def source_byte(address)
+        case address >> BLOCK_ADDRESS_WIDTH # glossary: block-number
+        when 0, 1, 2, 3 then @mapper.read_rom(address) # $0000-$7FFF
+        when 4 then @video_memory.source_byte(address) # $8000-$9FFF
+        when 5 then @mapper.read_ram(address)          # $A000-$BFFF
+        else read_work_ram(address)                    # $C000-$FFFF
+        end
+      end
+
       private
+
+      # An access while the OAM DMA runs. The access itself may start another DMA.
+      def read_shared(address)
+        conflict = @oam_dma.conflict?(address, @elapsed_dots)
+        byte = conflict ? @oam_dma.copied_byte(@elapsed_dots) : read_alone(address)
+        @shared = @oam_dma.advance(@elapsed_dots)
+
+        byte
+      end
+
+      def write_shared(address, value)
+        conflict = @oam_dma.conflict?(address, @elapsed_dots)
+        conflict ? @oam_dma.spoil(@elapsed_dots, value) : write_alone(address, value)
+        @shared = @oam_dma.advance(@elapsed_dots)
+      end
+
+      # The access as it always is, as if there were no DMA. The clock has already moved, so it goes back first.
+      def read_alone(address)
+        @shared = false
+        peek(address)
+      end
+
+      def write_alone(address, value)
+        @shared = false
+        @elapsed_dots -= @dots_per_machine_cycle
+        write(address, value)
+      end
 
       def ensure_registers(addresses)
         refused_address = addresses.find { |address| !register?(address) }

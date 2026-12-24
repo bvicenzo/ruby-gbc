@@ -25,6 +25,9 @@ module Ruby
           @timing.video_memory_readable?(@clock.elapsed_dots) ? @bytes[address - START] : LOCKED
         end
 
+        # The byte at an address, for the OAM DMA, which the lock does not stop.
+        def source_byte(address) = @bytes[address - START]
+
         def write(address, value)
           dot = @clock.elapsed_dots
           return unless @timing.video_memory_writable?(dot)
