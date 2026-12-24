@@ -10,10 +10,7 @@ RSpec.describe TestRoms::RegisterValues do
 
     context 'when the registers have the values of a success' do
       let(:image) do
-        RomImage.with_program(
-          [[0x06, 3], [0x0E, 5], [0x16, 8], [0x1E, 13], [0x26, 21], [0x2E, 34], [0x40]],
-          length: 7
-        )
+        RomImage.with_program([[0x06, 3], [0x0E, 5], [0x16, 8], [0x1E, 13], [0x26, 21], [0x2E, 34], [0x40]], length: 7)
       end
 
       # The first step is the jump over the header.

@@ -50,6 +50,20 @@ RSpec.describe 'rake test_roms:run', type: :task do
       end
     end
 
+    context 'when the ROM gives no answer' do
+      let(:run) { instance_double(TestRoms::RomRun, result:) }
+      let(:result) { TestRoms::RomResult.new(outcome: :no_answer, details: '') }
+
+      before do
+        File.binwrite(path, RomImage.build)
+        allow(TestRoms::RomRun).to receive(:new).and_return(run)
+      end
+
+      it 'fails, and does not say that the ROM failed' do
+        expect { task.invoke }.to fail_the_task.and output(/gave no answer in a minute/).to_stderr
+      end
+    end
+
     # The text was already shown as it arrived.
     context 'when the ROM sends its result as text' do
       let(:run) { instance_double(TestRoms::RomRun, result:) }

@@ -13,6 +13,7 @@ namespace :test_roms do
       result = TestRoms::RomRun.new(cartridge, cable:).result
 
       puts result.details unless result.details == cable.text
+      abort "The ROM gave no answer in a minute of the console's time." if result.outcome == :no_answer
       abort 'The ROM did not pass.' unless result.passed?
 
       puts 'The ROM passed.'

@@ -33,8 +33,9 @@ module RomImage
     image
   end
 
-  # An image with a program right after the header, and a jump to it where the console starts. Each instruction is a list of bytes; the program has `length` of them,
-  # taken in order and from the first again when they run out, so that a CPU can take that many steps inside it.
+  # An image with a program right after the header, and a jump to it where the console starts. Each instruction is a list
+  # of bytes; the program has `length` of them, taken in order and from the first again when they run out, so that a CPU
+  # can take that many steps inside it.
   def self.with_program(instructions, length:)
     program = instructions.cycle.first(length).flatten
 
