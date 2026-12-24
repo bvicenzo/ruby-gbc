@@ -5,6 +5,10 @@ module Ruby
     # The original Game Boy: what is particular to this model, of revision DMG-CPU C (docs/architecture.md, Boot and
     # revisions).
     module Dmg
+      # The boot ROM ends inside a VBlank, whose interrupt nobody answered: IF is $E1
+      # (https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers).
+      INTERRUPTS_REQUESTED_AFTER_BOOT = InterruptController::VBLANK
+
       # What the boot ROM leaves in the CPU when it hands over to the game
       # (https://gbdev.io/pandocs/Power_Up_Sequence.html#cpu-registers, the column DMG).
       def self.registers_after_boot(header)

@@ -15,9 +15,9 @@ class CpuTraceReport
   end
 
   def initialize(cartridge:, count:)
-    bus = Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge))
-    @cpu = Ruby::Gbc::Cpu.new(bus:, registers: Ruby::Gbc::Dmg.registers_after_boot(cartridge.header))
-    @tracer = Ruby::Gbc::Debug::Tracer.new(cpu: @cpu, bus:)
+    @console = Ruby::Gbc::Console.new(cartridge:)
+    @cpu = @console.cpu
+    @tracer = Ruby::Gbc::Debug::Tracer.new(cpu: @cpu, bus: @console.bus)
     @count = count
   end
 
@@ -27,7 +27,7 @@ class CpuTraceReport
       break warn("No more lines: #{reason_to_end}.") unless @cpu.running?
 
       puts @tracer.line
-      @cpu.step
+      @console.step
     end
   end
 

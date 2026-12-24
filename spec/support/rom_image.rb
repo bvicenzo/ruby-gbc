@@ -16,6 +16,8 @@ module RomImage
   CHECKSUM_ADDRESS = 0x014D
   # The first byte after the header.
   PROGRAM_ADDRESS = 0x0150
+  # Where the console starts, with room for one jump over the header: JP $0150.
+  JUMP_TO_PROGRAM = { 0x0100 => 0xC3, 0x0101 => 0x50, 0x0102 => 0x01 }.freeze
 
   # The bytes of an image, as a binary String. `length` is its real size, and `codes` are the header's own codes, by the
   # names of CODE_ADDRESSES; without `cgb_flag`, $0143 is the 16th byte of the title. `replaced_bytes`, a hash of address
@@ -31,12 +33,14 @@ module RomImage
     image
   end
 
-  # An image with a program right after the header. Each instruction is a list of bytes; the program has `length` of them,
+  # An image with a program right after the header, and a jump to it where the console starts. Each instruction is a list of bytes; the program has `length` of them,
   # taken in order and from the first again when they run out, so that a CPU can take that many steps inside it.
   def self.with_program(instructions, length:)
     program = instructions.cycle.first(length).flatten
 
-    build(replaced_bytes: program.each_with_index.to_h { |byte, position| [PROGRAM_ADDRESS + position, byte] })
+    program_bytes = program.each_with_index.to_h { |byte, position| [PROGRAM_ADDRESS + position, byte] }
+
+    build(replaced_bytes: JUMP_TO_PROGRAM.merge(program_bytes))
   end
 
   # Each of the bytes subtracts itself and 1 from a checksum that starts at zero, so all of them at once subtract their

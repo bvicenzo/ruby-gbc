@@ -28,6 +28,9 @@ module Ruby
       include Dispatch
       include PrefixedDispatch
 
+      # The address of the next byte to run.
+      attr_reader :program_counter
+
       # `interrupts` is where the devices request theirs. `interrupts_enabled` is the switch IME, which is off when a
       # game starts (https://gbdev.io/pandocs/Interrupts.html).
       def initialize(bus:, interrupts: InterruptController.new, registers: Registers.new, interrupts_enabled: false)
