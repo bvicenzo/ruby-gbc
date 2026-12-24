@@ -27,6 +27,10 @@ module Ruby
         TILE_SHIFT = 3
         TILE_WIDTH = 8
 
+        # In a row, each pixel has 2 bits for its colour number.
+        BITS_PER_PIXEL = 2
+        PIXEL_MASK = (1 << BITS_PER_PIXEL) - 1
+
         # https://gbdev.io/pandocs/LCDC.html
         MAP_SELECT = Bits::BIT_3
         TILES_SELECT = Bits::BIT_4

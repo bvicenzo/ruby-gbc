@@ -36,8 +36,8 @@ module Ruby
         # The queue is one Integer with 2 bits for each pixel, the first to come out at the top. A row that the fetcher
         # read goes into it as it is.
         TILE_WIDTH = BackgroundFetcher::TILE_WIDTH
-        BITS_PER_PIXEL = 2
-        PIXEL_MASK = (1 << BITS_PER_PIXEL) - 1
+        BITS_PER_PIXEL = BackgroundFetcher::BITS_PER_PIXEL
+        PIXEL_MASK = BackgroundFetcher::PIXEL_MASK
         FIRST_PIXEL_SHIFT = (TILE_WIDTH - 1) * BITS_PER_PIXEL
         QUEUE_MASK = (1 << (TILE_WIDTH * BITS_PER_PIXEL)) - 1
 
