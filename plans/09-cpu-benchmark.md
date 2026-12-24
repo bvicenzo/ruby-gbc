@@ -1,6 +1,6 @@
 # 09 — CPU benchmark
 
-**Status:** in progress (base fbce5e3)
+**Status:** done (2026-12-24)
 **Depends on:** [08](08-mbc1.md)
 **Loop:** performance loop
 
