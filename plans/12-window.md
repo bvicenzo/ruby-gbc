@@ -1,6 +1,6 @@
 # 12 — Window
 
-**Status:** in progress (base 34ca3e9)
+**Status:** done (2026-12-24)
 **Depends on:** [11](11-background.md)
 **Loop:** plan loop, correctness loop
 
