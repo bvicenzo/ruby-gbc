@@ -16,7 +16,7 @@ RSpec.describe CpuBenchmark::Report do
         ]
       end
 
-      it 'has the speed, how much of the real console that is, and how far the runs were from each other' do
+      it 'has the speed, how much of the real console that is, and how far the runs were from the median' do
         expect(report.to_markdown).to eq(<<~MARKDOWN)
           ### CPU
 

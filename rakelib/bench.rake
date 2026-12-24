@@ -9,7 +9,7 @@ namespace :bench do
   measure = ->(variants:, rounds:, runs:) do
     configurations = ENV.fetch('CONFIGURATIONS', CpuBenchmark::Configuration::COMPARED.join(',')).split(',')
     process = CpuBenchmark::MeasuringProcess.new(runs:)
-    conditions = "#{CpuBenchmark::Machine.current.description}; #{rounds} rounds of #{runs} runs"
+    conditions = "#{CpuBenchmark::Machine.current.description}; rounds: #{rounds}, runs in each: #{runs}"
     measurements = CpuBenchmark::Rounds.new(configurations:, variants:, count: rounds, process:).measurements
     title = ENV.fetch('RECORD', 'CPU')
     table = CpuBenchmark::Report.new(measurements, title:, conditions:).to_markdown

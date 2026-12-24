@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 # Work RAM with no table of windows. Only the Color changes its banks, so on the first model the table always says the
-# same.
+# same. The originals are taken out, so that the variant fails if they get other names.
+CpuBenchmark::SourceRewrite.load('bus.rb', { /^      def (read|write)_work_ram\(.*?^      end\n/m => '' })
+
 module Ruby
   module Gbc
     class Bus

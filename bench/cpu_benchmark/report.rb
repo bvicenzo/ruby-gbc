@@ -3,8 +3,9 @@
 module CpuBenchmark
   # A section of docs/benchmarks.md: the conditions, and a table with a line for each configuration and variant.
   class Report
-    # The console's CPU in normal speed, in millions (https://gbdev.io/pandocs/Rendering.html: 4 dots of 2^22 Hz each).
-    REAL_SPEED = 1.048576
+    # The console's CPU in normal speed, in millions of machine cycles a second. A machine cycle is 4 dots:
+    # https://gbdev.io/pandocs/Rendering.html
+    REAL_SPEED = 4_194_304 / 4 / 1_000_000.0
 
     HEADER = <<~MARKDOWN
       | Configuration | Variant | Million machine cycles a second | Real time | Spread | Change | By round |

@@ -13,7 +13,8 @@ module CpuBenchmark
   # reads a constant, and is called for the first time by code already compiled, may stay interpreted for good
   # (docs/benchmarks.md, "The JIT starts late"). The configurations "at start" are there to show how much that costs.
   module Configuration
-    JITS = { 'yjit' => RubyVM::YJIT, 'zjit' => RubyVM::ZJIT }.freeze
+    # The names of their modules in RubyVM. A Ruby may have been built without them.
+    JITS = { 'yjit' => :YJIT, 'zjit' => :ZJIT }.freeze
     FLAGS = {
       'interpreter' => [],
       'yjit' => [],
@@ -32,11 +33,17 @@ module CpuBenchmark
 
     # Starts the JIT, if it is one that starts now, and makes sure that Ruby runs as it was asked to.
     def self.start_jit(name)
-      JITS[name]&.enable
-      running = JITS.keys.find { |jit| JITS.fetch(jit).enabled? }
+      jit_module(name)&.enable
+      running = JITS.keys.find { |jit| jit_module(jit)&.enabled? }
       return if running == JITS.keys.find { |jit| name.start_with?(jit) }
 
       raise FailedRun, "asked for #{name}, and Ruby runs with #{running || 'no JIT'}"
     end
+
+    def self.jit_module(name)
+      constant = JITS[name]
+      RubyVM.const_get(constant) if constant && RubyVM.const_defined?(constant)
+    end
+    private_class_method :jit_module
   end
 end

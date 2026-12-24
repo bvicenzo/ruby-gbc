@@ -60,6 +60,17 @@ RSpec.describe CpuBenchmark::Configuration do
       end
     end
 
+    context 'when this Ruby was built without the JIT' do
+      let(:yjit_enabled) { false }
+
+      before { hide_const('RubyVM::ZJIT') }
+
+      it 'raises FailedRun' do
+        expect { described_class.start_jit('zjit') }
+          .to raise_error(CpuBenchmark::FailedRun, 'asked for zjit, and Ruby runs with no JIT')
+      end
+    end
+
     context 'when the configuration starts the JIT later' do
       context 'but it does not start' do
         let(:yjit_enabled) { false }

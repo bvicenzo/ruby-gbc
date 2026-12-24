@@ -182,18 +182,28 @@ RSpec.describe Ruby::Gbc::Serial do
     context 'when the interrupt controller knows the port' do
       before { interrupts.attach(serial) }
 
-      it 'tells it each time that the deadline changes', :aggregate_failures do
-        serial.write(0xFF02, 0x81)
-        expect(interrupts.next_deadline).to eq(4096)
-        serial.write(0xFF02, 0x01)
-        expect(interrupts.next_deadline).to eq(Ruby::Gbc::NEVER)
+      context 'and a transfer starts' do
+        before { serial.write(0xFF02, 0x81) }
+
+        it('tells it the deadline') { expect(interrupts.next_deadline).to eq(4096) }
       end
 
-      it 'tells it when a transfer ends' do
-        serial.write(0xFF02, 0x81)
-        serial.catch_up(4096)
+      context 'and the program gives the transfer up' do
+        before do
+          serial.write(0xFF02, 0x81)
+          serial.write(0xFF02, 0x01)
+        end
 
-        expect(interrupts.next_deadline).to eq(Ruby::Gbc::NEVER)
+        it('tells it that there is none') { expect(interrupts.next_deadline).to eq(Ruby::Gbc::NEVER) }
+      end
+
+      context 'and the transfer ends' do
+        before do
+          serial.write(0xFF02, 0x81)
+          serial.catch_up(4096)
+        end
+
+        it('tells it that there is none') { expect(interrupts.next_deadline).to eq(Ruby::Gbc::NEVER) }
       end
     end
   end

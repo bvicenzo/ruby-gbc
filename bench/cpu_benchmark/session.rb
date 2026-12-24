@@ -4,7 +4,7 @@ module CpuBenchmark
   # What a process does to measure: runs interpreted for a while, starts the JIT, checks that the CPU is right, which
   # also warms the JIT up, and then takes the times.
   class Session
-    # The first ROMs are short, and have much the same mix of instructions as the others.
+    # The first ROMs are the short ones.
     MEASURED_ROMS = 8
 
     def self.blargg(runs:)

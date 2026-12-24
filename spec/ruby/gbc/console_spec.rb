@@ -88,6 +88,13 @@ RSpec.describe Ruby::Gbc::Console do
         expect { console.step }.to change { console.cpu.registers.program_counter }.by(1)
         expect(console.bus.elapsed_dots).to eq(4)
       end
+
+      it 'does not spend time on the devices' do
+        allow(console.interrupts).to receive(:catch_up_devices)
+        console.step
+
+        expect(console.interrupts).not_to have_received(:catch_up_devices)
+      end
     end
 
     # The CPU looks at the interrupts at the end of the machine cycle that fetches the next instruction: it gives that

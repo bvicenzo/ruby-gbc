@@ -18,22 +18,27 @@ CpuBenchmark::SourceRewrite.load('console.rb', { /@bus\.elapsed_dots/ => '@cpu.e
 CpuBenchmark::SourceRewrite.load(
   'cpu.rb',
   {
-    /^        @bus = bus\n/ => "        @bus = bus\n        bus.cpu = self\n        @elapsed_dots = 0\n",
-    /^        byte = @bus\.read/ => "        @elapsed_dots += 4\n        byte = @bus.read",
+    /^        @bus = bus\n/ => <<~RUBY.gsub(/^(?=.)/, '        '),
+      @bus = bus
+      bus.cpu = self
+      @elapsed_dots = 0
+      @dots_per_machine_cycle = 4
+    RUBY
+    /^        byte = @bus\.read/ => "        @elapsed_dots += @dots_per_machine_cycle\n        byte = @bus.read",
     'execute(@bus.read(' => 'execute(read_byte(',
-    '@bus.idle' => '@elapsed_dots += 4'
+    '@bus.idle' => '@elapsed_dots += @dots_per_machine_cycle'
   }
 )
 CpuBenchmark::SourceRewrite.load(
   'cpu/loads.rb',
   {
-    '@bus.idle' => '@elapsed_dots += 4',
-    /^( +)(@bus\.write)/ => '\1@elapsed_dots += 4; \2',
-    /^( +)(\w+ = @bus\.read)/ => '\1@elapsed_dots += 4; \2'
+    '@bus.idle' => '@elapsed_dots += @dots_per_machine_cycle',
+    /^( +)(@bus\.write)/ => '\1@elapsed_dots += @dots_per_machine_cycle; \2',
+    /^( +)(\w+ = @bus\.read)/ => '\1@elapsed_dots += @dots_per_machine_cycle; \2'
   }
 )
 %w[cpu/arithmetic.rb cpu/control_flow.rb].each do |file|
-  CpuBenchmark::SourceRewrite.load(file, { '@bus.idle' => '@elapsed_dots += 4' })
+  CpuBenchmark::SourceRewrite.load(file, { '@bus.idle' => '@elapsed_dots += @dots_per_machine_cycle' })
 end
 %w[cpu/dispatch.rb cpu/prefixed_dispatch.rb].each do |file|
   CpuBenchmark::SourceRewrite.load(file, { '@bus.read(' => 'read_byte(', '@bus.write(' => 'write_byte(' })
@@ -52,23 +57,23 @@ module Ruby
       attr_reader :elapsed_dots
 
       def idle
-        @elapsed_dots += 4
+        @elapsed_dots += @dots_per_machine_cycle
       end
 
       def idle_until(dot)
-        machine_cycles = (dot - @elapsed_dots).ceildiv(4)
-        @elapsed_dots += machine_cycles * 4 if machine_cycles.positive?
+        machine_cycles = (dot - @elapsed_dots).ceildiv(@dots_per_machine_cycle)
+        @elapsed_dots += machine_cycles * @dots_per_machine_cycle if machine_cycles.positive?
       end
 
       private
 
       def read_byte(address)
-        @elapsed_dots += 4
+        @elapsed_dots += @dots_per_machine_cycle
         @bus.read(address)
       end
 
       def write_byte(address, value)
-        @elapsed_dots += 4
+        @elapsed_dots += @dots_per_machine_cycle
         @bus.write(address, value)
       end
     end

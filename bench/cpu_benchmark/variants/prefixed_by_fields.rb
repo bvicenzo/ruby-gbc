@@ -2,6 +2,10 @@
 
 # The opcodes after $CB decoded by their fields, and not by a table of 256 lines: 2 bits choose the kind of operation,
 # 3 the bit or the rotation, and 3 the operand (https://gbdev.io/pandocs/CPU_Instruction_Set.html, block $CB).
+# The original gets another name, so that the variant fails if it is not there.
+CpuBenchmark::SourceRewrite
+  .load('cpu/prefixed_dispatch.rb', { 'def execute_prefixed(' => 'def execute_prefixed_by_table(' })
+
 module Ruby
   module Gbc
     class Cpu

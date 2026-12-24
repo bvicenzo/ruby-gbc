@@ -529,13 +529,52 @@ RSpec.describe Ruby::Gbc::Timer do
     context 'when the interrupt controller knows the timer' do
       before { interrupts.attach(timer) }
 
-      it 'tells it each time that the deadline changes', :aggregate_failures do
-        timer.write(0xFF07, 0b101)
-        expect(interrupts.next_deadline).to eq(4100)
-        timer.write(0xFF05, 0xFF)
-        expect(interrupts.next_deadline).to eq(20)
-        timer.write(0xFF07, 0b000)
-        expect(interrupts.next_deadline).to eq(Ruby::Gbc::NEVER)
+      context 'and the timer starts' do
+        before { timer.write(0xFF07, 0b101) }
+
+        it('tells it the deadline') { expect(interrupts.next_deadline).to eq(4100) }
+      end
+
+      context 'and the count of a running timer is written' do
+        before do
+          timer.write(0xFF07, 0b101)
+          timer.write(0xFF05, 0xFF)
+        end
+
+        it('tells it the new deadline') { expect(interrupts.next_deadline).to eq(20) }
+      end
+
+      context 'and the timer stops' do
+        before do
+          timer.write(0xFF07, 0b101)
+          timer.write(0xFF07, 0b000)
+        end
+
+        it('tells it that there is none') { expect(interrupts.next_deadline).to eq(Ruby::Gbc::NEVER) }
+      end
+
+      context 'and the count has overflowed and started again' do
+        before do
+          timer.write(0xFF06, 0xFE)
+          timer.write(0xFF05, 0xFF)
+          timer.write(0xFF07, 0b101)
+          timer.catch_up(20)
+        end
+
+        it('tells it the deadline of the next overflow') { expect(interrupts.next_deadline).to eq(52) }
+      end
+
+      # The bit that the rate watches is on at dot 8, so the reset counts one, and the count overflows.
+      context 'and a reset of the system counter makes the count overflow' do
+        before do
+          timer.write(0xFF05, 0xFF)
+          timer.write(0xFF07, 0b101)
+          bus.idle_until(8)
+          system_counter.attach(timer)
+          system_counter.write(0xFF04, 0)
+        end
+
+        it('tells it when the interrupt comes') { expect(interrupts.next_deadline).to eq(12) }
       end
     end
   end
