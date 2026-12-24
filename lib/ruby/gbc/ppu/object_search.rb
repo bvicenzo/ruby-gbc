@@ -71,26 +71,35 @@ module Ruby
         def catch_up(dot)
           due = (dot - @first_look).ceildiv(DOTS_PER_OBJECT)
           due = OBJECTS if due > OBJECTS
+          return if due <= @looked_at
 
-          while @looked_at < due
-            look_at(@looked_at * BYTES_PER_OBJECT)
-            @looked_at += 1
-          end
+          look_until(due * BYTES_PER_OBJECT)
+          @looked_at = due
         end
 
         private
 
-        def look_at(address)
-          return if @size == LIMIT
+        # Almost every line looks at the 40 objects and finds none, so the loop calls no other method until it finds one
+        # (docs/benchmarks.md, The objects).
+        def look_until(last_address)
+          object_bytes = @object_bytes
+          scanned_y = @scanned_y
+          height = @height
+          address = @looked_at * BYTES_PER_OBJECT
 
-          row = @scanned_y - @object_bytes[address]
-          return if row.negative? || row >= @height || hidden?
-
-          keep(@object_bytes[address + X], row, address)
+          while address < last_address
+            row = scanned_y - object_bytes[address]
+            find(address, row) unless row >= height || row.negative?
+            address += BYTES_PER_OBJECT
+          end
         end
 
-        def hidden?
-          dot = @first_look + (@looked_at * DOTS_PER_OBJECT)
+        def find(address, row)
+          keep(@object_bytes[address + X], row, address) unless @size == LIMIT || hidden?(address)
+        end
+
+        def hidden?(address)
+          dot = @first_look + (address / BYTES_PER_OBJECT * DOTS_PER_OBJECT)
 
           dot > @hidden_after && dot <= @hidden_until
         end

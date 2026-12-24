@@ -137,7 +137,8 @@ and the comparison follows it there, not our console:
 | `mooneye-test-suite-wilbertpol/acceptance/gpu`: 34 for the DMG | DMG | passes | 10 | the others of the folder for the DMG are about the length of mode 3 (plan 14) |
 | `gbmicrotest`: 259 about LY, LYC, STAT, the locks, the interrupts of the PPU and `HALT` | DMG | passes | 10 | by families, with names that start alike |
 | `gbmicrotest`: 79 of `hblank_int_scx*`, `hblank_scx3_*`, `int_hblank_*_scx*`, `sprite*`, `ppu_sprite0_*` and `win*` | DMG | fails | 14 | the scroll, the objects and the window make mode 3 longer |
-| `gbmicrotest`: `dma_0x*`, `dma_timing_a` | DMG | fails | 13 | OAM DMA |
+| `gbmicrotest`: `dma_0x*`, `dma_timing_a`, `poweron_dma_000` | DMG | passes | 13 | |
+| `gbmicrotest`: `dma_basic`, `400-dma` | DMG | no answer | | their code never writes to `$FF82`; what is in `$FF80` is a program |
 | `gbmicrotest/poweron_joy_000.gb` | DMG | fails | 15 | the joypad |
 | `gbmicrotest`: 31 that never write an answer, such as `000-oam_lock`, `lcdon_write_timing`, `toggle_lcdc` and `ly_while_lcd_off` | DMG | no answer | | their code never writes to `$FF82` |
 | `gbmicrotest/stat_write_glitch_l154_d.gb` | DMG | cannot pass | | it expects no request in IF, but VBlank's comes before and the ROM never clears it; `_c`, which does, passes |
@@ -151,8 +152,18 @@ and the comparison follows it there, not our console:
 | `mealybug-tearoom-tests/ppu`: `m3_lcdc_win_en_change_multiple_wx`, `m3_wx_4_change`, `m3_wx_5_change` | DMG | fails | 14 | writes to WX in the middle of a line, next to where the window starts |
 | `gambatte/window/on_screen`: the 18 with a picture for the DMG | DMG | passes | 12 | 14 of them have WX = 166 |
 | `turtle-tests`: `window_y_trigger`, `window_y_trigger_wx_offscreen` | DMG | passes | 12 | |
+| `dmg-acid2/dmg-acid2.gb` | DMG | passes | 13 | |
+| `mooneye-test-suite/manual-only/sprite_priority.gb` | DMG | passes | 13 | |
+| `mooneye-test-suite/acceptance`: `oam_dma_start`, `oam_dma_timing`, `oam_dma_restart`, `oam_dma/basic`, `oam_dma/reg_read`, `bits/mem_oam` | DMG | passes | 13 | |
+| `mooneye-test-suite/acceptance/oam_dma/sources-GS.gb` | DMG | fails | 17 | its cartridge has an MBC5 |
+| `gambatte/oamdma`: 354 of the 393 for the DMG | DMG | passes | 13 | tried by hand, with a stand-in for the MBC5 of half of them |
+| `gambatte/oamdma`: 26 of `*_busypopFEFF` and `*_busypushFF01` | DMG | fails | 15 | the joypad |
+| `gambatte/oamdma`: 8 `late_sp*` and `oamdma_late_halt_stat_2` | DMG | fails | 14 | the objects make mode 3 longer |
+| `gambatte/oamdma`: 4 of `oamdma_srcFE00_*` | DMG | cannot pass | | they read work RAM that no program wrote, and ours starts with zeros |
+| `gambatte/sprites`: 51 of 96 | DMG | passes | 13 | tried by hand; the others are about the length of mode 3 (plan 14) |
+| `strikethrough/strikethrough.gb` | DMG | fails | 14 | an OAM DMA in the middle of mode 3; 7 pixels differ |
 | `gambatte`: 39 of `scx_during_m3` and 12 of `scy` | DMG | passes | 11 | those with `spx` in the name have objects (plans 13 and 14) |
 | `gambatte/dmgpalette_during_m3`: 9 of 17 | DMG | passes | 11 | |
 | `gambatte/dmgpalette_during_m3`: the other 8 | DMG | not followed | 11 | they disagree with Mealybug's pictures about one dot ([plan 11](../plans/11-background.md), decision 4) |
 | `bully/bully.gb` | DMG | fails | | on purpose: it asks for a RAM with random values at power on, and ours starts with zeros |
-| `mooneye-test-suite/acceptance`: `add_sp_e_timing`, `call_timing`, `call_timing2`, `call_cc_timing`, `call_cc_timing2`, `jp_timing`, `jp_cc_timing`, `ld_hl_sp_e_timing`, `push_timing`, `ret_timing`, `ret_cc_timing`, `reti_timing`, `rst_timing` | DMG | fails | 13 | each starts an OAM DMA to see when the CPU reads |
+| `mooneye-test-suite/acceptance`: `add_sp_e_timing`, `call_timing`, `call_timing2`, `call_cc_timing`, `call_cc_timing2`, `jp_timing`, `jp_cc_timing`, `ld_hl_sp_e_timing`, `push_timing`, `ret_timing`, `ret_cc_timing`, `reti_timing`, `rst_timing` | DMG | passes | 13 | each starts an OAM DMA to see when the CPU reads |

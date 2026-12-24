@@ -152,6 +152,31 @@ Drawing alone, under YJIT, in ms a frame, in the same three rounds:
   measured. The second form stays.
 - Putting the window's test in the fetcher inside a single `if` gained nothing, and was dropped.
 
+### The objects
+
+Plan 13 added the objects and the OAM DMA. In turns with the commit before (`d5728b4`), 3 rounds of `bench:cpu`, whose
+ROMs show no object, in millions of machine cycles a second:
+
+| Configuration | Before | After |
+|---|---|---|
+| yjit | 15.1, 13.9, 14.8 | 12.5, 13.1, 13.9 |
+| zjit | 3.5, 3.3, 3.5 | 4.0, 4.1, 4.4 |
+
+A whole frame of two test ROMs, under YJIT, in ms:
+
+| ROM | Before | After |
+|---|---|---|
+| Blargg's `halt_bug`, with no object | 2.54, 2.65, 2.50 | 2.60, 2.31, 2.34 |
+| `dmg-acid2`, with objects in most lines | 1.10, 1.16, 1.08 | 1.89, 1.75, 1.72 |
+
+- **The search costs something in every line, with or without objects.** With one method called for each of the 40
+  objects, a frame of `halt_bug` took 3.1 ms. A loop that calls nothing until it finds an object took 2.3, and stays.
+- **The tiles under an object go dot by dot**, which is what makes `dmg-acid2` slower. A way of drawing them 8 pixels at
+  a time was not tried: plan 14 changes the time of those tiles.
+- **A boolean in each access of the bus, for the OAM DMA, costs nothing that can be measured**: 15.0, 14.9, 14.3 and
+  14.2 million cycles a second with it, in turns with 15.3, 14.7, 13.1 and 14.4 with none. A sum in the `case` instead
+  of the test was not faster.
+
 ### Verdicts on the variants
 
 Against the code with that change already in. "Kept" needs 3% under YJIT; what also makes the code harder to read, or

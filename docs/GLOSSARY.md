@@ -17,6 +17,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | Call, return | a jump that leaves on the stack the address to come back to, and the jump back to it: `CALL` and `RET`. `RST`, restart, is a call to one of 8 fixed addresses, in a single byte, and `RETI` is a return that also enables the interrupts | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 7.7 |
 | `Cgb` (CGB) | the Game Boy Color, by its hardware name | [Specifications](https://gbdev.io/pandocs/Specifications.html) |
 | CGB Mode, Non-CGB Mode | the Color with its extras on, or behaving like the original for a game that does not declare support | [CGB Registers](https://gbdev.io/pandocs/CGB_Registers.html) |
+| Conflict, of the OAM DMA | an access of the CPU to the wires that the DMA is using; it never gets to the memory | [OAM DMA](https://gbdev.io/pandocs/OAM_DMA_Transfer.html#oam-dma-bus-conflicts) |
 | CRAM | the CGB's palette memory | [Palettes](https://gbdev.io/pandocs/Palettes.html#lcd-color-palettes-cgb-only) |
 | DAA | decimal adjust accumulator: the instruction that corrects a sum or a difference of two BCD numbers, so that the result is BCD too | [RGBDS gbz80(7)](https://rgbds.gbdev.io/docs/gbz80.7) |
 | DAC | digital-to-analogue converter; each sound channel has one, and switching it off switches the channel off | [DACs](https://gbdev.io/pandocs/Audio_details.html#dacs) |
@@ -77,6 +78,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | Tile | an 8 × 8 image of 16 bytes | [Tile Data](https://gbdev.io/pandocs/Tile_Data.html) |
 | Tile map | a table of 32 × 32 bytes that says which tile goes in each place of a layer | [Tile Maps](https://gbdev.io/pandocs/Tile_Maps.html) |
 | TIMA, TMA, TAC | the timer's counter, the value it reloads and its control | [Timer](https://gbdev.io/pandocs/Timer_and_Divider_Registers.html) |
+| Transparent pixel | one of the colour number 0 in an object: what is under it shows | [Palettes](https://gbdev.io/pandocs/Palettes.html) |
 | Undefined opcode | one of the 11 opcodes with no instruction, which lock the CPU up until the console is turned off | [CPU Instruction Set](https://gbdev.io/pandocs/CPU_Instruction_Set.html) |
 | VBlank | the 10 lines after the picture; mode 1 | [Rendering](https://gbdev.io/pandocs/Rendering.html#ppu-modes) |
 | VRAM | video RAM: tiles and tile maps | [Memory Map](https://gbdev.io/pandocs/Memory_Map.html#vram-memory-map) |

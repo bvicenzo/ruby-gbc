@@ -7,7 +7,7 @@ decision, it updates this document and its [Decisions log](#decisions-log). New 
 
 The emulator is being built plan by plan ([index](../plans/README.md)); so far it reads cartridges, and has the bus with
 its clock, the CPU with its interrupts, the timer, the serial port and the PPU, joined in a `Console`. The PPU draws
-the background and the window; the objects come next.
+the whole picture, and the OAM DMA fills the table of the objects.
 Everything marked **(hypothesis)** is a design to be confirmed or replaced by the plan named beside it; the rest is
 settled.
 
@@ -65,6 +65,7 @@ After that, the highest multiple of real time. ZJIT and the interpreter are meas
 | `SystemCounter` | the counter behind DIV, whose bits the timer, the serial port and the sound watch | 07 |
 | `Timer` | TIMA, its overflow and its interrupt | 07 |
 | `Ppu` | modes, STAT, the picture | 10-14 |
+| `OamDma` | the copy of the 160 bytes of OAM, and its conflicts with the CPU | 13 |
 | `Joypad` | the button matrix and its interrupt | 15 |
 | `Apu`, `Audio` | the four channels; resampling and output filter | 21-23 |
 | `Debug` | looking at a run from outside: `Debug::Tracer` writes the CPU's state before each instruction, and `Debug::Stepper` tells what the next step will do | 05 |
@@ -124,6 +125,8 @@ Source: [Memory Map](https://gbdev.io/pandocs/Memory_Map.html).
   window when one of its registers is written.
 - A bank number past the end of a memory starts again from its first bank, by the real size of the memory. A RAM smaller
   than its window repeats in it.
+- While the OAM DMA runs, each access asks it whether they are on the same wires; the byte of a conflict comes from it.
+  The bus keeps one boolean for that, so at other times an access tests only it (plan 13).
 - VRAM and OAM are blocked to the CPU in some PPU modes
   ([Accessing video memory](https://gbdev.io/pandocs/Accessing_VRAM_and_OAM.html)), so an access there is a sync point.
 
@@ -196,8 +199,8 @@ speed and 2 in double speed ([Rendering](https://gbdev.io/pandocs/Rendering.html
    whoever watches each instruction.
 6. **Reading a position does not draw** (decision 8). Games poll LY and STAT in tight loops. Those reads need the PPU's
    position, not its pixels, so they compute it from the clock and leave the drawing pending. Only two things force it:
-   a write that changes the picture (VRAM, LCDC, the scroll, the window and the palette so far; OAM comes with plan
-   13), and the end of the frame. Nothing is drawn at the end of each line. The length of mode 3
+   a write that changes the picture (VRAM, OAM, LCDC, the scroll, the window, the palettes, or the start of an OAM
+   DMA), and the end of the frame. Nothing is drawn at the end of each line. The length of mode 3
    depends on the scroll, the window and the sprites of the line
    ([Mode 3 length](https://gbdev.io/pandocs/Rendering.html#mode-3-length)), so it is computed when the line starts and
    again after a write that changes it.
@@ -209,12 +212,13 @@ catch-up agrees with the Game Boy; the shortcut does not, so it stays behind.
 
 ## Rendering
 
-- A line is drawn 8 pixels at a time where a catch-up covers the whole tile and nothing changes inside it, and dot by
-  dot otherwise (decision 14). Both paths must produce the same pixels, and a spec compares them.
+- A line is drawn 8 pixels at a time where a catch-up covers the whole tile, nothing changes inside it and no object is
+  over it, and dot by dot otherwise (decision 14). Both paths must produce the same pixels, and a spec compares them.
 - The dot-by-dot path models the [pixel FIFO](https://gbdev.io/pandocs/pixel_fifo.html), and defines what is right.
 - `Ppu::BackgroundFetcher` reads the tiles of the background or of the window, `Ppu::WindowPosition` says in which
-  column the window starts and which of its rows comes next, `Ppu::Renderer` moves the pixels from the queue to the
-  screen, and `Ppu::Picture` holds the finished colours. The renderer alone knows from which dot each write counts; the
+  column the window starts and which of its rows comes next, and `Ppu::Renderer` moves the pixels out of the queue.
+  `Ppu::ObjectSearch` finds the objects of a line, and `Ppu::ObjectLine` lays them over each other. `Ppu::PixelMixer`
+  chooses between the background and the objects, and `Ppu::Picture` holds the finished colours. The renderer alone knows from which dot each write counts; the
   [table](../plans/11-background.md#when-each-thing-happens-in-a-line) is in plan 11, and the
   [rules of the window](../plans/12-window.md#when-the-window-starts) in plan 12.
 - The first picture after the LCD goes on is blank, and so are all while it is off
@@ -325,6 +329,8 @@ advance.
 | When the type and the RAM size of a header contradict each other, the type decides: RAM with no size is 8 KiB, and a size with no RAM is ignored. SameBoy goes by the size in both cases | [Cartridge header](https://gbdev.io/pandocs/The_Cartridge_Header.html#0149--ram-size), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/mbc.c) | not planned (plan 08, decision 3) |
 | Video RAM starts empty. The boot ROM leaves there the logo, which it unpacks from the header of the cartridge, and a game that shows it again without loading it would show nothing | [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html) | plan 33 |
 | Three effects of writing WX, or turning the window off, next to where the window starts or while it is drawn | [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/display.c), [Window](https://gbdev.io/pandocs/Window.html) | [plan 14](../plans/14-mode-3-timing.md) |
+| The PPU reads the bytes that an OAM DMA is copying if one runs in mode 3; ours reads the finished table | [OAM DMA](https://gbdev.io/pandocs/OAM_DMA_Transfer.html) | [plan 14](../plans/14-mode-3-timing.md) |
+| A halted CPU stops the OAM DMA, and what the PPU finds in OAM meanwhile differs from unit to unit; ours finds nothing | [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/display.c), add_object_from_index | not planned |
 | The DMG's OAM corruption bug | [OAM Corruption Bug](https://gbdev.io/pandocs/OAM_Corruption_Bug.html) | backlog |
 | Super Game Boy commands, link cable, infrared | [Pan Docs](https://gbdev.io/pandocs/) | backlog |
 

@@ -69,22 +69,22 @@ The machine cycles are counted from the one in which the program writes to `$FF4
 
 ## Tasks
 
-- [ ] The search: limits, both sizes, the 8 × 16 tile rule
-- [ ] The object line: flips, transparency, order
-- [ ] Mixing with the background and window
-- [ ] `OamDma`: timing, conflicts, restart
+- [x] The search: limits, both sizes, the 8 × 16 tile rule
+- [x] The object line: flips, transparency, order
+- [x] Mixing with the background and window
+- [x] `OamDma`: timing, conflicts, restart
 
 ## Acceptance criteria
 
-- [ ] dmg-acid2 matches the DMG picture. **Milestone M3.**
-- [ ] Mooneye's `oam_dma_start`, `oam_dma_timing`, `oam_dma_restart`, `oam_dma/basic`, `oam_dma/reg_read` and
+- [x] dmg-acid2 matches the DMG picture. **Milestone M3.**
+- [x] Mooneye's `oam_dma_start`, `oam_dma_timing`, `oam_dma_restart`, `oam_dma/basic`, `oam_dma/reg_read` and
       `bits/mem_oam` pass, and `manual-only/sprite_priority` matches its picture.
-- [ ] Mooneye's 13 CPU timing ROMs that use a DMA pass: `add_sp_e_timing`, `call_timing`, `call_timing2`,
+- [x] Mooneye's 13 CPU timing ROMs that use a DMA pass: `add_sp_e_timing`, `call_timing`, `call_timing2`,
       `call_cc_timing`, `call_cc_timing2`, `jp_timing`, `jp_cc_timing`, `ld_hl_sp_e_timing`, `push_timing`,
       `ret_timing`, `ret_cc_timing`, `reti_timing` and `rst_timing`.
-- [ ] GBMicrotest's `dma_0x*`, `dma_timing_a` and `poweron_dma_000` pass.
-- [ ] Both drawing paths agree with objects at every X.
-- [ ] No picture of plans 11 and 12 changes, and neither drawing nor the DMA allocates anything.
+- [x] GBMicrotest's `dma_0x*`, `dma_timing_a` and `poweron_dma_000` pass.
+- [x] Both drawing paths agree with objects at every X.
+- [x] No picture of plans 11 and 12 changes, and neither drawing nor the DMA allocates anything.
 
 ## Decisions
 
@@ -98,6 +98,16 @@ The machine cycles are counted from the one in which the program writes to `$FF4
 3. **HALT stops the DMA**, though Pan Docs does not say it. SameBoy and Gambatte do it, and Gambatte's
    `oamdmasrc80_halt_*` measure it.
 4. **Mooneye's `oam_dma/sources-GS` waits for plan 17**, because its cartridge has an MBC5.
+
+## What was done
+
+- The picture has its objects, and `dmg-acid2` is identical to its picture: **milestone M3**.
+- The OAM DMA has its conflicts with the CPU. The 13 ROMs of Mooneye that measure the CPU with it pass, and 354 of the
+  393 of Gambatte. Each of the others waits for the length of mode 3, for the joypad, or for work RAM that no program
+  wrote.
+- What chooses the colour of a pixel left the renderer for `Ppu::PixelMixer`, a class of its own.
+- The first way of writing the search cost 0.8 ms in every frame, and was replaced
+  ([benchmarks](../docs/benchmarks.md#the-objects)).
 
 ## References
 
