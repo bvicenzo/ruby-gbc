@@ -177,6 +177,11 @@ each helper with its first use.
 - Whether a flag is on. The operators are inline because the JITs compile them, while the predicates are calls into C
   ([inherited findings](inherited-findings.md)).
 
+### join-flags
+
+- Inline: `(first ? FIRST_FLAG : 0) | (second ? SECOND_FLAG : 0)`. Only hot paths need it so far.
+- One byte from several flags, each in a bit of its own, as the register F.
+
 ### half-carry
 
 - Inline: `((left ^ right ^ result) & HALF_CARRY_BIT) != 0` (`HALF_CARRY_BIT = 0x10`).

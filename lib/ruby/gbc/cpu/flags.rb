@@ -12,7 +12,8 @@ module Ruby
         ZERO_FLAG = 0b1000_0000
         # The last operation was a subtraction. Pan Docs calls it N.
         SUBTRACTION_FLAG = 0b0100_0000
-        # The lower 4 bits of the result carried into the upper ones. Pan Docs calls it H.
+        # An addition carried from the lower 4 bits into the upper ones, or a subtraction borrowed from the upper ones.
+        # Pan Docs calls it H.
         HALF_CARRY_FLAG = 0b0010_0000
         # The result did not fit.
         CARRY_FLAG = 0b0001_0000
@@ -34,9 +35,9 @@ module Ruby
 
         # The register F. Its low 4 bits do not exist, and are always 0.
         def to_byte
-          (@zero ? ZERO_FLAG : 0) |
-            (@subtraction ? SUBTRACTION_FLAG : 0) |
-            (@half_carry ? HALF_CARRY_FLAG : 0) |
+          (@zero ? ZERO_FLAG : 0) | # glossary: join-flags
+            (@subtraction ? SUBTRACTION_FLAG : 0) | # glossary: join-flags
+            (@half_carry ? HALF_CARRY_FLAG : 0) | # glossary: join-flags
             (@carry ? CARRY_FLAG : 0)
         end
 
