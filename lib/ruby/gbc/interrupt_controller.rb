@@ -85,8 +85,10 @@ module Ruby
         @pending & -@pending # glossary: lowest-bit
       end
 
-      # Discards the request of a source, and gives the address of its handler.
+      # Discards the request of a source, and gives the address of its handler. A request that comes in this very machine
+      # cycle goes too.
       def acknowledge(source)
+        catch_up_devices
         @requested &= ~source # glossary: bits-off
         @pending = @requested & @enabled
 

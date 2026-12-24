@@ -244,6 +244,24 @@ RSpec.describe Ruby::Gbc::InterruptController do
       end
     end
 
+    # The request goes at the end of the last machine cycle of the call. Gambatte's ROMs
+    # `tima/tc00_irq_late_retrigger` judge it: https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test
+    context 'when a device requests the same interrupt again, but did not catch up yet' do
+      let(:device) { instance_double(Ruby::Gbc::Timer) }
+
+      before do
+        interrupts.write(0xFF0F, 0b0_0100)
+        interrupts.attach(device)
+        allow(device).to receive(:catch_up).and_invoke(-> { interrupts.request(described_class::TIMER) }, -> {})
+      end
+
+      it 'discards that request too' do
+        interrupts.acknowledge(described_class::TIMER)
+
+        expect(interrupts.read(0xFF0F)).to eq(0b1110_0000)
+      end
+    end
+
     context 'when the interrupt was pending' do
       before { interrupts.write(0xFFFF, 0b0_0011) }
 

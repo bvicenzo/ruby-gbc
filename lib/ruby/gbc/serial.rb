@@ -17,12 +17,11 @@ module Ruby
       UNUSED_CONTROL_BITS = 0b0111_1110
 
       BITS_PER_BYTE = 8
-      # The clock of this console moves 8192 bits a second, and there are 4 194 304 dots in a second.
-      DOTS_PER_BIT = 4_194_304 / 8_192
-      DOTS_PER_TRANSFER = BITS_PER_BYTE * DOTS_PER_BIT
-
-      # A time that no run reaches, and that is still a small Integer for Ruby: more than 30 000 years of dots.
-      NEVER = (2**62) - 1
+      # The clock of the port changes when the bit 7 of the system counter goes from 1 to 0, a falling edge. It takes two
+      # to move a bit, 512 dots, which makes the 8192 bits a second of the documentation.
+      DOTS_PER_EDGE = 256
+      EDGES_PER_BIT = 2
+      EDGES_PER_TRANSFER = BITS_PER_BYTE * EDGES_PER_BIT
 
       # The end of a cable with no console, whose wire reads 1.
       class NothingConnected
@@ -34,8 +33,9 @@ module Ruby
 
       # `clock` answers `elapsed_dots`. `link` is what is at the other end of the cable: `exchange` takes the byte that
       # this console sends, and gives the one that it receives.
-      def initialize(clock:, interrupts:, link: NothingConnected.new)
+      def initialize(clock:, system_counter:, interrupts:, link: NothingConnected.new)
         @clock = clock
+        @system_counter = system_counter
         @interrupts = interrupts
         @link = link
         @data = 0
@@ -58,14 +58,24 @@ module Ruby
         address == DATA ? @data = value : write_control(value)
       end
 
-      # Ends the transfer whose time has come.
-      def catch_up
-        return if @clock.elapsed_dots < @deadline
+      # Ends the transfer whose time has come by some dot.
+      def catch_up(dot = @clock.elapsed_dots)
+        return if dot < @deadline
 
         @data = @received
         @control &= ~TRANSFER_ENABLE # glossary: bits-off
         @deadline = NEVER
         @interrupts.request(InterruptController::SERIAL)
+      end
+
+      # A program took the system counter back to 0, from the value given, and so turned off the bit that the port
+      # watches.
+      def counter_reset(last_value)
+        return if @deadline == NEVER
+
+        edges = edges_at(last_value)
+        edges += 1 if last_value.anybits?(DOTS_PER_EDGE / 2)
+        count_from(edges, since: 0)
       end
 
       private
@@ -81,15 +91,26 @@ module Ruby
 
       def start_transfer
         @received = @link.exchange(@data)
-        @deadline = @clock.elapsed_dots + DOTS_PER_TRANSFER
+        count_from(0, since: @system_counter.value)
+      end
+
+      # Sets the count of edges that goes with a value of the system counter, and finds when the last will come.
+      def count_from(edges, since:)
+        @edges = edges
+        @counted_until = since
+        last_edge = (since / DOTS_PER_EDGE) + EDGES_PER_TRANSFER - edges
+        @deadline = @system_counter.dot_of(last_edge * DOTS_PER_EDGE)
+      end
+
+      def edges_at(counter_value)
+        @edges + (counter_value / DOTS_PER_EDGE) - (@counted_until / DOTS_PER_EDGE)
       end
 
       # The bits go out from the highest, and those that arrive take their places from the lowest.
       def data_now
         return @data if @deadline == NEVER
 
-        dots_left = @deadline - @clock.elapsed_dots
-        moved_bits = BITS_PER_BYTE - dots_left.ceildiv(DOTS_PER_BIT)
+        moved_bits = edges_at(@system_counter.value) / EDGES_PER_BIT
 
         Bits.wrap_to_byte(@data << moved_bits) | (@received >> (BITS_PER_BYTE - moved_bits))
       end

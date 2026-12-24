@@ -1,0 +1,98 @@
+# frozen_string_literal: true
+
+# The register DIV, at $FF04, and the 16-bit counter that it is the high byte of:
+# https://gbdev.io/pandocs/Timer_Obscure_Behaviour.html
+#
+# The counter keeps no time of its own: it looks at the clock of the bus, which these examples move with `idle_until`.
+RSpec.describe Ruby::Gbc::SystemCounter do
+  describe '#value' do
+    subject(:counter) { described_class.new(clock: bus, start: 0xABC8) }
+
+    let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge)) }
+    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
+
+    context 'when no time passed' do
+      it { expect(counter.value).to eq(0xABC8) }
+    end
+
+    context 'when some time passed' do
+      it 'goes up by one each dot' do
+        expect { bus.idle_until(400) }.to change(counter, :value).by(400)
+      end
+    end
+  end
+
+  describe '#dot_of' do
+    subject(:counter) { described_class.new(clock: bus, start: 1000) }
+
+    let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge)) }
+    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
+
+    context 'when the counter was never reset' do
+      it('is when the counter has that value') { expect(counter.dot_of(1024)).to eq(24) }
+    end
+
+    context 'when the counter was reset' do
+      before do
+        bus.idle_until(40)
+        counter.write(0xFF04, 0)
+      end
+
+      it('counts from the reset') { expect(counter.dot_of(1024)).to eq(1064) }
+    end
+  end
+
+  describe '#read' do
+    subject(:counter) { described_class.new(clock: bus) }
+
+    let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge)) }
+    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
+
+    # DIV goes up at 16 384 Hz, which is once in 256 dots: https://gbdev.io/pandocs/Timer_and_Divider_Registers.html
+    context 'when 256 dots did not pass yet' do
+      before { bus.idle_until(252) }
+
+      it { expect(counter.read(0xFF04)).to eq(0) }
+    end
+
+    context 'when 256 dots have just passed' do
+      before { bus.idle_until(256) }
+
+      it { expect(counter.read(0xFF04)).to eq(1) }
+    end
+
+    context 'when it had its highest value, and goes up once more' do
+      before { bus.idle_until(65_536) }
+
+      it('starts again from 0') { expect(counter.read(0xFF04)).to eq(0) }
+    end
+  end
+
+  describe '#write' do
+    subject(:counter) { described_class.new(clock: bus) }
+
+    let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge)) }
+    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
+
+    before { bus.idle_until(1000) }
+
+    # "Writing any value to this register resets it to $00": https://gbdev.io/pandocs/Timer_and_Divider_Registers.html
+    it 'resets the whole counter, whatever the value', :aggregate_failures do
+      counter.write(0xFF04, 0x55)
+
+      expect(counter.value).to eq(0)
+      expect(counter.read(0xFF04)).to eq(0)
+    end
+
+    it 'tells the devices that follow it, which catch up with the old count first', :aggregate_failures do
+      device = instance_double(Ruby::Gbc::Timer, counter_reset: nil)
+      allow(device).to receive(:catch_up) { expect(counter.value).to eq(1000) }
+      counter.attach(device)
+
+      counter.write(0xFF04, 0x55)
+
+      expect(device).to have_received(:catch_up).ordered
+      expect(device).to have_received(:counter_reset).with(1000).ordered
+    end
+  end
+end

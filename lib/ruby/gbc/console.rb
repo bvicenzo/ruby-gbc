@@ -14,7 +14,9 @@ module Ruby
       def initialize(cartridge:, link: Serial::NothingConnected.new)
         @bus = Bus.new(mapper: Mappers.build(cartridge))
         @interrupts = InterruptController.new(requested: Dmg::INTERRUPTS_REQUESTED_AFTER_BOOT)
-        @serial = Serial.new(clock: @bus, interrupts: @interrupts, link:)
+        @system_counter = SystemCounter.new(clock: @bus, start: Dmg::SYSTEM_COUNTER_AFTER_BOOT)
+        @timer = Timer.new(clock: @bus, system_counter: @system_counter, interrupts: @interrupts)
+        @serial = Serial.new(clock: @bus, system_counter: @system_counter, interrupts: @interrupts, link:)
         registers = Dmg.registers_after_boot(cartridge.header)
         @cpu = Cpu.new(bus: @bus, interrupts: @interrupts, registers:)
         @frame_end = 0
@@ -24,7 +26,7 @@ module Ruby
       # Runs one instruction, or one machine cycle of a CPU at rest.
       def step
         @cpu.step
-        @serial.catch_up
+        catch_up_devices(next_look_at_interrupts)
       end
 
       # Runs for the time of one frame. The last instruction may go past the end, and the next frame is shorter by that.
@@ -37,16 +39,37 @@ module Ruby
 
       def connect_devices
         @bus.connect(InterruptController::ADDRESSES, @interrupts)
+        @bus.connect(SystemCounter::ADDRESSES, @system_counter)
+        @bus.connect(Timer::ADDRESSES, @timer)
         @bus.connect(Serial::ADDRESSES, @serial)
+        @system_counter.attach(@timer)
+        @system_counter.attach(@serial)
+        @interrupts.attach(@timer)
         @interrupts.attach(@serial)
+      end
+
+      # The devices that may have an interrupt to request by some dot.
+      def catch_up_devices(dot)
+        @timer.catch_up(dot)
+        @serial.catch_up(dot)
+      end
+
+      # A CPU that runs looks at the interrupts at the end of the machine cycle that fetches the next instruction, and
+      # gives that instruction up if there is one. So the devices tell now what they will request until then. No program
+      # can see it too early, because the first access of an instruction comes after its fetch. A CPU at rest fetches
+      # nothing. (docs/architecture.md, Clock model)
+      def next_look_at_interrupts
+        return @bus.elapsed_dots unless @cpu.running?
+
+        @bus.elapsed_dots + Bus::DOTS_PER_MACHINE_CYCLE
       end
 
       # A CPU at rest does nothing until a device interrupts it, so the time goes straight to when one will.
       def step_or_rest
         return step if @cpu.running? || @interrupts.pending != 0
 
-        @bus.idle_until([@serial.deadline, @frame_end].min)
-        @serial.catch_up
+        @bus.idle_until([@timer.deadline, @serial.deadline, @frame_end].min)
+        catch_up_devices(@bus.elapsed_dots)
       end
     end
   end

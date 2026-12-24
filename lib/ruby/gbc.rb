@@ -8,6 +8,9 @@ module Ruby
   module Gbc
     # The unit of every memory size, in bytes: `8 * KIBIBYTE` is the 8 KiB of the documentation.
     KIBIBYTE = 1_024
+
+    # A time that no run reaches, and that is still a small Integer for Ruby: more than 30 000 years of dots.
+    NEVER = (2**62) - 1
   end
 end
 
@@ -17,6 +20,8 @@ require_relative 'gbc/cartridge'
 require_relative 'gbc/mappers'
 require_relative 'gbc/bus'
 require_relative 'gbc/interrupt_controller'
+require_relative 'gbc/system_counter'
+require_relative 'gbc/timer'
 require_relative 'gbc/serial'
 require_relative 'gbc/cpu'
 require_relative 'gbc/dmg'

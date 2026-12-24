@@ -4,11 +4,17 @@
 #
 # The port keeps no time of its own: it looks at the clock of the bus, which these examples move with `idle_until`. One
 # bit takes 512 dots, at 8192 Hz, and a byte 4096.
+#
+# The clock of the port comes from the bit 7 of the system counter, which goes off every 256 dots: the first time after a
+# write to SC does nothing, and the second moves a bit. SameBoy does so (GB_serial_master_edge,
+# https://github.com/LIJI32/SameBoy/blob/master/Core/timing.c), and Gambatte's ROMs of the folder `serial` judge it:
+# https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test
 RSpec.describe Ruby::Gbc::Serial do
   describe '#read' do
-    subject(:serial) { described_class.new(clock: bus, interrupts: Ruby::Gbc::InterruptController.new) }
+    subject(:serial) { described_class.new(clock: bus, system_counter:, interrupts: Ruby::Gbc::InterruptController.new) }
 
     let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge)) }
+    let(:system_counter) { Ruby::Gbc::SystemCounter.new(clock: bus) }
     let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
 
     # https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers
@@ -83,11 +89,13 @@ RSpec.describe Ruby::Gbc::Serial do
 
   describe '#write' do
     let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge)) }
+    let(:system_counter) { Ruby::Gbc::SystemCounter.new(clock: bus) }
     let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
 
     context 'when it starts a transfer with the clock of this console, and something is at the other end' do
-      subject(:serial) { described_class.new(clock: bus, interrupts: Ruby::Gbc::InterruptController.new, link:) }
+      subject(:serial) { described_class.new(clock: bus, system_counter:, interrupts:, link:) }
 
+      let(:interrupts) { Ruby::Gbc::InterruptController.new }
       let(:link) { instance_double(described_class::NothingConnected, exchange: 0x3C) }
 
       before do
@@ -105,7 +113,7 @@ RSpec.describe Ruby::Gbc::Serial do
     end
 
     context 'when it stops a transfer' do
-      subject(:serial) { described_class.new(clock: bus, interrupts:) }
+      subject(:serial) { described_class.new(clock: bus, system_counter:, interrupts:) }
 
       let(:interrupts) { Ruby::Gbc::InterruptController.new }
 
@@ -126,28 +134,38 @@ RSpec.describe Ruby::Gbc::Serial do
 
   # When something will happen that the CPU has to know about, in dots of the clock.
   describe '#deadline' do
-    subject(:serial) { described_class.new(clock: bus, interrupts: Ruby::Gbc::InterruptController.new) }
+    subject(:serial) { described_class.new(clock: bus, system_counter:, interrupts: Ruby::Gbc::InterruptController.new) }
 
     let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge)) }
+    let(:system_counter) { Ruby::Gbc::SystemCounter.new(clock: bus) }
     let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
 
     context 'when no transfer runs' do
-      it { expect(serial.deadline).to eq(described_class::NEVER) }
+      it { expect(serial.deadline).to eq(Ruby::Gbc::NEVER) }
     end
 
     context 'when a transfer waits for the clock of the other console' do
       before { serial.write(0xFF02, 0x80) }
 
-      it { expect(serial.deadline).to eq(described_class::NEVER) }
+      it { expect(serial.deadline).to eq(Ruby::Gbc::NEVER) }
     end
 
-    context 'when a transfer runs with the clock of this console' do
+    context 'when a transfer started right after the bit of the system counter went off' do
       before do
-        bus.idle_until(1000)
+        bus.idle_until(1024)
         serial.write(0xFF02, 0x81)
       end
 
-      it('is the end of the transfer') { expect(serial.deadline).to eq(5096) }
+      it('is 16 times of 256 dots later') { expect(serial.deadline).to eq(1024 + 4096) }
+    end
+
+    context 'when a transfer started right before the bit of the system counter goes off' do
+      before do
+        bus.idle_until(1020)
+        serial.write(0xFF02, 0x81)
+      end
+
+      it('already counts that time') { expect(serial.deadline).to eq(1024 + 3840) }
     end
 
     context 'when a transfer has ended' do
@@ -157,14 +175,76 @@ RSpec.describe Ruby::Gbc::Serial do
         serial.catch_up
       end
 
-      it { expect(serial.deadline).to eq(described_class::NEVER) }
+      it { expect(serial.deadline).to eq(Ruby::Gbc::NEVER) }
+    end
+  end
+
+  # A write to DIV. The bit that the port watches is on from the dot 128 to the 255.
+  describe '#counter_reset' do
+    subject(:serial) { described_class.new(clock: bus, system_counter:, interrupts: Ruby::Gbc::InterruptController.new) }
+
+    let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge)) }
+    let(:system_counter) { Ruby::Gbc::SystemCounter.new(clock: bus) }
+    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
+
+    before { system_counter.attach(serial) }
+
+    context 'when no transfer runs' do
+      before { system_counter.write(0xFF04, 0) }
+
+      it { expect(serial.deadline).to eq(Ruby::Gbc::NEVER) }
+    end
+
+    context 'when a transfer runs' do
+      before { serial.write(0xFF02, 0x81) }
+
+      context 'and the bit is off' do
+        before do
+          bus.idle_until(124)
+          system_counter.write(0xFF04, 0)
+        end
+
+        it('waits for the bit again') { expect(serial.deadline).to eq(124 + 4096) }
+      end
+
+      context 'and the bit is on' do
+        before do
+          bus.idle_until(128)
+          system_counter.write(0xFF04, 0)
+        end
+
+        it('counts that it went off') { expect(serial.deadline).to eq(128 + 3840) }
+      end
+
+      context 'and some bits had moved' do
+        before do
+          serial.write(0xFF01, 0b0101_0011)
+          bus.idle_until(1024)
+          system_counter.write(0xFF04, 0)
+        end
+
+        it 'keeps them, and waits only for the others', :aggregate_failures do
+          expect(serial.read(0xFF01)).to eq(0b0100_1111)
+          expect(serial.deadline).to eq(4096)
+        end
+      end
+
+      context 'and the bit is on before the last time' do
+        before do
+          bus.idle_until(4096 - 4)
+          system_counter.write(0xFF04, 0)
+        end
+
+        it('ends the transfer at once') { expect(serial.read(0xFF02)).to eq(0x7F) }
+      end
     end
   end
 
   describe '#catch_up' do
-    subject(:serial) { described_class.new(clock: bus, interrupts:) }
+    subject(:serial) { described_class.new(clock: bus, system_counter:, interrupts:) }
 
     let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge)) }
+    let(:system_counter) { Ruby::Gbc::SystemCounter.new(clock: bus) }
     let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
     let(:interrupts) { Ruby::Gbc::InterruptController.new }
 

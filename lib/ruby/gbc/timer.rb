@@ -1,0 +1,159 @@
+# frozen_string_literal: true
+
+module Ruby
+  module Gbc
+    # The timer, which interrupts the CPU each time that it fills up
+    # (https://gbdev.io/pandocs/Timer_and_Divider_Registers.html). It watches one bit of the system counter, and goes up
+    # each time that the bit goes from 1 to 0: a falling edge. It does nothing while the time passes: it knows the count
+    # at some moment, and computes the edges since then when somebody looks.
+    #
+    # The two machine cycles around an overflow are special
+    # (https://gbdev.io/pandocs/Timer_Obscure_Behaviour.html#timer-overflow-behavior). In the first the count is 0. In
+    # the second, the reload, it takes the value of TMA, and the interrupt is requested.
+    class Timer
+      COUNTER = 0xFF05
+      MODULO = 0xFF06
+      CONTROL = 0xFF07
+      ADDRESSES = [COUNTER, MODULO, CONTROL].freeze
+
+      # The bits of TAC: the timer is on, and which of the rates it has.
+      ENABLE = Bits::BIT_2
+      CLOCK_SELECT_MASK = 0b0000_0011
+      UNUSED_CONTROL_BITS = 0b1111_1000
+      # How often the count goes up, by the number in the clock select.
+      DOTS_PER_TICK = [1024, 16, 64, 256].freeze
+
+      # The first value that does not fit in TIMA.
+      OVERFLOW = 256
+      RELOAD_DELAY = Bus::DOTS_PER_MACHINE_CYCLE
+
+      # When the timer has to catch up for the CPU to be interrupted in time, in dots of the clock.
+      attr_reader :deadline
+
+      # `clock` answers `elapsed_dots`.
+      def initialize(clock:, system_counter:, interrupts:)
+        @clock = clock
+        @system_counter = system_counter
+        @interrupts = interrupts
+        @modulo = 0
+        @last_reload = -RELOAD_DELAY
+        choose_rate(0)
+        count_from(0, since: system_counter.value)
+      end
+
+      def read(address)
+        catch_up
+
+        case address
+        when COUNTER then count_at(@system_counter.value)
+        when MODULO then @modulo
+        else @control | UNUSED_CONTROL_BITS # glossary: bits-on
+        end
+      end
+
+      def write(address, value)
+        catch_up
+
+        case address
+        when COUNTER then write_counter(value)
+        when MODULO then write_modulo(value)
+        else write_control(value)
+        end
+      end
+
+      # Reloads the count, if its time has come by some dot.
+      def catch_up(dot = @clock.elapsed_dots)
+        reload while dot >= @deadline
+      end
+
+      # A program took the system counter back to 0, from the value given. The bit that the timer watches went off too.
+      def counter_reset(last_value)
+        count = count_at(last_value)
+
+        go_on(count, since: 0, edge: signal_at?(last_value))
+      end
+
+      private
+
+      def reload
+        @last_reload = @deadline
+        value_then = @system_counter.value - (@clock.elapsed_dots - @deadline)
+        count_from(@modulo, since: value_then)
+        @interrupts.request(InterruptController::TIMER)
+      end
+
+      # In the machine cycle of the overflow, this also gives up the reload. In that of the reload, TMA wins.
+      def write_counter(value)
+        count_from(value, since: @system_counter.value) unless reloading?
+      end
+
+      def write_modulo(value)
+        @modulo = value
+        count_from(value, since: @system_counter.value) if reloading?
+      end
+
+      # What the timer watches is the bit and the switch together, so turning it off, or choosing a bit that is off, may
+      # be a falling edge. This is the circuit of the DMG
+      # (https://gbdev.io/pandocs/Timer_Obscure_Behaviour.html#relation-between-timer-and-divider-register).
+      def write_control(value)
+        now = @system_counter.value
+        count = count_at(now)
+        signal_before = signal_at?(now)
+        choose_rate(value & (ENABLE | CLOCK_SELECT_MASK))
+
+        go_on(count, since: now, edge: signal_before && !signal_at?(now))
+      end
+
+      def choose_rate(control)
+        @control = control
+        @running = control.anybits?(ENABLE)
+        @dots_per_tick = DOTS_PER_TICK[control & CLOCK_SELECT_MASK]
+      end
+
+      # Whether the timer is on, and the bit that it watches too: the bit is on in the second half of each period.
+      def signal_at?(counter_value) = @running && counter_value.anybits?(@dots_per_tick / 2)
+
+      # Never more than 255 but in the machine cycle of the overflow.
+      def count_at(counter_value)
+        return @count unless @running
+
+        ticks = (counter_value / @dots_per_tick) - (@counted_until / @dots_per_tick)
+        Bits.wrap_to_byte(@count + ticks)
+      end
+
+      # Goes on after a write to DIV or TAC, which may have been an edge, and which does not stop a reload.
+      def go_on(count, since:, edge:)
+        return count_until_reload(count, since:, deadline: @deadline) if overflowing?
+
+        count += 1 if edge
+        return count_from(count, since:) if count < OVERFLOW
+
+        count_until_reload(0, since:, deadline: @clock.elapsed_dots + RELOAD_DELAY)
+      end
+
+      def count_until_reload(count, since:, deadline:)
+        @count = count
+        @counted_until = since
+        @deadline = deadline
+      end
+
+      # Sets the count that goes with a value of the system counter, and finds when it will overflow.
+      def count_from(count, since:)
+        @count = count
+        @counted_until = since
+        @deadline = @running ? reload_after(count, since) : NEVER
+      end
+
+      def reload_after(count, counter_value)
+        ticks_until_overflow = OVERFLOW - count
+        overflow_value = ((counter_value / @dots_per_tick) + ticks_until_overflow) * @dots_per_tick
+
+        @system_counter.dot_of(overflow_value) + RELOAD_DELAY
+      end
+
+      def overflowing? = @clock.elapsed_dots >= @deadline - RELOAD_DELAY
+
+      def reloading? = @clock.elapsed_dots - @last_reload < RELOAD_DELAY
+    end
+  end
+end

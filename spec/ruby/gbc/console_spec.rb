@@ -20,6 +20,24 @@ RSpec.describe Ruby::Gbc::Console do
 
     it('reaches the cartridge') { expect(console.bus.read(0x0150)).to eq(0x31) }
 
+    # https://github.com/Gekkio/mooneye-test-suite/blob/main/acceptance/boot_div-dmgABCmgb.s
+    it 'reaches the system counter, which the boot ROM left running' do
+      expect(console.bus.read(0xFF04)).to eq(0xAB)
+    end
+
+    it 'reaches the timer', :aggregate_failures do
+      expect(console.bus.read(0xFF05)).to eq(0x00)
+      expect(console.bus.read(0xFF06)).to eq(0x00)
+      expect(console.bus.read(0xFF07)).to eq(0xF8)
+    end
+
+    # The bit that the slowest rate watches is on: $ABCC has the bit 9 on.
+    it 'tells the timer when DIV is written' do
+      console.bus.write(0xFF07, 0b100)
+
+      expect { console.bus.write(0xFF04, 0) }.to change { console.bus.peek(0xFF05) }.from(0).to(1)
+    end
+
     it 'reaches the serial port', :aggregate_failures do
       expect(console.bus.read(0xFF01)).to eq(0x00)
       expect(console.bus.read(0xFF02)).to eq(0x7E)
@@ -34,16 +52,68 @@ RSpec.describe Ruby::Gbc::Console do
   describe '#step' do
     subject(:console) { described_class.new(cartridge:) }
 
-    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
+    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(image) }
 
     context 'when no device has anything to do' do
+      let(:image) { RomImage.build }
+
       it 'runs one instruction', :aggregate_failures do
         expect { console.step }.to change { console.cpu.registers.program_counter }.by(1)
         expect(console.bus.elapsed_dots).to eq(4)
       end
     end
 
+    # The CPU looks at the interrupts at the end of the machine cycle that fetches the next instruction: it gives that
+    # instruction up, and the cycle is already the first of the 5 of the call. Gambatte's ROMs `tima/tc00_late_tc01`
+    # judge it: https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test
+    context 'when the timer requests its interrupt while the next instruction is fetched' do
+      # EI; then only NOP, from $0151 on.
+      let(:image) { RomImage.with_program([[0xFB]], length: 1) }
+
+      # The timer overflows 16 dots after the write to DIV, and 8 after the last of these writes. The interrupt comes 4
+      # dots later, when two instructions have run and the third is being fetched.
+      before do
+        2.times { console.step }
+        console.bus.write(0xFF0F, 0x00)
+        console.bus.write(0xFFFF, 0x04)
+        console.bus.write(0xFF04, 0x00)
+        console.bus.write(0xFF05, 0xFF)
+        console.bus.write(0xFF07, 0b101)
+        2.times { console.step }
+      end
+
+      it 'calls the handler in place of that instruction', :aggregate_failures do
+        expect { console.step }.to change(console.bus, :elapsed_dots).by(20)
+        expect(console.cpu.registers).to have_attributes(program_counter: 0x0050, stack_pointer: 0xFFFC)
+      end
+    end
+
+    # GBMicrotest's `int_timer_halt` and `int_timer_nops` measure one machine cycle between this case and the one above:
+    # https://github.com/aappleby/GBMicrotest
+    context 'when the timer requests its interrupt while the CPU is halted' do
+      # EI; HALT
+      let(:image) { RomImage.with_program([[0xFB], [0x76]], length: 2) }
+
+      before do
+        2.times { console.step }
+        console.bus.write(0xFF0F, 0x00)
+        console.bus.write(0xFFFF, 0x04)
+        console.bus.write(0xFF04, 0x00)
+        console.bus.write(0xFF05, 0xFF)
+        console.bus.write(0xFF07, 0b101)
+        2.times { console.step }
+      end
+
+      it 'lets that machine cycle end, and only then calls the handler', :aggregate_failures do
+        expect { console.step }.to change(console.bus, :elapsed_dots).by(4)
+        expect { console.step }.to change(console.bus, :elapsed_dots).by(20)
+        expect(console.cpu.registers.program_counter).to eq(0x0050)
+      end
+    end
+
     context 'when a serial transfer ends during the instruction' do
+      let(:image) { RomImage.build }
+
       before do
         console.bus.write(0xFFFF, 0x08)
         console.bus.write(0xFF02, 0x81)
@@ -99,6 +169,22 @@ RSpec.describe Ruby::Gbc::Console do
         console.run_frame
 
         expect(console.bus.elapsed_dots).to eq(70_224)
+      end
+    end
+
+    # LD A, $04; LDH ($FF), A; LD A, $05; LDH ($07), A; HALT; INC B; HALT
+    context 'when the CPU halts until the timer overflows' do
+      let(:image) do
+        RomImage.with_program(
+          [[0x3E, 0x04], [0xE0, 0xFF], [0x3E, 0x05], [0xE0, 0x07], [0x76], [0x04], [0x76]],
+          length: 7
+        )
+      end
+
+      it 'wakes up, and runs the instruction after HALT' do
+        console.run_frame
+
+        expect(console.cpu.registers.register_b).to eq(1)
       end
     end
 
