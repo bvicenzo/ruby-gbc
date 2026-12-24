@@ -74,7 +74,7 @@ module Ruby
         return if @deadline == NEVER
 
         edges = edges_at(last_value)
-        edges += 1 if last_value.anybits?(DOTS_PER_EDGE / 2)
+        edges += 1 if (last_value & (DOTS_PER_EDGE / 2)) != 0 # glossary: flag-set
         count_from(edges, since: 0)
       end
 

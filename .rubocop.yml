@@ -31,6 +31,7 @@ Style/BitwisePredicate:
     - 'lib/ruby/gbc/mappers/**/*'
     - 'lib/ruby/gbc/ppu.rb'
     - 'lib/ruby/gbc/ppu/**/*'
+    - 'lib/ruby/gbc/serial.rb'
     - 'lib/ruby/gbc/timer.rb'
 
 # The opcode table has one line per opcode, as the published one does, and some instructions do the same as others: a

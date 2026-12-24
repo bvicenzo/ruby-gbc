@@ -107,12 +107,14 @@ module Ruby
 
       def choose_rate(control)
         @control = control
-        @running = control.anybits?(ENABLE)
+        @running = (control & ENABLE) != 0 # glossary: flag-set
         @dots_per_tick = DOTS_PER_TICK[control & CLOCK_SELECT_MASK]
       end
 
       # Whether the timer is on, and the bit that it watches too: the bit is on in the second half of each period.
-      def signal_at?(counter_value) = @running && counter_value.anybits?(@dots_per_tick / 2)
+      def signal_at?(counter_value)
+        @running && (counter_value & (@dots_per_tick / 2)) != 0 # glossary: flag-set
+      end
 
       # Never more than 255 but in the machine cycle of the overflow.
       def count_at(counter_value)
