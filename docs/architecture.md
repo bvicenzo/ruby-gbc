@@ -303,7 +303,8 @@ Rules on hot paths, all from [`inherited-findings.md`](inherited-findings.md):
 One more rule is about running the code, not writing it. **The JIT starts after some interpreted frames**, never with
 Ruby. With YJIT, a method that reads a constant, and that is called for the first time by code already compiled, may
 stay interpreted for good; with the JIT on from the start, the CPU was three times slower
-([benchmarks](benchmarks.md#the-jit-starts-late)). So whoever starts the emulator calls `RubyVM::YJIT.enable` itself.
+([benchmarks](benchmarks.md#the-jit-starts-late)). So `Frontends::Driver`, which runs
+the emulator, turns the JIT on itself, through `Frontends::Jit`.
 
 ## Readability
 

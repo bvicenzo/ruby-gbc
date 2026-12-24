@@ -14,23 +14,35 @@ module Ruby
       class Run
         # A second of the game.
         DEFAULT_FRAMES = 60
-        MODELS = %w[dmg cgb].freeze
 
-        FRAMES_HELP = ["how many to play, #{DEFAULT_FRAMES} by default: a second"].freeze
-        INPUT_HELP = ['the buttons that are held, as a YAML list:', '- { frame: 120, held: [start, a] }'].freeze
-        MODEL_HELP = ['dmg, the original Game Boy; cgb is still to come'].freeze
-        JIT_HELP = ["the compiler that makes Ruby faster: #{Frontends::Jit::NAMES.join(', ')}"].freeze
+        DMG = 'dmg'
+        CGB = 'cgb'
+        MODELS = [DMG, CGB].freeze
+
+        FRAMES_HELP = ["how many frames to play; #{DEFAULT_FRAMES}, a second, if nobody says"].freeze
+        # OptionParser takes a line that starts with a dash for one more option, so the example starts with spaces.
+        INPUT_HELP = [
+          'the buttons to hold, as a YAML list: from which',
+          'frame on, the first being 0, until the next entry',
+          '  - { frame: 120, held: [start, a] }',
+          '  - { frame: 125, held: [] }'
+        ].freeze
+        MODEL_HELP = ["#{DMG}, the original Game Boy, if nobody says; #{CGB} is still to come"].freeze
+        JIT_HELP = [
+          "the compiler that makes Ruby faster: #{Frontends::Jit::NAMES.join(', ')};",
+          "#{Frontends::Jit::PREFERRED} if nobody says"
+        ].freeze
 
         # Raises InvalidUsage.
         def initialize(arguments, output:)
           @output = output
           @frames = DEFAULT_FRAMES
-          @model = MODELS.first
+          @model = DMG
           @rom_path, *others = parser.parse(arguments)
-          return if @help
+          return if @answer
 
           raise InvalidUsage, 'which ROM?' unless @rom_path
-          raise InvalidUsage, "only one ROM at a time, and not #{others.first} too" if others.any?
+          raise InvalidUsage, "only one ROM at a time, and not #{others.first.inspect} too" if others.any?
           raise InvalidUsage, "it cannot play #{@frames} frames" unless @frames.positive?
         rescue OptionParser::ParseError => error
           raise InvalidUsage, error.message
@@ -38,11 +50,13 @@ module Ruby
 
         # Raises a Gbc::Error, or Ruby's own SystemCallError when a file cannot be read or written.
         def call
-          return @output.puts(parser.help) if @help
-          raise ModelNotAvailable, 'the Game Boy Color is not emulated yet, only the dmg' if @model == 'cgb'
+          return @output.puts(@answer) if @answer
+          raise ModelNotAvailable, "the Game Boy Color is not emulated yet, only the #{DMG}" if @model == CGB
 
           frontend = Frontends::Headless.new(frames: @frames, script:)
-          Frontends::Driver.new(console:, frontend:, jit:).run
+          parts = { console:, frontend:, jit: }
+          make_room_for_picture if @picture_path
+          Frontends::Driver.new(**parts).run
           @output.puts "frames: #{@frames}, digest: #{frontend.digest}"
           save_picture(frontend.last_frame) if @picture_path
         end
@@ -69,7 +83,8 @@ module Ruby
 
         def define_result_options(options)
           options.on('--screenshot FILE', 'save the last picture as a PNG file') { |path| @picture_path = path }
-          options.on('-h', '--help', 'show this help') { @help = true }
+          options.on('-h', '--help', 'show this help') { @answer = options.help }
+          options.on('-v', '--version', 'show the version') { @answer = VERSION_TEXT }
         end
 
         def console = Console.new(cartridge: Cartridge::Loader.from_file(@rom_path))
@@ -82,8 +97,13 @@ module Ruby
           @jit_name ? Frontends::Jit.new(@jit_name) : Frontends::Jit.default
         end
 
-        def save_picture(frame_buffer)
+        # Before the game is played, so that a path that cannot be written does not waste the run.
+        def make_room_for_picture
           FileUtils.mkdir_p(File.dirname(@picture_path))
+          File.open(@picture_path, 'ab') { nil }
+        end
+
+        def save_picture(frame_buffer)
           File.binwrite(@picture_path, Frontends::Png.encode(frame_buffer))
         end
       end

@@ -57,7 +57,8 @@ Out: the window (plan 18), sound of any kind (plan 23).
 
 1. **`ruby-gbc run <rom>` plays with no window**, and `ruby-gbc <rom>` will open one, in plan 18.
 2. **The `Driver` turns the JIT on after 60 frames**, one second of the game. `--jit yjit|zjit|none` chooses it, and YJIT
-   is the default. A Ruby built without YJIT goes on with none, but one that lacks the JIT that was asked for says so.
+   is the default. A Ruby built without YJIT goes on with none, but one that lacks the JIT that was asked for, or that
+   runs with another already, says so.
 3. **The core does not know the frontends**, and neither do they join it: `lib/ruby/gbc.rb` loads none of them, and
    `lib/ruby/gbc/command_line.rb` loads those that it needs.
 4. **Every failure ends in one sentence and the exit code 1**, and Ctrl+C in 130, as shells give it.
@@ -75,8 +76,8 @@ Out: the window (plan 18), sound of any kind (plan 23).
 
 ## Manual test
 
-1. Run `bundle exec exe/ruby-gbc run <dmg-acid2.gb> --frames 60 --screenshot tmp/face.png`. Expected: a digest is
-   printed and the picture shows the face.
+1. Run `bundle exec exe/ruby-gbc run spec/fixtures/test_roms/dmg-acid2/dmg-acid2.gb --screenshot tmp/face.png`.
+   Expected: a digest is printed and the picture shows the face.
 2. Run it again. Expected: the same digest.
 
 ## Jargon

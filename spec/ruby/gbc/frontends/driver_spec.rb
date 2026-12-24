@@ -67,7 +67,7 @@ RSpec.describe Ruby::Gbc::Frontends::Driver do
     end
 
     context 'when the run is longer than 60 frames' do
-      let(:frontend) { Ruby::Gbc::Frontends::Headless.new(frames: 62, script: Ruby::Gbc::Joypad::Script.new([])) }
+      let(:frontend) { Ruby::Gbc::Frontends::Headless.new(frames: 61, script: Ruby::Gbc::Joypad::Script.new([])) }
 
       before { allow(console).to receive(:frame_buffer).and_return([]) }
 

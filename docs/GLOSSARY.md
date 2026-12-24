@@ -200,8 +200,8 @@ each helper with its first use.
 
 ### bit-field
 
-- Inline: `(value >> SHIFT) & MASK`, with no mask when nothing is above the field. Nothing off the hot paths needs it
-  so far.
+- Inline: `(value >> SHIFT) & MASK`, with no mask when nothing is above the field. Helper:
+  `Bits.bit_field(value, position:, width:)`.
 - A small number kept in some bits in the middle of a larger one: the colour of one pixel among the 8 of a tile's row.
 
 ### lowest-bit

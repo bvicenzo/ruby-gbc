@@ -15,6 +15,16 @@ RSpec.describe Ruby::Gbc::Bits do
     end
   end
 
+  describe '.bit_field' do
+    context 'when there are bits on at both sides of the field' do
+      it { expect(described_class.bit_field(0b1_0110_1, position: 1, width: 4)).to eq(0b0110) }
+    end
+
+    context 'when the field starts at the lowest bit' do
+      it { expect(described_class.bit_field(0b1010_0101, position: 0, width: 4)).to eq(0b0101) }
+    end
+  end
+
   describe '.wrap_to_word' do
     context 'when the value is below zero' do
       it { expect(described_class.wrap_to_word(-1)).to eq(0xFFFF) }

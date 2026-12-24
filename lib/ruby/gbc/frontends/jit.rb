@@ -6,7 +6,7 @@ module Ruby
       # One of the compilers of Ruby that turn the code into machine code while it runs, or none. Whoever runs the
       # emulator starts it late, after some interpreted frames (docs/benchmarks.md, "The JIT starts late").
       class Jit
-        # This Ruby was built without the JIT that was asked for.
+        # This Ruby cannot run with the JIT that was asked for.
         class Unavailable < Gbc::Error; end
 
         # The names of their modules in RubyVM.
@@ -26,18 +26,22 @@ module Ruby
         # The name of the one that is on, or nil.
         def self.running = COMPILERS.keys.find { |name| compiler(name)&.enabled? }
 
-        # The preferred one, or none if this Ruby does not have it.
-        def self.default = new(compiler(PREFERRED) ? PREFERRED : NONE)
+        # The one that is on already, which whoever started Ruby chose; or the preferred one, if this Ruby has it.
+        def self.default = new(running || (compiler(PREFERRED) ? PREFERRED : NONE))
 
-        # Raises Unavailable.
+        # Raises Unavailable. Ruby runs only one JIT, and cannot turn it off.
         def initialize(name)
           @compiler = self.class.compiler(name)
+          running = self.class.running
           raise Unavailable, "this Ruby was built without #{name}" unless @compiler || name == NONE
+          return if [nil, name].include?(running)
+
+          raise Unavailable, "this Ruby runs with #{running} already, and not with #{name}"
         end
 
-        # Ruby runs only one, so one that is on already stays.
+        # Turns it on, if it is not on already.
         def start
-          @compiler&.enable unless self.class.running
+          @compiler&.enable
         end
       end
     end

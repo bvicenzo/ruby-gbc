@@ -35,7 +35,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
     end
 
     context 'when it is asked for help' do
-      let(:arguments) { ['--help'] }
+      let(:arguments) { ['-h'] }
 
       it 'explains itself, and does not fail', :aggregate_failures do
         expect(command_line.call).to eq(0)
@@ -43,12 +43,49 @@ RSpec.describe Ruby::Gbc::CommandLine do
       end
     end
 
+    context 'when it is asked for its version' do
+      let(:arguments) { ['-v'] }
+
+      it('prints it') { expect { command_line.call }.to change(output, :string).to("ruby-gbc #{Ruby::Gbc::VERSION}\n") }
+    end
+
     context 'when `run` is asked for help' do
-      let(:arguments) { ['run', '--help'] }
+      let(:arguments) { ['run', '-h'] }
 
       it 'explains the options, and does not fail', :aggregate_failures do
         expect(command_line.call).to eq(0)
-        expect(output.string).to include('--frames', '--input', '--model', '--jit', '--screenshot')
+        expect(output.string)
+          .to include('--frames NUMBER', '--input FILE', '--model MODEL', '--jit JIT', '--screenshot FILE')
+      end
+
+      it 'has an example of the buttons, in lines of their own' do
+        command_line.call
+
+        expect(output.string).to match(/^ +- \{ frame: 120, held: \[start, a\] \}$/)
+      end
+    end
+
+    context 'when `run` is asked for the version' do
+      let(:arguments) { ['run', '--version'] }
+
+      it('prints it') { expect { command_line.call }.to change(output, :string).to("ruby-gbc #{Ruby::Gbc::VERSION}\n") }
+    end
+
+    context 'when an argument is empty' do
+      let(:arguments) { ['run', ''] }
+
+      it 'fails, and says so', :aggregate_failures do
+        expect(command_line.call).to eq(1)
+        expect(errors.string).to eq("ruby-gbc: one of the arguments is empty\n#{usage}")
+      end
+    end
+
+    context 'when an argument is not text' do
+      let(:arguments) { ['run', "caf\xE9.gb"] }
+
+      it 'fails, and shows it', :aggregate_failures do
+        expect(command_line.call).to eq(1)
+        expect(errors.string).to eq("ruby-gbc: \"caf\\xE9.gb\" is not text in UTF-8\n#{usage}")
       end
     end
 
@@ -65,7 +102,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
 
       it 'names the one that it did not expect' do
         expect { command_line.call }
-          .to change(errors, :string).to("ruby-gbc: only one ROM at a time, and not two.gb too\n#{usage}")
+          .to change(errors, :string).to("ruby-gbc: only one ROM at a time, and not \"two.gb\" too\n#{usage}")
       end
     end
 
@@ -86,12 +123,20 @@ RSpec.describe Ruby::Gbc::CommandLine do
       end
     end
 
+    context 'when the number of frames is negative' do
+      let(:arguments) { ['run', 'game.gb', '--frames', '-5'] }
+
+      it('says so') do
+        expect { command_line.call }.to change(errors, :string).to("ruby-gbc: it cannot play -5 frames\n#{usage}")
+      end
+    end
+
     context 'when the ROM does not exist' do
-      let(:arguments) { ['run', 'game.gb'] }
+      let(:arguments) { ['run', 'Boy - The Game.gb'] }
 
       it 'fails with a sentence', :aggregate_failures do
         expect(command_line.call).to eq(1)
-        expect(errors.string).to eq("ruby-gbc: game.gb: No such file or directory\n")
+        expect(errors.string).to eq("ruby-gbc: Boy - The Game.gb: No such file or directory\n")
       end
     end
 
@@ -127,8 +172,93 @@ RSpec.describe Ruby::Gbc::CommandLine do
       end
     end
 
+    context 'when the model does not exist' do
+      let(:arguments) { ['run', 'game.gb', '--model', 'gba'] }
+
+      it 'fails, and names it' do
+        expect { command_line.call }.to change(errors, :string).to("ruby-gbc: invalid argument: --model gba\n#{usage}")
+      end
+    end
+
+    context 'when the JIT does not exist' do
+      let(:arguments) { ['run', 'game.gb', '--jit', 'warp'] }
+
+      it 'fails, and names it' do
+        expect { command_line.call }.to change(errors, :string).to("ruby-gbc: invalid argument: --jit warp\n#{usage}")
+      end
+    end
+
+    context 'when the picture cannot be saved' do
+      let(:arguments) { ['run', 'game.gb', '--screenshot', '.'] }
+
+      before do
+        File.binwrite('game.gb', RomImage.build)
+        allow(Ruby::Gbc::Frontends::Driver).to receive(:new).and_call_original
+      end
+
+      it 'fails before it plays', :aggregate_failures do
+        expect(command_line.call).to eq(1)
+        expect(errors.string).to eq("ruby-gbc: .: Is a directory\n")
+        expect(Ruby::Gbc::Frontends::Driver).not_to have_received(:new)
+      end
+    end
+
+    # The JIT starts after 60 frames.
+    context 'when it plays 61 frames' do
+      before do
+        File.binwrite('game.gb', RomImage.build)
+        allow(RubyVM::YJIT).to receive_messages(enable: true, enabled?: false)
+        allow(RubyVM::ZJIT).to receive_messages(enable: true, enabled?: false)
+      end
+
+      context 'and nobody chose a JIT' do
+        let(:arguments) { %w[run game.gb --frames 61] }
+
+        it 'starts YJIT', :aggregate_failures do
+          command_line.call
+
+          expect(RubyVM::YJIT).to have_received(:enable)
+          expect(RubyVM::ZJIT).not_to have_received(:enable)
+        end
+      end
+
+      context 'and the JIT is ZJIT' do
+        let(:arguments) { %w[run game.gb --frames 61 --jit zjit] }
+
+        it 'starts it', :aggregate_failures do
+          command_line.call
+
+          expect(RubyVM::ZJIT).to have_received(:enable)
+          expect(RubyVM::YJIT).not_to have_received(:enable)
+        end
+      end
+
+      context 'and it is to have no JIT' do
+        let(:arguments) { %w[run game.gb --frames 61 --jit none] }
+
+        it 'starts none', :aggregate_failures do
+          command_line.call
+
+          expect(RubyVM::ZJIT).not_to have_received(:enable)
+          expect(RubyVM::YJIT).not_to have_received(:enable)
+        end
+      end
+    end
+
+    # Such as `| head -0`.
+    context 'when whoever reads the output has gone' do
+      let(:arguments) { ['--help'] }
+
+      before { allow(output).to receive(:puts).and_raise(Errno::EPIPE) }
+
+      it 'ends with no message', :aggregate_failures do
+        expect(command_line.call).to eq(0)
+        expect(errors.string).to be_empty
+      end
+    end
+
     context 'when Ctrl+C ends it' do
-      let(:arguments) { ['run', 'game.gb', '--jit', 'none'] }
+      let(:arguments) { ['run', 'game.gb'] }
 
       before do
         File.binwrite('game.gb', RomImage.build)
@@ -157,7 +287,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
     # shade, the one of the empty screen, is 1; with nothing held it is $CF, and the shade is 3.
     context 'when the ROM runs' do
       let(:image) { RomImage.with_program([[0xF0, 0x00], [0xE0, 0x47], [0x18, 0xFA]], length: 3) }
-      let(:arguments) { %w[run game.gb --frames 4 --jit none --input buttons.yml --screenshot pictures/last.png] }
+      let(:arguments) { %w[run game.gb --frames 010 --input buttons.yml --screenshot pictures/last.png] }
 
       before do
         File.binwrite('game.gb', image)
@@ -167,14 +297,14 @@ RSpec.describe Ruby::Gbc::CommandLine do
       it 'plays the frames with the buttons, and prints their digest', :aggregate_failures do
         digest = Ruby::Gbc::Frontends::FrameDigest.new
         console = Ruby::Gbc::Console.new(cartridge: Ruby::Gbc::Cartridge::Loader.from_bytes(image))
-        [0, 0, Ruby::Gbc::Joypad::B, Ruby::Gbc::Joypad::B].each do |buttons|
+        [0, 0, *([Ruby::Gbc::Joypad::B] * 8)].each do |buttons|
           console.buttons = buttons
           console.run_frame
           digest.add(console.frame_buffer)
         end
 
         expect(command_line.call).to eq(0)
-        expect(output.string).to eq("frames: 4, digest: #{digest}\n")
+        expect(output.string).to eq("frames: 10, digest: #{digest}\n")
       end
 
       it 'saves the last picture, in a folder that it creates' do
@@ -200,6 +330,17 @@ RSpec.describe Ruby::Gbc::CommandLine do
       it 'prints the same digest with a JIT and with none', :aggregate_failures do
         expect(lines.map(&:first).uniq).to contain_exactly(/\Aframes: 90, digest: \h{64}\n\z/)
         expect(lines.map { |_line, status| status.exitstatus }).to eq([0, 0])
+      end
+    end
+
+    # /dev/full is a file that is always full.
+    context 'when the output cannot be written' do
+      let(:program) { File.expand_path('../../../exe/ruby-gbc', __dir__) }
+
+      it 'fails' do
+        _output, status = Open3.capture2e("#{program} --help > /dev/full")
+
+        expect(status.exitstatus).to eq(1)
       end
     end
 

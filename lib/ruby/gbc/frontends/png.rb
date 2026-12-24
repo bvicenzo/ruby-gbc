@@ -26,7 +26,7 @@ module Ruby
         # How many places the channels of a colour of the frame buffer are above the lowest bit: red, green and blue
         # (docs/architecture.md, Frame buffer contract).
         CHANNEL_POSITIONS = [0, 5, 10].freeze
-        CHANNEL_MASK = 0b1_1111
+        CHANNEL_WIDTH = 5
 
         # `frame_buffer` has 160 × 144 colours of 15 bits, row by row.
         def self.encode(frame_buffer)
@@ -51,14 +51,18 @@ module Ruby
 
         def self.bytes_of(colour)
           CHANNEL_POSITIONS
-            .map { |position| widen((colour >> position) & CHANNEL_MASK) } # glossary: bit-field
+            .map { |position| widen(Bits.bit_field(colour, position:, width: CHANNEL_WIDTH)) }
             .pack('C*')
         end
         private_class_method :bytes_of
 
         # From the 5 bits of a channel to 8. Its highest bits fill the 3 new ones, so that the darkest stays 0 and the
         # brightest becomes 255 (https://github.com/c-sp/game-boy-test-roms/blob/master/src/howto/blargg.md).
-        def self.widen(level) = (level << 3) | (level >> 2)
+        def self.widen(level)
+          new_bits = BITS_PER_CHANNEL - CHANNEL_WIDTH
+
+          (level << new_bits) | (level >> (CHANNEL_WIDTH - new_bits))
+        end
         private_class_method :widen
 
         # Its size, its type, its data, and a checksum of the last two (https://www.w3.org/TR/png-3/#5Chunk-layout).

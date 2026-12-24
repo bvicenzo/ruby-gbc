@@ -19,6 +19,8 @@ module Ruby
         `ruby-gbc run --help` explains the options.
       TEXT
       HELP_OPTIONS = %w[-h --help].freeze
+      VERSION_TEXT = "ruby-gbc #{VERSION}".freeze
+      VERSION_OPTIONS = %w[-v --version].freeze
 
       SUCCESS = 0
       FAILURE = 1
@@ -26,14 +28,20 @@ module Ruby
       INTERRUPTED = 130
 
       def initialize(arguments, output: $stdout, errors: $stderr)
-        @command, *@arguments = arguments
+        @arguments = arguments
         @output = output
         @errors = errors
       end
 
       # Gives the exit code of the program.
       def call
-        run_command
+        check_arguments
+        run_command(*@arguments)
+        # What Ruby still keeps would only fail to be written after the exit code is given.
+        @output.flush
+        SUCCESS
+      rescue Errno::EPIPE
+        # Who was reading the output, such as `head`, has read enough.
         SUCCESS
       rescue InvalidUsage => error
         fail_with("#{error.message}\n#{USAGE}")
@@ -47,12 +55,19 @@ module Ruby
 
       private
 
-      def run_command
-        case @command
-        when 'run' then Run.new(@arguments, output: @output).call
+      def check_arguments
+        broken = @arguments.find { |argument| !argument.valid_encoding? }
+        raise InvalidUsage, "#{broken.inspect} is not text in UTF-8" if broken
+        raise InvalidUsage, 'one of the arguments is empty' if @arguments.any?(&:empty?)
+      end
+
+      def run_command(command = nil, *arguments)
+        case command
+        when 'run' then Run.new(arguments, output: @output).call
         when *HELP_OPTIONS then @output.puts(USAGE)
+        when *VERSION_OPTIONS then @output.puts(VERSION_TEXT)
         when nil then raise InvalidUsage, 'what should it do?'
-        else raise InvalidUsage, "there is no command #{@command.inspect}"
+        else raise InvalidUsage, "there is no command #{command.inspect}"
         end
       end
 

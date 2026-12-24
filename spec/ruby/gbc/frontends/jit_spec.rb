@@ -12,6 +12,17 @@ RSpec.describe Ruby::Gbc::Frontends::Jit do
           .to raise_error(described_class::Unavailable, 'this Ruby was built without zjit')
       end
     end
+
+    # RUBYOPT=--yjit. Ruby cannot change it, nor turn it off.
+    context 'when another JIT is on already' do
+      before { allow(RubyVM::YJIT).to receive(:enabled?).and_return(true) }
+
+      it 'raises Unavailable, even for none', :aggregate_failures do
+        expect { described_class.new('zjit') }
+          .to raise_error(described_class::Unavailable, 'this Ruby runs with yjit already, and not with zjit')
+        expect { described_class.new('none') }.to raise_error(described_class::Unavailable)
+      end
+    end
   end
 
   describe '.default' do
@@ -24,6 +35,19 @@ RSpec.describe Ruby::Gbc::Frontends::Jit do
         described_class.default.start
 
         expect(RubyVM::YJIT).to have_received(:enable)
+      end
+    end
+
+    context 'when ZJIT is on already' do
+      before do
+        allow(RubyVM::YJIT).to receive_messages(enable: true, enabled?: false)
+        allow(RubyVM::ZJIT).to receive(:enabled?).and_return(true)
+      end
+
+      it 'is that one' do
+        described_class.default.start
+
+        expect(RubyVM::YJIT).not_to have_received(:enable)
       end
     end
 
@@ -57,15 +81,10 @@ RSpec.describe Ruby::Gbc::Frontends::Jit do
   describe '#start' do
     before { allow(RubyVM::ZJIT).to receive_messages(enable: true, enabled?: false) }
 
-    # Ruby would print a warning.
-    context 'when a JIT is on already' do
-      before { allow(RubyVM::YJIT).to receive_messages(enable: true, enabled?: true) }
+    context 'when the JIT is on already' do
+      before { allow(RubyVM::YJIT).to receive_messages(enable: false, enabled?: true) }
 
-      it 'leaves it' do
-        described_class.new('zjit').start
-
-        expect(RubyVM::ZJIT).not_to have_received(:enable)
-      end
+      it('leaves it as it is') { expect { described_class.new('yjit').start }.not_to raise_error }
     end
 
     context 'when none is on' do

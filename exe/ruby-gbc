@@ -1,6 +1,11 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-require_relative '../lib/ruby/gbc/command_line'
+begin
+  require_relative '../lib/ruby/gbc/command_line'
 
-exit Ruby::Gbc::CommandLine.new(ARGV).call
+  exit Ruby::Gbc::CommandLine.new(ARGV).call
+rescue Interrupt
+  # Ctrl+C while the files load. After that, the command line answers to it, with the same code.
+  exit 130
+end
