@@ -1,6 +1,6 @@
 # 16 — Headless frontend
 
-**Status:** pending
+**Status:** in progress (base 45187e1)
 **Depends on:** [13](13-sprites-and-oam-dma.md), [15](15-joypad.md)
 **Loop:** plan loop
 
@@ -22,20 +22,20 @@ picture". It also defines what any frontend, the window included, must do.
 
 ## Scope
 
-In: `Frontends::Headless`, the frontend interface, `exe/ruby-gbc run`, the PNG writer, `Digest` of frames, the `--model`
-option.
-Out: the window (plan 18), WAV output (plan 23).
+In: `Frontends::Headless`, the frontend interface, `exe/ruby-gbc run`, the PNG writer, the digest of the frames, the
+options `--model` and `--jit`.
+Out: the window (plan 18), sound of any kind (plan 23).
 
 ## Design notes
 
-- A frontend answers `buttons`, `present(frame)`, `play(samples)` and `closed?`. A `Driver` runs the frames and calls
-  them.
+- A frontend answers `closed?`, `buttons` and `present(frame_buffer)`. A `Frontends::Driver` runs the frames and calls
+  them. What takes the sound comes with the sound, in plan 23.
 - The digest is SHA-256 over **every** frame's pixels in order (architecture decision 18), so a difference in a frame in
-  the middle is not lost.
+  the middle is not lost. Each colour counts as two bytes, the low one first, on every machine.
 - The PNG writer is shipped, unlike `chunky_png`, which only the tests use: users can save pictures. It is small and
   needs only Ruby's `zlib`, so the emulator gains no runtime dependency.
-- `--model dmg|cgb` overrides the choice made from the header. `cgb` says it is not available until plan 25.
-
+- `--model dmg|cgb` chooses the console. `cgb` says that it is not emulated yet. Plan 25 brings it, and with it the choice
+  made from the header; until then every ROM runs on the DMG, as a real one would do with it.
 - Whoever starts the emulator turns YJIT on, after some interpreted frames, and not with `--yjit`: plan 09 found the CPU
   three times slower when the JIT is on from the start ([benchmarks](../docs/benchmarks.md#the-jit-starts-late)). Ten
   frames were enough for the CPU alone.
@@ -53,12 +53,14 @@ Out: the window (plan 18), WAV output (plan 23).
 - [ ] Changing one pixel of one frame in the middle changes the digest.
 - [ ] A bad path, a bad option and a ROM that is not one each give a sentence and a non-zero exit code.
 
-## Open decisions
+## Decisions
 
-1. The command's shape: subcommands or options only. Recommendation: `ruby-gbc run <rom>` for headless and
-   `ruby-gbc <rom>` for the window.
-2. When the JIT starts, and how to ask for another one. Recommendation: the `Driver` turns YJIT on after 60 frames, one
-   second of the game, and `--jit yjit|zjit|none` chooses. The digest cannot depend on it.
+1. **`ruby-gbc run <rom>` plays with no window**, and `ruby-gbc <rom>` will open one, in plan 18.
+2. **The `Driver` turns the JIT on after 60 frames**, one second of the game. `--jit yjit|zjit|none` chooses it, and YJIT
+   is the default. A Ruby built without YJIT goes on with none, but one that lacks the JIT that was asked for says so.
+3. **The core does not know the frontends**, and neither do they join it: `lib/ruby/gbc.rb` loads none of them, and
+   `lib/ruby/gbc/command_line.rb` loads those that it needs.
+4. **Every failure ends in one sentence and the exit code 1**, and Ctrl+C in 130, as shells give it.
 
 ## References
 
