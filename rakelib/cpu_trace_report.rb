@@ -18,14 +18,18 @@ class CpuTraceReport
     @console = Ruby::Gbc::Console.new(cartridge:)
     @cpu = @console.cpu
     @tracer = Ruby::Gbc::Debug::Tracer.new(cpu: @cpu, bus: @console.bus)
+    @stepper = Ruby::Gbc::Debug::Stepper.new(@console)
     @count = count
   end
 
-  # Prints as it goes, because a trace may be long. It ends early when the CPU runs no more instructions, and says why.
+  # Prints as it goes, because a trace may be long. The call of an interrupt's handler has no line of its own. The trace
+  # ends early when the CPU runs no more instructions, and says why.
   def print
     @count.times do
-      break warn("No more lines: #{reason_to_end}.") unless @cpu.running?
+      @stepper.rest
+      break warn("No more lines: #{reason_to_end}.") unless @stepper.ready?
 
+      @console.step if @stepper.handler_next?
       puts @tracer.line
       @console.step
     end
@@ -34,7 +38,7 @@ class CpuTraceReport
   private
 
   def reason_to_end
-    return 'HALT put the CPU to rest' if @cpu.halted?
+    return 'HALT put the CPU to rest, and nothing woke it up in a second' if @cpu.halted?
     return 'STOP put the console to rest' if @cpu.stopped?
 
     format('the undefined opcode $%02X locked the CPU up', @cpu.locking_opcode)

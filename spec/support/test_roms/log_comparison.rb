@@ -29,8 +29,6 @@ module TestRoms
       def write(address, value) = @interrupts.write(address, value)
     end
 
-    HANDLER_ADDRESSES = Ruby::Gbc::InterruptController::HANDLER_ADDRESSES.values.freeze
-
     # `lines` is how many agree. The other two are those of the first that does not, or nil.
     Result = Data.define(:lines, :expected, :actual) do
       def match? = expected.nil?
@@ -53,6 +51,7 @@ module TestRoms
       @console.bus.connect(FixedLine::ADDRESSES, FixedLine.new)
       @console.bus.connect(FlagsWithoutUnusedBits::ADDRESSES, FlagsWithoutUnusedBits.new(@console.interrupts))
       @tracer = Ruby::Gbc::Debug::Tracer.new(cpu: @console.cpu, bus: @console.bus)
+      @stepper = Ruby::Gbc::Debug::Stepper.new(@console)
       @log = log
     end
 
@@ -62,7 +61,7 @@ module TestRoms
       @log.each do |expected|
         return Result.new(lines:, expected: nil, actual: nil) if lines >= limit
 
-        actual = @tracer.line
+        actual = line_now
         return Result.new(lines:, expected:, actual:) if actual != expected
 
         lines += 1
@@ -77,19 +76,20 @@ module TestRoms
     # The logs have no line for a CPU at rest. Nor for the first instruction of a handler, as if the call and that
     # instruction were one step.
     def run_to_next_line
-      handler_called = step
-      handler_called = step until @console.cpu.running?
-      step if handler_called
+      run_line
+      return if @console.cpu.running?
+
+      @stepper.rest
+      run_line if @stepper.handler_next?
     end
 
-    # Runs one step, and tells whether it called a handler: it leaves the interrupts disabled and the program counter at
-    # the address of one. DI also disables them, but the ROMs have none right before such an address.
-    def step
-      interrupts_were_enabled = @console.cpu.interrupts_enabled?
+    def run_line
+      @console.step if @stepper.handler_next?
       @console.step
+    end
 
-      interrupts_were_enabled && !@console.cpu.interrupts_enabled? &&
-        HANDLER_ADDRESSES.include?(@console.cpu.program_counter)
+    def line_now
+      @stepper.ready? ? @tracer.line : 'the CPU rests, and nothing wakes it up'
     end
   end
 end

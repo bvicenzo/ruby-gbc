@@ -47,7 +47,7 @@ module Ruby
       def read(address)
         catch_up
 
-        address == DATA ? data_now : @control | UNUSED_CONTROL_BITS
+        address == DATA ? data_now : @control | UNUSED_CONTROL_BITS # glossary: bits-on
       end
 
       # What a write to SB does in the middle of a transfer is not documented. Here it takes the place of the byte that
@@ -63,14 +63,15 @@ module Ruby
         return if @clock.elapsed_dots < @deadline
 
         @data = @received
-        @control &= ~TRANSFER_ENABLE
+        @control &= ~TRANSFER_ENABLE # glossary: bits-off
         @deadline = NEVER
         @interrupts.request(InterruptController::SERIAL)
       end
 
       private
 
-      # Any write ends the transfer that was running, and leaves in SB the bits that had moved.
+      # Any write ends the transfer that was running, and leaves in SB the bits that had moved, as in SameBoy, which
+      # counts the bits from zero again (https://github.com/LIJI32/SameBoy/blob/master/Core/memory.c, GB_IO_SC).
       def write_control(value)
         @data = data_now
         @control = value & (TRANSFER_ENABLE | CLOCK_SELECT)

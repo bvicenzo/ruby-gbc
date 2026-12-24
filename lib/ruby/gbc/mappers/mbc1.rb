@@ -23,7 +23,8 @@ module Ruby
         RAM_ENABLE_CODE = 0x0A
         ROM_BANK_MASK = 0b1_1111
 
-        # What the CPU reads when no RAM answers, one of the values that the hardware can give.
+        # What the CPU reads when no RAM answers, often but not always (https://gbdev.io/pandocs/MBC1.html,
+        # "A000-BFFF").
         NOTHING_ANSWERS = 0xFF
 
         def initialize(cartridge)
@@ -42,8 +43,8 @@ module Ruby
 
         def write_rom(address, value)
           case address
-          when RAM_ENABLE_ADDRESSES then @ram_enabled = @has_ram && (value & Bits::LOW_NIBBLE_MASK) == RAM_ENABLE_CODE
-          when ROM_BANK_ADDRESSES then choose_rom_bank(value & ROM_BANK_MASK)
+          when RAM_ENABLE_ADDRESSES then enable_ram(value & Bits::LOW_NIBBLE_MASK) # glossary: low-nibble
+          when ROM_BANK_ADDRESSES then choose_rom_bank(value & ROM_BANK_MASK) # glossary: low-bits
           end
         end
 
@@ -54,6 +55,10 @@ module Ruby
         end
 
         private
+
+        def enable_ram(code)
+          @ram_enabled = @has_ram && code == RAM_ENABLE_CODE
+        end
 
         # Bank 0 becomes 1, and then a number past the end of the ROM starts again from its first bank.
         def choose_rom_bank(number)

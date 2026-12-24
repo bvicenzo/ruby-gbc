@@ -49,6 +49,18 @@ RSpec.describe TestRoms::LogComparison do
       end
     end
 
+    # The ROM needs the timer after this line. The first interrupt is at line 151 347, and the first read of IF that
+    # matters ten lines later.
+    context(
+      'when it is the log 2',
+      :slow,
+      test_rom: ['blargg/cpu_instrs/individual/02-interrupts.gb', 'gameboy-doctor/2.zip']
+    ) do
+      it 'agrees with its first 152 007 lines' do
+        expect(described_class.of(2).result(limit: 152_007)).to be_match
+      end
+    end
+
     # The whole log: `bundle exec rake 'cpu:doctor[3]'`.
     context(
       'when it is the log 3',
@@ -220,6 +232,24 @@ RSpec.describe TestRoms::LogComparison do
 
       it 'reads them as the logs do, with no line for the rest nor for the first instruction of the handler' do
         expect(comparison.result).to have_attributes(match?: true, lines: 10)
+      end
+    end
+
+    # HALT, with the interrupts disabled in IE.
+    context 'when the CPU rests, and nothing wakes it up' do
+      before { File.binwrite(rom_path, RomImage.with_program([[0x76]], length: 1)) }
+
+      let(:log) do
+        [
+          'A:01 F:B0 B:00 C:13 D:00 E:D8 H:01 L:4D SP:FFFE PC:0100 PCMEM:C3,50,01,00',
+          'A:01 F:B0 B:00 C:13 D:00 E:D8 H:01 L:4D SP:FFFE PC:0150 PCMEM:76,00,00,00',
+          'A:01 F:B0 B:00 C:13 D:00 E:D8 H:01 L:4D SP:FFFE PC:0151 PCMEM:00,00,00,00'
+        ]
+      end
+
+      it 'stops there, and says so' do
+        expect(comparison.result)
+          .to have_attributes(lines: 2, expected: log.last, actual: 'the CPU rests, and nothing wakes it up')
       end
     end
 
