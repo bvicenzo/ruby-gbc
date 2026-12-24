@@ -1,0 +1,29 @@
+# frozen_string_literal: true
+
+require_relative '../../../bench/cpu_benchmark'
+
+RSpec.describe CpuBenchmark::Statistics do
+  describe '.median' do
+    context 'when the count of values is odd' do
+      it('is the one in the middle') { expect(described_class.median([9, 1, 4])).to eq(4) }
+    end
+
+    context 'when the count of values is even' do
+      it('is halfway between the two in the middle') { expect(described_class.median([1, 9, 4, 5])).to eq(4.5) }
+    end
+  end
+
+  describe '.spread' do
+    context 'when the farthest value is above the median' do
+      it('is its distance, as a percentage') { expect(described_class.spread([9.0, 10.0, 12.0])).to eq(20.0) }
+    end
+
+    context 'when the farthest value is below the median' do
+      it('is its distance, as a percentage') { expect(described_class.spread([7.0, 10.0, 11.0])).to eq(30.0) }
+    end
+
+    context 'when there is one value' do
+      it { expect(described_class.spread([10.0])).to eq(0.0) }
+    end
+  end
+end

@@ -19,4 +19,16 @@ RSpec.describe RomImage do
       end
     end
   end
+
+  describe '.saying' do
+    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(described_class.saying('Hi')) }
+    let(:cable) { TestRoms::SerialText.new }
+
+    it 'has a program that sends the text through the serial port' do
+      console = Ruby::Gbc::Console.new(cartridge:, link: cable)
+      console.run_frame
+
+      expect(cable.text).to eq('Hi')
+    end
+  end
 end

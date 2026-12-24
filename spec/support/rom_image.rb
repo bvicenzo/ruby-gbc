@@ -44,6 +44,14 @@ module RomImage
     build(replaced_bytes: JUMP_TO_PROGRAM.merge(program_bytes))
   end
 
+  # An image whose program sends a text through the serial port, and then jumps to where it is for ever.
+  def self.saying(text)
+    # LD A, character; LDH ($01), A; LD A, $81; LDH ($02), A
+    transfers = text.bytes.flat_map { |character| [[0x3E, character], [0xE0, 0x01], [0x3E, 0x81], [0xE0, 0x02]] }
+
+    with_program([*transfers, [0x18, 0xFE]], length: transfers.size + 1)
+  end
+
   # Each of the bytes subtracts itself and 1 from a checksum that starts at zero, so all of them at once subtract their
   # sum and their count.
   def self.checksum_of(image)
