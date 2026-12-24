@@ -49,7 +49,7 @@ SameSuite reads the channels' output through PCM12 and PCM34, so catching up mus
 
 ## Manual test
 
-1. Run `bundle exec rake 'test_roms:run[blargg/cgb_sound/cgb_sound.gb]'`. Expected: all "ok" and "Passed".
+1. Run `bundle exec rake test_roms:run ROM='blargg/cgb_sound/cgb_sound.gb'`. Expected: all "ok" and "Passed".
 
 ## Jargon
 

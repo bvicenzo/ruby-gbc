@@ -64,7 +64,7 @@ After that, the highest multiple of real time. ZJIT and the interpreter are meas
 | `Ppu` | modes, STAT, the picture | 10-14 |
 | `Joypad` | the button matrix and its interrupt | 15 |
 | `Apu`, `Audio` | the four channels; resampling and output filter | 21-23 |
-| `Debug` | looking at a run from outside: `Debug::Tracer` writes the CPU's state before each instruction | 05 |
+| `Debug` | looking at a run from outside: `Debug::Tracer` writes the CPU's state before each instruction, and `Debug::Stepper` tells what the next step will do | 05 |
 | `Frontends` | headless, raylib window; never loaded by the core | 16, 18 |
 
 **The APU raises no interrupt.** The five sources are VBlank, STAT, timer, serial and joypad
@@ -146,7 +146,7 @@ Sources: [CPU Registers and Flags](https://gbdev.io/pandocs/CPU_Registers_and_Fl
   false and each `step` only lets one machine cycle pass. `halted?`, `stopped?` and `locked?` tell which one it is.
 - Before an instruction, `step` looks at `InterruptController#pending`. If the CPU takes interrupts and there is one,
   the step calls its handler instead: 3 idle machine cycles, and the two pushes of the program counter. The interrupt is
-  chosen at the end, because the pushes can write to IE or IF (decision 28).
+  chosen between the two pushes, so the first one, which can write to IE, still counts (decision 28).
 - A pending interrupt ends `HALT`, in no time of its own, even when the CPU does not take interrupts. If it is pending
   already when `HALT` runs, the CPU does not rest, and the next byte is read twice: a
   [defect](https://gbdev.io/pandocs/halt.html#halt-bug) that the tests check.
@@ -289,6 +289,8 @@ advance.
 | Cartridges with RAM and no mapper (types `$08` and `$09`) get 8 KiB of it; how they really behave is unknown, and no licensed game uses them | [Cartridge type](https://gbdev.io/pandocs/The_Cartridge_Header.html#0147--cartridge-type) | not planned (plan 02, decision 3) |
 | A read that nothing answers in the cartridge gives `$FF`; on the hardware, bits that were 0 just before may still be read as 0 | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 3.1 | not planned (plan 02) |
 | `STOP` rests like `HALT`: time goes on, though the hardware stops its clocks and resets DIV, and nothing wakes it. With a selected button held it halts or does nothing instead. The sources disagree on how long the second byte takes: gb-opcodes gives 1 machine cycle to the whole instruction, and SameBoy, which we follow, 2, with a note that nobody verified it | [Using the STOP Instruction](https://gbdev.io/pandocs/Reducing_Power_Consumption.html), [Timer](https://gbdev.io/pandocs/Timer_and_Divider_Registers.html), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/sm83_cpu.c) | plans 07 (DIV), 15 (the button) and 28 (the speed switch) |
+| The first bit of a serial transfer goes out 512 dots after the write to SC. On the hardware the serial clock runs since the start, and the first bit waits for it | [Mooneye](https://github.com/Gekkio/mooneye-test-suite/blob/main/acceptance/serial/boot_sclk_align-dmgABCmgb.s) | plan 07 |
+| An MBC1 cartridge reaches only 32 banks of ROM and 1 of RAM | [MBC1](https://gbdev.io/pandocs/MBC1.html) | plan 08 |
 | The DMG's OAM corruption bug | [OAM Corruption Bug](https://gbdev.io/pandocs/OAM_Corruption_Bug.html) | backlog |
 | Super Game Boy commands, link cable, infrared | [Pan Docs](https://gbdev.io/pandocs/) | backlog |
 
@@ -330,5 +332,5 @@ the plan in the last column.
 | 25 | An undefined opcode locks the CPU up, which is a state to ask about and not an error; time goes on | It is what the console does, and one test suite ends that way on purpose | settled |
 | 26 | The `$CB` table is a two-level `case` of 256 lines, like the main one, and not decoded by fields | It is compared with the published table line by line, and the shape is the one that ran best | hypothesis on cost (09) |
 | 27 | `STOP` has 2 bytes, as Pan Docs, gb-opcodes and SameBoy say, though the sm83 cases say 1, so the file `10.json` is not run | The documentation is the truth, and the cases come from another emulator | settled; 1 byte with an interrupt pending, since 06 |
-| 28 | The call of an interrupt's handler pushes the program counter on its fourth and fifth machine cycles, and only then chooses the interrupt | Pan Docs' list of the 5 cycles is a presumption; the notes that it links and SameBoy agree on this order | settled |
+| 28 | The call of an interrupt's handler pushes the program counter on its fourth and fifth machine cycles, and chooses the interrupt between them | Pan Docs' list of the 5 cycles is a presumption; the notes that it links and SameBoy agree on the order, `ie_push` judges the first push, and no ROM the second | settled |
 | 29 | `HALT` ends in no time of its own | A Mooneye test verified on the DMG says so, against TCAGBD | hypothesis, 10 |

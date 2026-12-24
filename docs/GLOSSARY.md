@@ -175,6 +175,11 @@ each helper with its first use.
 - Inline: `value & MASK`, the mask a run of ones from bit 0. Helper: `Bits.low_bits(value, MASK)`.
 - The bits a narrower register keeps: a 5-bit bank number.
 
+### lowest-bit
+
+- Inline: `value & -value`. Nothing off the hot paths needs it so far.
+- The lowest bit that is on, alone: the pending interrupt that goes first. 0 when every bit is off.
+
 ### block-number
 
 - Inline: `address >> WIDTH`, masked when the higher bits do not count. Helper: `Bits.block_number(address, WIDTH)`.

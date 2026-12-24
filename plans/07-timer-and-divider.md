@@ -66,7 +66,7 @@ None.
 
 ## Manual test
 
-1. Run `bundle exec rake 'test_roms:run[blargg/mem_timing/individual/01-read_timing.gb]'`. Expected: "Passed".
+1. Run `bundle exec rake test_roms:run ROM='blargg/mem_timing/individual/01-read_timing.gb'`. Expected: "Passed".
 2. Run the same for `mooneye-test-suite/acceptance/timer/tima_reload.gb`. Expected: "Passed".
 
 ## Jargon

@@ -91,8 +91,10 @@ The user approved the recommendations of plans 05 to 18 in advance, on 2026-12-2
    lists two waits, the two pushes and the jump, and says "presumably". The
    [notes](https://gist.github.com/SonoSooS/c0055300670d678b5ae8433e20bea595#user-content-isr-and-nmi) that it links for
    the 5 cycles, and [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/sm83_cpu.c), put the pushes at the
-   end. Both also choose the interrupt last: IE counts as it is after the first push, as `ie_push` checks, and IF as it
-   is after the second. If nothing is left, the CPU goes to `$0000`.
+   end. We choose the interrupt between the two pushes, with IE and IF as they are then. `ie_push` checks that the first
+   push can still change IE, and the second cannot. If nothing is left, the CPU goes to `$0000`. For a second push that
+   writes to IF there is only SameBoy, which also uses the value from before it. SameBoy still counts an interrupt that
+   a device requests during the second push, and we do not: the notes say that it counts until that push is reached.
 4. **Leaving `HALT` takes no extra time.** TCAGBD says 4 clocks, on every model. Mooneye's `halt_ime1_timing2-GS`, whose
    source says that it was verified on the DMG, expects the same time as waiting with `NOP`s. It needs a VBlank, so it
    runs in plan 10.
@@ -102,6 +104,8 @@ The user approved the recommendations of plans 05 to 18 in advance, on 2026-12-2
 - `InterruptController`, `Serial`, `Mappers::Mbc1` with one register, and `Console`. The CPU answers interrupts, and
   `HALT` has its defect.
 - `Bus#idle_until`, `Cpu#program_counter` and `Cpu::Loads#push_byte`, which the plan did not have.
+- `Debug::Stepper`, which the plan did not have, tells the trace and the comparison what the next step will do, and gives
+  up on a CPU that nothing wakes up in a second.
 - `TestRoms::RomRun` and `TestRoms::LogComparison`, with the tasks `test_roms:run` and `cpu:doctor`.
 - The logs come from an emulator that differs from the hardware in what IF reads. The console follows the hardware, and
   only the comparison follows the log ([results](../docs/test-roms.md#results)).

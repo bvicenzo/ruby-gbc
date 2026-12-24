@@ -81,7 +81,8 @@ Out: pixels (plans 11 to 13), mode 3 longer than its minimum (plan 14), the OAM 
 
 ## Manual test
 
-1. Run `bundle exec rake 'test_roms:run[mooneye-test-suite/acceptance/ppu/stat_irq_blocking.gb]'`. Expected: "Passed".
+1. Run `bundle exec rake test_roms:run ROM='mooneye-test-suite/acceptance/ppu/stat_irq_blocking.gb'`. Expected:
+   "The ROM passed."
 
 ## Jargon
 

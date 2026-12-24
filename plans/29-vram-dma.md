@@ -47,7 +47,7 @@ None yet.
 
 ## Manual test
 
-1. Run `bundle exec rake 'test_roms:run[same-suite/dma/gdma_addr_mask.gb]'`. Expected: "Passed".
+1. Run `bundle exec rake test_roms:run ROM='same-suite/dma/gdma_addr_mask.gb'`. Expected: "Passed".
 
 ## Jargon
 

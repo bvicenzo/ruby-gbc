@@ -53,7 +53,7 @@ None.
 
 ## Manual test
 
-1. Run `bundle exec rake 'test_roms:run[blargg/dmg_sound/dmg_sound.gb]'`. Expected: 01 to 12 "ok" and "Passed".
+1. Run `bundle exec rake test_roms:run ROM='blargg/dmg_sound/dmg_sound.gb'`. Expected: 01 to 12 "ok" and "Passed".
 
 ## Jargon
 

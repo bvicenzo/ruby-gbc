@@ -105,10 +105,10 @@ the instruction, so there is nothing to compare.
 The cases were translated from the CPU of another emulator, Ares, and not recorded on a console
 ([their README](https://github.com/SingleStepTests/sm83)), so the ROMs still have the last word.
 
-The CPU agrees with 10 of the 11 logs of Gameboy Doctor from the first line to the last, 25 million instructions. Log
-02 agrees up to line 152 007, where the ROM waits for the timer (plan 07). The slow suite compares the first 100 000
-lines of each, and `rake 'cpu:doctor[number]'` a whole log. The emulator that made the logs is not the hardware in three
-points, and the comparison follows it there, not our console:
+The CPU agrees with 10 of the 11 logs of Gameboy Doctor from the first line to the last, 25 million instructions. Log 02
+agrees up to line 152 007, where the ROM waits for the timer (plan 07). The slow suite compares the first 100 000 lines
+of each, and all that agree of log 02, and `rake 'cpu:doctor[number]'` a whole log. The emulator that made the logs is
+not the hardware in three points, and the comparison follows it there, not our console:
 
 - LY is always `$90`, as Gameboy Doctor asks;
 - the 3 bits of IF with no source read 0. Mooneye's `if_ie_registers`, verified on consoles, says 1;
