@@ -361,6 +361,292 @@ RSpec.describe Ruby::Gbc::Console do
       it { expect(run.result).to be_passed }
     end
 
+    context 'when it runs the ROM di_timing-GS of Mooneye', test_rom: 'mooneye-test-suite/acceptance/di_timing-GS.gb' do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/di_timing-GS.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context 'when it runs the ROM halt_ime0_ei of Mooneye', test_rom: 'mooneye-test-suite/acceptance/halt_ime0_ei.gb' do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/halt_ime0_ei.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM halt_ime0_nointr_timing of Mooneye',
+      test_rom: 'mooneye-test-suite/acceptance/halt_ime0_nointr_timing.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/halt_ime0_nointr_timing.gb'))
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM halt_ime1_timing2-GS of Mooneye',
+      test_rom: 'mooneye-test-suite/acceptance/halt_ime1_timing2-GS.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/halt_ime1_timing2-GS.gb'))
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM ppu/intr_1_2_timing-GS of Mooneye',
+      test_rom: 'mooneye-test-suite/acceptance/ppu/intr_1_2_timing-GS.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/ppu/intr_1_2_timing-GS.gb'))
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM ppu/intr_2_0_timing of Mooneye',
+      test_rom: 'mooneye-test-suite/acceptance/ppu/intr_2_0_timing.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/ppu/intr_2_0_timing.gb'))
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM ppu/intr_2_mode0_timing of Mooneye',
+      test_rom: 'mooneye-test-suite/acceptance/ppu/intr_2_mode0_timing.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/ppu/intr_2_mode0_timing.gb'))
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM ppu/intr_2_mode3_timing of Mooneye',
+      test_rom: 'mooneye-test-suite/acceptance/ppu/intr_2_mode3_timing.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/ppu/intr_2_mode3_timing.gb'))
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM ppu/intr_2_oam_ok_timing of Mooneye',
+      test_rom: 'mooneye-test-suite/acceptance/ppu/intr_2_oam_ok_timing.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/ppu/intr_2_oam_ok_timing.gb'))
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM ppu/lcdon_timing-GS of Mooneye',
+      test_rom: 'mooneye-test-suite/acceptance/ppu/lcdon_timing-GS.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/ppu/lcdon_timing-GS.gb'))
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM ppu/lcdon_write_timing-GS of Mooneye',
+      test_rom: 'mooneye-test-suite/acceptance/ppu/lcdon_write_timing-GS.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/ppu/lcdon_write_timing-GS.gb'))
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM ppu/stat_irq_blocking of Mooneye',
+      test_rom: 'mooneye-test-suite/acceptance/ppu/stat_irq_blocking.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/ppu/stat_irq_blocking.gb'))
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM ppu/stat_lyc_onoff of Mooneye',
+      test_rom: 'mooneye-test-suite/acceptance/ppu/stat_lyc_onoff.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/ppu/stat_lyc_onoff.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM ppu/vblank_stat_intr-GS of Mooneye',
+      test_rom: 'mooneye-test-suite/acceptance/ppu/vblank_stat_intr-GS.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/ppu/vblank_stat_intr-GS.gb'))
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM mbc1_rom_4banks of the older Mooneye',
+      test_rom: 'mooneye-test-suite-wilbertpol/emulator-only/mbc1_rom_4banks.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite-wilbertpol/emulator-only/mbc1_rom_4banks.gb'))
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROMs of GBMicrotest about the PPU after the boot ROM',
+      test_rom: 'gbmicrotest/poweron_ly_000.gb'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new(
+          'gbmicrotest/poweron_{bgp,dma,if,lcdc,ly,lyc,oam,obp0,obp1,scx,scy,stat,vram,wx,' \
+          'wy}_*.gb'
+        )
+      end
+
+      it { expect(family).to have_attributes(size: 55, failures: {}) }
+    end
+
+    context(
+      'when it runs the ROMs of GBMicrotest about turning the LCD on',
+      test_rom: 'gbmicrotest/lcdon_to_ly1_a.gb'
+    ) do
+      subject(:family) { TestRoms::RomFamily.new('gbmicrotest/lcdon_{to,halt,nops}_*.gb') }
+
+      it { expect(family).to have_attributes(size: 39, failures: {}) }
+    end
+
+    context(
+      'when it runs the ROMs of GBMicrotest about the lines 65, 144 and 153',
+      test_rom: 'gbmicrotest/line_153_ly_a.gb'
+    ) do
+      subject(:family) { TestRoms::RomFamily.new('gbmicrotest/line_*.gb') }
+
+      it { expect(family).to have_attributes(size: 37, failures: {}) }
+    end
+
+    context 'when it runs the ROMs of GBMicrotest about LYC', test_rom: 'gbmicrotest/int_lyc_halt.gb' do
+      subject(:family) { TestRoms::RomFamily.new('gbmicrotest/{lyc,int_lyc}*.gb') }
+
+      it { expect(family).to have_attributes(size: 19, failures: {}) }
+    end
+
+    context(
+      'when it runs the ROMs of GBMicrotest about the interrupt of mode 2',
+      test_rom: 'gbmicrotest/int_oam_halt.gb'
+    ) do
+      subject(:family) { TestRoms::RomFamily.new('gbmicrotest/{oam_int,int_oam}_*.gb') }
+
+      it { expect(family).to have_attributes(size: 14, failures: {}) }
+    end
+
+    context(
+      'when it runs the ROMs of GBMicrotest about the locks of VRAM and OAM',
+      test_rom: 'gbmicrotest/oam_read_l0_a.gb'
+    ) do
+      subject(:family) { TestRoms::RomFamily.new('gbmicrotest/{oam,vram}_{read,write}_*.gb') }
+
+      it { expect(family).to have_attributes(size: 37, failures: {}) }
+    end
+
+    context 'when it runs the ROMs of GBMicrotest about VBlank', test_rom: 'gbmicrotest/int_vblank1_halt.gb' do
+      subject(:family) { TestRoms::RomFamily.new('gbmicrotest/{vblank,int_vblank}*.gb') }
+
+      it { expect(family).to have_attributes(size: 24, failures: {}) }
+    end
+
+    context(
+      'when it runs the ROMs of GBMicrotest about the interrupt of mode 0',
+      test_rom: 'gbmicrotest/int_hblank_halt_scx0.gb'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new(
+          'gbmicrotest/{hblank_int_{di,if,l}*,hblank_int_scx0*,int_hblank_{halt,incs,' \
+          'nops}_scx0*}.gb'
+        )
+      end
+
+      it { expect(family).to have_attributes(size: 15, failures: {}) }
+    end
+
+    context(
+      'when it runs the ROMs of GBMicrotest about writes to STAT',
+      test_rom: 'gbmicrotest/stat_write_glitch_l0_a.gb'
+    ) do
+      subject(:family) { TestRoms::RomFamily.new('gbmicrotest/stat_write_glitch_{l0_*,l1_*,l143_*,l154_[abc]}.gb') }
+
+      it { expect(family).to have_attributes(size: 14, failures: {}) }
+    end
+
+    context 'when it runs the ROMs of GBMicrotest about HALT', test_rom: 'gbmicrotest/halt_bug.gb' do
+      subject(:family) do
+        TestRoms::RomFamily.new(
+          'gbmicrotest/{halt_bug,halt_op_dupe,int_hblank_halt_bug*,' \
+          'is_if_set_during_ime0}.gb'
+        )
+      end
+
+      it { expect(family).to have_attributes(size: 5, failures: {}) }
+    end
+
+    context(
+      'when it runs the ROMs of the older Mooneye about the interrupts of the PPU',
+      test_rom: 'mooneye-test-suite-wilbertpol/acceptance/gpu/intr_0_timing.gb'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new(
+          'mooneye-test-suite-wilbertpol/acceptance/gpu/{intr_[012]_timing,intr_1_2_timing-GS,intr_2_0_timing,' \
+          'intr_2_mode0_timing,intr_2_mode0_scx[1238]_timing_nops,intr_2_mode3_timing,intr_2_oam_ok_timing,' \
+          'lcdon_mode_timing,stat_irq_blocking,stat_write_if-GS,vblank_if_timing,vblank_stat_intr-GS}.gb',
+          limit_in_frames: 120
+        )
+      end
+
+      it { expect(family).to have_attributes(size: 17, failures: {}) }
+    end
+
+    context(
+      'when it runs the ROMs of the older Mooneye about LY and LYC',
+      test_rom: 'mooneye-test-suite-wilbertpol/acceptance/gpu/ly143_144_145.gb'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new(
+          'mooneye-test-suite-wilbertpol/acceptance/gpu/{ly00_01_mode0_2,ly00_mode0_2-GS,ly00_mode1_0-GS,' \
+          'ly00_mode2_3,ly00_mode3_0,ly143_*,ly_*-GS}.gb',
+          limit_in_frames: 120
+        )
+      end
+
+      it { expect(family).to have_attributes(size: 17, failures: {}) }
+    end
+
+    context 'when it runs the ROM halt_bug of Blargg', test_rom: 'blargg/halt_bug.gb' do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('blargg/halt_bug.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
     context(
       'when it runs the ROM 01-special of Blargg',
       :slow,

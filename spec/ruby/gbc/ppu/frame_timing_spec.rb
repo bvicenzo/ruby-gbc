@@ -214,6 +214,12 @@ RSpec.describe Ruby::Gbc::Ppu::FrameTiming do
         expect(timing).to be_video_memory_writable(456 + 256)
       end
     end
+
+    context 'when the LCD is off' do
+      before { timing.stop }
+
+      it { expect(timing).to be_video_memory_writable(456 + 100) }
+    end
   end
 
   describe '#next_dot_at' do

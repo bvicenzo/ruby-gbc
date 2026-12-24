@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 # https://github.com/Gekkio/mooneye-test-suite, "Pass/fail reporting". The programs load B, C, D, E, H and L, and end with
-# LD B, B.
+# LD B, B. The older version of the suite ends with the undefined opcode $ED instead:
+# https://github.com/wilbertpol/mooneye-gb
 RSpec.describe TestRoms::RegisterValues do
   describe '#result' do
     subject(:report) { described_class.new(console) }
@@ -25,6 +26,16 @@ RSpec.describe TestRoms::RegisterValues do
 
         it { expect(report.result).to be_passed }
       end
+    end
+
+    context 'when the registers have the values of a success at the undefined opcode $ED' do
+      let(:image) do
+        RomImage.with_program([[0x06, 3], [0x0E, 5], [0x16, 8], [0x1E, 13], [0x26, 21], [0x2E, 34], [0xED]], length: 7)
+      end
+
+      before { 7.times { console.step } }
+
+      it { expect(report.result).to be_passed }
     end
 
     context 'when the registers have the values of a failure at LD B, B' do

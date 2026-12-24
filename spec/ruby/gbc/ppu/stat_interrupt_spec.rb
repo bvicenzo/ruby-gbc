@@ -196,6 +196,23 @@ RSpec.describe Ruby::Gbc::Ppu::StatInterrupt do
       end
     end
 
+    # https://gbdev.io/pandocs/Interrupt_Sources.html: the start of VBlank is also a mode 2, and comes first here.
+    context 'when VBlank starts, with the sources of modes 1 and 2' do
+      before do
+        stat.write(150 * 456, 0b0011_0000)
+        stat.catch_up(70_224 + (143 * 456))
+        interrupts.write(0xFF0F, 0)
+      end
+
+      it 'requests the interrupt once', :aggregate_failures do
+        stat.catch_up(70_224 + (144 * 456) - 1)
+        expect(interrupts.read(0xFF0F)).to eq(0b1110_0010)
+        interrupts.write(0xFF0F, 0)
+        stat.catch_up(70_224 + (144 * 456) + 4)
+        expect(interrupts.read(0xFF0F)).to eq(0b1110_0000)
+      end
+    end
+
     context 'when two deadlines came' do
       before { stat.write(100, 0b0010_0000) }
 
@@ -342,6 +359,15 @@ RSpec.describe Ruby::Gbc::Ppu::StatInterrupt do
     context 'when it is this line' do
       it 'requests the interrupt' do
         stat.compare_with(100, 0)
+
+        expect(interrupts.read(0xFF0F)).to eq(0b1110_0010)
+      end
+    end
+
+    # https://github.com/AntonioND/giibiiadvance/blob/master/docs/TCAGBD.pdf, 8.9 and 8.10
+    context 'when it is the line 0, and the line 153 has already given way to it' do
+      it 'requests the interrupt' do
+        stat.compare_with((153 * 456) + 100, 0)
 
         expect(interrupts.read(0xFF0F)).to eq(0b1110_0010)
       end
