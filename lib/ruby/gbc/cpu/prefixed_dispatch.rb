@@ -298,7 +298,7 @@ module Ruby
             when 0xEE then @bus.write(address_in_hl, set_bit(@bus.read(address_in_hl), Bits::BIT_5)) # SET 5, (HL)
             else @accumulator = set_bit(@accumulator, Bits::BIT_5) # $EF, SET 5, A
             end
-          else
+          else # row $F
             case opcode
             when 0xF0 then @register_b = set_bit(@register_b, Bits::BIT_6) # SET 6, B
             when 0xF1 then @register_c = set_bit(@register_c, Bits::BIT_6) # SET 6, C

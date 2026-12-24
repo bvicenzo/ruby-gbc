@@ -274,7 +274,7 @@ module Ruby
             when 0xE3, 0xE4, 0xEB, 0xEC, 0xED then lock_up(opcode) # undefined
             else refuse(opcode)
             end
-          when 0xF
+          else # row $F
             case opcode
             when 0xF0 then @accumulator = @bus.read(address_in_high_page(fetch_byte)) # LDH A, (n)
             when 0xF1 then load_af(pop_word) # POP AF
@@ -288,7 +288,6 @@ module Ruby
             when 0xF4, 0xFC, 0xFD then lock_up(opcode) # undefined
             else refuse(opcode)
             end
-          else refuse(opcode)
           end
         end
       end
