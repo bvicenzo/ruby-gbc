@@ -1,0 +1,44 @@
+# frozen_string_literal: true
+
+# https://gbdev.io/pandocs/Accessing_VRAM_and_OAM.html: while the PPU reads VRAM, the CPU's writes are ignored, and its
+# reads give $FF.
+RSpec.describe Ruby::Gbc::Ppu::VideoMemory do
+  describe '#read' do
+    subject(:video_memory) { described_class.new(clock:, timing: Ruby::Gbc::Ppu::FrameTiming.new(position: 0)) }
+
+    let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 0) }
+
+    before { video_memory.write(0x9FFF, 0x12) }
+
+    context 'when the PPU draws' do
+      it 'gives $FF' do
+        allow(clock).to receive(:elapsed_dots).and_return(100)
+
+        expect(video_memory.read(0x9FFF)).to eq(0xFF)
+      end
+    end
+
+    context 'when the PPU does not draw' do
+      it 'gives what was written', :aggregate_failures do
+        expect(video_memory.read(0x9FFF)).to eq(0x12)
+        expect(video_memory.read(0x8000)).to eq(0x00)
+      end
+    end
+  end
+
+  describe '#write' do
+    subject(:video_memory) { described_class.new(clock:, timing: Ruby::Gbc::Ppu::FrameTiming.new(position: 0)) }
+
+    let(:clock) { instance_double(Ruby::Gbc::Bus) }
+
+    context 'when the PPU draws' do
+      before { allow(clock).to receive(:elapsed_dots).and_return(100, 300) }
+
+      it 'changes nothing' do
+        video_memory.write(0x8000, 0x12)
+
+        expect(video_memory.read(0x8000)).to eq(0x00)
+      end
+    end
+  end
+end

@@ -1,0 +1,224 @@
+# frozen_string_literal: true
+
+module Ruby
+  module Gbc
+    class Ppu
+      # The register STAT, and the interrupt that it controls (https://gbdev.io/pandocs/STAT.html).
+      #
+      # Four things can ask for the interrupt: the modes 0, 1 and 2, and the line of LYC. They share one wire, which is
+      # high while any of those selected in STAT holds, and the interrupt is requested when the wire goes from low to
+      # high (https://gbdev.io/pandocs/Interrupt_Sources.html#int-48--stat-interrupt). What the wire is depends only on
+      # the position in the frame and on the registers, so nothing is done at each dot: at a `deadline`, when a selected
+      # source starts to hold, we look whether the wire was low just before.
+      #
+      # Where it does not follow the modes that STAT says, the source is SameBoy
+      # (https://github.com/LIJI32/SameBoy/blob/master/Core/display.c), with TCAGBD, 8.9 to 8.11.
+      class StatInterrupt
+        # The bits of STAT that select the sources.
+        HBLANK_SOURCE = Bits::BIT_3
+        VBLANK_SOURCE = Bits::BIT_4
+        OBJECT_SCAN_SOURCE = Bits::BIT_5
+        LINE_SOURCE = Bits::BIT_6
+        SOURCES_MASK = HBLANK_SOURCE | VBLANK_SOURCE | OBJECT_SCAN_SOURCE | LINE_SOURCE
+        # The other bits: LY is LYC, and one that always reads 1.
+        SAME_LINE = Bits::BIT_2
+        UNUSED_BIT = Bits::BIT_7
+
+        # Here a position is that of the PPU itself, whose line starts 3 dots before a program can see the new LY. So the
+        # sources start at different moments of a machine cycle, and a CPU at rest, which looks at the interrupts in the
+        # middle of it, can tell them apart. The dots started from those of SameBoy, and were settled by GBMicrotest's ROMs
+        # `int_*_halt`, `int_*_nops` and `line_144_oam_int`, and by Gambatte's `lycEnable`, `m1` and `miscmstatirq`.
+        DOTS_AHEAD = 3
+
+        # Dots of a line in which a source starts to hold.
+        OBJECT_SCAN_START = 3
+        OBJECT_SCAN_START_IN_FIRST_LINE = 4
+        # The start of VBlank also counts as a mode 2, and before VBlank itself.
+        OBJECT_SCAN_START_IN_VBLANK = 2
+        VBLANK_START = 5
+        HBLANK_START = FrameTiming::DRAWING_END + 2
+        SAME_LINE_START = 4
+        # The line 0 starts to be compared with LYC in the line before.
+        FIRST_LINE_START_IN_LAST_LINE = 12
+
+        # Mode 2 holds until here, and not while STAT says it.
+        OBJECT_SCAN_PULSE_END = 4
+
+        VBLANK_POSITION = (FrameTiming::VISIBLE_LINES * FrameTiming::DOTS_PER_LINE) + VBLANK_START
+        VBLANK_OBJECT_SCAN_POSITION =
+          (FrameTiming::VISIBLE_LINES * FrameTiming::DOTS_PER_LINE) + OBJECT_SCAN_START_IN_VBLANK
+        LAST_LINE_POSITION = FrameTiming::LAST_LINE * FrameTiming::DOTS_PER_LINE
+
+        # The dot in which a source will start to hold, for whoever has to be interrupted in time.
+        attr_reader :deadline
+
+        # The value of LYC.
+        attr_reader :compared_line
+
+        def initialize(timing:, interrupts:)
+          @timing = timing
+          @interrupts = interrupts
+          @sources = 0
+          @compared_line = 0
+          @deadline = NEVER
+          # The last write to LYC while nothing was compared: when, and what the wire still compares with in that dot.
+          @unnoticed_at = nil
+          @line_still_compared = 0
+          # The bit of STAT that says so. It stays as it was while the LCD is off.
+          @same_line_when_stopped = false
+        end
+
+        def read(dot)
+          same_line = @timing.running? ? @timing.compared_line(dot) == @compared_line : @same_line_when_stopped
+
+          UNUSED_BIT | @sources | (same_line ? SAME_LINE : 0) | @timing.mode(dot)
+        end
+
+        # On the first model any write selects every source for a moment, so it can request the interrupt whatever the
+        # value is (https://gbdev.io/pandocs/STAT.html#spurious-stat-interrupts). A write comes just before what the PPU
+        # does in the same dot: when a line starts, it still finds mode 0.
+        def write(dot, value)
+          request if !high?(dot - 1) && holding_sources(dot - 1) != 0
+          @sources = value & SOURCES_MASK
+          find_deadline(dot)
+        end
+
+        # A write to LYC. While nothing is compared, the wire does not notice it.
+        def compare_with(dot, line)
+          was_high = high?(dot)
+          if @timing.compared_line(dot) == FrameTiming::NO_LINE
+            @line_still_compared = @compared_line
+            @unnoticed_at = dot
+          end
+          @compared_line = line
+          request if !was_high && high?(dot)
+          find_deadline(dot)
+        end
+
+        # Called just before the PPU stops: the bit of LYC stays as it is, with its part of the wire.
+        def lcd_stopped(dot)
+          @same_line_when_stopped = @timing.compared_line(dot) == @compared_line
+          @deadline = NEVER
+        end
+
+        # Called just after the PPU starts.
+        def lcd_started(dot)
+          was_high = @same_line_when_stopped && (@sources & LINE_SOURCE) != 0 # glossary: flag-set
+          request if !was_high && high?(dot)
+          find_deadline(dot)
+        end
+
+        def catch_up(dot)
+          while dot >= @deadline
+            request unless high?(@deadline - 1)
+            find_deadline(@deadline)
+          end
+        end
+
+        private
+
+        def request = @interrupts.request(InterruptController::STAT)
+
+        def high?(dot)
+          (@sources & holding_sources(dot)) != 0 # glossary: flag-set
+        end
+
+        # Which of the four hold, whether or not they are selected.
+        def holding_sources(dot)
+          return @same_line_when_stopped ? LINE_SOURCE : 0 unless @timing.running?
+
+          position = @timing.position(dot + DOTS_AHEAD)
+          line = position / FrameTiming::DOTS_PER_LINE
+          dot_in_line = position - (line * FrameTiming::DOTS_PER_LINE)
+          mode_source = mode_source(line, dot_in_line)
+
+          compared_with = dot == @unnoticed_at ? @line_still_compared : @compared_line
+          line_on_the_wire(line, dot_in_line) == compared_with ? mode_source | LINE_SOURCE : mode_source
+        end
+
+        def mode_source(line, dot_in_line)
+          return source_in_vblank(line, dot_in_line) if line >= FrameTiming::VISIBLE_LINES
+          return HBLANK_SOURCE if dot_in_line >= HBLANK_START
+          return 0 if dot_in_line >= OBJECT_SCAN_PULSE_END
+          # Until the change is over, the mode of the line before still holds.
+          return VBLANK_SOURCE if line.zero?
+
+          dot_in_line >= OBJECT_SCAN_START ? OBJECT_SCAN_SOURCE : HBLANK_SOURCE
+        end
+
+        def source_in_vblank(line, dot_in_line)
+          return VBLANK_SOURCE if line > FrameTiming::VISIBLE_LINES || dot_in_line >= VBLANK_START
+
+          dot_in_line >= OBJECT_SCAN_START_IN_VBLANK ? HBLANK_SOURCE | OBJECT_SCAN_SOURCE : HBLANK_SOURCE
+        end
+
+        # While nothing is compared, the wire keeps what the last comparison said.
+        def line_on_the_wire(line, dot_in_line)
+          return line - 1 if dot_in_line < SAME_LINE_START && line.positive?
+
+          line == FrameTiming::LAST_LINE && dot_in_line >= FIRST_LINE_START_IN_LAST_LINE ? 0 : line
+        end
+
+        # Looks for the nearest start of a selected source, after the dot.
+        def find_deadline(dot)
+          return @deadline = NEVER if @sources.zero? || !@timing.running?
+
+          own_dot = dot + DOTS_AHEAD
+          start = [next_hblank(own_dot), next_vblank(own_dot), next_object_scan(own_dot), next_same_line(own_dot)].min
+          @deadline = start == NEVER ? NEVER : start - DOTS_AHEAD
+        end
+
+        def next_hblank(dot)
+          return NEVER if (@sources & HBLANK_SOURCE).zero? # glossary: flag-clear
+
+          position = @timing.position(dot)
+          line = position / FrameTiming::DOTS_PER_LINE
+          line += 1 if position - (line * FrameTiming::DOTS_PER_LINE) >= HBLANK_START
+          line = 0 if line >= FrameTiming::VISIBLE_LINES
+
+          @timing.next_dot_at((line * FrameTiming::DOTS_PER_LINE) + HBLANK_START, after: dot)
+        end
+
+        def next_vblank(dot)
+          return NEVER if (@sources & VBLANK_SOURCE).zero? # glossary: flag-clear
+
+          @timing.next_dot_at(VBLANK_POSITION, after: dot)
+        end
+
+        def next_object_scan(dot)
+          return NEVER if (@sources & OBJECT_SCAN_SOURCE).zero? # glossary: flag-clear
+
+          @timing.next_dot_at(object_scan_position_after(@timing.position(dot)), after: dot)
+        end
+
+        def object_scan_position_after(position)
+          line = position / FrameTiming::DOTS_PER_LINE
+          start = object_scan_position(line)
+
+          start > position ? start : object_scan_position(line + 1)
+        end
+
+        # Where mode 2 starts to hold in a line. For a line of VBlank after the first, that is in the next frame.
+        def object_scan_position(line)
+          return OBJECT_SCAN_START_IN_FIRST_LINE if line.zero? || line > FrameTiming::VISIBLE_LINES
+          return VBLANK_OBJECT_SCAN_POSITION if line == FrameTiming::VISIBLE_LINES
+
+          (line * FrameTiming::DOTS_PER_LINE) + OBJECT_SCAN_START
+        end
+
+        def next_same_line(dot)
+          return NEVER if (@sources & LINE_SOURCE).zero? # glossary: flag-clear
+          return NEVER if @compared_line > FrameTiming::LAST_LINE
+
+          @timing.next_dot_at(same_line_position, after: dot)
+        end
+
+        def same_line_position
+          return LAST_LINE_POSITION + FIRST_LINE_START_IN_LAST_LINE if @compared_line.zero?
+
+          (@compared_line * FrameTiming::DOTS_PER_LINE) + SAME_LINE_START
+        end
+      end
+    end
+  end
+end
