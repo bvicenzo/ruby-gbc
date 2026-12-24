@@ -55,6 +55,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | PC, program counter | the CPU's register with the address of the next byte to run | [CPU registers](https://gbdev.io/pandocs/CPU_Registers_and_Flags.html) |
 | Prefix | the opcode `$CB`, which says that the next byte is an opcode of a second table | [CPU Instruction Set](https://gbdev.io/pandocs/CPU_Instruction_Set.html) |
 | PPU | Pixel-Processing Unit, the picture hardware | [Rendering](https://gbdev.io/pandocs/Rendering.html) |
+| Register, of a mapper | a number that the chip in the cartridge keeps, such as the chosen bank; a game sets it by writing to an address of the ROM | [MBC1](https://gbdev.io/pandocs/MBC1.html#registers) |
 | Register pair | two 8-bit registers used as one 16-bit number: BC, DE, HL, and AF on the stack | [CPU registers](https://gbdev.io/pandocs/CPU_Registers_and_Flags.html) |
 | Relative jump | `JR`, a jump that says how far to go, up to 128 bytes back or 127 ahead, and not where to | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 7.7 |
 | Rotate, shift | the instructions that move every bit of a byte one place to a side; the one that falls out goes to the carry flag, and a rotate brings that bit or the old carry in at the other end, while a shift does not | [RGBDS gbz80(7)](https://rgbds.gbdev.io/docs/gbz80.7) |
@@ -72,7 +73,8 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | Undefined opcode | one of the 11 opcodes with no instruction, which lock the CPU up until the console is turned off | [CPU Instruction Set](https://gbdev.io/pandocs/CPU_Instruction_Set.html) |
 | VBlank | the 10 lines after the picture; mode 1 | [Rendering](https://gbdev.io/pandocs/Rendering.html#ppu-modes) |
 | VRAM | video RAM: tiles and tile maps | [Memory Map](https://gbdev.io/pandocs/Memory_Map.html#vram-memory-map) |
-| Window | the second layer of tiles, drawn over the background from WX, WY on | [Window](https://gbdev.io/pandocs/Window.html) |
+| Window, of a bank | the fixed range of addresses where the CPU sees whichever bank is chosen | [MBCs](https://gbdev.io/pandocs/MBCs.html) |
+| Window, of the picture | the second layer of tiles, drawn over the background from WX, WY on | [Window](https://gbdev.io/pandocs/Window.html) |
 | WRAM | work RAM, the console's main memory | [Memory Map](https://gbdev.io/pandocs/Memory_Map.html) |
 
 ### Register names
