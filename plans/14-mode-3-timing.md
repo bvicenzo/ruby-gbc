@@ -1,6 +1,6 @@
 # 14 — Mode 3 timing
 
-**Status:** in progress (base 3c04e0e)
+**Status:** done (2026-12-24)
 **Depends on:** [13](13-sprites-and-oam-dma.md)
 **Loop:** correctness loop
 
