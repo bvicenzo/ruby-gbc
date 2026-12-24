@@ -132,4 +132,6 @@ end
 require_relative 'ppu/frame_timing'
 require_relative 'ppu/stat_interrupt'
 require_relative 'ppu/video_memory'
+require_relative 'ppu/picture'
+require_relative 'ppu/background_fetcher'
 require_relative 'ppu/object_memory'
