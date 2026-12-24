@@ -6,8 +6,8 @@ module Ruby
       # The memories of a cartridge too large for the addresses that the console gives it. They are cut into banks, and
       # the CPU sees them through windows: two for the ROM, at $0000-$3FFF and $4000-$7FFF, and one for the RAM, at
       # $A000-$BFFF. A mapper includes this module, and only says which bank is in each window when its registers
-      # change. Reads are on the hot path of every instruction, so a window is kept as the place in memory where it
-      # starts.
+      # change (https://gbdev.io/pandocs/MBCs.html). Reads are on the hot path of every instruction, so a window is
+      # kept as the place in memory where it starts.
       module BankWindows
         ROM_BANK_SIZE = 16 * KIBIBYTE
         ROM_WINDOW_ADDRESS_WIDTH = 14
@@ -46,7 +46,7 @@ module Ruby
         end
 
         # The type says whether there is RAM, and the size may contradict it (plans/08-mbc1.md, decision 3). A RAM
-        # smaller than the window repeats in it, because the chip does not see the higher bits of the address
+        # smaller than the window repeats in it, because it has no pins for the higher bits of the address
         # (decision 2).
         def connect_ram(header)
           @has_ram = header.type.features.include?(:ram)
@@ -56,8 +56,9 @@ module Ruby
           @ram_enabled = false
         end
 
-        # A number past the last bank starts again from the first, because the chip does not see the higher bits of the
-        # number. It is the size of the ROM that counts, not the one that the header declares.
+        # A number past the last bank starts again from the first, because the ROM has no pins for the higher bits of
+        # the number (https://gbdev.io/pandocs/MBC1.html#20003fff--rom-bank-number-write-only). It is the size of the
+        # ROM that counts, not the one that the header declares.
         def show_rom_bank(window, number)
           @rom_window_offsets[window] = (number % @rom_banks) * ROM_BANK_SIZE
         end
@@ -66,8 +67,12 @@ module Ruby
           @ram_window_offset = (number * RAM_BANK_SIZE) % @ram.size
         end
 
-        def enable_ram(enabled)
-          @ram_enabled = @has_ram && enabled
+        def enable_ram
+          @ram_enabled = @has_ram
+        end
+
+        def disable_ram
+          @ram_enabled = false
         end
       end
     end

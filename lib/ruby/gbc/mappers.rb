@@ -11,7 +11,7 @@ module Ruby
       # What the CPU reads when nothing answers: resistors pull the lines of the cartridge to 1. Bits that were 0 just
       # before may still be read as 0, which we do not model (https://gekkio.fi/files/gb-docs/gbctr.pdf, 3.1 and 13.1).
       NOTHING_ANSWERS = 0xFF
-      # The addresses for the RAM of a cartridge, $A000-$BFFF.
+      # The addresses for the RAM of a cartridge, $A000-$BFFF (https://gbdev.io/pandocs/Memory_Map.html).
       RAM_WINDOW_SIZE = 8 * KIBIBYTE
 
       # The mapper for a cartridge. Raises Unsupported when we do not have it yet.
