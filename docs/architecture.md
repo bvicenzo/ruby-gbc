@@ -126,7 +126,7 @@ Source: [Memory Map](https://gbdev.io/pandocs/Memory_Map.html).
   holds the memories and the offsets, and does the reads; a mapper includes it, and only says which bank is in each
   window when one of its registers is written.
 - A bank number past the end of a memory starts again from its first bank, by the real size of the memory. A RAM smaller
-  than its window repeats in it.
+  than its window repeats in it. In an MBC3 with a clock, a number past what the chip reaches chooses nothing.
 - While the OAM DMA runs, each access asks it whether they are on the same wires; the byte of a conflict comes from it.
   The bus keeps one boolean for that, so at other times an access tests only it (plan 13).
 - VRAM and OAM are blocked to the CPU in some PPU modes

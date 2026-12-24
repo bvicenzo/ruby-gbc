@@ -58,8 +58,11 @@ Out: the clock (plan 30), rumble (ignored, a known gap), MBC2 and the rarer mapp
 4. **`mbc3-tester` is judged after 41 frames, and not 40.** Its notes say "after first 40 frames". The ROM ticks its last
    bank after the fortieth, so the tick is on the screen in the next one. SameBoy goes through the same pictures, with
    the same number of pixels left to change in each. The picture that we expect was not touched.
-5. **A number that chooses neither a bank nor a register of the clock** gives `$FF` in a cartridge with a clock. In one
-   without it, the numbers start again from the first bank, as in SameBoy. Pan Docs does not say.
+5. **Which numbers choose the RAM of an MBC3 follows SameBoy**, since Pan Docs does not say. The number has 4 bits. In a
+   cartridge with a clock, only those that the chip reaches do, 4 banks or the 8 of an MBC30, and a smaller RAM starts
+   again from its first bank. The others, which are no register of the clock either, give `$FF`. SameBoy gives that for
+   the numbers 4 to 7, and for `$D` to `$F` what the wires had before, which soon becomes `$FF`. In a cartridge with no
+   clock, all of them choose a bank of the RAM.
 
 ## What was done
 

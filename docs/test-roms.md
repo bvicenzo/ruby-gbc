@@ -74,7 +74,7 @@ Where the columns come from, all read on 2026-12-23:
 | [`age-test-roms`](https://github.com/c-sp/age-test-roms) | PPU timing, `HALT`, double speed | MIT | registers, or picture |
 | [`gambatte`](https://github.com/pokemon-speedrunning/gambatte-core) | about 3500 small tests of everything | GPL-2.0 | after 15 frames, a value on the screen or sound, as the file name says; or picture, if there is a PNG next to the ROM |
 | [`gbmicrotest`](https://github.com/aappleby/GBMicrotest) | timing, one detail per ROM | MIT | `$FF82` holds `$01` if it passed and `$FF` if it failed |
-| [`mbc3-tester`](https://github.com/EricKirschenmann/MBC3-Tester-gb) | the ROM banks of the MBC3 | none declared | picture, after 41 frames: 40 of them change banks |
+| [`mbc3-tester`](https://github.com/EricKirschenmann/MBC3-Tester-gb) | the ROM banks of the MBC3 | none declared | picture, after 41 frames, when the last bank has its tick |
 | [`rtc3test`](https://github.com/aaaaaa123456789/rtc3test) | the clock of the MBC3 | Unlicense | picture, for each of three tests chosen with the buttons |
 | [`scribbltests`](https://github.com/Hacktix/scribbltests) | the scroll, LYC and the window | MIT | picture, after 10 frames; 270 for `statcount-auto`. `fairylake`, `statcount` and `winpos` have no picture |
 | [`strikethrough`](https://github.com/Hacktix/strikethrough.gb) | a strange behaviour of OAM DMA | MIT | picture, after half a second |
@@ -187,7 +187,7 @@ and others.
 | `mooneye-test-suite/acceptance`: `oam_dma_start`, `oam_dma_timing`, `oam_dma_restart`, `oam_dma/basic`, `oam_dma/reg_read`, `bits/mem_oam` | DMG | passes | 13 | |
 | `mooneye-test-suite/acceptance/oam_dma/sources-GS.gb` | DMG | passes | 17 | |
 | `mooneye-test-suite/emulator-only/mbc5`: all 8 | DMG | passes | 17 | |
-| `mbc3-tester` | DMG | passes | 17 | its ROM has 4 MiB, which only an MBC30 reaches. Its notes say that the picture is ready after 40 frames, and ours is in the 41st. SameBoy goes through the same pictures, one frame later than ours, as its count starts before the first picture (plan 17, decision 4) |
+| `mbc3-tester` | DMG | passes | 17 | its ROM has 4 MiB, which only an MBC30 reaches. Its notes say that the picture is ready after 40 frames, and ours is in the 41st. SameBoy goes through the same pictures (plan 17, decision 4) |
 | `gambatte/oamdma`: 354 of the 393 for the DMG | DMG | passes | 13 | half of them have an MBC5, and run since plan 17 |
 | `gambatte/oamdma`: 26 of `*_busypopFEFF` and `*_busypushFF01` | DMG | passes | 15 | they read or write JOYP |
 | `gambatte/oamdma`: 14 of the 16 `late_sp*` | DMG | passes | 14 | they judge from which dot on, and until which, the PPU finds no object |

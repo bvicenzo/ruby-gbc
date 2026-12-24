@@ -190,12 +190,14 @@ RSpec.describe Ruby::Gbc::Mappers::Mbc5 do
 
       before do
         mapper.write_rom(0x0000, 0x0A)
+        mapper.write_rom(0x4000, 0x05)
+        mapper.write_ram(0xA000, 0x15)
         mapper.write_rom(0x4000, 0x01)
         mapper.write_ram(0xA000, 0x11)
-        mapper.write_rom(0x4000, 0x09)
+        mapper.write_rom(0x4000, 0x0D)
       end
 
-      it('stays in the same bank') { expect(mapper.read_ram(0xA000)).to eq(0x11) }
+      it('stays in the same bank') { expect(mapper.read_ram(0xA000)).to eq(0x15) }
     end
   end
 end

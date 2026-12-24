@@ -76,14 +76,18 @@ RSpec.describe Ruby::Gbc::Mappers::Mbc3 do
     end
 
     context 'when the write is at $6000-$7FFF, the register that latches the clock' do
-      let(:image) { RomImage.build(type: 0x11, length: 65_536, replaced_bytes: { 0x4000 => 0xA1, 0x8000 => 0xA2 }) }
+      let(:image) do
+        RomImage.build(type: 0x12, ram_size: 0x03, length: 65_536, replaced_bytes: { 0x4000 => 0xA1, 0x8000 => 0xA2 })
+      end
 
       before do
+        mapper.write_rom(0x0000, 0x0A)
+        mapper.write_ram(0xA000, 0x10)
         mapper.write_rom(0x6000, 0x02)
         mapper.write_rom(0x7FFF, 0x02)
       end
 
-      it('changes no bank') { expect(mapper.read_rom(0x4000)).to eq(0xA1) }
+      it('changes no bank') { expect([mapper.read_rom(0x4000), mapper.read_ram(0xA000)]).to eq([0xA1, 0x10]) }
     end
   end
 
@@ -157,6 +161,12 @@ RSpec.describe Ruby::Gbc::Mappers::Mbc3 do
 
       # With no clock in the cartridge, only the bits that the RAM needs are connected. SameBoy does the same
       # (https://github.com/LIJI32/SameBoy/blob/master/Core/memory.c, read_mbc_ram).
+      context 'and a bank was chosen, but it was never enabled' do
+        before { mapper.write_rom(0x4000, 0x01) }
+
+        it { expect(mapper.read_ram(0xA000)).to eq(0xFF) }
+      end
+
       context 'and a register of the clock is chosen, though there is none' do
         before do
           mapper.write_rom(0x0000, 0x0A)
@@ -172,6 +182,42 @@ RSpec.describe Ruby::Gbc::Mappers::Mbc3 do
 
         it('creates no object') { expect { mapper.read_ram(0xA000) }.to allocate_nothing }
       end
+    end
+
+    # Pokémon Red has this type.
+    context 'when the cartridge has a battery, but no clock' do
+      let(:image) { RomImage.build(type: 0x13, ram_size: 0x03) }
+
+      before do
+        mapper.write_rom(0x0000, 0x0A)
+        mapper.write_ram(0xA000, 0x10)
+        mapper.write_rom(0x4000, 0x08)
+      end
+
+      it('has a bank of the RAM where the clock would be') { expect(mapper.read_ram(0xA000)).to eq(0x10) }
+    end
+
+    context 'when the cartridge has a clock and 2 KiB of RAM' do
+      let(:image) { RomImage.build(type: 0x10, ram_size: 0x01) }
+
+      before do
+        mapper.write_rom(0x0000, 0x0A)
+        mapper.write_ram(0xA000, 0x42)
+      end
+
+      it('repeats it in the window') { expect(mapper.read_ram(0xA800)).to eq(0x42) }
+    end
+
+    context 'when the cartridge has a clock and 8 KiB of RAM' do
+      let(:image) { RomImage.build(type: 0x10, ram_size: 0x02) }
+
+      before do
+        mapper.write_rom(0x0000, 0x0A)
+        mapper.write_ram(0xA000, 0x42)
+        mapper.write_rom(0x4000, 0x03)
+      end
+
+      it('starts again from the first bank') { expect(mapper.read_ram(0xA000)).to eq(0x42) }
     end
 
     # The clock comes in plan 30. Until then it is stopped at 0.
@@ -210,18 +256,49 @@ RSpec.describe Ruby::Gbc::Mappers::Mbc3 do
         it { expect(mapper.read_ram(0xA000)).to eq(0x00) }
       end
 
-      # SameBoy gives $FF for the numbers with neither RAM nor clock.
+      # On SameBoy, what the wires had before, which soon becomes $FF (plans/17-mbc3-and-mbc5.md, decision 5).
       context 'and the number is past the last register of the clock' do
         before { mapper.write_rom(0x4000, 0x0D) }
 
         it { expect(mapper.read_ram(0xA000)).to eq(0xFF) }
       end
 
-      context 'and the number is past the last bank of the RAM' do
+      context 'and the number is past the last bank that the chip reaches' do
         before { mapper.write_rom(0x4000, 0x04) }
 
         it { expect(mapper.read_ram(0xA000)).to eq(0xFF) }
       end
+
+      # The register has 4 bits (https://github.com/LIJI32/SameBoy/blob/master/Core/gb.h, mbc3).
+      context 'and the 4 high bits of the number are on' do
+        before { mapper.write_rom(0x4000, 0xF0) }
+
+        it('ignores them') { expect(mapper.read_ram(0xA000)).to eq(0x10) }
+      end
+    end
+
+    context 'when the cartridge has a clock, 32 KiB of RAM and a ROM that only an MBC30 reaches' do
+      let(:image) { RomImage.build(type: 0x10, ram_size: 0x03, rom_size: 0x07, length: 0x40_0000) }
+
+      before do
+        mapper.write_rom(0x0000, 0x0A)
+        mapper.write_ram(0xA000, 0x10)
+        mapper.write_rom(0x4000, 0x04)
+      end
+
+      it('starts again from the first bank') { expect(mapper.read_ram(0xA000)).to eq(0x10) }
+    end
+
+    # More than any chip of this family reaches, so the header is wrong.
+    context 'when the cartridge has a clock and 128 KiB of RAM' do
+      let(:image) { RomImage.build(type: 0x10, ram_size: 0x04) }
+
+      before do
+        mapper.write_rom(0x0000, 0x0A)
+        mapper.write_rom(0x4000, 0x0D)
+      end
+
+      it('has no bank past the clock') { expect(mapper.read_ram(0xA000)).to eq(0xFF) }
     end
 
     # Pan Docs: the MBC30 has 64 KiB of RAM, which are 8 banks.
@@ -232,9 +309,12 @@ RSpec.describe Ruby::Gbc::Mappers::Mbc3 do
         mapper.write_rom(0x0000, 0x0A)
         mapper.write_rom(0x4000, 0x07)
         mapper.write_ram(0xA000, 0x17)
+        mapper.write_rom(0x4000, 0x03)
+        mapper.write_ram(0xA000, 0x13)
+        mapper.write_rom(0x4000, 0x07)
       end
 
-      it('has the eighth bank') { expect(mapper.read_ram(0xA000)).to eq(0x17) }
+      it('has the eighth bank, which is not the fourth') { expect(mapper.read_ram(0xA000)).to eq(0x17) }
     end
   end
 end

@@ -32,9 +32,8 @@ module TestRoms
       'bully/' => 30,
       'gambatte/' => 15,
       'little-things-gb/' => 30,
-      # Its notes say "after first 40 frames". The last bank is written right after the fortieth, and is on the screen in
-      # the next. SameBoy goes through the same pictures
-      # (plans/17-mbc3-and-mbc5.md, decision 4).
+      # Its notes say "after first 40 frames". The last bank gets its tick right after the fortieth, so it is on the
+      # screen in the next. SameBoy goes through the same pictures (plans/17-mbc3-and-mbc5.md, decision 4).
       'mbc3-tester/' => 41,
       'scribbltests/statcount/' => 270,
       'scribbltests/' => 10,
