@@ -49,6 +49,11 @@ Out: the CGB's differences (plan 26).
   not know why. No picture judges that. With WX = 0 all the time the rule does not apply, and `m3_window_timing_wx_0`
   shows it.
 - No picture judges the dot in which a line is compared with WY, which is the 1 of SameBoy.
+- Plan 13 left what the objects do to the time of a line, and what depends on it: all of Mealybug's pictures with
+  objects, Gambatte's `*spx*` pictures, and 45 of its `sprites` ROMs. So do writes to LCDC and to the palettes of the
+  objects in the middle of a line, and what the PPU reads if an OAM DMA runs in mode 3 (`strikethrough`, which differs
+  in 7 pixels; [OAM DMA](https://gbdev.io/pandocs/OAM_DMA_Transfer.html)). Gambatte's `oamdma/late_sp*` judge from which
+  dot on the PPU finds no object.
 - Gambatte's `window/arg/late_wy_*` judge the exact dot at which WY counts, through the length of mode 3.
 
 ## Tasks

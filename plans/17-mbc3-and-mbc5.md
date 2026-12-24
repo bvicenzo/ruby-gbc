@@ -42,6 +42,7 @@ Out: the clock (plan 30), rumble (ignored, a known gap), MBC2 and the rarer mapp
 ## Acceptance criteria
 
 - [ ] The 8 ROMs of Mooneye's `emulator-only/mbc5` pass.
+- [ ] Mooneye's `acceptance/oam_dma/sources-GS` passes. It was left by plan 13 because its cartridge has an MBC5.
 - [ ] `mbc3-tester` matches its DMG picture after 40 frames.
 - [ ] Each DMG reference game present in `roms/` reaches its title screen headless.
 
