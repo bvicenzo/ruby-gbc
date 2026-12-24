@@ -8,6 +8,7 @@ module Ruby
       # Runs a console for a frontend, frame by frame. A frontend is any object that answers:
       #
       # - `closed?`: whether to stop, asked before each frame;
+      # - `paused?`: whether the console stands still. If so, it is given the same picture again;
       # - `buttons`: those that are held during the next frame, as the number that `Console#buttons=` takes;
       # - `present(frame_buffer)`: takes the picture of the frame that has just ended, which is valid until the next one
       #   ends (docs/architecture.md, Frame buffer contract).
@@ -26,9 +27,12 @@ module Ruby
         def run
           frames = 0
           until @frontend.closed?
-            @jit.start if frames == INTERPRETED_FRAMES
-            run_frame
-            frames += 1
+            unless @frontend.paused?
+              @jit.start if frames == INTERPRETED_FRAMES
+              run_frame
+              frames += 1
+            end
+            @frontend.present(@console.frame_buffer)
           end
         end
 
@@ -37,7 +41,6 @@ module Ruby
         def run_frame
           @console.buttons = @frontend.buttons
           @console.run_frame
-          @frontend.present(@console.frame_buffer)
         end
       end
     end

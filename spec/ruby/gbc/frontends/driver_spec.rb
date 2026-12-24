@@ -24,7 +24,7 @@ RSpec.describe Ruby::Gbc::Frontends::Driver do
     end
 
     context 'when the frontend closes after one frame' do
-      let(:frontend) { instance_double(Ruby::Gbc::Frontends::Headless, buttons: 0b1000, present: nil) }
+      let(:frontend) { instance_double(Ruby::Gbc::Frontends::Headless, buttons: 0b1000, present: nil, paused?: false) }
 
       before { allow(frontend).to receive(:closed?).and_return(false, true) }
 
@@ -38,7 +38,7 @@ RSpec.describe Ruby::Gbc::Frontends::Driver do
     end
 
     context 'when the buttons change from one frame to the next' do
-      let(:frontend) { instance_double(Ruby::Gbc::Frontends::Headless, present: nil) }
+      let(:frontend) { instance_double(Ruby::Gbc::Frontends::Headless, present: nil, paused?: false) }
 
       before do
         allow(frontend).to receive(:closed?).and_return(false, false, true)
@@ -50,6 +50,51 @@ RSpec.describe Ruby::Gbc::Frontends::Driver do
 
         expect(console).to have_received(:buttons=).with(0b0001).ordered
         expect(console).to have_received(:buttons=).with(0b1000).ordered
+      end
+    end
+
+    context 'when the frontend is paused' do
+      let(:frontend) { instance_double(Ruby::Gbc::Frontends::Headless, present: nil, paused?: true) }
+
+      before { allow(frontend).to receive(:closed?).and_return(false, false, true) }
+
+      it 'hands the same picture over, and runs nothing', :aggregate_failures do
+        driver.run
+
+        expect(console).not_to have_received(:run_frame)
+        expect(frontend).to have_received(:present).with(:the_picture).twice
+      end
+    end
+
+    # A pause counts for nothing: neither to start the JIT before its time, nor to miss it.
+    context 'when the frontend is paused between two frames, and closes before the frame 61' do
+      let(:frontend) { instance_double(Ruby::Gbc::Frontends::Headless, buttons: 0, present: nil) }
+
+      before do
+        allow(frontend).to receive(:closed?).and_return(*Array.new(70, false), true)
+        allow(frontend).to receive(:paused?).and_return(false, *Array.new(10, true), false)
+      end
+
+      it 'does not start the JIT', :aggregate_failures do
+        driver.run
+
+        expect(console).to have_received(:run_frame).exactly(60).times
+        expect(jit).not_to have_received(:start)
+      end
+    end
+
+    context 'when the frontend is paused as the frame 61 comes, and then goes on' do
+      let(:frontend) { instance_double(Ruby::Gbc::Frontends::Headless, buttons: 0, present: nil) }
+
+      before do
+        allow(frontend).to receive(:closed?).and_return(*Array.new(71, false), true)
+        allow(frontend).to receive(:paused?).and_return(*Array.new(60, false), *Array.new(10, true), false)
+      end
+
+      it 'starts the JIT once' do
+        driver.run
+
+        expect(jit).to have_received(:start).once
       end
     end
 

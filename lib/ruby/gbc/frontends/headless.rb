@@ -21,6 +21,8 @@ module Ruby
 
         def closed? = @presented >= @frames
 
+        def paused? = false
+
         def buttons = @script.buttons_at(@presented)
 
         def present(frame_buffer)
