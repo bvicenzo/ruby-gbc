@@ -105,6 +105,31 @@ the read, counted from the one in which LY changes.
 2. **When Pan Docs and TCAGBD differ by some dots, the ROM decides**, and it is recorded here.
 3. **The position is kept in steps of a machine cycle**, since no read can see less in normal speed. What depends on a
    single dot, such as the length of mode 3 with a scroll, is for plan 14.
+4. **The interrupts keep single dots**, because a CPU at rest looks in the middle of a machine cycle. Where SameBoy and
+   the ROMs differ, the ROM won: line 153 is compared with LYC in the same dot as any other line (Gambatte's
+   `lyc153_late_ff45_enable_3`), and the call of a handler discards the request 3 dots after its last access, not 2
+   (`late_m0irq_retrigger_2`).
+5. **With the LCD off, the wire of STAT keeps only its part of LYC**, with the bit retained (Gambatte's
+   `lcdoff_lycirqen_1` to `_4`).
+
+## Where the work stopped (2026-12-24)
+
+Written and green: the PPU without pixels, its wiring, `run_frame`, the runner that reads GBMicrotest's answer
+(`HighRamValue`) and `RomFamily`, which runs the ROMs whose names start alike. Tried by hand, with scripts outside the
+repository:
+
+- Mooneye `acceptance/ppu` passes, but for `hblank_ly_scx_timing-GS` and `intr_2_mode0_timing_sprites`, which need the
+  length of mode 3 (plan 14). The four ROMs that waited for a VBlank and Blargg's `halt_bug` pass.
+- GBMicrotest: 393 of 513. 32 give no answer in high RAM, or need more frames than the 8 of that run. The failures are
+  of plan 13 (OAM DMA), plan 14 (scroll, window, objects) and the joypad, and two that cannot pass:
+  `stat_write_glitch_l154_d` leaves VBlank's request in IF and expects none, and `halt_op_dupe_delay` expects a DIV of
+  `$55` that its own length does not allow.
+- Gambatte: what fails in its folders about the picture's timing is for plan 14, but for the two
+  `lyc147*_push_m1irq_late_enable`, which put the stack in the wave RAM of the sound.
+
+Left: examples in `console_test_roms_spec.rb` for these ROMs, `docs/test-roms.md`, `docs/architecture.md` (decisions 8,
+29 and 31, clock model), the glossary, the benchmark after `LineCounter` went away, the independent review, and the pull
+request.
 
 ## References
 
