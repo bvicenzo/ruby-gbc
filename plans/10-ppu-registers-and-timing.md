@@ -1,6 +1,6 @@
 # 10 — PPU registers and timing
 
-**Status:** pending
+**Status:** in progress (base d91e6b8)
 **Depends on:** [07](07-timer-and-divider.md)
 **Loop:** plan loop, correctness loop
 
@@ -32,6 +32,28 @@ In: `Ppu`, `Ppu::FrameTiming`, `Ppu::StatInterrupt`, `Ppu::VideoMemory`, `Ppu::O
 `$FF40-$FF4B` except DMA, `Console#run_frame`, the post-boot state of the PPU.
 Out: pixels (plans 11 to 13), mode 3 longer than its minimum (plan 14), the OAM corruption bug (backlog).
 
+## What happens in a line
+
+The CPU looks at the PPU once in a machine cycle, so what matters is what each of its reads sees. This table is what
+Mooneye's `lcdon_timing-GS` and `lcdon_write_timing-GS` expect, and it agrees with TCAGBD 8.8 to 8.11. "Dot" is that of
+the read, counted from the one in which LY changes.
+
+| | Lines 1 to 143 | Line 0 | The first line after the LCD is turned on |
+|---|---|---|---|
+| Mode 2 in STAT | 4 to 80 | 4 to 80 | never: it says 0 |
+| Mode 3 in STAT | 84 to 252 | 84 to 252 | 84 to 252 |
+| LY = LYC is compared with | nothing at 0, LY from 4 | 0 | 0 |
+| OAM cannot be read | 0 to 252 | 0 to 252 | 84 to 252 |
+| OAM cannot be written | 4 to 76, and 84 to 252 | the same | 84 to 252 |
+| VRAM cannot be read | 80 to 252 | 80 to 252 | 84 to 252 |
+| VRAM cannot be written | 84 to 252 | 84 to 252 | 84 to 252 |
+
+- Turning the LCD on is dot 4 of line 0: the first line is 4 dots shorter.
+- Line 144 says mode 0 at dot 0 and mode 1 from 4 on. VBlank is requested at 4.
+- Line 153 says LY 153 at dot 0, and 0 from 4 on. LYC is compared with 153 at 4, with nothing at 0 and 8, and with 0 from
+  12 on.
+- STAT's mode 2 interrupt comes at dot 0 in lines 1 to 143, at 4 in line 0, and also at 4 in line 144.
+
 ## Design notes
 
 - Position is arithmetic: dots since the LCD was turned on give the line and the dot. Reading LY or STAT computes them
@@ -41,7 +63,10 @@ Out: pixels (plans 11 to 13), mode 3 longer than its minimum (plan 14), the OAM 
 - Mode 3 lasts 172 dots here, behind a method that plan 14 replaces.
 - `Ppu::VideoMemory` and `Ppu::ObjectMemory` take the place of `Bus::Unmapped`, which answers for `$8000-$9FFF` and
   `$FE00-$FEFF` since plan 02.
-- `run_frame` returns at VBlank. With the LCD off there is none, so it returns after 70 224 dots.
+- The level of the STAT line is a function of the position and of the registers, so nothing has to be done at each dot: at
+  each deadline the PPU looks whether the line has just gone up.
+- `run_frame` returns at VBlank. With the LCD off there is none, so it returns after 70 224 dots. The PPU counts the
+  frames that ended, and always has a deadline, so a CPU at rest gets there too.
 
 ## Tasks
 
@@ -52,6 +77,10 @@ Out: pixels (plans 11 to 13), mode 3 longer than its minimum (plan 14), the OAM 
   ([Memory Map](https://gbdev.io/pandocs/Memory_Map.html)), in place of the `$FF` that `bus_spec.rb` expects since plan
   02; the Color's values are for plan 25
 - [ ] The registers, LCD on and off, the first line after turning it on
+- [ ] When a CPU at rest looks at the interrupts: 2 dots after the cycle starts, as SameBoy does on the DMG. The timer's
+  requests come at the end of a machine cycle and the PPU's before its middle, which is why `HALT` and `NOP` take the
+  same time until a VBlank and not until the timer (plan 07, decision 6)
+- [ ] Where in the frame the boot ROM leaves the PPU, measured by GBMicrotest's `poweron_*`
 - [ ] Deadlines and `Console#run_frame`
 
 ## Acceptance criteria
@@ -63,15 +92,19 @@ Out: pixels (plans 11 to 13), mode 3 longer than its minimum (plan 14), the OAM 
   a VBlank, and so does Blargg's `halt_bug.gb`. The last one of Mooneye wants `HALT` and `NOP` to take the same time
   until a VBlank, while with the timer `HALT` takes one machine cycle more (plan 07, decision 6), so the dot in which
   the PPU requests its interrupts matters.
+- [ ] GBMicrotest's ROMs about LY, LYC, STAT, the locks and the interrupts pass, or have a recorded reason. The runner
+  learns to read their answer, which they leave in high RAM.
 - [ ] `TestRoms::LineCounter`, which stands for LY since plan 06, goes away.
 - [ ] A polling loop on LY triggers no drawing work, shown by a spec.
 - [ ] `run_frame` always ends, with the LCD off too.
 
-## Open decisions
+## Decisions
 
-1. Frame boundaries with the LCD off. Recommendation: as above, and the frame shown is blank.
-2. Which source wins when Pan Docs and TCAGBD differ by some dots. Recommendation: the ROM decides, and the plan records
-   it.
+1. **With the LCD off a frame ends every 70 224 dots**, and it is blank. A frame in which the LCD is turned on again ends
+   at the next VBlank, so it can be longer.
+2. **When Pan Docs and TCAGBD differ by some dots, the ROM decides**, and it is recorded here.
+3. **The position is kept in steps of a machine cycle**, since no read can see less in normal speed. What depends on a
+   single dot, such as the length of mode 3 with a scroll, is for plan 14.
 
 ## References
 
