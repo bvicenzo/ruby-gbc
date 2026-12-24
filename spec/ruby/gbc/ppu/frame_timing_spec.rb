@@ -170,7 +170,7 @@ RSpec.describe Ruby::Gbc::Ppu::FrameTiming do
     context 'when the LCD has just been turned on' do
       before { timing.start(1000) }
 
-      it('is until mode 3') { expect(timing).to be_object_memory_writable(1000 + 79) }
+      it('is until mode 3') { expect(timing).to be_object_memory_writable(1000 + 10) }
     end
 
     context 'when the LCD is off' do
@@ -194,6 +194,15 @@ RSpec.describe Ruby::Gbc::Ppu::FrameTiming do
 
     context 'when it is VBlank' do
       it { expect(timing).to be_video_memory_readable((144 * 456) + 100) }
+    end
+
+    context 'when the LCD has just been turned on' do
+      before { timing.start(1000) }
+
+      it 'is until mode 3', :aggregate_failures do
+        expect(timing).to be_video_memory_readable(1000 + 79)
+        expect(timing).not_to be_video_memory_readable(1000 + 80)
+      end
     end
 
     context 'when the LCD is off' do

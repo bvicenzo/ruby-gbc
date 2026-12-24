@@ -7,8 +7,8 @@ module TestRoms
     # Half a second of the console. The longest ROM of GBMicrotest takes 23 frames.
     LIMIT_IN_FRAMES = 30
 
-    def initialize(pattern, directory: DIRECTORY, limit_in_frames: LIMIT_IN_FRAMES)
-      @paths = Dir.glob(pattern, base: directory).map { |path| File.join(directory, path) }
+    def initialize(*patterns, directory: DIRECTORY, limit_in_frames: LIMIT_IN_FRAMES)
+      @paths = Dir.glob(patterns, base: directory).map { |path| File.join(directory, path) }
       @limit_in_frames = limit_in_frames
     end
 

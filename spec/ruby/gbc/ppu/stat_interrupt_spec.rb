@@ -3,9 +3,10 @@
 # The register STAT, and the interrupt that its sources share: https://gbdev.io/pandocs/STAT.html and
 # https://gbdev.io/pandocs/Interrupt_Sources.html#int-48--stat-interrupt.
 #
-# The machine cycle of each request is that of TCAGBD, 8.9 to 8.11
-# (https://github.com/AntonioND/giibiiadvance/blob/master/docs/TCAGBD.pdf). The dot within it is that of SameBoy
-# (https://github.com/LIJI32/SameBoy/blob/master/Core/display.c), which only a CPU at rest can tell.
+# The machine cycle of the requests of LYC, mode 1 and mode 2 is that of TCAGBD, 8.9 to 8.11
+# (https://github.com/AntonioND/giibiiadvance/blob/master/docs/TCAGBD.pdf), but for mode 2 in VBlank (plan 10,
+# decision 6). For mode 0, and for the dot within the cycle, the source is SameBoy
+# (https://github.com/LIJI32/SameBoy/blob/master/Core/display.c), corrected by the test ROMs (plan 10, decision 4).
 RSpec.describe Ruby::Gbc::Ppu::StatInterrupt do
   describe '#read' do
     subject(:stat) { described_class.new(timing:, interrupts: Ruby::Gbc::InterruptController.new) }
@@ -209,6 +210,20 @@ RSpec.describe Ruby::Gbc::Ppu::StatInterrupt do
         expect(interrupts.read(0xFF0F)).to eq(0b1110_0010)
         interrupts.write(0xFF0F, 0)
         stat.catch_up(70_224 + (144 * 456) + 4)
+        expect(interrupts.read(0xFF0F)).to eq(0b1110_0000)
+      end
+    end
+
+    # Gambatte's `lcdirq_precedence/m2irq_ly00_lcdstat30` judges it.
+    context 'when line 0 starts after VBlank, with the sources of modes 1 and 2' do
+      before do
+        stat.write(150 * 456, 0b0011_0000)
+        interrupts.write(0xFF0F, 0)
+      end
+
+      it 'requests nothing, because mode 1 holds until mode 2 does' do
+        stat.catch_up(70_224 + 4)
+
         expect(interrupts.read(0xFF0F)).to eq(0b1110_0000)
       end
     end
@@ -429,6 +444,25 @@ RSpec.describe Ruby::Gbc::Ppu::StatInterrupt do
       end
 
       it 'requests nothing, because the line stays high' do
+        stat.lcd_started(2000)
+
+        expect(interrupts.read(0xFF0F)).to eq(0b1110_0000)
+      end
+    end
+
+    # The bit of STAT is off in that moment, and the wire still holds the last comparison, as in SameBoy, which keeps
+    # the two apart. No test ROM is known to judge it.
+    context 'when the LCD went off just after the line of LYC' do
+      before do
+        stat.catch_up((2 * 456) + 2)
+        stat.lcd_stopped(3 * 456)
+        timing.stop
+        interrupts.write(0xFF0F, 0)
+        stat.compare_with(2000, 0)
+        timing.start(2000)
+      end
+
+      it 'requests nothing, because the wire stays high' do
         stat.lcd_started(2000)
 
         expect(interrupts.read(0xFF0F)).to eq(0b1110_0000)

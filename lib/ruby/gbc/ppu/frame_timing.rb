@@ -10,7 +10,7 @@ module Ruby
       # The CPU looks at the PPU only at the end of a machine cycle, so every limit is a multiple of 4 dots. They come
       # from Mooneye's `lcdon_timing-GS` and `lcdon_write_timing-GS`
       # (https://github.com/Gekkio/mooneye-test-suite/tree/main/acceptance/ppu) and from TCAGBD, 8.8 to 8.11
-      # (https://github.com/AntonioND/giibiiadvance/blob/master/docs/TCAGBD.pdf), which agree. The plan 10 has the table.
+      # (https://github.com/AntonioND/giibiiadvance/blob/master/docs/TCAGBD.pdf), which agree. Plan 10 has the table.
       class FrameTiming
         DOTS_PER_LINE = 456
         LINES_PER_FRAME = 154

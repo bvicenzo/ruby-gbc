@@ -41,7 +41,7 @@ module Ruby
         # The line 0 starts to be compared with LYC in the line before.
         FIRST_LINE_START_IN_LAST_LINE = 12
 
-        # Mode 2 holds until here, and not while STAT says it.
+        # Mode 2 only holds for a moment, and not while STAT says it. In most lines it is over here.
         OBJECT_SCAN_PULSE_END = 4
 
         VBLANK_POSITION = (FrameTiming::VISIBLE_LINES * FrameTiming::DOTS_PER_LINE) + VBLANK_START
@@ -66,12 +66,14 @@ module Ruby
           @line_still_compared = 0
           # The bit of STAT that says so. It stays as it was while the LCD is off.
           @same_line_when_stopped = false
+          # So does the part of the wire that comes from it: the source of LYC, or nothing.
+          @source_when_stopped = 0
         end
 
         def read(dot)
           same_line = @timing.running? ? @timing.compared_line(dot) == @compared_line : @same_line_when_stopped
 
-          UNUSED_BIT | @sources | (same_line ? SAME_LINE : 0) | @timing.mode(dot)
+          UNUSED_BIT | @sources | (same_line ? SAME_LINE : 0) | @timing.mode(dot) # glossary: bits-on
         end
 
         # On the first model any write selects every source for a moment, so it can request the interrupt whatever the
@@ -79,7 +81,7 @@ module Ruby
         # does in the same dot: when a line starts, it still finds mode 0.
         def write(dot, value)
           request if !high?(dot - 1) && holding_sources(dot - 1) != 0
-          @sources = value & SOURCES_MASK
+          @sources = value & SOURCES_MASK # glossary: keep-bits
           find_deadline(dot)
         end
 
@@ -95,15 +97,17 @@ module Ruby
           find_deadline(dot)
         end
 
-        # Called just before the PPU stops: the bit of LYC stays as it is, with its part of the wire.
+        # Called just before the PPU stops. The bit of LYC and its part of the wire stay as they are. They differ in the
+        # moment in which nothing is compared.
         def lcd_stopped(dot)
+          @source_when_stopped = holding_sources(dot) & LINE_SOURCE # glossary: keep-bits
           @same_line_when_stopped = @timing.compared_line(dot) == @compared_line
           @deadline = NEVER
         end
 
         # Called just after the PPU starts.
         def lcd_started(dot)
-          was_high = @same_line_when_stopped && (@sources & LINE_SOURCE) != 0 # glossary: flag-set
+          was_high = (@sources & @source_when_stopped) != 0 # glossary: flag-set
           request if !was_high && high?(dot)
           find_deadline(dot)
         end
@@ -125,7 +129,7 @@ module Ruby
 
         # Which of the four hold, whether or not they are selected.
         def holding_sources(dot)
-          return @same_line_when_stopped ? LINE_SOURCE : 0 unless @timing.running?
+          return @source_when_stopped unless @timing.running?
 
           position = @timing.position(dot + DOTS_AHEAD)
           line = position / FrameTiming::DOTS_PER_LINE
@@ -133,14 +137,17 @@ module Ruby
           mode_source = mode_source(line, dot_in_line)
 
           compared_with = dot == @unnoticed_at ? @line_still_compared : @compared_line
-          line_on_the_wire(line, dot_in_line) == compared_with ? mode_source | LINE_SOURCE : mode_source
+          return mode_source unless line_on_the_wire(line, dot_in_line) == compared_with
+
+          mode_source | LINE_SOURCE # glossary: bits-on
         end
 
         def mode_source(line, dot_in_line)
           return source_in_vblank(line, dot_in_line) if line >= FrameTiming::VISIBLE_LINES
           return HBLANK_SOURCE if dot_in_line >= HBLANK_START
           return 0 if dot_in_line >= OBJECT_SCAN_PULSE_END
-          # Until the change is over, the mode of the line before still holds.
+          # Until the change, the mode of the line before still holds. In line 0 mode 2 is only an instant, right at the
+          # end of mode 1: it requests its interrupt, and nobody can find the wire high because of it.
           return VBLANK_SOURCE if line.zero?
 
           dot_in_line >= OBJECT_SCAN_START ? OBJECT_SCAN_SOURCE : HBLANK_SOURCE

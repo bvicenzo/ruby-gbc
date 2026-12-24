@@ -18,12 +18,16 @@ module Ruby
       # Where the frame is when the console hands over to the game, in dots from the start of line 0: near the end of
       # VBlank, in the line 153. It is the only position that suits the 44 ROMs of GBMicrotest that measure it, named
       # `poweron_ly`, `poweron_stat`, `poweron_oam` and `poweron_vram` (https://github.com/aappleby/GBMicrotest).
-      PICTURE_POSITION_AFTER_BOOT = (153 * Ppu::FrameTiming::DOTS_PER_LINE) + 396
+      PICTURE_POSITION_AFTER_BOOT = (Ppu::FrameTiming::LAST_LINE * Ppu::FrameTiming::DOTS_PER_LINE) + 396
 
       # The registers of the PPU that are not 0 then
       # (https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers). The boot ROM does not write the palettes of
       # the objects, which have no fixed value there; GBMicrotest's `poweron_obp0_000` and `poweron_obp1_000` expect $FF.
-      PICTURE_REGISTERS_AFTER_BOOT = { 0xFF40 => 0x91, 0xFF47 => 0xFC, 0xFF48 => 0xFF, 0xFF49 => 0xFF }.freeze
+      PICTURE_REGISTERS_AFTER_BOOT = {
+        Ppu::LCD_CONTROL => 0x91,
+        Ppu::BACKGROUND_PALETTE => 0xFC,
+        **Ppu::OBJECT_PALETTES.to_h { |address| [address, 0xFF] }
+      }.freeze
 
       # What the boot ROM leaves in the CPU when it hands over to the game
       # (https://gbdev.io/pandocs/Power_Up_Sequence.html#cpu-registers, the column DMG).

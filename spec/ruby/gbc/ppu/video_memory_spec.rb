@@ -40,5 +40,17 @@ RSpec.describe Ruby::Gbc::Ppu::VideoMemory do
         expect(video_memory.read(0x8000)).to eq(0x00)
       end
     end
+
+    # The last machine cycle before mode 3, in which only writes get through.
+    context 'when the PPU has already stopped the reads, and not the writes' do
+      before { allow(clock).to receive(:elapsed_dots).and_return(456 + 80) }
+
+      it 'changes the memory' do
+        video_memory.write(0x8000, 0x12)
+        allow(clock).to receive(:elapsed_dots).and_return(456 + 300)
+
+        expect(video_memory.read(0x8000)).to eq(0x12)
+      end
+    end
   end
 end

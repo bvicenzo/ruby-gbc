@@ -17,6 +17,9 @@ module Ruby
       FIRST_REGISTER = 0xFF40
       LAST_REGISTER = 0xFF4B
       OAM_DMA = 0xFF46
+      # https://gbdev.io/pandocs/Palettes.html: that of the background, and the two of the objects.
+      BACKGROUND_PALETTE = 0xFF47
+      OBJECT_PALETTES = [0xFF48, 0xFF49].freeze
       ADDRESSES = ([*FIRST_REGISTER..LAST_REGISTER] - [OAM_DMA]).freeze
 
       # The bit of LCDC that turns the screen and the PPU on.

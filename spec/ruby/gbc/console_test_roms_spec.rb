@@ -520,8 +520,8 @@ RSpec.describe Ruby::Gbc::Console do
     ) do
       subject(:family) do
         TestRoms::RomFamily.new(
-          'gbmicrotest/poweron_{bgp,dma,if,lcdc,ly,lyc,oam,obp0,obp1,scx,scy,stat,vram,wx,' \
-          'wy}_*.gb'
+          'gbmicrotest/poweron_{bgp,dma,if,lcdc,obp0,obp1,scx,scy,wx,wy}_*.gb',
+          'gbmicrotest/poweron_{ly,lyc,oam,stat,vram}_*.gb'
         )
       end
 
@@ -582,8 +582,8 @@ RSpec.describe Ruby::Gbc::Console do
     ) do
       subject(:family) do
         TestRoms::RomFamily.new(
-          'gbmicrotest/{hblank_int_{di,if,l}*,hblank_int_scx0*,int_hblank_{halt,incs,' \
-          'nops}_scx0*}.gb'
+          'gbmicrotest/hblank_int_{di,if,l,scx0}*.gb',
+          'gbmicrotest/int_hblank_{halt,incs,nops}_scx0*.gb'
         )
       end
 
@@ -602,8 +602,8 @@ RSpec.describe Ruby::Gbc::Console do
     context 'when it runs the ROMs of GBMicrotest about HALT', test_rom: 'gbmicrotest/halt_bug.gb' do
       subject(:family) do
         TestRoms::RomFamily.new(
-          'gbmicrotest/{halt_bug,halt_op_dupe,int_hblank_halt_bug*,' \
-          'is_if_set_during_ime0}.gb'
+          'gbmicrotest/{halt_bug,halt_op_dupe,is_if_set_during_ime0}.gb',
+          'gbmicrotest/int_hblank_halt_bug*.gb'
         )
       end
 
@@ -616,9 +616,11 @@ RSpec.describe Ruby::Gbc::Console do
     ) do
       subject(:family) do
         TestRoms::RomFamily.new(
-          'mooneye-test-suite-wilbertpol/acceptance/gpu/{intr_[012]_timing,intr_1_2_timing-GS,intr_2_0_timing,' \
-          'intr_2_mode0_timing,intr_2_mode0_scx[1238]_timing_nops,intr_2_mode3_timing,intr_2_oam_ok_timing,' \
-          'lcdon_mode_timing,stat_irq_blocking,stat_write_if-GS,vblank_if_timing,vblank_stat_intr-GS}.gb',
+          'mooneye-test-suite-wilbertpol/acceptance/gpu/intr_{[012]_timing,1_2_timing-GS,2_0_timing}.gb',
+          'mooneye-test-suite-wilbertpol/acceptance/gpu/intr_2_{mode3_timing,oam_ok_timing}.gb',
+          'mooneye-test-suite-wilbertpol/acceptance/gpu/intr_2_mode0_{timing,scx[1238]_timing_nops}.gb',
+          'mooneye-test-suite-wilbertpol/acceptance/gpu/{lcdon_mode_timing,stat_irq_blocking,stat_write_if-GS}.gb',
+          'mooneye-test-suite-wilbertpol/acceptance/gpu/{vblank_if_timing,vblank_stat_intr-GS}.gb',
           limit_in_frames: 120
         )
       end
@@ -632,8 +634,8 @@ RSpec.describe Ruby::Gbc::Console do
     ) do
       subject(:family) do
         TestRoms::RomFamily.new(
-          'mooneye-test-suite-wilbertpol/acceptance/gpu/{ly00_01_mode0_2,ly00_mode0_2-GS,ly00_mode1_0-GS,' \
-          'ly00_mode2_3,ly00_mode3_0,ly143_*,ly_*-GS}.gb',
+          'mooneye-test-suite-wilbertpol/acceptance/gpu/{ly00_01_mode0_2,ly00_mode0_2-GS,ly00_mode1_0-GS}.gb',
+          'mooneye-test-suite-wilbertpol/acceptance/gpu/{ly00_mode2_3,ly00_mode3_0,ly143_*,ly_*-GS}.gb',
           limit_in_frames: 120
         )
       end

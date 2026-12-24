@@ -53,6 +53,50 @@ RSpec.describe Ruby::Gbc::Cpu do
       end
     end
 
+    # The last push ends at the dot 20. Gambatte's `irq_precedence/late_m0irq_retrigger_2` judges the 3 dots:
+    # https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests
+    context 'when a device requests the same interrupt again as its handler is called' do
+      subject(:cpu) { described_class.new(bus: FlatBus.new({}), interrupts:, interrupts_enabled: true) }
+
+      let(:device) { instance_double(Ruby::Gbc::Timer, deadline: Ruby::Gbc::NEVER, catch_up: nil) }
+
+      before do
+        interrupts.write(0xFFFF, 0b0_0100)
+        interrupts.write(0xFF0F, 0b0_0100)
+        interrupts.attach(device)
+      end
+
+      context 'and the request comes 3 dots after the last push' do
+        before do
+          allow(device).to receive(:catch_up)
+            .with(23)
+            .and_invoke(->(_dot) { interrupts.request(0b0_0100) }, ->(_dot) {})
+        end
+
+        it 'discards that request too' do
+          cpu.step
+          interrupts.catch_up_devices(23)
+
+          expect(interrupts.pending).to eq(0)
+        end
+      end
+
+      context 'and the request comes later' do
+        before do
+          allow(device).to receive(:catch_up)
+            .with(24)
+            .and_invoke(->(_dot) { interrupts.request(0b0_0100) }, ->(_dot) {})
+        end
+
+        it 'keeps that request' do
+          cpu.step
+          interrupts.catch_up_devices(24)
+
+          expect(interrupts.pending).to eq(0b0_0100)
+        end
+      end
+    end
+
     # The interrupts enabled by EI wait for the instruction after it, which still runs:
     # https://github.com/AntonioND/giibiiadvance/blob/master/docs/TCAGBD.pdf, 4.6.
     context 'when an interrupt is pending, and EI has just run' do
