@@ -1,6 +1,6 @@
 # 10 — PPU registers and timing
 
-**Status:** in progress (base d91e6b8)
+**Status:** done (2026-12-24)
 **Depends on:** [07](07-timer-and-divider.md)
 **Loop:** plan loop, correctness loop
 
