@@ -11,9 +11,12 @@ module Ruby
       # The mapper for a cartridge. Raises Unsupported when we do not have it yet.
       def self.build(cartridge)
         type = cartridge.header.type
-        raise Unsupported, "cartridges of type #{type.name} are not supported yet" unless type.mapper == :rom_only
 
-        type.features.include?(:ram) ? RomAndRam.new(cartridge) : RomOnly.new(cartridge)
+        case type.mapper
+        when :rom_only then type.features.include?(:ram) ? RomAndRam.new(cartridge) : RomOnly.new(cartridge)
+        when :mbc1 then Mbc1.new(cartridge)
+        else raise Unsupported, "cartridges of type #{type.name} are not supported yet"
+        end
       end
     end
   end
@@ -21,3 +24,4 @@ end
 
 require_relative 'mappers/rom_only'
 require_relative 'mappers/rom_and_ram'
+require_relative 'mappers/mbc1'

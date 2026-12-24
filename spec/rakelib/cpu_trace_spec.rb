@@ -52,13 +52,13 @@ RSpec.describe 'rake cpu:trace', type: :task do
 
       context 'but we do not have the mapper of the cartridge' do
         before do
-          File.binwrite(path, RomImage.build(type: 0x01))
+          File.binwrite(path, RomImage.build(type: 0x11))
           stub_const('ENV', { 'ROM' => path, 'COUNT' => '1' })
         end
 
         it 'fails with a sentence that says so' do
           expect { task.invoke }
-            .to fail_the_task.and output("#{path}: cartridges of type MBC1 are not supported yet\n").to_stderr
+            .to fail_the_task.and output("#{path}: cartridges of type MBC3 are not supported yet\n").to_stderr
         end
       end
 
