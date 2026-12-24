@@ -130,6 +130,12 @@ RSpec.describe Ruby::Gbc::Cpu do
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/d8.json'))).to agree_with_the_cpu }
     end
 
+    context 'when the opcode is $D9, RETI', test_rom: 'sm83/d9.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/d9.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/d9.json'))).to agree_with_the_cpu }
+    end
+
     context 'when the opcode is $DA, JP C, nn', test_rom: 'sm83/da.json' do
       it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/da.json'))).to agree_with_the_cpu }
 
@@ -166,10 +172,22 @@ RSpec.describe Ruby::Gbc::Cpu do
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/ef.json'))).to agree_with_the_cpu }
     end
 
+    context 'when the opcode is $F3, DI', test_rom: 'sm83/f3.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/f3.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/f3.json'))).to agree_with_the_cpu }
+    end
+
     context 'when the opcode is $F7, RST $30', test_rom: 'sm83/f7.json' do
       it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/f7.json'))).to agree_with_the_cpu }
 
       it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/f7.json'))).to agree_with_the_cpu }
+    end
+
+    context 'when the opcode is $FB, EI', test_rom: 'sm83/fb.json' do
+      it('agrees with 20 cases') { expect(Sm83Cases.sample(test_rom_path('sm83/fb.json'))).to agree_with_the_cpu }
+
+      it('agrees with all cases', :slow) { expect(Sm83Cases.load(test_rom_path('sm83/fb.json'))).to agree_with_the_cpu }
     end
 
     context 'when the opcode is $FF, RST $38', test_rom: 'sm83/ff.json' do
@@ -306,6 +324,65 @@ RSpec.describe Ruby::Gbc::Cpu do
 
           expect(cpu.registers).to eq(registers.with(program_counter: 0xC0FE))
         end
+      end
+    end
+
+    # https://gbdev.io/pandocs/Interrupts.html: the effect of EI is delayed by one instruction. DI has effect at once,
+    # and also cancels an EI (https://gekkio.fi/files/gb-docs/gbctr.pdf, 7.8).
+    context 'when EI runs with the interrupts disabled' do
+      subject(:cpu) { described_class.new(bus:, interrupts_enabled: false) }
+
+      context 'and nothing ran after it' do
+        let(:bus) { FlatBus.new(0x0000 => 0xFB) }
+
+        it 'is about to enable them, but they are still disabled', :aggregate_failures do
+          cpu.step
+
+          expect(cpu).to be_enabling_interrupts
+          expect(cpu).not_to be_interrupts_enabled
+        end
+      end
+
+      context 'and DI ran after it' do
+        let(:bus) { FlatBus.new(0x0000 => 0xFB, 0x0001 => 0xF3) }
+
+        it 'leaves them disabled for good', :aggregate_failures do
+          2.times { cpu.step }
+
+          expect(cpu).not_to be_interrupts_enabled
+          expect { cpu.step }.not_to change(cpu, :interrupts_enabled?)
+        end
+      end
+
+      context 'and another EI ran after it' do
+        let(:bus) { FlatBus.new(0x0000 => 0xFB, 0x0001 => 0xFB) }
+
+        it 'enables them, because the second one does not start the delay again' do
+          2.times { cpu.step }
+
+          expect(cpu).to be_interrupts_enabled
+        end
+      end
+
+      context 'and any other instruction ran after it' do
+        let(:bus) { FlatBus.new(0x0000 => 0xFB, 0x0001 => 0x00) }
+
+        it 'enables them, and has nothing more to do', :aggregate_failures do
+          2.times { cpu.step }
+
+          expect(cpu).to be_interrupts_enabled
+          expect(cpu).not_to be_enabling_interrupts
+        end
+      end
+    end
+
+    context 'when RETI runs with the interrupts disabled' do
+      subject(:cpu) { described_class.new(bus: FlatBus.new(0x0000 => 0xD9), interrupts_enabled: false) }
+
+      it 'enables them at once' do
+        cpu.step
+
+        expect(cpu).to be_interrupts_enabled
       end
     end
   end

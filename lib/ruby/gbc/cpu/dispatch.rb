@@ -275,12 +275,12 @@ module Ruby
             when 0xD6 then subtract(fetch_byte) # SUB n
             when 0xD7 then call(0x10) # RST $10
             when 0xD8 then return_if(@flags.carry?) # RET C
+            when 0xD9 then return_from_interrupt # RETI
             when 0xDA then jump_if(@flags.carry?) # JP C, nn
             when 0xDC then call_if(@flags.carry?) # CALL C, nn
             when 0xDE then subtract_with_carry(fetch_byte) # SBC n
             when 0xDF then call(0x18) # RST $18
-            when 0xD3, 0xDB, 0xDD then lock_up(opcode) # undefined
-            else refuse(opcode)
+            else lock_up(opcode) # $D3, $DB and $DD, undefined
             end
           when 0xE
             case opcode
@@ -302,16 +302,17 @@ module Ruby
             when 0xF0 then @accumulator = @bus.read(address_in_high_page(fetch_byte)) # LDH A, (n)
             when 0xF1 then load_af(pop_word) # POP AF
             when 0xF2 then @accumulator = @bus.read(address_in_high_page(@register_c)) # LDH A, (C)
+            when 0xF3 then disable_interrupts # DI
             when 0xF5 then push(@accumulator, @flags.to_byte) # PUSH AF
             when 0xF6 then or_with(fetch_byte) # OR n
             when 0xF7 then call(0x30) # RST $30
             when 0xF8 then load_hl_from_adjusted_stack_pointer # LD HL, SP+e
             when 0xF9 then load_stack_pointer_from_hl # LD SP, HL
             when 0xFA then @accumulator = @bus.read(fetch_word) # LD A, (nn)
+            when 0xFB then start_enabling_interrupts # EI
             when 0xFE then compare(fetch_byte) # CP n
             when 0xFF then call(0x38) # RST $38
-            when 0xF4, 0xFC, 0xFD then lock_up(opcode) # undefined
-            else refuse(opcode)
+            else lock_up(opcode) # $F4, $FC and $FD, undefined
             end
           end
         end

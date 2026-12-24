@@ -44,6 +44,12 @@ module Ruby
 
         def return_from_call = jump(pop_word)
 
+        # RETI, the end of the routine of an interrupt. Unlike EI, it has effect at once.
+        def return_from_interrupt
+          return_from_call
+          @interrupts_enabled = true
+        end
+
         # Looking at the condition takes a machine cycle, which the other instructions spend reading their operand.
         def return_if(condition)
           @bus.idle

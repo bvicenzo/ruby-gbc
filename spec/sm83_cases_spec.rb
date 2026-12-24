@@ -79,14 +79,13 @@ RSpec.describe Sm83Cases do
     end
   end
 
-  # The instruction is always NOP, $00, which reads its opcode and does nothing else.
+  # The instruction is NOP, $00, which reads its opcode and does nothing else, unless the context says another one.
   describe Sm83Cases::Case do
     describe '#difference' do
       subject(:sm83_case) { described_class.new({ name: '00 0000', initial:, final:, cycles: }) }
 
-      let(:initial) { Sm83CaseData.state(pc: 0xC000, b: 0x02, ram: [[0xC000, 0x00]]) }
-
       context 'when the CPU ends with another value in a register' do
+        let(:initial) { Sm83CaseData.state(pc: 0xC000, b: 0x02, ram: [[0xC000, 0x00]]) }
         let(:final) { Sm83CaseData.state(pc: 0xC001, b: 0x12, ram: [[0xC000, 0x00]]) }
         let(:cycles) { [[0xC000, 0x00, 'r-m']] }
 
@@ -95,7 +94,29 @@ RSpec.describe Sm83Cases do
         end
       end
 
+      context 'when the CPU ends with the interrupts enabled, and the case does not' do
+        let(:initial) { Sm83CaseData.state(pc: 0xC000, ime: 1, ram: [[0xC000, 0x00]]) }
+        let(:final) { Sm83CaseData.state(pc: 0xC001, ime: 0, ram: [[0xC000, 0x00]]) }
+        let(:cycles) { [[0xC000, 0x00, 'r-m']] }
+
+        it 'says so' do
+          expect(sm83_case.difference).to eq('00 0000: interrupts_enabled is true, but the case has false')
+        end
+      end
+
+      # Only the cases of EI have `ei`.
+      context 'when the case ends about to enable the interrupts, and the CPU does not' do
+        let(:initial) { Sm83CaseData.state(pc: 0xC000, ram: [[0xC000, 0x00]]) }
+        let(:final) { Sm83CaseData.state(pc: 0xC001, ei: 1, ram: [[0xC000, 0x00]]) }
+        let(:cycles) { [[0xC000, 0x00, 'r-m']] }
+
+        it 'says so' do
+          expect(sm83_case.difference).to eq('00 0000: enabling_interrupts is false, but the case has true')
+        end
+      end
+
       context 'when the CPU ends with another byte in memory' do
+        let(:initial) { Sm83CaseData.state(pc: 0xC000, b: 0x02, ram: [[0xC000, 0x00]]) }
         let(:final) { Sm83CaseData.state(pc: 0xC001, b: 0x02, ram: [[0xC000, 0x00], [0xD000, 0x12]]) }
         let(:cycles) { [[0xC000, 0x00, 'r-m']] }
 
@@ -105,6 +126,7 @@ RSpec.describe Sm83Cases do
       end
 
       context 'when the CPU takes other cycles' do
+        let(:initial) { Sm83CaseData.state(pc: 0xC000, b: 0x02, ram: [[0xC000, 0x00]]) }
         let(:final) { Sm83CaseData.state(pc: 0xC001, b: 0x02, ram: [[0xC000, 0x00]]) }
         let(:cycles) { [[0xC000, 0x00, 'r-m'], [0xC000, 0x00, '---'], [0xD000, 0x12, '-wm']] }
 
@@ -115,7 +137,8 @@ RSpec.describe Sm83Cases do
       end
 
       context 'when the CPU does what the case has' do
-        let(:final) { Sm83CaseData.state(pc: 0xC001, b: 0x02, ram: [[0xC000, 0x00]]) }
+        let(:initial) { Sm83CaseData.state(pc: 0xC000, b: 0x02, ime: 1, ram: [[0xC000, 0x00]]) }
+        let(:final) { Sm83CaseData.state(pc: 0xC001, b: 0x02, ime: 1, ram: [[0xC000, 0x00]]) }
         let(:cycles) { [[0xC000, 0x00, 'r-m']] }
 
         it { expect(sm83_case.difference).to be_nil }

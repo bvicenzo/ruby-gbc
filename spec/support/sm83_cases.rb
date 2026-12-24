@@ -8,7 +8,8 @@ require 'json'
 module Sm83Cases
   SAMPLE_SIZE = 20
 
-  # One example of one instruction. The cases also have the interrupt registers, which are not compared until plan 05.
+  # One example of one instruction. The cases also have `ie`, the interrupt enable register, but only before the
+  # instruction, so there is nothing to compare it with.
   class Case
     REGISTER_KEYS = {
       accumulator: :a,
@@ -33,10 +34,10 @@ module Sm83Cases
     # Runs the instruction, and tells the first thing that the CPU did in another way; nil when there is none.
     def difference
       bus = FlatBus.new(initial.fetch(:ram).to_h)
-      cpu = Ruby::Gbc::Cpu.new(bus:, registers: registers_in(initial))
+      cpu = Ruby::Gbc::Cpu.new(bus:, registers: registers_in(initial), interrupts_enabled: enabled?(initial))
       cpu.step
 
-      found = register_difference(cpu.registers) || memory_difference(bus.bytes) || cycle_difference(bus.cycles)
+      found = cpu_difference(cpu) || memory_difference(bus.bytes) || cycle_difference(bus.cycles)
       found && "#{name}: #{found}"
     end
 
@@ -47,6 +48,21 @@ module Sm83Cases
     def final = @attributes.fetch(:final)
 
     def registers_in(state) = Ruby::Gbc::Cpu::Registers.new(**REGISTER_KEYS.transform_values { |key| state.fetch(key) })
+
+    def enabled?(state) = state.fetch(:ime) == 1
+
+    # Only the cases of EI have `ei`.
+    def enabling?(state) = state.fetch(:ei, 0) == 1
+
+    def cpu_difference(cpu) = register_difference(cpu.registers) || interrupt_difference(cpu)
+
+    def interrupt_difference(cpu)
+      if cpu.interrupts_enabled? != enabled?(final)
+        compare('interrupts_enabled', cpu.interrupts_enabled?, enabled?(final))
+      elsif cpu.enabling_interrupts? != enabling?(final)
+        compare('enabling_interrupts', cpu.enabling_interrupts?, enabling?(final))
+      end
+    end
 
     def register_difference(registers)
       expected_values = registers_in(final).to_h

@@ -31,6 +31,27 @@ RSpec.describe Ruby::Gbc::Cpu do
     end
   end
 
+  # Games start with the interrupts disabled: https://gbdev.io/pandocs/Interrupts.html
+  describe '#interrupts_enabled?' do
+    context 'when a new CPU was not told' do
+      subject(:cpu) { described_class.new(bus: FlatBus.new({})) }
+
+      it { expect(cpu).not_to be_interrupts_enabled }
+    end
+
+    context 'when a new CPU was told that they are enabled' do
+      subject(:cpu) { described_class.new(bus: FlatBus.new({}), interrupts_enabled: true) }
+
+      it { expect(cpu).to be_interrupts_enabled }
+    end
+  end
+
+  describe '#enabling_interrupts?' do
+    subject(:cpu) { described_class.new(bus: FlatBus.new({})) }
+
+    it('is false in a new CPU') { expect(cpu).not_to be_enabling_interrupts }
+  end
+
   describe '#locked?' do
     subject(:cpu) { described_class.new(bus: FlatBus.new({})) }
 
@@ -189,7 +210,7 @@ RSpec.describe Ruby::Gbc::Cpu do
       end
     end
 
-    # The opcodes of plan 05. None may pass in silence or lock the CPU up, or a gap of ours would look like
+    # The two opcodes left of plan 05. None may pass in silence or lock the CPU up, or a gap of ours would look like
     # the hardware.
     context 'when the opcode is any of those not implemented yet' do
       subject(:steps) { opcodes.map { |opcode| -> { described_class.new(bus: FlatBus.new(0x0000 => opcode)).step } } }
@@ -197,10 +218,7 @@ RSpec.describe Ruby::Gbc::Cpu do
       let(:opcodes) do
         [
           0x10, # STOP
-          0x76, # HALT
-          0xD9, # RETI
-          0xF3, # DI
-          0xFB # EI
+          0x76 # HALT
         ]
       end
 

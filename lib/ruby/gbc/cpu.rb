@@ -31,7 +31,9 @@ module Ruby
       include Dispatch
       include PrefixedDispatch
 
-      def initialize(bus:, registers: Registers.new)
+      # `interrupts_enabled` is the switch IME, which is off when a game starts
+      # (https://gbdev.io/pandocs/Interrupts.html).
+      def initialize(bus:, registers: Registers.new, interrupts_enabled: false)
         @bus = bus
         @accumulator = registers.accumulator
         @flags = Flags.new(registers.flags)
@@ -43,6 +45,8 @@ module Ruby
         @register_l = registers.register_l
         @stack_pointer = registers.stack_pointer
         @program_counter = registers.program_counter
+        @interrupts_enabled = interrupts_enabled
+        @enabling_interrupts = false
         @locked = false
         @locking_opcode = 0
       end
@@ -51,6 +55,7 @@ module Ruby
       def step
         return @bus.idle if @locked
 
+        finish_enabling_interrupts if @enabling_interrupts
         execute(fetch_byte)
       end
 
@@ -69,6 +74,12 @@ module Ruby
           program_counter: @program_counter
         )
       end
+
+      # Whether the CPU takes interrupts at all. The documentation calls it IME, and no program can read it.
+      def interrupts_enabled? = @interrupts_enabled
+
+      # Whether the last instruction was EI, whose effect waits for one more instruction.
+      def enabling_interrupts? = @enabling_interrupts
 
       # Whether an undefined opcode stopped the CPU. On the hardware, only turning the console off gets it out of there
       # (https://gbdev.io/pandocs/CPU_Instruction_Set.html).
@@ -93,6 +104,22 @@ module Ruby
         high = fetch_byte
 
         (high << 8) | low # glossary: combine-bytes
+      end
+
+      # EI. The next step does the rest.
+      def start_enabling_interrupts
+        @enabling_interrupts = true
+      end
+
+      # Happens before the instruction after EI runs, so a DI there still has the last word.
+      def finish_enabling_interrupts
+        @enabling_interrupts = false
+        @interrupts_enabled = true
+      end
+
+      # DI.
+      def disable_interrupts
+        @interrupts_enabled = false
       end
 
       def lock_up(opcode)
