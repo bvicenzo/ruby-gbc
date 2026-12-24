@@ -94,4 +94,18 @@ RSpec.describe TestRoms::ZipArchive do
       end
     end
   end
+
+  describe '#lines_of' do
+    subject(:archive) { described_class.new(TestRoms::TinyArchive.build('6.log' => "first\nsecond\nthird")) }
+
+    context 'when the archive does not have the file' do
+      it { expect { archive.lines_of('7.log') }.to raise_error(KeyError, /7\.log/) }
+    end
+
+    context 'when the archive has the file' do
+      it 'gives its lines, without the line breaks' do
+        expect(archive.lines_of('6.log').to_a).to eq(%w[first second third])
+      end
+    end
+  end
 end

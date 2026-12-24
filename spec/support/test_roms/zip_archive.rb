@@ -28,6 +28,13 @@ module TestRoms
       raise InvalidContentError, "not a ZIP archive that can be read: #{error.message}"
     end
 
+    # The lines of one file, read as they are asked for: the largest reference log has 550 MB unpacked.
+    def lines_of(path)
+      log = entries_by_path.fetch(path).get_input_stream
+
+      Enumerator.produce { log.gets(chomp: true) || raise(StopIteration) }
+    end
+
     private
 
     def entries_by_path
