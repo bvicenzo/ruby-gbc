@@ -31,6 +31,11 @@ Out: anything that changes the output. A "fast mode" with less accuracy exists o
 - Measure the average and the slowest 1% of frames.
 - Settle here the two questions left by ruby-nes: the default JIT, and ZJIT's `--zjit-num-profiles`.
 
+- Two ideas wait here for the user's decision, with their numbers for the CPU alone under YJIT
+  ([benchmarks](../docs/benchmarks.md#verdicts-on-the-variants)): `window_distances` (+5% to +7%), tables of windows
+  that hold distances, a little harder to explain; and `flat_work_ram` (+10% to +11%), no table on the first model, so a
+  bus for each model. They are two ways of making the same read cheaper: at most one is kept.
+
 ## Tasks
 
 - [ ] Profile each reference game

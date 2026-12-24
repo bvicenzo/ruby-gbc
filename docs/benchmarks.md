@@ -10,7 +10,8 @@ what its conditions say, so each table has them. For what ruby-nes had already f
   is the time of one access to memory. The console makes 1.048576 million of them a second
   ([Rendering](https://gbdev.io/pandocs/Rendering.html)).
 - **Real time**: the same number as a share of the console's speed. At 100% the emulator is exactly as fast as it.
-- **Spread**: how far the slowest run is from the fastest. A change smaller than it says little.
+- **Spread**: how far from the median the farthest run is, as a share of the median. A change smaller than it says
+  little.
 - **Change** and **By round**: how much faster than the baseline a variant was, in the median and in each round. A
   variant is the same code written another way ([plan 09](../plans/09-cpu-benchmark.md)).
 - **Configuration**: Ruby with no JIT (`interpreter`), or with one of its two JITs, the compilers that turn code into
@@ -50,9 +51,19 @@ def drive(use) = 1_000.times { |number| outer(number, use) }
 When `inner` had run before, a call took 7 ns; when its first call came from compiled code, 34 ns, and it never
 recovered. With the literal `0xFFF` in the place of the constant, both take 7 ns.
 
-So the program runs interpreted for a while and then calls `RubyVM::YJIT.enable`. Ten frames, about 50 ms, were enough
-for the CPU alone; one was not. Things tried that did not help: other values of `--yjit-call-threshold`,
-`--yjit-cold-threshold` and `--yjit-mem-size`.
+So the program runs interpreted for a while and then calls `RubyVM::YJIT.enable`. How long is enough, for the CPU alone,
+in millions of machine cycles a second, on the machine of the tables below:
+
+| Interpreted frames before YJIT | Time they take | First session | Second session |
+|---:|---:|---:|---:|
+| 0 | 0 ms | 9.7 | 9.3 |
+| 1 | 5 ms | 9.7 | 9.3 |
+| 3 | 15 ms | 22.6 | 22.8 |
+| 10 | 47 ms | 30.2 | 30.6 |
+| 60 | 303 ms | 30.8 | 31.0 |
+
+The numbers of the first paragraph were seen on the way, and have no table here. Neither have the options that did not
+help: other values of `--yjit-call-threshold`, `--yjit-cold-threshold` and `--yjit-mem-size`.
 
 **What is not known:** which rule inside YJIT does it. We saw the effect, and did not confirm the cause in its source.
 ZJIT also gains by starting late, 5.1 to 9.2, but the ten lines above run the same in it both ways, so its reason is
@@ -61,14 +72,19 @@ another one, and we did not look for it.
 ### The devices called by deadline
 
 After each instruction the console asked the timer and the serial port to catch up with the clock. Now the interrupt
-controller keeps the dot of the nearest thing that any of them has to do, and the console compares one number. Measured
-under YJIT, in turns with the commit before (`7d46d66`), 3 runs a round; millions of machine cycles a second:
+controller keeps the dot of the nearest thing that any of them has to do, and the console compares one number.
 
-| Round | 1 | 2 | 3 | 4 | 5 |
-|---|---:|---:|---:|---:|---:|
-| Before | 29.2 | 27.8 | 27.9 | 27.7 | 27.9 |
-| After | 33.1 | 31.5 | 31.6 | 31.5 | 32.0 |
-| Change | +14% | +13% | +13% | +14% | +15% |
+Ruby 4.0.10, 11th Gen Intel Core i7-1185G7, power profile performance, load 0.64 at the start. Each number is the median
+of 3 runs, in millions of machine cycles a second, in turns with the commit before (`7d46d66`):
+
+| Configuration | Before | After | Change by round |
+|---|---|---|---|
+| yjit | 27.4, 27.6, 28.1 | 31.6, 31.4, 31.7 | +15%, +14%, +13% |
+| zjit | 7.5, 7.5, 7.5 | 9.1, 9.0, 9.2 | +21%, +20%, +22% |
+| interpreter | 3.4, 3.6, 3.6 | 3.9, 3.4, 4.1 | +14%, -5%, +15% |
+
+An earlier session, under YJIT only, gave +14%, +13%, +13%, +14% and +15% in five rounds. With no JIT the rounds do not
+agree, so that gain is likely but not measured well.
 
 ### Verdicts on the variants
 
@@ -78,8 +94,8 @@ changes the architecture, is the user's to decide.
 | Variant | YJIT | ZJIT | No JIT | Verdict |
 |---|---:|---:|---:|---|
 | `bits_helpers`: helpers with names for bytes and words | -7% | -9% | -8% | discarded: the inline operators stay on hot paths |
-| `clock_in_cpu`: the clock in the CPU, not in the bus | +2%, noisy | +4% | 0% | discarded: the exact clock costs the same in either place |
-| `prefixed_by_fields`: `$CB` decoded by fields | 0% | 0% | 0% | discarded; few instructions of this workload are of that table |
+| `clock_in_cpu`: the clock in the CPU, not in the bus | +1% to +2%, noisy | +2% to +4% | 0% | discarded: no clear gain under YJIT. What the exact clock costs in all was not measured |
+| `prefixed_by_fields`: `$CB` decoded by fields | 0% | 0% | 0% | discarded; under 4% of the instructions measured are of that table |
 | `register_pairs`: BC, DE and HL as 16 bits | +3% | -3% | -2% | recommended against: at the limit, and worse in the others |
 | `rare_states_in_one_flag`: one question in the place of three | +3% to +4% | +2% | +1% | recommended against: one more state to keep right, for a gain at the limit |
 | `window_distances`: tables that hold distances, not starts | +5% to +7% | +2% | 0% | open: a small loss of clarity |
@@ -170,3 +186,14 @@ ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Int
 | yjit | rare_states_in_one_flag | 32.73 | 3121% | 7.7% | +3.8% | +5.3%, -1.4%, +3.9%, +3.8%, +1.8% |
 | yjit | register_pairs | 32.75 | 3123% | 3.3% | +2.9% | +1.0%, +3.1%, +3.6%, +2.8%, +2.9% |
 | yjit | window_distances | 33.51 | 3195% | 4.6% | +5.3% | +3.7%, +5.1%, +6.2%, +5.3%, +5.5% |
+
+### The clock in the CPU, again
+
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 1.21 at the start; rounds: 5, runs in each: 3
+
+| Configuration | Variant | Million machine cycles a second | Real time | Spread | Change | By round |
+|---|---|---:|---:|---:|---:|---|
+| yjit | baseline | 30.21 | 2881% | 6.6% |  |  |
+| yjit | clock_in_cpu | 31.37 | 2991% | 33.5% | +1.3% | +2.9%, -0.2%, -27.8%, +4.4%, +1.3% |
+| zjit | baseline | 8.60 | 820% | 6.4% |  |  |
+| zjit | clock_in_cpu | 8.53 | 813% | 9.0% | +1.8% | +4.2%, +2.4%, +1.8%, -8.3%, +1.5% |

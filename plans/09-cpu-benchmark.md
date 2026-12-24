@@ -33,14 +33,16 @@ and no sound.
 
 - Workload: the individual ROMs of `cpu_instrs`. A process first runs all 11 once, to check that the CPU is right and to
   warm the JIT up. Then it measures several passes over the first 8, which are short and have much the same mix of
-  instructions. Before all that, one pass runs interpreted, and only then does the JIT start (decision 3). Each ROM runs until it says "Passed", so a broken variant aborts instead of being measured.
+  instructions, but for the first (see the limit below). Before all that, one pass runs interpreted, and only then does
+  the JIT start (decision 3). Each ROM runs until it says "Passed", so a broken variant aborts instead of being
+  measured.
 - A pass takes the same number of machine cycles whatever the code, so a variant that changes it is broken too.
 - Each configuration and variant runs in a process of its own. A variant reopens a class only there.
 - Every table says the Ruby version, the CPU model, the power profile and the load of the machine.
 - Rounds visit the baseline and every variant in turn, and every second round goes the other way, so that a machine that
   gets slower with time does not favour anyone. A variant is compared with the baseline of its own round.
-- Limit of the workload: less than 3% of its instructions have the prefix `$CB`, so a change in how those are decoded
-  shows little.
+- Limit of the workload: 3.7% of the measured instructions have the prefix `$CB`, 15.5% in the ROM 01 and under 3% in
+  each of the others, so a change in how those are decoded shows little.
 
 A first profile under YJIT said that what is left is how many calls and reads an instruction makes, about 15 calls. It
 added the variants from `devices_by_deadline` on. It also said that nothing ran in the interpreter, and that was wrong:
@@ -86,6 +88,10 @@ decision 3.
    +11%), two ways of making the same read cheaper. Recommendation: in plan 24, with whole frames measured. The first
    costs a little clarity, and the second a bus for each model. `register_pairs` and `rare_states_in_one_flag` are at
    the limit of 3%, and make the code harder to read: recommended against.
+
+6. **The variant "interrupt check inlined" became `rare_states_in_one_flag`.** The check is already two reads inline in
+   `Cpu#step`, so there was nothing left to inline. The three questions asked beside it could be joined, and that is
+   what was measured. The cost of the check alone stays unknown, and plan 19 has it.
 
 ## What was done
 

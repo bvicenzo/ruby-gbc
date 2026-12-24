@@ -44,7 +44,7 @@ To see what the CPU does with it, one instruction to a line:
 bundle exec rake cpu:trace ROM='roms/game.gb' COUNT=10
 ```
 
-To measure the CPU alone (about a minute and a half):
+To measure the CPU alone (about a minute):
 
 ```sh
 bundle exec rake bench:cpu

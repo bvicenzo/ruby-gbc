@@ -116,8 +116,8 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 
 | Term | Meaning |
 |---|---|
-| Checksum | a number computed from some bytes, which shows whether they changed. The header's is a small sum, which two different headers can share; that of a file is a SHA-256, which in practice no two files share |
 | Baseline | the code as it is, to which a variant is compared |
+| Checksum | a number computed from some bytes, which shows whether they changed. The header's is a small sum, which two different headers can share; that of a file is a SHA-256, which in practice no two files share |
 | CI | continuous integration: the checks GitHub runs on every push |
 | Digest of a package | the checksum of the list of its files' checksums, so one value stands for all of them |
 | Fork | a copy of someone's repository in one's own GitHub account |

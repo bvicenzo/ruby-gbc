@@ -59,7 +59,7 @@ After that, the highest multiple of real time. ZJIT and the interpreter are meas
 | `Mappers` | one class per mapper: ROM and RAM banks, cartridge RAM | 02 (none), 08, 17, 30 |
 | `Bus` | address decoding, work RAM and high RAM, the clock | 02 |
 | `Cpu` | the SM83: registers, instructions, interrupt dispatch, HALT | 03-06 |
-| `InterruptController` | the request and enable registers, IF and IE | 06 |
+| `InterruptController` | the request and enable registers, IF and IE, and the nearest deadline of the devices | 06 |
 | `Serial` | the link port with nothing connected | 06 |
 | `SystemCounter` | the counter behind DIV, whose bits the timer, the serial port and the sound watch | 07 |
 | `Timer` | TIMA, its overflow and its interrupt | 07 |
@@ -169,8 +169,8 @@ speed and 2 in double speed ([Rendering](https://gbdev.io/pandocs/Rendering.html
    the hardware reads in the last quarter of the cycle and writes in its second half
    ([gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), figures C.9 and C.10). We assume the same for the registers,
    which the figures do not show.
-   *(Plan 09 measured the cost: keeping the clock in the CPU instead is no faster. Hypothesis: that the end is the right
-   place, confirmed by the test ROMs of plans 06, 07 and 14.)*
+   *(Plan 09 tried the clock in the CPU instead, with no clear gain under YJIT; what the exact clock costs in all was
+   not measured. Hypothesis: that the end is the right place, confirmed by the test ROMs of plans 06, 07 and 14.)*
 2. **Components catch up on access.** Before a device answers an access that depends on time, it runs up to the clock.
 3. **Deadlines.** Each component that can interrupt the CPU gives the dot of its next event: the PPU's next enabled
    interrupt or VBlank, the timer's overflow, the serial transfer's end; on CGB also the next HBlank of a running HDMA.
@@ -327,7 +327,7 @@ the plan in the last column.
 | 3 | Memory is an `Array` of Integer | Faster than `String` and `IO::Buffer` under YJIT | inherited |
 | 4 | One boolean instance variable per CPU flag, composed into F only when needed | About +5% under YJIT | inherited |
 | 5 | Opcode dispatch is a `case` on the high nibble, then on the low one | +21% under YJIT over a single `case` | inherited |
-| 6 | The clock advances at every bus access, before it; components catch up lazily | Exact access times without running every component every cycle | cost settled in 09; hypothesis on the end of the cycle (06, 07, 14) |
+| 6 | The clock advances at every bus access, before it; components catch up lazily | Exact access times without running every component every cycle | place of the clock settled in 09; hypothesis on the end of the cycle (06, 07, 14) |
 | 7 | Deadlines for events, and interrupts pushed to one controller | The CPU runs undisturbed between events | settled; the nearest one kept in one number since 09; tuned in 10 |
 | 8 | Reading LY or STAT computes the position without drawing | Polling loops would otherwise cut every line into short runs | hypothesis (10) |
 | 9 | Models are composed at construction; no model test on hot paths | No cost per cycle, and each difference has a place of its own | settled |
@@ -344,7 +344,7 @@ the plan in the last column.
 | 20 | No threads or Ractors in the core | Message passing would cost more than it saves | inherited |
 | 21 | Real time is 59.73 frames per second | The Game Boy's rate, not 60 | settled |
 | 22 | Banked memory is read through a table of window offsets | One read path for every mapper; about 3% in ruby-nes | inherited, 08 |
-| 23 | A register pair is two 8-bit variables, combined when it is needed Most loads use one half, and the code reads as the opcode table; pairs of 16 bits gave +3% under YJIT and lost in the others | settled, 09
+| 23 | A register pair is two 8-bit variables, combined when it is needed | Most loads use one half, and the code reads as the opcode table; pairs of 16 bits gave +3% under YJIT and lost in the others | settled, 09 |
 | 24 | An instruction starts by reading its own opcode, though the hardware reads it while the previous one ends | The same accesses on the same cycles, and simpler; interrupts may need more | settled, interrupts in 06 |
 | 25 | An undefined opcode locks the CPU up, which is a state to ask about and not an error; time goes on | It is what the console does, and one test suite ends that way on purpose | settled |
 | 26 | The `$CB` table is a two-level `case` of 256 lines, like the main one, and not decoded by fields | It is compared with the published table line by line, and the shape is the one that ran best; by fields it is no faster | settled, 09 |

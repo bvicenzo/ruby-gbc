@@ -85,7 +85,7 @@ at every commit.
 |---|---|---|
 | The default JIT | YJIT led on every workload. The gap did not close steadily: see below | plan 24 |
 | Readable `Bits` helpers on per-instruction paths. **Settled: not on hot paths**, they cost 7% under YJIT, 9% under ZJIT and 8% with no JIT here ([benchmarks](benchmarks.md)) | Nothing measurable under YJIT (+3.1% on the Mac, +2.2% on the i7, within the noise); -14% and -9.3% without a JIT, -6.4% under ZJIT on the i7. "Readable is slow" was true of flag predicates and per-pixel calls, not of every helper | plan 09 |
-| The cost of checking interrupts at every instruction. **On the CPU alone:** asking the devices was the cost, 14%, and is gone; one flag for the rare states gives 3% to 4%, not kept | Inlining it gave 14% to 16% on the CPU alone, but skipping it at rest only about 1% on frames | plan 09, then 19 |
+| The cost of checking interrupts at every instruction. **Still open:** the check itself was not measured alone. What cost 14% beside it, asking each device to catch up, is gone; one flag for the rare states gives 3% to 4%, not kept ([benchmarks](benchmarks.md)) | Inlining it gave 14% to 16% on the CPU alone, but skipping it at rest only about 1% on frames | plan 09, then 19 |
 | ZJIT's profiling depth | `--zjit-num-profiles=50` gave +13.2% | plan 24 |
 
 **A correction to the kickoff brief.** It says that YJIT led "by less with each round", with ZJIT reaching 85% of it.
