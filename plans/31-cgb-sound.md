@@ -1,6 +1,6 @@
 # 31 — CGB sound
 
-**Status:** in progress (base f14d3ca)
+**Status:** done (2026-12-25)
 **Depends on:** [22](22-apu-wave-noise-mixer.md), [28](28-double-speed.md)
 **Loop:** correctness loop
 
@@ -46,13 +46,14 @@ Out: revisions other than E.
 ## Decisions
 
 1. **All 63 of SameSuite's ROMs that speak of revision E are required.** With only PCM12 and PCM34, 39 passed. The other
-   7 have the name of other revisions (`-A`, `-cgb0`, `-cgbB`, `-cgb0B`, `-cgb0BC`), whose sound is not ours, so they have
-   to fail.
+   7 have the name of other revisions (`-A`, `-cgb0`, `-cgbB`, `-cgb0B`, `-cgb0BC`), whose sound is not ours, so they
+   have to fail.
 2. **Each model gives the `Apu` the classes of its four channels**, so nothing asks which console it is. Those of the
    Color, in `Cgb::Sound`, inherit from those of the DMG and change what is different.
 3. **The envelope and the sweep are the same in the two consoles**, with one small rule of each model. SameBoy has them
    so ([apu.c](https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c)), SameSuite judges them on the Color and
-   Gambatte on the DMG. This closes a known gap: the 139 ROMs of Gambatte's `sound` for the DMG pass now, and it was 138.
+   Gambatte on the DMG. This closes a known gap: the 139 ROMs of Gambatte's `sound` for the DMG pass now, and it was
+   138.
    So the sound of the games of the DMG changes a little.
 4. **Gambatte measured a Color of revision C, and we are revision E.** They differ in how a note starts: in E, a new
    note may take the wave one step ahead (SameBoy says so, and SameSuite's `channel_1_restart` and others need it).
@@ -67,8 +68,8 @@ Out: revisions other than E.
 7. **What a write to the period of the noise does to its random numbers is followed only in part.** SameBoy has tables
    of it, and says that they are different from console to console, and even from one time to the next. SameSuite needs
    none of them.
-8. **A new duty is heard from the next step of the wave on, in both consoles.** In SameBoy, on the Color, it is also heard
-   when the volume changes first. Gambatte's `ch1_duty0_to_duty3_pos3` and `_pos3_2`, made on a real Color, fail with
+8. **A new duty is heard from the next step of the wave on, in both consoles.** In SameBoy, on the Color, it is also
+   heard when the volume changes first. Gambatte's `ch1_duty0_to_duty3_pos3` and `_pos3_2`, made on a real Color, fail with
    that and pass without it (with the rule of decision 4 turned off). SameSuite passes both ways.
 9. **A period written together with a step of a pulse is used at once, on the DMG too**, as in SameBoy. This plan had it
    only for the Color, and the review saw it. No ROM that we have judges it on the DMG.
@@ -79,11 +80,24 @@ Out: revisions other than E.
 
 [Audio details](https://gbdev.io/pandocs/Audio_details.html), [SameSuite](https://github.com/LIJI32/SameSuite)
 
+## What was done
+
+- The four channels of the Color are in `Cgb::Sound`, and inherit from those of the DMG. `Cgb::SoundLevels` has PCM12 and
+  PCM34.
+- The envelope and the sweep were made again for both consoles, with the times of the hardware. So the sound of Pokémon
+  Red changed a little, and that of the two King of Fighters did not. No picture changed.
+- `cgb_sound` passes, and so do the 63 ROMs of SameSuite for our revision. On the DMG, all of Gambatte's `sound` do.
+- The review ran thousands of random programs in SameBoy itself and here, and found four differences that no ROM sees.
+  They are fixed. With no change of duty, about 1 program in 1000 still differs, most because of an error of SameBoy.
+- Playing Pokémon Crystal at the other speed found an error that ended the emulator, in a noise after a change back to
+  the normal speed. It is fixed (decision 10).
+
 ## Manual test
 
 1. Run `MODEL=cgb bundle exec rake test_roms:run ROM='blargg/cgb_sound/cgb_sound.gb'`. Expected: "ok" after each number
    from 01 to 12, and "Passed".
-2. Run `MODEL=cgb bundle exec rake test_roms:run ROM='same-suite/apu/channel_4/channel_4_align.gb'`. Expected: "The ROM passed."
+2. Run `MODEL=cgb bundle exec rake test_roms:run ROM='same-suite/apu/channel_4/channel_4_align.gb'`. Expected: "The ROM
+   passed."
 3. Play some minutes of a game for the Color: `bundle exec exe/ruby-gbc roms/<file>`. Expected: the music sounds as it
    should, with no clicks and no wrong notes. Nobody has listened to it yet: only the test ROMs judged it.
 4. Play some minutes of a game for the DMG, which has small changes too. Expected: the same.
