@@ -417,6 +417,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
         stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data')))
         allow(window).to receive(:closed?).and_return(false, true)
         allow(Ruby::Gbc::Frontends::Window).to receive(:new).and_return(window)
+        allow(Ruby::Gbc::Frontends::Window::SoundStream).to receive(:open).and_return(nil)
       end
 
       context 'but its save has the wrong size' do

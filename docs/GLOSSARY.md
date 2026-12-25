@@ -134,15 +134,18 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | Mealybug Tearoom | a suite of free test programs, not a game, that change the picture in the middle of a line; `rake test_roms:fetch` downloads it |
 | Pending interrupt | requested by a device and enabled by the program, waiting for its turn |
 | PCMEM | in a trace, the four bytes from the program counter on: the instruction about to run, and what follows it |
+| PCM | pulse-code modulation: sound kept as its level at each moment, one number after the other |
+| PipeWire, PulseAudio | the programs of a Linux desktop that take the sound of every other program to the sound card |
 | Pacing | keeping the game at the speed of the console, by waiting after each frame |
 | Post-boot state | the registers as the boot ROM leaves them, where this emulator starts |
 | Real time | 59.73 frames per second, the console's own pace |
+| RIFF | Resource Interchange File Format: a file made of pieces, each with a name and a size; a WAV file is one |
 | Run | a stretch over which a sound channel's output does not change, advanced at once |
 | Sample | the level of the sound in a moment, as a number; 48 000 of them a second make what the sound card plays |
 | Save, `.sav` | the file with the RAM that the battery of a cartridge keeps |
 | Sync point | an access that forces a component to catch up |
 | Trace | a log with the state of the CPU before each instruction; comparing it with a right one shows the first instruction that went wrong |
-| WAV | a sound file with the samples as they are, with no compression |
+| WAV | Waveform Audio File Format: a sound file with the samples as they are, with no compression |
 
 ## Computing terms
 

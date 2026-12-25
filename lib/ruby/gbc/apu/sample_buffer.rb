@@ -23,6 +23,7 @@ module Ruby
         # next one.
         UNFINISHED_SAMPLES = 2
         SIDES = 2
+        BITS_PER_SAMPLE = 16
 
         def initialize(rate: RATE)
           @rate = rate

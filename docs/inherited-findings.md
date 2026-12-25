@@ -76,7 +76,7 @@ at every commit.
 | No value on a hot path changes class after boot | +8.4% frames under ZJIT, +1.1% under YJIT | plan 51, decision 148 | i7, frames | adopted | |
 | Colours are converted on the GPU, uploaded with `put_array_of_uint16` | Presenting a frame went from about 3.2 to 0.8 ms | plan 32, decision 92 | Mac, window | adopted | |
 | raylib is the window backend, paced by the audio | Installs with the bundle on every system; tied with SDL3 on speed | plan 17 | Mac, window | adopted | |
-| On Linux, ask PulseAudio or PipeWire for 15 ms of latency before opening the device | 53.4 to 60 fps in the window | plan 39, decision 106 | i7, window | adopted | |
+| On Linux, ask PulseAudio or PipeWire for 15 ms of latency before opening the device | 53.4 to 60 fps in the window | plan 39, decision 106 | i7, window | adopted, with 4 ms: 15 are too many for a sound card faster than 48 kHz ([benchmarks](benchmarks.md#the-pace-of-the-sound-card)) | |
 | No Ractors | The components are coupled at cycle granularity | `plans/README.md`, § Backlog | | adopted | |
 
 ## To measure once here, then settle

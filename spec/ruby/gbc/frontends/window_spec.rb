@@ -321,9 +321,13 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
       let(:frame_buffer) { Array.new(23_040, 0) }
 
       context 'and no key is pressed' do
-        it 'waits for it, and not for the clock' do
+        before { allow(sound).to receive_messages(room?: false, room_within?: true) }
+
+        it 'waits for it, and not for the clock', :aggregate_failures do
+          window.play([1] * 1608)
           window.present(frame_buffer)
 
+          expect(sound).to have_received(:room_within?).once
           expect(pacing).not_to have_received(:wait)
         end
       end
@@ -364,7 +368,6 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
       context 'and F is pressed and the sound has gaps' do
         before do
           SimulatedKeyboard.hold('KEY_F')
-          allow(sound).to receive(:room?).and_return(true, false, true)
           2.times { window.play([1] * 1608) }
         end
 

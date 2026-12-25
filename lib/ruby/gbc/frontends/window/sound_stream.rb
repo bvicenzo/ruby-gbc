@@ -7,10 +7,11 @@ module Ruby
   module Gbc
     module Frontends
       class Window
-        # The way of the samples to the sound card, through raylib (https://www.raylib.com/cheatsheet/cheatsheet.html).
-        # It holds two chunks, and takes one more each time that one was played. When both were, the card plays silence.
+        # The way of the samples to the sound card, through raylib. It holds two chunks, and takes one more each time that
+        # one was played. When both were, the card plays silence
+        # (https://github.com/raysan5/raylib/blob/master/src/raudio.c, UpdateAudioStream and
+        # ReadAudioBufferFramesInInternalFormat).
         class SoundStream
-          BITS_PER_SAMPLE = 16
           FULL_VOLUME = 1.0
           NO_VOLUME = 0.0
           # In seconds, between two looks at the stream.
@@ -29,8 +30,8 @@ module Ruby
           private_class_method :new
 
           def initialize
-            sides = Apu::SampleBuffer::SIDES
-            @stream = ::Raylib.LoadAudioStream(Apu::SampleBuffer::RATE, BITS_PER_SAMPLE, sides)
+            format = [Apu::SampleBuffer::RATE, Apu::SampleBuffer::BITS_PER_SAMPLE, Apu::SampleBuffer::SIDES]
+            @stream = ::Raylib.LoadAudioStream(*format)
             @memory = FFI::MemoryPointer.new(:int16, SoundPacing::CHUNK_SIZE)
             @muted = false
             ::Raylib.PlayAudioStream(@stream)
@@ -62,8 +63,8 @@ module Ruby
             ::Raylib.SetAudioStreamVolume(@stream, @muted ? NO_VOLUME : FULL_VOLUME)
           end
 
-          # raylib waits for the sound system to close the device, and with no end when that has stopped. The device is
-          # then left to the end of the program.
+          # raylib waits for the sound system to close the device (raudio.c, CloseAudioDevice), and with no end when that
+          # has stopped. The device is then left to the end of the program.
           def close
             plays = room_within?(SoundPacing::STREAM_DURATION)
             ::Raylib.UnloadAudioStream(@stream)

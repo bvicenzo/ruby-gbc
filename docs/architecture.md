@@ -278,11 +278,11 @@ In the window, the sound card is the clock of the game (decision 16). `Frontends
 samples, the first whole number where a frame fits, and waits when it has two. If the card runs out of samples, which is
 heard as a crackle, the gap is counted and F shows it. The card has to ask for less than a chunk at a time, or else
 raylib fills what is missing with silence and the game is slow: on Linux, `Frontends::SoundLatency` asks PipeWire and
-PulseAudio for 15 thousandths of a second. Whoever has another value in `PULSE_LATENCY_MSEC` keeps it. With no sound
-card, the clock of the computer gives the pace.
+PulseAudio for 4 thousandths of a second. Whoever has another value in `PULSE_LATENCY_MSEC` keeps it. With no sound
+card, or when the sound system stops, the clock of the computer gives the pace.
 
 The first second has one gap, when the JIT starts: compiling the emulator takes some 60 thousandths of a second, more
-than the two chunks last.
+than the two chunks last ([benchmarks](benchmarks.md#the-pace-of-the-sound-card)).
 
 ## Boot and revisions
 

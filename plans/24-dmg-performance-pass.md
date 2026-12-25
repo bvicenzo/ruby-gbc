@@ -18,7 +18,8 @@ changes nothing in the picture or the sound.
 
 - Everything that ruby-nes learned was designed in from the start ([inherited findings](../docs/inherited-findings.md)),
   so this plan begins with a profile, not with a list.
-- Peaks matter as much as averages: one slow frame is a crackle.
+- Peaks matter as much as averages: one slow frame is a crackle. There is one, when the JIT starts: the frame 60 takes
+  about 60 thousandths of a second ([benchmarks](../docs/benchmarks.md#the-pace-of-the-sound-card)).
 
 ## Scope
 

@@ -298,6 +298,33 @@ commit, `Cpu#step` had the line that checks them twice, one after the other. The
 1.3% and 0.6% faster ([table](#frames-with-the-interrupts-checked-twice-plan-19)). The first check may cost more than
 the second, which finds everything it needs at hand, so this is a lower limit.
 
+### The pace of the sound card
+
+The window follows the sound card (plan 23). These are games in a hidden window, muted, on the i7 with its own card, of
+48 kHz, and PipeWire. The number at the left is the latency asked for, in thousandths of a second.
+
+| Latency | Game | Time | Frames a second | Gaps in the sound |
+|---:|---|---:|---:|---:|
+| 15 | king-of-fighters-96 | 10 minutes | 59.70 | 1 |
+| 4 | king-of-fighters-96 | 5 minutes | 59.71 | 1 |
+| 25 | king-of-fighters-96 | 10 seconds | 53.48 | 1 |
+
+The gap is always at the frame 60, when the JIT starts: that frame takes from 58 to 62 thousandths of a second, and the
+two chunks of the stream last 33.5. Nearly all the frames come from 15 to 22 thousandths of a second after the one
+before, and not 16.7 exactly, because PipeWire takes the samples in steps of about 5.
+
+A faster card counts its samples at its own rate, and in the same time it asks for more of them. This is PulseAudio 17
+with a card that plays to nowhere, in chunks a second, where 59.7 is right:
+
+| Card | 15 | 8 | 4 |
+|---|---:|---:|---:|
+| 48 kHz | 60.0 | 60.0 | 60.0 |
+| 88.2 kHz | 48.8 | 60.0 | 60.0 |
+| 96 kHz | 45.0 | 60.0 | 60.2 |
+| 192 kHz | 22.5 | 42.2 | 60.0 |
+
+So the latency asked for is 4.
+
 ### Verdicts on the variants
 
 Against the code with that change already in. "Kept" needs 3% under YJIT; what also makes the code harder to read, or
@@ -493,8 +520,8 @@ ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Int
 
 ### The other two channels and the filter, plan 22
 
-The code of plan 21 gives no digest of the sound, so whether it changed is not known; it did, because it had two channels
-and no filter.
+The code of plan 21 gives no digest of the sound, so whether it changed is not known; it did, because it had two
+channels and no filter.
 
 ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; rounds: 3
 

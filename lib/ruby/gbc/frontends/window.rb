@@ -49,7 +49,7 @@ module Ruby
 
         # Shows the picture, does what the keys that were pressed ask for, and waits for the time of the next frame.
         def present(frame_buffer)
-          # There was no `play` before.
+          # While it is paused the driver hands over no sound, so the card gets silence.
           @pacing.play(SILENCE) if @paused
           obey_keys(frame_buffer)
           draw(frame_buffer)

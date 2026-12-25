@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'ruby/gbc/frontends/headless'
+require 'ruby/gbc/frontends/wav_file'
 
 RSpec.describe Ruby::Gbc::Frontends::Headless do
   describe '#closed?' do
@@ -40,6 +41,26 @@ RSpec.describe Ruby::Gbc::Frontends::Headless do
       [[1], [2]].each { |frame| [digest.method(:add), frontend.method(:present)].each { it.call(frame) } }
 
       expect(frontend.digest).to eq(digest.to_s)
+    end
+  end
+
+  describe '#play' do
+    subject(:frontend) { described_class.new(frames: 2, script: Ruby::Gbc::Joypad::Script.new([]), recording:) }
+
+    context 'when there is no recording' do
+      let(:recording) { nil }
+
+      it('only counts for the digest') { expect { frontend.play([1, 2]) }.to change(frontend, :sound_digest) }
+    end
+
+    context 'when there is a recording' do
+      let(:recording) { instance_double(Ruby::Gbc::Frontends::WavFile, add: nil) }
+
+      it 'hands the samples to it' do
+        frontend.play([1, 2])
+
+        expect(recording).to have_received(:add).with([1, 2])
+      end
     end
   end
 

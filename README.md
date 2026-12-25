@@ -42,8 +42,9 @@ The window uses [raylib](https://www.raylib.com), which comes with `bundle insta
 program says that the library cannot be opened, install the package that has `libOpenGL.so.0` (`libopengl0` on Debian
 and Ubuntu, `libglvnd` on Arch). It draws through X11, so a Wayland desktop needs XWayland, which most of them bring.
 
-The game follows the pace of the sound card. On Linux it asks PipeWire or PulseAudio to be only 15 thousandths of a
-second late, unless the variable `PULSE_LATENCY_MSEC` has another number. When the computer is late the sound crackles,
+The game follows the pace of the sound card. On Linux it asks PipeWire or PulseAudio to be only 4 thousandths of a
+second late, unless the variable `PULSE_LATENCY_MSEC` has another number; with 17 or more the game is slow and the sound
+has holes. When the computer is late the sound crackles,
 and F tells how many gaps it had. With no sound card the game plays all the same, in silence.
 
 ## Development

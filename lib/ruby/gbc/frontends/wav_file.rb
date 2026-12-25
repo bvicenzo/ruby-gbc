@@ -7,7 +7,7 @@ module Ruby
       # one. The format is a list of chunks, each with a name, a size and what it holds, and all of them inside a first
       # one (https://www.mmsp.ece.mcgill.ca/Documents/AudioFormats/WAVE/WAVE.html). The sizes are known only at the end.
       class WavFile
-        BITS_PER_SAMPLE = 16
+        BITS_PER_SAMPLE = Apu::SampleBuffer::BITS_PER_SAMPLE
         SIDES = Apu::SampleBuffer::SIDES
         RATE = Apu::SampleBuffer::RATE
 

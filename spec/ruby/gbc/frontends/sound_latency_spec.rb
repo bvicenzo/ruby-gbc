@@ -24,9 +24,9 @@ RSpec.describe Ruby::Gbc::Frontends::SoundLatency do
       context 'and nobody chose one' do
         let(:environment) { {} }
 
-        it 'asks for 15 thousandths of a second' do
+        it 'asks for 4 thousandths of a second' do
           expect { described_class.request(environment:, system: 'linux-gnu') }
-            .to change(environment, :to_h).to('PULSE_LATENCY_MSEC' => '15')
+            .to change(environment, :to_h).to('PULSE_LATENCY_MSEC' => '4')
         end
       end
     end

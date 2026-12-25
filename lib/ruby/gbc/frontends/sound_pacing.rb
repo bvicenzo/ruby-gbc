@@ -13,24 +13,24 @@ module Ruby
       class SoundPacing
         # In samples, each with its left and its right. A frame has 803.65, and what does not fill a chunk stays for the
         # next frame. If a frame had more than a chunk, now and then one would have two, and the picture would stop.
-        CHUNK = (Apu::SampleBuffer::RATE * Ppu::FrameTiming::DOTS_PER_FRAME / FramePacing::DOTS_PER_SECOND.to_f).ceil
+        CHUNK = (Apu::SampleBuffer::RATE * FramePacing::PERIOD).ceil
         CHUNK_SIZE = CHUNK * Apu::SampleBuffer::SIDES
 
-        # In seconds. If there is no room by the time that the two chunks of a stream last, nothing is being played: the
-        # sound system has stopped.
-        CHUNK_DURATION = CHUNK / Apu::SampleBuffer::RATE.to_f
-        STREAM_DURATION = 2 * CHUNK_DURATION
+        CHUNKS_IN_STREAM = 2
+        # In seconds. If there is no room by then, nothing is being played: the sound system has stopped.
+        STREAM_DURATION = CHUNKS_IN_STREAM * CHUNK / Apu::SampleBuffer::RATE.to_f
 
         # How many times the card had nothing to play, which is heard as a crackle.
         attr_reader :gaps
 
         # `stream` answers `room?`; `room_within?(seconds)`, which waits for it; and `submit(samples)`, which takes a
-        # chunk.
-        def initialize(stream:)
+        # chunk. `clock_pacing` is for when the sound system stops.
+        def initialize(stream:, clock_pacing: FramePacing.new)
           @stream = stream
+          @clock_pacing = clock_pacing
           @samples = []
-          @patience = STREAM_DURATION
-          @was_full = false
+          @started = false
+          @stopped = false
           @gaps = 0
         end
 
@@ -41,10 +41,12 @@ module Ruby
         end
 
         # Until every whole chunk is in the stream. When the sound system has stopped, the chunks are lost, and the game
-        # goes on at about its pace.
+        # follows the clock until there is room again.
         def wait
+          return follow_clock if @stopped
+
           while chunk?
-            return give_up unless @stream.room_within?(@patience)
+            return follow_clock unless @stream.room_within?(STREAM_DURATION)
 
             submit_chunk
           end
@@ -56,15 +58,16 @@ module Ruby
 
         def submit_chunk
           @stream.submit(@samples.shift(CHUNK_SIZE))
-          @patience = STREAM_DURATION
-          return @was_full = true unless @stream.room?
-
-          @gaps += 1 if @was_full
+          @stopped = false
+          # There was room for two chunks, so the card had nothing. That is right only before the first one.
+          @gaps += 1 if @started && @stream.room?
+          @started = true
         end
 
-        def give_up
-          @samples.clear
-          @patience = CHUNK_DURATION
+        def follow_clock
+          @stopped = true
+          @samples.clear if chunk?
+          @clock_pacing.wait
         end
       end
     end

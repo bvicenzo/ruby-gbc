@@ -48,16 +48,19 @@ RSpec.describe Ruby::Gbc::Frontends::SoundPacing do
   end
 
   describe '#wait' do
-    subject(:pacing) { described_class.new(stream:) }
+    subject(:pacing) { described_class.new(stream:, clock_pacing:) }
+
+    let(:clock_pacing) { instance_double(Ruby::Gbc::Frontends::FramePacing, wait: nil) }
 
     context 'when there is no chunk left' do
       let(:stream) { instance_double(Ruby::Gbc::Frontends::Window::SoundStream, room_within?: true) }
 
-      it 'does not wait' do
+      it 'does not wait', :aggregate_failures do
         pacing.play([1] * 1606)
         pacing.wait
 
         expect(stream).not_to have_received(:room_within?)
+        expect(clock_pacing).not_to have_received(:wait)
       end
     end
 
@@ -66,41 +69,53 @@ RSpec.describe Ruby::Gbc::Frontends::SoundPacing do
       let(:stream) { instance_double(Ruby::Gbc::Frontends::Window::SoundStream, room?: false, submit: nil) }
 
       context 'but the stream has stopped' do
-        before { allow(stream).to receive(:room_within?).and_return(false) }
+        before do
+          allow(stream).to receive(:room_within?).and_return(false)
+          pacing.play([1] * 1608)
+          pacing.wait
+        end
 
-        it 'gives the chunk up, and from then on waits as long as a frame lasts', :aggregate_failures do
-          2.times do
-            pacing.play([1] * 1608)
-            pacing.wait
+        context 'and nothing else happens' do
+          it 'gives the chunk up, and follows the clock', :aggregate_failures do
+            expect(stream).to have_received(:room_within?).with(0.0335)
+            expect(stream).not_to have_received(:submit)
+            expect(clock_pacing).to have_received(:wait).once
           end
+        end
 
-          expect(stream).to have_received(:room_within?).with(0.0335).ordered
-          expect(stream).to have_received(:room_within?).with(0.01675).ordered
-          expect(stream).not_to have_received(:submit)
+        context 'and the next frame has less than a chunk' do
+          before { pacing.play([2] * 1606) }
+
+          it 'follows the clock all the same, and waits for the stream no more', :aggregate_failures do
+            pacing.wait
+
+            expect(clock_pacing).to have_received(:wait).twice
+            expect(stream).to have_received(:room_within?).once
+          end
+        end
+
+        context 'and it has room again' do
+          before { allow(stream).to receive(:room?).and_return(true, false) }
+
+          it 'plays the next chunk, and leaves the clock', :aggregate_failures do
+            pacing.play([2] * 1608)
+            pacing.wait
+
+            expect(stream).to have_received(:submit).with([2] * 1608).once
+            expect(clock_pacing).to have_received(:wait).once
+          end
         end
       end
 
       context 'and the stream has room some time later' do
         before { allow(stream).to receive(:room_within?).and_return(true) }
 
-        it 'submits the chunk' do
+        it 'submits the chunk, whatever the clock says', :aggregate_failures do
           pacing.play([1] * 1608)
           pacing.wait
 
           expect(stream).to have_received(:submit).with([1] * 1608).once
-        end
-      end
-
-      context 'and the stream has room again after it stopped' do
-        before { allow(stream).to receive(:room_within?).and_return(false, true) }
-
-        it 'waits as long as before' do
-          3.times do
-            pacing.play([1] * 1608)
-            pacing.wait
-          end
-
-          expect(stream).to have_received(:room_within?).with(0.0335).twice
+          expect(clock_pacing).not_to have_received(:wait)
         end
       end
     end
@@ -113,33 +128,33 @@ RSpec.describe Ruby::Gbc::Frontends::SoundPacing do
 
     let(:stream) { instance_double(Ruby::Gbc::Frontends::Window::SoundStream, submit: nil) }
 
-    context 'when the stream was never full' do
+    context 'when the first chunk leaves room' do
       before { allow(stream).to receive(:room?).and_return(true) }
 
-      it 'has none: the sound is only starting' do
+      it('has none: the sound is only starting') do
         expect { pacing.play([1] * 1608) }.not_to change(pacing, :gaps).from(0)
       end
     end
 
-    context 'when the stream was full' do
-      context 'and a chunk fills it again' do
-        before { allow(stream).to receive(:room?).and_return(true, false, true, false) }
+    # The answers are before each chunk, and after the second.
+    context 'when another chunk leaves no room' do
+      before { allow(stream).to receive(:room?).and_return(true, true, false) }
 
-        it 'has none' do
-          pacing.play([1] * 1608)
+      it 'has none' do
+        pacing.play([1] * 1608)
 
-          expect { pacing.play([1] * 1608) }.not_to change(pacing, :gaps).from(0)
-        end
+        expect { pacing.play([1] * 1608) }.not_to change(pacing, :gaps).from(0)
       end
+    end
 
-      context 'and there is still room after a chunk' do
-        before { allow(stream).to receive(:room?).and_return(true, false, true) }
+    # Such as in a computer that is never fast enough, where the stream is never full.
+    context 'when every chunk leaves room' do
+      before { allow(stream).to receive(:room?).and_return(true) }
 
-        it 'has one more each time' do
-          pacing.play([1] * 1608)
+      it 'has one for each, but the first' do
+        pacing.play([1] * 1608)
 
-          expect { 2.times { pacing.play([1] * 1608) } }.to change(pacing, :gaps).from(0).to(2)
-        end
+        expect { 2.times { pacing.play([1] * 1608) } }.to change(pacing, :gaps).from(0).to(2)
       end
     end
   end

@@ -55,9 +55,13 @@ jobs:
         with:
           bundler-cache: true
 
-      # raylib needs this library, which the image does not have.
-      - name: Install libOpenGL
-        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libopengl0 xvfb
+      # raylib needs the library, which the image does not have. PulseAudio is for the sound.
+      - name: Install libOpenGL, a display and a sound system
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libopengl0 xvfb pulseaudio
+
+      # The machine has no sound card, so this plays to nowhere, at the pace of a real one.
+      - name: Start the sound
+        run: pulseaudio --start --exit-idle-time=-1 --load='module-null-sink norewinds=1'
 
       - name: Cache the test ROMs and the CPU cases
         uses: actions/cache@v6
