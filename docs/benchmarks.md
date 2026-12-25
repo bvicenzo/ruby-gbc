@@ -663,6 +663,10 @@ ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Int
 | king-of-fighters-95 | yjit | 469.4 → 468.0 | 2.9 → 2.8 ms | +0.4% | -2.9%, +0.4%, +6.9%, -0.7%, +0.7% | the same | the same |
 | king-of-fighters-96 | yjit | 457.6 → 458.3 | 2.7 → 2.8 ms | -0.7% | -6.3%, +1.1%, -0.7%, +1.4%, -3.5% | the same | the same |
 
+After the two fixes of the review, it was measured again in 5 rounds: -5.7%, +3.2%, -1.4% and -0.3%, with the same
+digests. `fairylake` had lost in every round of both, so it had 14 rounds more: -1.3%, with rounds from -9.2% to +6.7%.
+It may be about 1% slower; the others did not change.
+
 Pokémon Crystal is not one of these workloads, because it waits for plans 28 to 30. Tried by hand, from its frame 900 to
 the 2100, with YJIT: 500 frames a second, 8 times the speed of the console. It was 600 with plan 25, which drew it in
 greys, with neither the attributes of the tiles nor the palettes.

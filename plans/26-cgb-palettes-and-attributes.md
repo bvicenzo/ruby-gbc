@@ -106,7 +106,8 @@ Out: DMG games on the Color (plan 27).
   colours in CGB mode.
 - `--colour-correction` has the curves of SameBoy's mode `MODERN_BALANCED`. It is off if nobody says:
   `CommandLine::Play::COLOUR_CORRECTION`.
-- **Speed.** The DMG has the same digests, and the change in its speed is within the noise, -2.9% to +0.4%. Pokémon
+- **Speed.** The DMG has the same digests and about the same speed: `fairylake` may be some 1% slower (-1.3% in 14
+  rounds), and the other games did not change. Pokémon
   Crystal plays its opening in colour at 500 frames a second.
 
 ## References
