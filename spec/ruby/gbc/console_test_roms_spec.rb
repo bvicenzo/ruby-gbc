@@ -1161,6 +1161,28 @@ RSpec.describe Ruby::Gbc::Console do
       it { expect(comparison.difference).to be_nil }
     end
 
+    # The colours of these are those that the boot ROM gives to a game that it does not know.
+    context 'when it runs the ROM dmg-acid2 on the Color', test_rom: 'dmg-acid2/dmg-acid2.gb' do
+      subject(:comparison) do
+        TestRoms::PictureComparison
+          .of(test_rom_path('dmg-acid2/dmg-acid2.gb'), model_name: 'cgb')
+      end
+
+      it { expect(comparison.difference).to be_nil }
+    end
+
+    context(
+      'when it runs the ROM palettely of Scribbltests on the Color',
+      test_rom: 'scribbltests/palettely/palettely.gb'
+    ) do
+      subject(:comparison) do
+        TestRoms::PictureComparison
+          .of(test_rom_path('scribbltests/palettely/palettely.gb'), model_name: 'cgb')
+      end
+
+      it { expect(comparison.difference).to be_nil }
+    end
+
     context(
       'when it runs the ROM sprite_priority of Mooneye',
       test_rom: 'mooneye-test-suite/manual-only/sprite_priority.gb'
@@ -1168,6 +1190,18 @@ RSpec.describe Ruby::Gbc::Console do
       subject(:comparison) do
         TestRoms::PictureComparison
           .of(test_rom_path('mooneye-test-suite/manual-only/sprite_priority.gb'))
+      end
+
+      it { expect(comparison.difference).to be_nil }
+    end
+
+    context(
+      'when it runs the ROM sprite_priority of Mooneye on the Color',
+      test_rom: 'mooneye-test-suite/manual-only/sprite_priority.gb'
+    ) do
+      subject(:comparison) do
+        TestRoms::PictureComparison
+          .of(test_rom_path('mooneye-test-suite/manual-only/sprite_priority.gb'), model_name: 'cgb')
       end
 
       it { expect(comparison.difference).to be_nil }

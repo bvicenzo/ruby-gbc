@@ -6,13 +6,13 @@ module Ruby
       # An I/O register that only keeps what a program writes. The bits with no use read 1, and cannot be written
       # (https://gbdev.io/pandocs/Memory_Map.html#io-registers).
       class Register
-        # `writable` are the bits that a program can change, all of them 0 when the console starts, and `unused` those
-        # that read 1: all the others, if nobody says. A block receives the new value at each write.
-        def initialize(writable:, unused: Bits::BYTE_MASK & ~writable, &on_write)
+        # `writable` are the bits that a program can change, and `unused` those that read 1: all the others, if nobody
+        # says. `value` is what the boot ROM leaves in the first. A block receives the new value at each write.
+        def initialize(writable:, unused: Bits::BYTE_MASK & ~writable, value: 0, &on_write)
           @writable = writable
           @unused = unused
           @on_write = on_write
-          @value = 0
+          @value = value
         end
 
         def read(_address) = @value | @unused

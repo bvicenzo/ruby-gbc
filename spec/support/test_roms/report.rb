@@ -126,6 +126,7 @@ module TestRoms
         judge: COLOR_ANSWERS
       ),
       color_pictures('`cgb-acid2` and `cgb-acid-hell`', ['cgb-acid*/*.gbc'], ''),
+      color_pictures('`dmg-acid2` and `palettely`, on the Color', ['{dmg-acid2,scribbltests/palettely}/*.gb'], '-cgb'),
       color_pictures('Mealybug, pictures of the CPU CGB C', ['mealybug-tearoom-tests/**/*.gb{,c}'], REVISION_C),
       color_pictures('Mealybug, pictures of the CPU CGB D', ['mealybug-tearoom-tests/**/*.gb{,c}'], REVISION_D),
       # Some pictures of this suite do not say of which console they are. Its notes know only those that do.

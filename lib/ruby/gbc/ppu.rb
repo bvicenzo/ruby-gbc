@@ -60,15 +60,15 @@ module Ruby
       # For the registers of the picture that not every model has.
       attr_reader :renderer, :timing
 
-      # `clock` answers `elapsed_dots`. `shades` has the colours of white, light grey, dark grey and black. `state` is
+      # `clock` answers `elapsed_dots`. `picture` is what it draws in. `state` is
       # where the PPU is when the clock starts, and `model` builds the parts that are not the same in every
       # console.
-      def initialize(clock:, interrupts:, shades:, state: START_OF_FRAME, model: Dmg)
+      def initialize(clock:, interrupts:, picture:, state: START_OF_FRAME, model: Dmg)
         @clock = clock
         @interrupts = interrupts
         @registers = Array.new(LAST_REGISTER - FIRST_REGISTER + 1, 0)
         state.registers.each { |address, value| @registers[address - FIRST_REGISTER] = value }
-        @picture = Picture.new(shades:)
+        @picture = picture
         build_parts(state.position, model)
         start_drawing
         @frames = 0

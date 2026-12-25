@@ -106,7 +106,14 @@ module Ruby
 
       # The boot ROM leaves tiles of its logo there. Here there is nothing (plans/25-cgb-model-and-banks.md, decision
       # 10).
-      def self.video_memory_after_boot(_rom) = []
+      def self.video_memory_after_boot(_cartridge) = []
+
+      # The one of the screen with the LCD off. It is the only one that is the same in every game: the others are in the
+      # memories of the palettes.
+      WHITE = 0x7FFF
+
+      # A game of the Color chooses its own colours, and nobody else does.
+      def self.picture(_header, _colours) = Ppu::Picture.new(shades: [WHITE] * Ppu::Picture::COLOURS_PER_PALETTE)
 
       # Draws the picture that is in the two memories, in CGB mode.
       def self.renderer(video_bytes:, object_bytes:, picture:)
@@ -182,4 +189,5 @@ require_relative 'cgb/window_position'
 require_relative 'cgb/renderer'
 require_relative 'cgb/register'
 require_relative 'cgb/undocumented_registers'
+require_relative 'cgb/compatibility_palettes'
 require_relative 'cgb/non_cgb_mode'

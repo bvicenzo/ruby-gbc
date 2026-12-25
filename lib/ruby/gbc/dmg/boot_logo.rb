@@ -28,12 +28,14 @@ module Ruby
         FIRST_PLACE = MAP + (8 * TILES_PER_MAP_ROW) + 4
 
         # The 8 KiB of video RAM, for the bytes of a ROM.
-        def self.video_bytes(rom)
+        def self.video_bytes(rom) = tiles(rom).tap { |bytes| put_in_map(bytes) }
+
+        # The same with an empty map, so that the tiles are there and not on the screen.
+        def self.tiles(rom)
           bytes = Array.new(Ppu::VideoMemory::SIZE, 0)
           rows = rom[Cartridge::Header::LOGO_ADDRESS, SIZE].flat_map { |byte| rows_of(byte) } + SIGN
           # A row of a tile has two bytes, and only the first is used.
           rows.each_with_index { |row, place| bytes[(FIRST_TILE * TILE_SIZE) + (place * 2)] = row }
-          put_in_map(bytes)
 
           bytes
         end

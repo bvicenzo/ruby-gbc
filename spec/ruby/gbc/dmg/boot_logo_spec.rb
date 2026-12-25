@@ -44,4 +44,13 @@ RSpec.describe Ruby::Gbc::Dmg::BootLogo do
       expect(others).to all(eq(0))
     end
   end
+
+  describe '.tiles' do
+    let(:rom) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build).rom }
+
+    it 'has the same tiles, and nothing in the maps', :aggregate_failures do
+      expect(described_class.tiles(rom).first(0x1800)).to eq(described_class.video_bytes(rom).first(0x1800))
+      expect(described_class.tiles(rom).last(0x0800)).to all(eq(0))
+    end
+  end
 end

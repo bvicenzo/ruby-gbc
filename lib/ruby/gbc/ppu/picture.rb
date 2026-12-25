@@ -24,23 +24,26 @@ module Ruby
         # The same for the objects: the 4 colours of the first palette, and then those of the second.
         attr_reader :object_colours
 
-        # `shades` has the colours of white, light grey, dark grey and black.
-        def initialize(shades:)
+        # `shades` has the colours of white, light grey, dark grey and black for the background, and `object_shades` two
+        # such lists, one for each palette of the objects. `blank` is the colour of the screen when it shows nothing.
+        def initialize(shades:, object_shades: [shades] * OBJECT_PALETTES, blank: shades[WHITE])
           @shades = shades
-          @frame_buffer = Array.new(WIDTH * HEIGHT, shades[WHITE])
-          @drawn_frame = Array.new(WIDTH * HEIGHT, shades[WHITE])
+          @object_shades = object_shades
+          @blank = blank
+          @frame_buffer = Array.new(WIDTH * HEIGHT, blank)
+          @drawn_frame = Array.new(WIDTH * HEIGHT, blank)
           @background_colours = shades.dup
-          @object_colours = shades * OBJECT_PALETTES
+          @object_colours = object_shades.flatten
         end
 
         # A palette is written much less often than a pixel is drawn, so its colours are looked up here.
         def background_palette=(value)
-          look_up(value, @background_colours, 0)
+          look_up(value, @shades, @background_colours, 0)
         end
 
         # `number` is 0 for the first palette of the objects, and 1 for the second.
         def change_object_palette(number, value)
-          look_up(value, @object_colours, number * COLOURS_PER_PALETTE)
+          look_up(value, @object_shades[number], @object_colours, number * COLOURS_PER_PALETTE)
         end
 
         # The next frame is drawn over the one before the last. It gives nothing back, because a double assignment at
@@ -52,18 +55,18 @@ module Ruby
 
         # For the frames in which the screen shows nothing.
         def complete_blank
-          @drawn_frame.fill(@shades[WHITE])
+          @drawn_frame.fill(@blank)
           complete
         end
 
         private
 
         # Puts the 4 colours of a palette in a list, from one place on.
-        def look_up(palette, colours, first)
-          colours[first] = @shades[palette & SHADE_MASK] # glossary: low-bits
-          colours[first + 1] = @shades[(palette >> 2) & SHADE_MASK] # glossary: bit-field
-          colours[first + 2] = @shades[(palette >> 4) & SHADE_MASK] # glossary: bit-field
-          colours[first + 3] = @shades[(palette >> 6) & SHADE_MASK] # glossary: bit-field
+        def look_up(palette, shades, colours, first)
+          colours[first] = shades[palette & SHADE_MASK] # glossary: low-bits
+          colours[first + 1] = shades[(palette >> 2) & SHADE_MASK] # glossary: bit-field
+          colours[first + 2] = shades[(palette >> 4) & SHADE_MASK] # glossary: bit-field
+          colours[first + 3] = shades[(palette >> 6) & SHADE_MASK] # glossary: bit-field
         end
       end
     end

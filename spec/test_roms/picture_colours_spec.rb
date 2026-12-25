@@ -18,14 +18,14 @@ RSpec.describe TestRoms::PictureColours do
       it('knows no colour') { expect(colours.of_picture(ChunkyPNG::Color.rgb(0xFF, 0, 0))).to be_nil }
     end
 
-    # Mealybug's `m3_bgp_change_cgb_c.png` has this green, and `m3_obp0_change_cgb_c.png` this pink.
+    # Mealybug's `m3_bgp_change_cgb_c.png` has this green, and `m3_obp0_change_cgb_c.png` this pink. They are colours of
+    # the palettes that the boot ROM gives to a game that it does not know.
     context 'when the console is the Color in Non-CGB mode' do
       let(:colours) { described_class.for(Ruby::Gbc::Cgb::NonCgbMode, 'mealybug/line.gb') }
 
-      it 'takes the colours of the boot ROM as shades', :aggregate_failures do
-        expect(colours.of_screen(Ruby::Gbc::Dmg::GREY_SHADES[1])).to eq(1)
-        expect(colours.of_picture(ChunkyPNG::Color.rgb(0x7B, 0xFF, 0x31))).to eq(1)
-        expect(colours.of_picture(ChunkyPNG::Color.rgb(0xFF, 0x84, 0x84))).to eq(1)
+      it 'compares colours, as with the other games', :aggregate_failures do
+        expect(colours.of_screen(0x1BEF)).to eq(colours.of_picture(ChunkyPNG::Color.rgb(0x7B, 0xFF, 0x31)))
+        expect(colours.of_screen(0x421F)).to eq(colours.of_picture(ChunkyPNG::Color.rgb(0xFF, 0x84, 0x84)))
       end
     end
 

@@ -89,7 +89,10 @@ module Ruby
       SOUND_POSITION_AFTER_BOOT = { sequencer_step: 1, wave_step: 2, dots_to_wave_step: 28 }.freeze
 
       # What the boot ROM leaves in video RAM, for the bytes of a ROM.
-      def self.video_memory_after_boot(rom) = BootLogo.video_bytes(rom)
+      def self.video_memory_after_boot(cartridge) = BootLogo.video_bytes(cartridge.rom)
+
+      # `shades` has the colours of white, light grey, dark grey and black, or is nil for neutral greys.
+      def self.picture(_header, shades) = Ppu::Picture.new(shades: shades || GREY_SHADES)
 
       # Draws the picture that is in the two memories.
       def self.renderer(video_bytes:, object_bytes:, picture:)

@@ -339,7 +339,7 @@ RSpec.describe Ruby::Gbc::Console do
     end
 
     context 'when somebody chooses the shades' do
-      subject(:console) { described_class.new(cartridge:, shades: [4, 3, 2, 1]) }
+      subject(:console) { described_class.new(cartridge:, colours: [4, 3, 2, 1]) }
 
       it 'has those' do
         console.run_frame
@@ -399,7 +399,7 @@ RSpec.describe Ruby::Gbc::Console do
 
     # LDH A, ($00); LDH ($47), A; JR -6: the buttons are the palette of the picture.
     context 'when two consoles get the buttons of the same script' do
-      subject(:consoles) { Array.new(2) { described_class.new(cartridge:, shades: [0, 1, 2, 3]) } }
+      subject(:consoles) { Array.new(2) { described_class.new(cartridge:, colours: [0, 1, 2, 3]) } }
 
       let(:cartridge) do
         image = RomImage.with_program([[0xF0, 0x00], [0xE0, 0x47], [0x18, 0xFA]], length: 3)

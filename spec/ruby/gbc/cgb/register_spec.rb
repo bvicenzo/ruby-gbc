@@ -9,6 +9,12 @@ RSpec.describe Ruby::Gbc::Cgb::Register do
       it('has 1 in the bits with no use') { expect(register.read(0xFF70)).to eq(0b1111_1000) }
     end
 
+    context 'when somebody says what the boot ROM leaves' do
+      subject(:register) { described_class.new(writable: 0b0000_0111, value: 0b0000_0101) }
+
+      it('has that in the others') { expect(register.read(0xFF70)).to eq(0b1111_1101) }
+    end
+
     context 'when somebody says which bits have no use' do
       subject(:register) { described_class.new(writable: 0b0000_0001, unused: 0b0111_1110) }
 

@@ -19,18 +19,34 @@ RSpec.describe Ruby::Gbc::Ppu::Picture do
 
   # https://gbdev.io/pandocs/Palettes.html#ff48ff49--obp0-obp1-non-cgb-mode-only-obj-palette-0-1-data
   describe '#change_object_palette' do
-    subject(:picture) { described_class.new(shades: [10, 11, 12, 13]) }
+    context 'when the objects have the shades of the background' do
+      subject(:picture) { described_class.new(shades: [10, 11, 12, 13]) }
 
-    it 'gives a shade to each colour number of that palette, after those of the one before', :aggregate_failures do
-      picture.change_object_palette(0, 0b11_00_01_10)
-      picture.change_object_palette(1, 0b00_01_10_11)
+      it 'gives a shade to each colour number of that palette, after those of the one before', :aggregate_failures do
+        picture.change_object_palette(0, 0b11_00_01_10)
+        picture.change_object_palette(1, 0b00_01_10_11)
 
-      expect(picture.object_colours).to eq([12, 11, 10, 13, 13, 12, 11, 10])
+        expect(picture.object_colours).to eq([12, 11, 10, 13, 13, 12, 11, 10])
+      end
+
+      # The renderer keeps the list for itself.
+      it 'changes the same list' do
+        expect { picture.change_object_palette(0, 0b11_00_01_10) }.not_to(change { picture.object_colours.object_id })
+      end
     end
 
-    # The renderer keeps the list for itself.
-    it 'changes the same list' do
-      expect { picture.change_object_palette(0, 0b11_00_01_10) }.not_to(change { picture.object_colours.object_id })
+    # As on the Color: https://gbdev.io/pandocs/Power_Up_Sequence.html#compatibility-palettes
+    context 'when each palette of the objects has shades of its own' do
+      subject(:picture) do
+        described_class.new(shades: [10, 11, 12, 13], object_shades: [[20, 21, 22, 23], [30, 31, 32, 33]])
+      end
+
+      it 'gives those of that palette' do
+        picture.change_object_palette(0, 0b11_00_01_10)
+        picture.change_object_palette(1, 0b00_01_10_11)
+
+        expect(picture.object_colours).to eq([22, 21, 20, 23, 33, 32, 31, 30])
+      end
     end
   end
 
@@ -56,13 +72,27 @@ RSpec.describe Ruby::Gbc::Ppu::Picture do
 
   # https://gbdev.io/pandocs/LCDC.html#lcdc7--lcd-enable
   describe '#complete_blank' do
-    subject(:picture) { described_class.new(shades: [10, 11, 12, 13]) }
+    context 'when nobody says the colour of a blank screen' do
+      subject(:picture) { described_class.new(shades: [10, 11, 12, 13]) }
 
-    it 'shows a frame that is all white' do
-      picture.drawn_frame[5] = 12
-      picture.complete_blank
+      it 'shows a frame that is all white' do
+        picture.drawn_frame[5] = 12
+        picture.complete_blank
 
-      expect(picture.frame_buffer).to all(eq(10)).and have_attributes(size: 160 * 144)
+        expect(picture.frame_buffer).to all(eq(10)).and have_attributes(size: 160 * 144)
+      end
+    end
+
+    context 'when a blank screen has a colour of its own' do
+      subject(:picture) { described_class.new(shades: [10, 11, 12, 13], blank: 9) }
+
+      it 'shows a frame that is all of it, from the start', :aggregate_failures do
+        expect(picture.frame_buffer).to all(eq(9))
+        picture.drawn_frame[5] = 12
+        picture.complete_blank
+
+        expect(picture.frame_buffer).to all(eq(9)).and have_attributes(size: 160 * 144)
+      end
     end
   end
 end

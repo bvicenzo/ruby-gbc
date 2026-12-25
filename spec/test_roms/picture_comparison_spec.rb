@@ -43,7 +43,8 @@ RSpec.describe TestRoms::PictureComparison do
       it('takes that of the DMG') { expect(described_class.of(rom_path).difference).to be_nil }
 
       it 'takes that of the Color for a Color' do
-        expect(described_class.of(rom_path, model_name: 'cgb').difference).to include('is white and should be black')
+        expect(described_class.of(rom_path, model_name: 'cgb').difference)
+          .to include('is #ffffff and should be #000000')
       end
     end
 
@@ -59,7 +60,7 @@ RSpec.describe TestRoms::PictureComparison do
 
       it 'takes the one whose name ends as it is told' do
         expect(described_class.of(rom_path, model_name: 'cgb', endings: ['_cgb_d']).difference)
-          .to include('is white and should be black')
+          .to include('is #ffffff and should be #000000')
       end
     end
   end

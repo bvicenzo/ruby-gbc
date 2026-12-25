@@ -8,8 +8,9 @@ module Ruby
       attr_reader :bus, :cpu, :interrupts
 
       # `model` is which console it is: `Dmg`, `Cgb` or `Cgb::NonCgbMode`. `link` is what is at the other end of the
-      # cable of the serial port, and `shades` are the colours of white, light grey, dark grey and black.
-      def initialize(cartridge:, model: Dmg, link: Serial::NothingConnected.new, shades: Dmg::GREY_SHADES)
+      # cable of the serial port. `colours` are those of the screen, as the method `picture` of the model takes them, or
+      # nil for its own.
+      def initialize(cartridge:, model: Dmg, link: Serial::NothingConnected.new, colours: nil)
         @mapper = Mappers.build(cartridge)
         @bus = Bus.new(mapper: @mapper, work_ram_banks: model::WORK_RAM_BANKS)
         @interrupts = InterruptController.new(requested: model::INTERRUPTS_REQUESTED_AFTER_BOOT)
@@ -17,13 +18,13 @@ module Ruby
         @timer = Timer.new(clock: @bus, system_counter: @system_counter, interrupts: @interrupts)
         @serial = Serial.new(clock: @bus, system_counter: @system_counter, interrupts: @interrupts, link:, model:)
         @apu = model.sound_after_boot(clock: @bus, system_counter: @system_counter)
-        @ppu = Ppu.new(clock: @bus, interrupts: @interrupts, shades:, state: model::PICTURE_AFTER_BOOT, model:)
+        @ppu = build_ppu(cartridge, model, colours)
         @joypad = Joypad.new(interrupts: @interrupts, selection: model::JOYPAD_SELECTION_AFTER_BOOT)
         registers = model.registers_after_boot(cartridge.header)
         @cpu = Cpu.new(bus: @bus, interrupts: @interrupts, joypad: @joypad, registers:)
         connect_devices
         connect_picture
-        @ppu.video_memory.load(model.video_memory_after_boot(cartridge.rom))
+        @ppu.video_memory.load(model.video_memory_after_boot(cartridge))
         connect_what_depends_on(model)
       end
 
@@ -69,6 +70,12 @@ module Ruby
       end
 
       private
+
+      def build_ppu(cartridge, model, colours)
+        picture = model.picture(cartridge.header, colours)
+
+        Ppu.new(clock: @bus, interrupts: @interrupts, picture:, state: model::PICTURE_AFTER_BOOT, model:)
+      end
 
       def connect_devices
         @bus.connect(InterruptController::ADDRESSES, @interrupts)

@@ -17,7 +17,7 @@ class InterruptedFrame
   def initialize(objects:)
     @console = Ruby::Gbc::Console.new(
       cartridge: Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build),
-      shades: SHADES
+      colours: SHADES
     )
     @bus = @console.bus
     @bus.idle_until(START - (TIMING::DOTS_PER_FRAME - VBLANK) + TIMING::DOTS_PER_LINE)

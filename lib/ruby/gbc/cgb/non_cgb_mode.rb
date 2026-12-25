@@ -5,7 +5,7 @@ module Ruby
     module Cgb
       # The Color with a game of the original. Most of what it has more is out of reach
       # (https://gbdev.io/pandocs/CGB_Registers.html#unlocking-enhancements--compatibility-mode), but it is still
-      # another console. Its colours come with plan 27.
+      # another console, and gives them colours.
       module NonCgbMode
         include Hardware
 
@@ -22,37 +22,62 @@ module Ruby
 
         # The indexes that the boot ROM leaves after it writes the palettes of the game. Mooneye's `boot_hwio-C` reads
         # them (https://github.com/Gekkio/mooneye-test-suite/blob/main/misc/boot_hwio-C.s). The registers of the colours
-        # themselves read $FF. What a write does there, the sources do not agree on, and ours does nothing
-        # (docs/architecture.md, Known gaps).
+        # themselves read $FF, and writes do nothing to them, as in SameBoy
+        # (https://github.com/LIJI32/SameBoy/blob/master/Core/memory.c; plans/27-dmg-games-on-cgb.md, decision 5).
         BACKGROUND_COLOUR_INDEX_AFTER_BOOT = 0xC8
         OBJECT_COLOUR_INDEX_AFTER_BOOT = 0xD0
 
         SERIAL_CONTROL_BITS = Dmg::SERIAL_CONTROL_BITS
         SERIAL_CONTROL_AFTER_BOOT = Dmg::SERIAL_CONTROL_AFTER_BOOT
 
+        # The checksums of the titles of the games that move the logo by themselves. For them the boot ROM puts it on the
+        # screen again, at the end, and leaves other numbers in H and L
+        # (https://gbdev.io/pandocs/Power_Up_Sequence.html#compatibility-palettes).
+        TITLES_THAT_USE_THE_LOGO = [0x43, 0x58].freeze
+
+        def self.uses_the_logo?(header)
+          header.by_nintendo? && TITLES_THAT_USE_THE_LOGO.include?(header.title_checksum)
+        end
+        private_class_method :uses_the_logo?
+
         # What the boot ROM leaves in the CPU (https://gbdev.io/pandocs/Power_Up_Sequence.html#cpu-registers, the column
-        # CGB (DMG mode)). In the games of Nintendo B has the sum of the title, and H and L may depend on it; that sum
-        # comes with plan 27.
-        def self.registers_after_boot(_header)
+        # CGB (DMG mode)). In the games of Nintendo B has the checksum of the title.
+        def self.registers_after_boot(header)
+          register_h, register_l = uses_the_logo?(header) ? [0x99, 0x1A] : [0x00, 0x7C]
+
           Cpu::Registers.new(
             accumulator: 0x11,
             flags: 0x80,
-            register_b: 0x00,
+            register_b: header.by_nintendo? ? header.title_checksum : 0x00,
             register_c: 0x00,
             register_d: 0x00,
             register_e: 0x08,
-            register_h: 0x00,
-            register_l: 0x7C,
+            register_h:,
+            register_l:,
             stack_pointer: 0xFFFE,
             program_counter: 0x0100
           )
         end
 
-        # The logo and the ® are still there: Mealybug's pictures of these ROMs show the ®
+        # The tiles of the logo and of the ® are still there: Mealybug's pictures of these ROMs show the ®
         # (https://github.com/mattcurrie/mealybug-tearoom-tests).
-        def self.video_memory_after_boot(rom) = Dmg.video_memory_after_boot(rom)
+        def self.video_memory_after_boot(cartridge)
+          return Dmg::BootLogo.video_bytes(cartridge.rom) if uses_the_logo?(cartridge.header)
 
-        # The moments are those of the Color, and the rules and the shades those of the DMG
+          Dmg::BootLogo.tiles(cartridge.rom)
+        end
+
+        # `palettes` are CompatibilityPalettes, or nil for those that the boot ROM chooses for the game. With the LCD off
+        # the screen is white, whatever they are (GB_display_vblank in
+        # https://github.com/LIJI32/SameBoy/blob/master/Core/display.c).
+        def self.picture(header, palettes)
+          palettes ||= CompatibilityPalettes.for(header)
+          object_shades = [palettes.first_objects, palettes.second_objects]
+
+          Ppu::Picture.new(shades: palettes.background, object_shades:, blank: Cgb::WHITE)
+        end
+
+        # The moments are those of the Color, and the rules those of the DMG
         # (https://gbdev.io/pandocs/CGB_Registers.html#unlocking-enhancements--compatibility-mode). No tile has
         # attributes, because no program reaches the second bank, which has only zeros.
         def self.renderer(video_bytes:, object_bytes:, picture:)
@@ -79,12 +104,19 @@ module Ruby
         def self.own_registers(**)
           {
             VIDEO_MEMORY_BANK => Register.new(writable: 0, unused: 0xFE),
-            BACKGROUND_COLOUR_INDEX => Register.new(writable: 0, unused: BACKGROUND_COLOUR_INDEX_AFTER_BOOT),
-            OBJECT_COLOUR_INDEX => Register.new(writable: 0, unused: OBJECT_COLOUR_INDEX_AFTER_BOOT),
+            BACKGROUND_COLOUR_INDEX => colour_index(BACKGROUND_COLOUR_INDEX_AFTER_BOOT),
+            OBJECT_COLOUR_INDEX => colour_index(OBJECT_COLOUR_INDEX_AFTER_BOOT),
             **Hardware.sound_levels,
             **UndocumentedRegisters.in_non_cgb_mode
           }
         end
+
+        def self.colour_index(value)
+          unused = PaletteMemory::UNUSED_INDEX_BIT
+
+          Register.new(writable: Bits::BYTE_MASK & ~unused, unused:, value:)
+        end
+        private_class_method :colour_index
       end
     end
   end
