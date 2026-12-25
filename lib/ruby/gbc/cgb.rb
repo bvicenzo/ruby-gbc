@@ -148,9 +148,9 @@ module Ruby
 
       def self.oam_dma(**) = OamDma.new(page: OAM_DMA_PAGE_AFTER_BOOT, **)
 
-      # Where the sound is after the boot. No document says it. These are the only numbers with which the ROMs
-      # `ch1_init_pos_*` and `ch2_init_env_counter_timing_*` of Gambatte all pass, on a Color of its revision, C (plan 31,
-      # decision 5).
+      # Where the sound is after the boot. No document says it. Of the dots in which the CPU may look, these are the only
+      # numbers with which the ROMs `ch1_init_pos_*` and `ch2_init_env_counter_timing_*` of Gambatte all pass. They are
+      # for the revision C, so they were tried with its rule for how a note starts (plan 31, decision 5).
       SOUND_POSITION_AFTER_BOOT = { sequencer_step: 0, wave_step: 6, dots_to_wave_step: 152 }.freeze
 
       # The boot ROM writes the same as that of the DMG.

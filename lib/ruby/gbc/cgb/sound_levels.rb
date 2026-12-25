@@ -18,7 +18,7 @@ module Ruby
         def read(address)
           low_channel = (address - FIRST_ADDRESS) * CHANNELS_PER_REGISTER
 
-          (@apu.level_of(low_channel + 1) << 4) | @apu.level_of(low_channel) # glossary: replace-bits
+          Bits.combine_nibbles(low: @apu.level_of(low_channel), high: @apu.level_of(low_channel + 1))
         end
 
         def write(_address, _value); end

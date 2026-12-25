@@ -34,6 +34,9 @@ module Ruby
       # The same for a 16-bit register or an address: $10000 becomes $0000, and -1 becomes $FFFF.
       def self.wrap_to_word(value) = value & WORD_MASK
 
+      # A byte from its halves, as the hexadecimal digits $A and $B make $AB.
+      def self.combine_nibbles(low:, high:) = (high << NIBBLE_WIDTH) | low
+
       # The number that is kept in some bits in the middle of another: `width` bits, from the bit `position` on.
       def self.bit_field(value, position:, width:) = (value >> position) & ((1 << width) - 1)
 

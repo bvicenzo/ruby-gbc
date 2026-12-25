@@ -39,9 +39,7 @@ module Ruby
           return unless @on
 
           while @next_step_dot <= dot
-            was_high = @high
-            shift_register
-            play(@next_step_dot) if @high != was_high
+            take_step(@next_step_dot)
             @next_step_dot += @dots_per_step
           end
         end
@@ -53,6 +51,12 @@ module Ruby
           @shift_register = 0
           @dots_per_step = DOTS_BY_DIVIDER.first
           @new_bit_places = LONG_REGISTER_TOP
+        end
+
+        def take_step(dot)
+          was_high = @high
+          shift_register
+          play(dot) if @on && @high != was_high
         end
 
         def shift_register

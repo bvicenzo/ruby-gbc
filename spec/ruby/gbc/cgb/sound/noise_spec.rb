@@ -114,13 +114,13 @@ RSpec.describe Ruby::Gbc::Cgb::Sound::Noise do
         channel.write(described_class::LENGTH, 63, 0)
         channel.run(181)
         channel.tick_length(181)
-        channel.write(described_class::PERIOD, 0b0010_1010, 181)
+        channel.write(described_class::PERIOD, 0b0010_1010, 182)
       end
 
       it 'plays nothing' do
-        channel.write(described_class::PERIOD, 0b0011_1010, 181)
+        channel.write(described_class::PERIOD, 0b0011_1010, 182)
 
-        expect(mixer).not_to have_received(:play).with(3, 15, anything)
+        expect(mixer).not_to have_received(:play).with(3, anything, 182)
       end
     end
   end

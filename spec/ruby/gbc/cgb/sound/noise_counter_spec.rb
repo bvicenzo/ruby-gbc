@@ -139,6 +139,16 @@ RSpec.describe Ruby::Gbc::Cgb::Sound::NoiseCounter do
         end
       end
 
+      # After a change back to the normal speed, the CPU may look between two ticks of the sound.
+      context 'and the note starts an odd number of dots after a block' do
+        it 'counts from the dot before' do
+          counter.run(803)
+          counter.start(803, playing: false, converter_on: true)
+
+          expect(counter.next_step_dot).to eq(821)
+        end
+      end
+
       # The first count of the first note is at 820, and the start of the second one is at the block before.
       context 'and a count comes in the middle of the block, during another note' do
         before do

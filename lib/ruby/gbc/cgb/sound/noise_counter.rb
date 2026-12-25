@@ -25,9 +25,13 @@ module Ruby
           DOTS_PER_BLOCK = 8
           MIDDLE_OF_BLOCK = 4
           LAST_PLACE = 6
+          # The sound looks at what programs write once in so many dots.
+          DOTS_PER_TICK = 2
 
           # How long the first count takes when the divider is 0.
           DOTS_WITH_NO_DIVIDER = 12
+          DOTS_WITH_NO_DIVIDER_BETWEEN_COUNTS = 14
+          DOTS_WITH_NO_DIVIDER_BETWEEN_COUNTS_AFTER_NOTE = 10
           DOTS_WITH_NO_DIVIDER_AFTER_NO_CONVERTER = 68
           BLOCKS_WITH_NO_DIVIDER_AFTER_COUNT = 8
           # Whole blocks until the first count when the divider is 1, by the place where the note starts. A block starts
@@ -102,7 +106,7 @@ module Ruby
             place = place_in_block(dot)
             dots_left = @next_count_dot - dot
             with_count = playing && place.zero? && dots_left == DOTS_BY_DIVIDER.first
-            count(1) if @divider > 1 && dots_left == 2
+            count(1) if @divider > 1 && dots_left == DOTS_PER_TICK
             wait = dots_to_first_count(place, playing:, converter_on:, with_count:)
             count_at_start(&) if with_count && @divider == 1
 
@@ -124,7 +128,13 @@ module Ruby
             yield if was_off && @value[@shift] == 1
           end
 
-          def place_in_block(dot) = @sequencer.dots_on(dot) % DOTS_PER_BLOCK
+          # After a change back to the normal speed, the CPU may look between two ticks. The one before counts then. No
+          # document says what the hardware does.
+          def place_in_block(dot)
+            dots = @sequencer.dots_on(dot) % DOTS_PER_BLOCK
+
+            dots - (dots % DOTS_PER_TICK)
+          end
 
           # The highest bit of the shift changes before the others, so for a moment the channel watches a third bit.
           def goes_on_with?(shift)
@@ -171,10 +181,14 @@ module Ruby
           end
 
           def dots_with_no_divider(place, playing:)
-            return DOTS_WITH_NO_DIVIDER + (@counting ? -2 : 2) unless (place % MIDDLE_OF_BLOCK).zero?
+            return dots_with_no_divider_between_counts unless (place % MIDDLE_OF_BLOCK).zero?
             return DOTS_WITH_NO_DIVIDER unless place.zero? && @counting && !playing && !@had_converter
 
             DOTS_WITH_NO_DIVIDER_AFTER_NO_CONVERTER
+          end
+
+          def dots_with_no_divider_between_counts
+            @counting ? DOTS_WITH_NO_DIVIDER_BETWEEN_COUNTS_AFTER_NOTE : DOTS_WITH_NO_DIVIDER_BETWEEN_COUNTS
           end
         end
       end

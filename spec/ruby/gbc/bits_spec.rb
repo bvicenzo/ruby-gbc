@@ -25,6 +25,10 @@ RSpec.describe Ruby::Gbc::Bits do
     end
   end
 
+  describe '.combine_nibbles' do
+    it('puts each in its half') { expect(described_class.combine_nibbles(low: 0xB, high: 0xA)).to eq(0xAB) }
+  end
+
   describe '.keep_bits' do
     it('takes the others off') { expect(described_class.keep_bits(0b1011_0110, 0b1100_0011)).to eq(0b1000_0010) }
   end

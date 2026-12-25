@@ -59,13 +59,21 @@ Out: revisions other than E.
    The ROMs `ch1_duty*` and `ch1_init_pos*` of Gambatte hear that step, so some fail, as SameBoy says that they would on
    our console: 139 of the 161 for the Color pass, and it was 143. With the rule turned off, 159 pass. The other two are
    known gaps.
-5. **Where the sound is after the boot of the Color comes from Gambatte**, as on the DMG: only one position of the wave
-   makes its eight `ch1_init_pos` pass, with the rule of decision 4 turned off.
+5. **Where the sound is after the boot of the Color comes from Gambatte**, as on the DMG. With the rule of decision 4
+   turned off, only one position of the wave makes its eight `ch1_init_pos` pass, of those at a whole number of machine
+   cycles.
 6. **The sound after a change of speed stays a known gap.** We tried to move the wave by 0 to 4 dots, in each direction
    of the change, and 14 of the 24 ROMs of `speedchange` that differ still did, though not always the same ones.
 7. **What a write to the period of the noise does to its random numbers is followed only in part.** SameBoy has tables
    of it, and says that they are different from console to console, and even from one time to the next. SameSuite needs
    none of them.
+8. **A new duty is heard from the next step of the wave on, in both consoles.** In SameBoy, on the Color, it is also heard
+   when the volume changes first. Gambatte's `ch1_duty0_to_duty3_pos3` and `_pos3_2`, made on a real Color, fail with
+   that and pass without it (with the rule of decision 4 turned off). SameSuite passes both ways.
+9. **A period written together with a step of a pulse is used at once, on the DMG too**, as in SameBoy. This plan had it
+   only for the Color, and the review saw it. No ROM that we have judges it on the DMG.
+10. **After a change back to the normal speed, the CPU looks at the sound between two of its ticks**, which are 2 dots
+    apart. No document says what happens then. The noise takes the tick before.
 
 ## References
 

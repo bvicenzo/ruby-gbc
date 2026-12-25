@@ -47,8 +47,8 @@ module Ruby
           @checked_part = 0
           @check_dot = NEVER
           @period_dot = 0
-          # What was left of the way when a program stopped it, or nothing.
-          @dots_left = nil
+          # What was left of the way when a program stopped it, or `NEVER`.
+          @dots_left = NEVER
           read_bits(0)
         end
 
@@ -127,7 +127,7 @@ module Ruby
         def start(dot)
           @check_dot = dot + DOTS_TO_START + (@shift * DOTS_PER_PLACE)
           @without_places = @shift.zero?
-          @dots_left = nil
+          @dots_left = NEVER
         end
 
         # With no place to move, the part waits on its way, unless it started like that.
@@ -139,10 +139,10 @@ module Ruby
         end
 
         def go_on(dot)
-          return unless @dots_left
+          return if @dots_left == NEVER
 
           @check_dot = dot + @dots_left
-          @dots_left = nil
+          @dots_left = NEVER
         end
       end
     end

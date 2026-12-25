@@ -86,6 +86,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | RTC | real-time clock, `TIMER` in the cartridge type table, in some MBC3 cartridges | [MBC3](https://gbdev.io/pandocs/MBC3.html) |
 | SCX, SCY | the background's horizontal and vertical scroll | [Scrolling](https://gbdev.io/pandocs/Scrolling.html) |
 | Shade | one of the four greys of the DMG's screen, from white to black; a palette says which one each of a tile's 4 colour numbers gets | [Palettes](https://gbdev.io/pandocs/Palettes.html) |
+| Shadow (of the sweep) | the copy of the period that the sweep of the first channel keeps for its sums | [Audio details](https://gbdev.io/pandocs/Audio_details.html#pulse-channel-with-sweep-ch1) |
 | SM83 | the CPU core, a relative of the 8080 and the Z80 | [Specifications](https://gbdev.io/pandocs/Specifications.html) |
 | SP, stack pointer; stack | the CPU's register with the address of the top of the stack, a pile in memory that grows towards the lower addresses: `PUSH` puts two bytes on it, and `POP` takes them back | [CPU registers](https://gbdev.io/pandocs/CPU_Registers_and_Flags.html) |
 | SYS, KEY0 | the CGB's register that chooses its mode, which only the boot ROM can use; KEY0 is an older name | [CGB Registers](https://gbdev.io/pandocs/CGB_Registers.html#ff4c--sys-cgb-mode-only-cpu-mode-select) |
@@ -94,7 +95,6 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | STAT blocking | a STAT source that rises while another holds the line high raises no interrupt | [Interrupt Sources](https://gbdev.io/pandocs/Interrupt_Sources.html) |
 | STAT line, or wire | the one signal that the four sources of the STAT interrupt share; the interrupt is requested when it goes from low to high | [Interrupt Sources](https://gbdev.io/pandocs/Interrupt_Sources.html#int-48--stat-interrupt) |
 | STOP | the instruction that puts the whole console to rest until a button is pressed; on the Color, it also switches the speed | [Using the STOP Instruction](https://gbdev.io/pandocs/Reducing_Power_Consumption.html) |
-| Shadow (of the sweep) | the copy of the period that the sweep of the first channel keeps for its sums | [Audio details](https://gbdev.io/pandocs/Audio_details.html#pulse-channel-with-sweep-ch1) |
 | Sweep | the slide by itself of the pitch of the first channel | [Audio Registers](https://gbdev.io/pandocs/Audio_Registers.html#ff10--aud1sweep-channel-1-sweep) |
 | System counter | a 16-bit number that goes up by one every dot since the console is turned on; the timer, the serial port and the sound take their pace from its bits | [TCAGBD](https://github.com/AntonioND/giibiiadvance/blob/master/docs/TCAGBD.pdf), 5.1 |
 | T-cycle | a tick of the CPU's clock: 4 in a machine cycle, in both speeds | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 2.2 |
@@ -229,6 +229,11 @@ each helper with its first use.
 
 - Inline: `(high << 8) | low`. Helper: `Bits.combine_bytes(low:, high:)`.
 - A 16-bit value from its halves, as the pairs BC, DE and HL.
+
+### combine-nibbles
+
+- Inline: `(high << NIBBLE_WIDTH) | low`. Helper: `Bits.combine_nibbles(low:, high:)`.
+- A byte from its halves, each a number from 0 to 15: `$A` and `$B` give `$AB`.
 
 ### high-nibble
 

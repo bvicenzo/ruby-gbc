@@ -36,12 +36,6 @@ module Ruby
             @counter.change_period(divider: Bits.keep_bits(value, DIVIDER_MASK), shift:, dot:) { take_step(dot) }
           end
 
-          def take_step(dot)
-            was_high = @high
-            shift_register
-            play(dot) if @on && @high != was_high
-          end
-
           def disconnect(dot)
             @counter.stop(dot) if @on
             super
