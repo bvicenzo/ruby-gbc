@@ -23,6 +23,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | Colour correction | changing the colours of a game so that a monitor shows them as the screen of the Color would | [Palettes](https://gbdev.io/pandocs/Palettes.html#rgb-translation-by-cgbs) |
 | Conflict, of the OAM DMA | an access of the CPU to the wires that the DMA is using; it never gets to the memory | [OAM DMA](https://gbdev.io/pandocs/OAM_DMA_Transfer.html#oam-dma-bus-conflicts) |
 | Contact bounce | the metal of a button that touches and lets go some times when it is pressed; we do not imitate it | [Joypad Input](https://gbdev.io/pandocs/Joypad_Input.html) |
+| Compatibility palettes | the colours that the boot ROM of the Color gives to a game of the original, chosen by its title or by the buttons held when the console is turned on | [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html#compatibility-palettes) |
 | CRAM | the CGB's palette memory | [Palettes](https://gbdev.io/pandocs/Palettes.html#lcd-color-palettes-cgb-only) |
 | DAA | decimal adjust accumulator: the instruction that corrects a sum or a difference of two BCD numbers, so that the result is BCD too | [RGBDS gbz80(7)](https://rgbds.gbdev.io/docs/gbz80.7) |
 | DAC | digital-to-analogue converter; each sound channel has one, and switching it off switches the channel off | [DACs](https://gbdev.io/pandocs/Audio_details.html#dacs) |
@@ -52,6 +53,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | Layer | an image drawn over or under another; the DMG has the background, the window over it, and the objects | [Rendering](https://gbdev.io/pandocs/Rendering.html) |
 | LCDC | LCD control: what is drawn, and from where | [LCDC](https://gbdev.io/pandocs/LCDC.html) |
 | LFSR | linear-feedback shift register: the noise channel's pseudo-random generator | [Audio details](https://gbdev.io/pandocs/Audio_details.html#noise-channel-ch4) |
+| Licensee | the publisher of a game, as a code in the header of the cartridge. The boot ROM of the Color chooses colours only for the games of Nintendo | [The Cartridge Header](https://gbdev.io/pandocs/The_Cartridge_Header.html#014b--old-licensee-code) |
 | LY, LYC | the line being drawn, and the line to compare it with | [STAT](https://gbdev.io/pandocs/STAT.html) |
 | Lock, of a memory | the time in which the PPU uses a memory, and the CPU reads `$FF` there and writes nothing | [Accessing VRAM and OAM](https://gbdev.io/pandocs/Accessing_VRAM_and_OAM.html) |
 | Machine cycle (M-cycle) | 4 dots, 2 in double speed: the time of one memory access | [Rendering](https://gbdev.io/pandocs/Rendering.html) |

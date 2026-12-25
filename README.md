@@ -36,6 +36,10 @@ the sound away or gives it back, S saves the picture and Escape quits. The green
 when all goes well, and the compiler that makes Ruby faster; F hides it or shows it. With `--help` instead of a ROM, the
 program lists them and the options.
 
+A game of the original is in greys, as it was. With `--model cgb` it plays on the Game Boy Color, which gives it the
+colours that the real one chooses for its title, and with `--palette left`, or the name of other buttons, those that the
+real one gives to who holds these buttons when it is turned on.
+
 The colours of a game of the Game Boy Color are shown as the game has them, and its screen was paler and mixed them.
 With `--colour-correction` they look nearer to that.
 

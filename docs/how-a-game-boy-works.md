@@ -112,6 +112,15 @@ would show the difference by a pixel or two, so the picture of the Color has its
 The screen of the Color was no monitor: it had no light of its own, and its colours mixed a little. We show the colours
 as the game has them, and the option `--colour-correction` imitates that screen.
 
+### Old games in colour
+
+The Color also plays the games of the original, which know only 4 shades. It gives them colours: 4 for the background
+and 4 for each of the two palettes of the objects. Its boot ROM has a list of some 90 games of Nintendo, which it knows
+by adding up the letters of their titles, and paints each with colours chosen for it: Pokémon Red is reddish. The others
+get the same green, blue and red. Who holds some buttons while the logo is on the screen chooses another set
+([Compatibility palettes](https://gbdev.io/pandocs/Power_Up_Sequence.html#compatibility-palettes)). Here that is the
+option `--palette`.
+
 ## Turning it on
 
 A real Game Boy first runs a tiny program of its own, the **boot ROM**: the logo slides down, a sound plays, and the

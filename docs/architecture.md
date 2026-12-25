@@ -95,8 +95,8 @@ Each is a module, and all three answer the same names (decision 41): what the co
 `WORK_RAM_BANKS` and the wires of each memory; what its boot ROM leaves, such as `registers_after_boot`; and
 `own_registers`, the I/O registers that only it has. `Console` takes one as its `model`, and its parts read those names
 when they are built: numbers, tables and devices. The parts of the picture are too different for that, so the model
-builds them itself: `renderer`, `frame_timing` and `stat_interrupt` (decision 42). After that nothing knows the model,
-so **no hot path asks which one it runs on** (decision 9).
+builds them itself: `picture`, `renderer`, `frame_timing` and `stat_interrupt` (decision 42). After that nothing knows
+the model, so **no hot path asks which one it runs on** (decision 9).
 
 `Models.choose` gives the model of a cartridge. One whose header has bit 7 of `$0143` set runs on `Cgb`; any other runs
 on `Dmg` unless the user asks for `Cgb` ([CGB flag](https://gbdev.io/pandocs/The_Cartridge_Header.html#0143--cgb-flag);
@@ -275,6 +275,9 @@ catch-up agrees with the Game Boy; the shortcut does not, so it stays behind.
   ([LCD Color Palettes](https://gbdev.io/pandocs/Palettes.html#lcd-color-palettes-cgb-only); decision 13).
 - `Dmg` turns its 4 shades into such colours through a table given to the console. The default is a neutral grey scale;
   a green one is a matter of changing the table.
+- In Non-CGB mode there are three such tables, one for the background and one for each palette of the objects:
+  `Cgb::CompatibilityPalettes` chooses them by the title of the game, as the boot ROM does, or by the option
+  `--palette`.
 - Two buffers alternate, so a frontend always gets a whole frame. The one it gets is valid until the next frame ends.
 - Turning colours into what the monitor shows is the frontend's job, on the GPU. By default it changes nothing, and with
   `--colour-correction` it imitates the screen of the Color.
@@ -426,10 +429,9 @@ advance.
 | The picture of the Color is that of the CPU CGB C, and not of the E. SameBoy changes LY, compares it with LYC and reads the bytes of a tile at other moments from the revision D on. 9 of the ROMs of the older Mooneye for the Color, and 10 of Mealybug's 20 pictures of the revision D, see it | [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/display.c), [Mealybug](https://github.com/mattcurrie/mealybug-tearoom-tests), the older Mooneye | not planned (plan 26, decision 2) |
 | On the Color, a window turned off, or a WX or WY written, in the very dots in which the window starts: 15 of Gambatte's 184 `window` ROMs differ | [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/window) | not planned |
 | On the Color, with WX = 166, the interrupt of mode 0 comes as soon as the window starts in the last column, and ours when the line ends, some dots later: 3 of Gambatte's `window` ROMs, 2 of `m0enable` and 1 of `sprites` differ. 4 of them passed before the window started there, and the pictures say that it does | [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/display.c), wx_166_interrupt_glitch, [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests) | not planned |
-| In Non-CGB mode, what a program writes to BGPI, BGPD, OBPI and OBPD is lost. Pan Docs says that the index always reads `$FF`, and that the data behaves as always, but for the index that moves on. SameBoy lets the index be written, and the data reads `$FF`. Mooneye's `boot_hwio-C` only reads them, after boot: `$C8`, `$FF`, `$D0` and `$FF` | [Pan Docs](https://gbdev.io/pandocs/Palettes.html#ff68--bgpi-cgb-mode-only-background-palette-index), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/memory.c), [Mooneye](https://github.com/Gekkio/mooneye-test-suite/blob/main/misc/boot_hwio-C.s) | plan 27 |
 | On the Color, a write to LYC or to STAT in the machine cycle in which its source starts or ends: 7 of Gambatte's ROMs in `lycEnable`, `m1`, `m2enable` and `miscmstatirq` differ | [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests) | not planned |
 | On the Color, a change of the size of the objects, of the tiles, of the scroll or of the window right while an object is read: 3 of Mealybug's 27 pictures of the revision C differ by 8 to 15 pixels, and 4 of Gambatte's `bgtiledata`, 2 of `sprites` and 1 of `scx_during_m3` | [Mealybug](https://github.com/mattcurrie/mealybug-tearoom-tests), [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests) | not planned |
-| Video RAM is empty when a game of the Color starts; the boot ROM leaves tiles of the logo there. In Non-CGB mode it starts as on the DMG | [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html) | plan 33 |
+| Video RAM is empty when a game of the Color starts; the boot ROM leaves tiles of the logo there. In Non-CGB mode the tiles are there | [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html) | plan 33 |
 | Super Game Boy commands, link cable, infrared | [Pan Docs](https://gbdev.io/pandocs/) | backlog |
 
 ## Concurrency

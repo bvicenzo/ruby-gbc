@@ -95,10 +95,9 @@ channels mixes the three colours: red is `(R * 13 + G * 2 + B) / 2`, green is `(
 `spec/ruby/gbc/console_test_roms_spec.rb` has the ROMs that pass, and the table below has them too.
 
 `TestRoms::PictureComparison` runs a ROM until its picture is ready, and compares it with the PNG file of its suite: by
-its colours in CGB mode, and by its shades on the DMG and in Non-CGB mode. `rake test_roms:compare ROM='<path>'` does it
+its colours on the Color, and by its shades on the DMG. `rake test_roms:compare ROM='<path>'` does it
 by hand, on the console that the header chooses or on that of `MODEL=dmg` or `MODEL=cgb`, and leaves both pictures in
-`tmp/pictures/`. When a picture is ready comes from the
-`game-boy-test-roms-howto.md` in the folder of each suite.
+`tmp/pictures/`. When a picture is ready comes from the `game-boy-test-roms-howto.md` in the folder of each suite.
 
 The `sm83` cases pass for 499 of the 500 opcodes that have them. They compare the registers, the memory, each machine
 cycle, and whether interrupts are enabled or about to be. They also give the interrupt enable register, but only before
@@ -152,6 +151,7 @@ console: its notes only speak of `dmg08` and `cgb04c`.
 | Mooneye, `misc`, on the Color | 5 | 0 | 0 |  |
 | The older Mooneye, `acceptance/gpu`, on the Color | 2 | 9 | 0 | `ly00_mode1_2-C`, `ly_lyc-C`, `ly_lyc_0-C`, `ly_lyc_0_write-C`, `ly_lyc_144-C`, `ly_lyc_153-C`, `ly_lyc_153_write-C`, `ly_lyc_write-C`, `ly_new_frame-C` |
 | `cgb-acid2` and `cgb-acid-hell` | 2 | 0 | 0 |  |
+| `dmg-acid2` and `palettely`, on the Color | 2 | 0 | 0 |  |
 | Mealybug, pictures of the CPU CGB C | 24 | 3 | 0 | `m3_lcdc_obj_size_change_scx`, `m3_lcdc_tile_sel_win_change`, `m3_wx_4_change_sprites` |
 | Mealybug, pictures of the CPU CGB D | 10 | 10 | 0 | `m3_bgp_change`, `m3_bgp_change_sprites`, `m3_lcdc_obj_en_change_variant`, `m3_lcdc_obj_size_change_scx`, `m3_lcdc_tile_sel_win_change`, `m3_obp0_change`, `m3_scy_change`, `m3_window_timing`, `m3_window_timing_wx_0`, `m3_wx_4_change_sprites` |
 | Gambatte, pictures of the Color | 113 | 5 | 0 | `bgtiledata_spx08_1`, `bgtiledata_spx08_3`, `bgtiledata_spx0A_1`, `bgtiledata_spx0A_3`, `scx_during_m3_spx2` |
@@ -174,6 +174,9 @@ console: its notes only speak of `dmg08` and `cgb04c`.
 | `mooneye-test-suite-wilbertpol/acceptance/gpu`: `hblank_ly_scx_timing-C`, `stat_write_if-C` | Color | passes | 26 | |
 | `mooneye-test-suite-wilbertpol/acceptance/gpu`: the other 9 for the Color | Color | fails | | they judge a later revision: SameBoy does what they ask only from the CPU CGB D on, and Gambatte's `lycint152_ly0stat_2` says the opposite of one of them for the CPU CGB C ([plan 26](../plans/26-cgb-palettes-and-attributes.md), decision 2) |
 | `cgb-acid2/cgb-acid2.gbc`, `cgb-acid-hell/cgb-acid-hell.gbc` | Color | passes | 26 | |
+| `dmg-acid2/dmg-acid2.gb`, `scribbltests/palettely`, `mooneye-test-suite/manual-only/sprite_priority` | Color | passes | 27 | in the colours that the boot ROM gives to a game that it does not know |
+| `mbc3-tester/mbc3-tester.gb` | Color | cannot pass | | its picture has the green `#7BFF4A`, and the notes of its own suite say `#7BFF31`. The 3825 pixels of that green differ, and no other |
+| `scribbltests/scxly` | Color | cannot pass | | its picture is in two greens of another emulator; the shapes are right |
 | `mealybug-tearoom-tests/ppu`: 24 of the 27 with a picture of the CPU CGB C | Color | passes | 26 | |
 | `mealybug-tearoom-tests/ppu`: `m3_lcdc_obj_size_change_scx`, `m3_lcdc_tile_sel_win_change`, `m3_wx_4_change_sprites` | Color | fails | | known gaps: 15, 8 and 10 pixels differ from the CPU CGB C |
 | `mealybug-tearoom-tests/ppu`: 10 of the 20 with a picture of the CPU CGB D | Color | passes | 26 | our picture is that of the C (plan 26, decision 2) |
