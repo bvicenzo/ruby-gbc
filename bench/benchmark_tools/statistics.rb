@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module CpuBenchmark
+module BenchmarkTools
   # What a table says about several values.
   module Statistics
     PERCENT = 100.0

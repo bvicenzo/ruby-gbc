@@ -34,11 +34,11 @@ module CpuBenchmark
 
     def row(configuration, variant)
       speeds = @rounds.flatten.select { it.configuration == configuration && it.variant == variant }.flat_map(&:speeds)
-      speed = Statistics.median(speeds)
+      speed = BenchmarkTools::Statistics.median(speeds)
       numbers = [
         format('%.2f', speed),
-        format('%.0f%%', speed / REAL_SPEED * Statistics::PERCENT),
-        format('%.1f%%', Statistics.spread(speeds))
+        format('%.0f%%', speed / REAL_SPEED * BenchmarkTools::Statistics::PERCENT),
+        format('%.1f%%', BenchmarkTools::Statistics.spread(speeds))
       ]
 
       "| #{[configuration, variant, *numbers, *comparison(configuration, variant)].join(' | ')} |\n"
@@ -49,14 +49,14 @@ module CpuBenchmark
 
       changes = @rounds.map { |round| change_in(round, configuration, variant) }
 
-      [signed(Statistics.median(changes)), changes.map { |change| signed(change) }.join(', ')]
+      [signed(BenchmarkTools::Statistics.median(changes)), changes.map { |change| signed(change) }.join(', ')]
     end
 
     # How much faster than the baseline of the same round the variant was.
     def change_in(round, configuration, variant)
       speeds = round.select { it.configuration == configuration }.to_h { [it.variant, it.speed] }
 
-      ((speeds.fetch(variant) / speeds.fetch(Variants::BASELINE)) - 1) * Statistics::PERCENT
+      ((speeds.fetch(variant) / speeds.fetch(Variants::BASELINE)) - 1) * BenchmarkTools::Statistics::PERCENT
     end
 
     def signed(percentage) = format('%+.1f%%', percentage)

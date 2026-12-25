@@ -13,6 +13,6 @@ module CpuBenchmark
     def to_json(*) = to_h.to_json(*)
 
     # The median, in millions of machine cycles a second.
-    def speed = Statistics.median(speeds)
+    def speed = BenchmarkTools::Statistics.median(speeds)
   end
 end

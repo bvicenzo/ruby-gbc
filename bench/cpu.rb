@@ -12,6 +12,6 @@ configuration, variant, runs = ARGV
 begin
   CpuBenchmark::Variants.load(variant)
   puts CpuBenchmark::Session.blargg(runs: Integer(runs)).measure(configuration, variant).to_json
-rescue CpuBenchmark::Error => error
+rescue BenchmarkTools::Error => error
   abort error.message
 end

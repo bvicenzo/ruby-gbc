@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-require_relative '../../../bench/cpu_benchmark'
+require_relative '../../../bench/benchmark_tools'
 
-RSpec.describe CpuBenchmark::Machine do
+RSpec.describe BenchmarkTools::Machine do
   describe '#description' do
     context 'when the system tells everything' do
       subject(:machine) do

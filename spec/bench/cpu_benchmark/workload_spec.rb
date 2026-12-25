@@ -11,7 +11,7 @@ RSpec.describe CpuBenchmark::Workload do
       before { stub_const("#{described_class}::DIRECTORY", '/nowhere') }
 
       it 'says how to fetch them' do
-        expect { described_class.blargg }.to raise_error(CpuBenchmark::Error, /not here: run .*test_roms:fetch/)
+        expect { described_class.blargg }.to raise_error(BenchmarkTools::Error, /not here: run .*test_roms:fetch/)
       end
     end
 

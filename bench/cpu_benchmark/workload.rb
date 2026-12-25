@@ -16,7 +16,9 @@ module CpuBenchmark
     # Every ROM of Blargg's `cpu_instrs`, in the order of their numbers, or only the first ones.
     def self.blargg(count: nil)
       paths = Dir[File.join(DIRECTORY, '*.gb')]
-      raise Error, "the test ROMs are not here: run #{TestRoms::Requirement::FETCH_COMMAND}" if paths.empty?
+      if paths.empty?
+        raise BenchmarkTools::Error, "the test ROMs are not here: run #{TestRoms::Requirement::FETCH_COMMAND}"
+      end
 
       new(paths.sort.first(count || paths.size).map { |path| Ruby::Gbc::Cartridge::Loader.from_file(path) })
     end

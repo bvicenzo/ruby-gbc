@@ -7,16 +7,16 @@ namespace :bench do
 
   # Prints the table, and keeps it when RECORD has a title for it.
   measure = ->(variants:, rounds:, runs:) do
-    configurations = ENV.fetch('CONFIGURATIONS', CpuBenchmark::Configuration::COMPARED.join(',')).split(',')
+    configurations = ENV.fetch('CONFIGURATIONS', BenchmarkTools::Configuration::COMPARED.join(',')).split(',')
     process = CpuBenchmark::MeasuringProcess.new(runs:)
-    conditions = "#{CpuBenchmark::Machine.current.description}; rounds: #{rounds}, runs in each: #{runs}"
+    conditions = "#{BenchmarkTools::Machine.current.description}; rounds: #{rounds}, runs in each: #{runs}"
     measurements = CpuBenchmark::Rounds.new(configurations:, variants:, count: rounds, process:).measurements
     title = ENV.fetch('RECORD', 'CPU')
     table = CpuBenchmark::Report.new(measurements, title:, conditions:).to_markdown
 
     puts table
     File.write(results_file, "\n#{table}", mode: 'a') if ENV.has_key?('RECORD')
-  rescue CpuBenchmark::Error => error
+  rescue BenchmarkTools::Error => error
     abort error.message
   end
 

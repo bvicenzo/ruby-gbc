@@ -26,7 +26,7 @@ RSpec.describe 'rake bench', type: :task do
       context 'but a process fails' do
         before do
           stub_const('ENV', {})
-          allow(process).to receive(:measure).and_raise(CpuBenchmark::FailedRun, 'the benchmark failed')
+          allow(process).to receive(:measure).and_raise(BenchmarkTools::FailedRun, 'the benchmark failed')
         end
 
         it 'fails with its words' do

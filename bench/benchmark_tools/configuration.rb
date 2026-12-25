@@ -1,13 +1,12 @@
 # frozen_string_literal: true
 
-module CpuBenchmark
+module BenchmarkTools
   # The name given is of no configuration.
   class UnknownConfiguration < Error; end
 
-  # A process that was to measure did not.
-  class FailedRun < Error; end
-
   # The ways of running Ruby. Every benchmark compares the first three.
+  #
+  # `start_jit` needs `Ruby::Gbc::Frontends::Jit`, which whoever measures loads with the rest of the emulator.
   #
   # A JIT normally starts after the emulator has run interpreted for a while. With YJIT on from the start, a method that
   # reads a constant, and is called for the first time by code already compiled, may stay interpreted for good

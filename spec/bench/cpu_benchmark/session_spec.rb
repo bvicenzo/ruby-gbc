@@ -9,7 +9,7 @@ RSpec.describe CpuBenchmark::Session do
     let(:check) { instance_double(CpuBenchmark::Workload) }
     let(:workload) { instance_double(CpuBenchmark::Workload) }
 
-    before { allow(CpuBenchmark::Configuration).to receive(:start_jit) }
+    before { allow(BenchmarkTools::Configuration).to receive(:start_jit) }
 
     context 'when the check finds that the CPU is wrong' do
       before do
@@ -35,7 +35,7 @@ RSpec.describe CpuBenchmark::Session do
       it 'runs interpreted before the JIT starts, and then checks before it measures' do
         steps = []
         allow(workload).to receive(:run) { steps.push(:run) && first_run }
-        allow(CpuBenchmark::Configuration).to receive(:start_jit) { |configuration| steps << configuration }
+        allow(BenchmarkTools::Configuration).to receive(:start_jit) { |configuration| steps << configuration }
         allow(check).to receive(:run) { steps << :check }
         session.measure('yjit', 'baseline')
 

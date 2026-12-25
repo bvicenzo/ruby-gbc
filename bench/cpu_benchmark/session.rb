@@ -19,7 +19,7 @@ module CpuBenchmark
 
     def measure(configuration, variant)
       @workload.run
-      Configuration.start_jit(configuration)
+      BenchmarkTools::Configuration.start_jit(configuration)
       @check.run
       samples = Array.new(@runs) { @workload.run }
 

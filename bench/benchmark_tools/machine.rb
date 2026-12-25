@@ -2,7 +2,7 @@
 
 require 'open3'
 
-module CpuBenchmark
+module BenchmarkTools
   # The conditions of a benchmark, without which its numbers cannot be compared with others.
   class Machine
     UNKNOWN = 'unknown'

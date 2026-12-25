@@ -2,7 +2,7 @@
 
 module CpuBenchmark
   # The name given is of no variant.
-  class UnknownVariant < Error; end
+  class UnknownVariant < BenchmarkTools::Error; end
 
   # The same code written in other ways, only to compare their speeds. Each is a file of the folder `variants` that
   # reopens classes of the emulator, so it is loaded only in a process that does nothing else.

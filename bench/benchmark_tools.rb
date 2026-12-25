@@ -1,0 +1,16 @@
+# frozen_string_literal: true
+
+# What the benchmarks of the CPU and of whole frames have in common. It loads nothing of the emulator, because a
+# benchmark may measure the code of another commit (plans/19-frame-benchmark.md).
+module BenchmarkTools
+  # Base class of what goes wrong in a benchmark.
+  class Error < StandardError; end
+
+  # A process that was to measure did not.
+  class FailedRun < Error; end
+end
+
+require_relative 'benchmark_tools/statistics'
+require_relative 'benchmark_tools/configuration'
+require_relative 'benchmark_tools/ruby_process'
+require_relative 'benchmark_tools/machine'

@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
-require_relative '../../../bench/cpu_benchmark'
+require_relative '../../../bench/benchmark_tools'
 
-RSpec.describe CpuBenchmark::Configuration do
+RSpec.describe BenchmarkTools::Configuration do
   describe '.flags' do
     context 'when there is no configuration with the name' do
       it 'raises UnknownConfiguration, with the names that there are' do
         expect { described_class.flags('turbo') }.to raise_error(
-          CpuBenchmark::UnknownConfiguration,
+          BenchmarkTools::UnknownConfiguration,
           'there is no configuration "turbo"; there are interpreter, yjit, zjit, yjit at start, zjit at start'
         )
       end
@@ -34,7 +34,7 @@ RSpec.describe CpuBenchmark::Configuration do
 
         it 'raises FailedRun' do
           expect { described_class.start_jit('interpreter') }
-            .to raise_error(CpuBenchmark::FailedRun, 'asked for interpreter, and Ruby runs with yjit')
+            .to raise_error(BenchmarkTools::FailedRun, 'asked for interpreter, and Ruby runs with yjit')
         end
       end
 
@@ -67,7 +67,7 @@ RSpec.describe CpuBenchmark::Configuration do
 
       it 'raises FailedRun' do
         expect { described_class.start_jit('zjit') }
-          .to raise_error(CpuBenchmark::FailedRun, 'asked for zjit, and Ruby runs with no JIT')
+          .to raise_error(BenchmarkTools::FailedRun, 'asked for zjit, and Ruby runs with no JIT')
       end
     end
 
@@ -77,7 +77,7 @@ RSpec.describe CpuBenchmark::Configuration do
 
         it 'raises FailedRun' do
           expect { described_class.start_jit('zjit') }
-            .to raise_error(CpuBenchmark::FailedRun, 'asked for zjit, and Ruby runs with no JIT')
+            .to raise_error(BenchmarkTools::FailedRun, 'asked for zjit, and Ruby runs with no JIT')
         end
       end
 

@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-require_relative '../../../bench/cpu_benchmark'
+require_relative '../../../bench/benchmark_tools'
 
-RSpec.describe CpuBenchmark::Statistics do
+RSpec.describe BenchmarkTools::Statistics do
   describe '.median' do
     context 'when the count of values is odd' do
       it('is the one in the middle') { expect(described_class.median([9, 1, 4])).to eq(4) }
