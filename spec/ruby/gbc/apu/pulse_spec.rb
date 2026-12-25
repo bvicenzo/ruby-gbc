@@ -347,7 +347,7 @@ RSpec.describe Ruby::Gbc::Apu::Pulse do
     end
   end
 
-  describe '#tick_envelope' do
+  describe '#move_envelope' do
     subject(:channel) { described_class.new(0, mixer:, sequencer:) }
 
     let(:mixer) { instance_double(Ruby::Gbc::Apu::Mixer, play: nil) }
@@ -355,24 +355,38 @@ RSpec.describe Ruby::Gbc::Apu::Pulse do
       instance_double(Ruby::Gbc::Apu::Sequencer, between_length_ticks?: false, before_envelope_tick?: false)
     end
 
-    before do
-      channel.write(described_class::LENGTH, 0b1100_0000, 0)
-      channel.write(described_class::ENVELOPE, 0x21, 0)
-      channel.write(described_class::PERIOD_LOW, 0xFF, 0)
-      channel.write(described_class::CONTROL, 0x87, 0)
-      channel.run(12)
+    before { channel.write(described_class::ENVELOPE, 0x21, 0) }
+
+    context 'when no note plays' do
+      before { channel.tap(&:count_envelope).prepare_envelope }
+
+      it 'plays nothing' do
+        channel.move_envelope(13)
+
+        expect(mixer).not_to have_received(:play).with(0, anything, 13)
+      end
     end
 
-    it 'is heard at once' do
-      channel.tick_envelope(13)
+    context 'when a note plays' do
+      before do
+        channel.write(described_class::LENGTH, 0b1100_0000, 0)
+        channel.write(described_class::PERIOD_LOW, 0xFF, 0)
+        channel.write(described_class::CONTROL, 0x87, 0)
+        channel.run(12)
+      end
 
-      expect(mixer).to have_received(:play).with(0, 1, 13)
-    end
+      it 'is heard at once' do
+        channel.tap(&:count_envelope).tap(&:prepare_envelope).move_envelope(13)
 
-    it 'leaves the note on at volume 0' do
-      2.times { channel.tick_envelope(13) }
+        expect(mixer).to have_received(:play).with(0, 1, 13)
+      end
 
-      expect(channel).to be_on
+      it 'leaves the note on at volume 0', :aggregate_failures do
+        2.times { channel.tap(&:count_envelope).tap(&:prepare_envelope).move_envelope(13) }
+
+        expect(mixer).to have_received(:play).with(0, 0, 13)
+        expect(channel).to be_on
+      end
     end
   end
 

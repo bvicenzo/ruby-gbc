@@ -72,14 +72,14 @@ module Ruby
         @on = false
         @samples = []
         @played_until = clock.elapsed_dots
-        @next_step_dot = @sequencer.next_step_dot(@played_until)
+        @next_edge_dot = @sequencer.next_edge_dot(@played_until)
         registers.each { |address, value| write(address, value) }
       end
 
       # Goes to a moment long after the last write, when every note has faded: to a step of the sequencer that is about
       # to come, and to a step of the wave of the first channel, with the dots that are left of it.
       def go_on_from(sequencer_step:, wave_step:, dots_to_wave_step:)
-        TICKS_OF_LONGEST_ENVELOPE.times { tick_envelopes }
+        TICKS_OF_LONGEST_ENVELOPE.times { run_envelopes }
         @output.rest
         @sequencer.skip_to(sequencer_step)
         @swept_pulse.go_on_from(wave_step:, next_step_dot: @played_until + dots_to_wave_step)
@@ -111,13 +111,13 @@ module Ruby
         end
       end
 
-      # Runs until now, step by step of the sequencer.
+      # Runs until now, from one half of a step of the sequencer to the next.
       def catch_up
         dot = @clock.elapsed_dots
-        while @next_step_dot <= dot
-          run_channels(@next_step_dot)
-          take_step
-          @next_step_dot = @sequencer.next_step_dot(@played_until)
+        while @next_edge_dot <= dot
+          run_channels(@next_edge_dot)
+          @sequencer.in_second_half?(@played_until) ? prepare_envelopes : take_step
+          @next_edge_dot = @sequencer.next_edge_dot(@played_until)
         end
         run_channels(dot)
       end
@@ -126,7 +126,7 @@ module Ruby
       # it went off (https://gbdev.io/pandocs/Audio_details.html#div-apu).
       def counter_reset(last_value)
         take_step if @sequencer.watched_bit_on?(last_value)
-        @next_step_dot = @sequencer.next_step_dot(@played_until)
+        @next_edge_dot = @sequencer.next_edge_dot(@played_until)
       end
 
       # The counter went back to 0 too, and since the change it has the speed of the CPU. Some dots have passed.
@@ -134,7 +134,7 @@ module Ruby
         take_step if @sequencer.watched_bit_on?(last_value)
         @sequencer.speed_changed(double:)
         run_channels(@clock.elapsed_dots)
-        @next_step_dot = @sequencer.next_step_dot(@played_until)
+        @next_edge_dot = @sequencer.next_edge_dot(@played_until)
       end
 
       # What a channel, from 0 to 3, gives to its converter now
@@ -186,11 +186,26 @@ module Ruby
 
         @channels.each { |channel| channel.tick_length(@played_until) } if Sequencer.length_step?(step)
         @swept_pulse.tick_sweep(@played_until) if Sequencer.sweep_step?(step)
-        tick_envelopes if Sequencer.envelope_step?(step)
+        count_envelopes if Sequencer.envelope_step?(step)
+        move_envelopes
       end
 
-      def tick_envelopes
-        @channels_with_envelope.each { |channel| channel.tick_envelope(@played_until) }
+      def run_envelopes
+        count_envelopes
+        prepare_envelopes
+        move_envelopes
+      end
+
+      def count_envelopes
+        @channels_with_envelope.each(&:count_envelope)
+      end
+
+      def prepare_envelopes
+        @channels_with_envelope.each(&:prepare_envelope)
+      end
+
+      def move_envelopes
+        @channels_with_envelope.each { |channel| channel.move_envelope(@played_until) }
       end
 
       def switch_power(on:)

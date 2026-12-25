@@ -25,6 +25,41 @@ RSpec.describe Ruby::Gbc::Apu::Sequencer do
     end
   end
 
+  # https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c, GB_apu_div_event and GB_apu_div_secondary_event
+  describe '#next_edge_dot' do
+    subject(:sequencer) { described_class.new(system_counter:) }
+
+    let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 0) }
+    let(:system_counter) { Ruby::Gbc::SystemCounter.new(clock:, start: 100) }
+
+    context 'when the bit 4 of DIV is off' do
+      it('is when it goes on') { expect(sequencer.next_edge_dot(0)).to eq(3996) }
+    end
+
+    context 'when the bit 4 of DIV goes on now' do
+      it('is when it goes off') { expect(sequencer.next_edge_dot(3996)).to eq(8092) }
+    end
+
+    context 'when the counter is held at 0' do
+      before { system_counter.hold }
+
+      it('never comes') { expect(sequencer.next_edge_dot(0)).to eq(Ruby::Gbc::NEVER) }
+    end
+  end
+
+  describe '#in_second_half?' do
+    subject(:sequencer) { described_class.new(system_counter:) }
+
+    let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 0) }
+    let(:system_counter) { Ruby::Gbc::SystemCounter.new(clock:, start: 100) }
+
+    it 'is when the bit 4 of DIV is on', :aggregate_failures do
+      expect(sequencer).not_to be_in_second_half(3995)
+      expect(sequencer).to be_in_second_half(3996)
+      expect(sequencer).not_to be_in_second_half(8092)
+    end
+  end
+
   # https://gbdev.io/pandocs/Audio_details.html#div-apu: at double speed it is the bit 5 of DIV, so the rate is the same.
   describe '#speed_changed' do
     subject(:sequencer) { described_class.new(system_counter:) }
@@ -150,10 +185,11 @@ RSpec.describe Ruby::Gbc::Apu::Sequencer do
       end
     end
 
+    # The ticks were counted at the step before this one.
     context 'when the next step is the last' do
       before { sequencer.skip_to(7) }
 
-      it { expect(sequencer).to be_before_envelope_tick(0) }
+      it { expect(sequencer).not_to be_before_envelope_tick(8188) }
     end
   end
 

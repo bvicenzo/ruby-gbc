@@ -15,8 +15,15 @@ module Ruby
           super(number, mixer:, sequencer:, longest_note: LONGEST_NOTE)
         end
 
-        def tick_envelope(dot)
-          @envelope.tick
+        # The three moments of the envelope.
+        def count_envelope = @envelope.count
+
+        def prepare_envelope
+          @envelope.prepare if @on
+        end
+
+        def move_envelope(dot)
+          @envelope.move
           play(dot) if @on
         end
 
@@ -24,9 +31,11 @@ module Ruby
 
         def reset
           super
-          @envelope = Envelope.new
+          @envelope = new_envelope
           @high = false
         end
+
+        def new_envelope = Envelope.new
 
         def write_envelope(value, dot)
           @on ? @envelope.rewrite(value) : @envelope.write(value)

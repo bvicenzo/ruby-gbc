@@ -10,13 +10,16 @@ module Ruby
       #
       #   step      0        1    2               3    4        5    6               7
       #   ticks of  length   -    length, sweep   -    length   -    length, sweep   envelope
+      #
+      # The envelope is counted at the step 6 already, and the volume moves at the step 7
+      # (https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c, GB_apu_div_event).
       class Sequencer
         # DIV is the high byte of the system counter, so its bit 4 is the bit 12 there. It is on in the second half of
         # each period.
         WATCHED_BIT = 1 << 12
 
         STEPS = 8
-        ENVELOPE_STEP = 7
+        ENVELOPE_STEP = 6
         SWEEP_STEPS = [2, 6].freeze
         # It comes before the step 0 when the sound was turned on with the watched bit on
         # (https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c, skip_div_event). It is odd, as the steps that do
@@ -70,6 +73,15 @@ module Ruby
           @system_counter.dot_of((steps + 1) * @values_per_step)
         end
 
+        # When the watched bit changes first after a dot: to 1 in the middle of a step, and to 0 at the next one.
+        def next_edge_dot(dot)
+          halves = @system_counter.value_at(dot) / @watched_bit
+
+          @system_counter.dot_of((halves + 1) * @watched_bit)
+        end
+
+        def in_second_half?(dot) = watched_bit_on?(@system_counter.value_at(dot))
+
         # Takes a step, and gives its number.
         def advance
           step = @next_step
@@ -81,11 +93,9 @@ module Ruby
         # Whether the next step does not count lengths.
         def between_length_ticks? = !self.class.length_step?(@next_step)
 
-        # Whether the first tick of the envelopes after a note starts does not count for it. It is so when no other step
-        # comes before (https://gbdev.io/pandocs/Audio_details.html#obscure-behavior).
-        def before_envelope_tick?(dot)
-          self.class.envelope_step?(@next_step) || (step_is_due?(dot) && self.class.envelope_step?(@next_step + 1))
-        end
+        # Whether the envelopes are about to be counted, so that the count comes after a note that starts now, and yet
+        # is not for it (https://gbdev.io/pandocs/Audio_details.html#obscure-behavior).
+        def before_envelope_tick?(dot) = step_is_due?(dot) && self.class.envelope_step?(@next_step)
 
         # The same, for the sweep.
         def before_sweep_tick?(dot) = step_is_due?(dot) && self.class.sweep_step?(@next_step)
