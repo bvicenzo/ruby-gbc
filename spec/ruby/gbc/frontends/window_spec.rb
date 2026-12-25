@@ -140,12 +140,34 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
     end
   end
 
+  describe '#play' do
+    subject(:window) { described_class.new(screenshots: nil, sound:, hidden: true) }
+
+    after { window.close }
+
+    context 'when there is no sound card' do
+      let(:sound) { nil }
+
+      it('does nothing') { expect { window.play([1] * 1608) }.not_to raise_error }
+    end
+
+    context 'when there is a sound card' do
+      let(:sound) { instance_double(described_class::SoundStream, room?: true, submit: nil) }
+
+      it 'gives the samples to it' do
+        window.play([1] * 1608)
+
+        expect(sound).to have_received(:submit).with([1] * 1608)
+      end
+    end
+  end
+
   describe '#present' do
-    subject(:window) { described_class.new(screenshots:, messages:, scale:, hidden: true) }
+    subject(:window) { described_class.new(screenshots:, messages:, scale:, sound:, hidden: true) }
 
     let(:screenshots) { instance_double(Ruby::Gbc::Frontends::Screenshots, save: 'red.png') }
     let(:messages) { StringIO.new }
-    let(:pacing) { instance_double(Ruby::Gbc::Frontends::FramePacing, wait: nil) }
+    let(:pacing) { instance_double(Ruby::Gbc::Frontends::FramePacing, play: nil, wait: nil) }
     let(:frame_rate) { instance_double(Ruby::Gbc::Frontends::FrameRate, tick: nil, to_s: '60.0 fps') }
 
     before do
@@ -159,6 +181,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
 
     context 'when the scale is 2' do
       let(:scale) { 2 }
+      let(:sound) { nil }
 
       it 'fills the whole window, from the first frame on' do
         white = Array.new(23_040, 0x7FFF)
@@ -169,6 +192,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
 
     context 'when the scale is 1' do
       let(:scale) { 1 }
+      let(:sound) { nil }
       let(:frame_buffer) { Array.new(23_040, 0) }
 
       context 'and no key is pressed' do
@@ -260,6 +284,12 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
         end
       end
 
+      context 'and M is pressed' do
+        before { SimulatedKeyboard.hold('KEY_M') }
+
+        it('goes on, with no sound to take away') { expect { window.present(frame_buffer) }.not_to raise_error }
+      end
+
       context 'and S is pressed and the picture can be saved' do
         before { SimulatedKeyboard.hold('KEY_S') }
 
@@ -280,6 +310,68 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
         it 'says so, and the game goes on', :aggregate_failures do
           expect { window.present(frame_buffer) }.not_to raise_error
           expect(messages.string).to eq("the picture was not saved: No space left on device\n")
+        end
+      end
+    end
+
+    # The sound card gives the pace.
+    context 'when there is a sound card' do
+      let(:scale) { 1 }
+      let(:sound) { instance_double(described_class::SoundStream, room?: true, submit: nil, toggle_mute: nil) }
+      let(:frame_buffer) { Array.new(23_040, 0) }
+
+      context 'and no key is pressed' do
+        it 'waits for it, and not for the clock' do
+          window.present(frame_buffer)
+
+          expect(pacing).not_to have_received(:wait)
+        end
+      end
+
+      # The first picture is that of a frame that was played, with a sound of its own.
+      context 'and P is pressed' do
+        before { SimulatedKeyboard.hold('KEY_P') }
+
+        it 'gives silence to it, from the second picture on', :aggregate_failures do
+          window.present(frame_buffer)
+          expect(sound).not_to have_received(:submit)
+
+          window.present(frame_buffer)
+          expect(sound).to have_received(:submit).with([0] * 1608).once
+        end
+      end
+
+      context 'and M is pressed' do
+        before { SimulatedKeyboard.hold('KEY_M') }
+
+        it 'takes the sound away, once' do
+          2.times { window.present(frame_buffer) }
+
+          expect(sound).to have_received(:toggle_mute).once
+        end
+      end
+
+      context 'and F is pressed and the sound has no gaps' do
+        before { SimulatedKeyboard.hold('KEY_F') }
+
+        it 'shows only the frames per second' do
+          window.present(frame_buffer)
+
+          expect(Raylib).to have_received(:DrawText).with('60.0 fps', any_args)
+        end
+      end
+
+      context 'and F is pressed and the sound has gaps' do
+        before do
+          SimulatedKeyboard.hold('KEY_F')
+          allow(sound).to receive(:room?).and_return(true, false, true)
+          2.times { window.play([1] * 1608) }
+        end
+
+        it 'shows how many too' do
+          window.present(frame_buffer)
+
+          expect(Raylib).to have_received(:DrawText).with('60.0 fps, gaps in the sound: 1', any_args)
         end
       end
     end

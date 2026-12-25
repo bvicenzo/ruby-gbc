@@ -3,11 +3,13 @@
 require_relative 'frame_pacing'
 require_relative 'frame_rate'
 require_relative 'keyboard'
+require_relative 'sound_pacing'
 
 module Ruby
   module Gbc
     module Frontends
-      # Plays in a window, with the keyboard, at the pace of the real console.
+      # Plays in a window, with the keyboard, at the pace of the real console. The sound card gives the pace, if there is
+      # one.
       class Window
         # There is no window to play in. The message says why.
         class NotAvailable < Gbc::Error; end
@@ -16,13 +18,15 @@ module Ruby
         # Of the text over the picture, in pixels of the monitor.
         TEXT_MARGIN = 8
         TEXT_SIZE = 20
+        # As long as a frame.
+        SILENCE = Array.new(SoundPacing::CHUNK_SIZE, 0).freeze
 
         # How many times larger than the console's the picture is.
         attr_reader :scale
 
-        # `screenshots` answers `save(frame_buffer)`, and `messages` gets what there is to say to who plays. A window
-        # that is `hidden` is for the specs. Raises NotAvailable.
-        def initialize(screenshots:, messages: $stdout, scale: Scale::DEFAULT, pacing: nil, hidden: false)
+        # `screenshots` answers `save(frame_buffer)`, and `messages` gets what there is to say to who plays. `sound` is
+        # a SoundStream, or nil when nobody hears it. A window that is `hidden` is for the specs. Raises NotAvailable.
+        def initialize(screenshots:, messages: $stdout, scale: Scale::DEFAULT, sound: nil, hidden: false)
           Library.load
           open_window(scale, hidden:)
           @screenshots = screenshots
@@ -30,7 +34,8 @@ module Ruby
           @paused = false
           @quit = false
           @rate_shown = false
-          @pacing = pacing || FramePacing.new
+          @sound = sound
+          @pacing = sound ? SoundPacing.new(stream: sound) : FramePacing.new
           @frame_rate = FrameRate.new
         end
 
@@ -40,11 +45,12 @@ module Ruby
 
         def buttons = Keyboard.buttons { |key| ::Raylib.IsKeyDown(::Raylib.const_get(key)) }
 
-        # Nobody hears the sound yet: plans/23-audio-output.md.
-        def play(_samples) = nil
+        def play(samples) = @pacing.play(samples)
 
         # Shows the picture, does what the keys that were pressed ask for, and waits for the time of the next frame.
         def present(frame_buffer)
+          # There was no `play` before.
+          @pacing.play(SILENCE) if @paused
           obey_keys(frame_buffer)
           draw(frame_buffer)
           @frame_rate.tick
@@ -98,6 +104,7 @@ module Ruby
           @quit = true if pressed?(Keyboard::QUIT)
           @paused = !@paused if pressed?(Keyboard::PAUSE)
           @rate_shown = !@rate_shown if pressed?(Keyboard::FRAME_RATE)
+          @sound&.toggle_mute if pressed?(Keyboard::MUTE)
           save(frame_buffer) if pressed?(Keyboard::SCREENSHOT)
         end
 
@@ -122,7 +129,12 @@ module Ruby
         def text
           return 'paused' if @paused
 
-          @frame_rate.to_s if @rate_shown
+          [@frame_rate, *gaps].join(', ') if @rate_shown
+        end
+
+        # Whoever plays hears them as crackles, and here learns that the computer was late.
+        def gaps
+          "gaps in the sound: #{@pacing.gaps}" if @sound && @pacing.gaps.positive?
         end
 
         def write(text) = ::Raylib.DrawText(text, TEXT_MARGIN, TEXT_MARGIN, TEXT_SIZE, ::Raylib::GREEN)
@@ -134,3 +146,4 @@ end
 require_relative 'window/library'
 require_relative 'window/picture'
 require_relative 'window/scale'
+require_relative 'window/sound_stream'

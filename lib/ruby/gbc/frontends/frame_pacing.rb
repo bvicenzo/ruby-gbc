@@ -22,6 +22,9 @@ module Ruby
           @due = clock.call + PERIOD
         end
 
+        # With this pace nobody hears the sound.
+        def play(_samples) = nil
+
         # Waits until the frame is due. When it is late by a whole frame or more, the computer cannot keep up, and the
         # count starts again from now: the frames that follow do not hurry to make up for it.
         def wait

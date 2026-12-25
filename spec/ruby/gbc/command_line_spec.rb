@@ -48,6 +48,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
       it 'explains the options, and does not fail', :aggregate_failures do
         expect(command_line.call).to eq(0)
         expect(output.string).to include('--frames NUMBER', '--input FILE', '--save FILE', '--screenshot FILE')
+        expect(output.string).to include('--wav FILE')
         expect(output.string).to include('--model MODEL', '--jit JIT')
       end
 
@@ -196,6 +197,21 @@ RSpec.describe Ruby::Gbc::CommandLine do
       end
     end
 
+    context 'when the sound cannot be saved' do
+      let(:arguments) { ['run', 'game.gb', '--wav', '.'] }
+
+      before do
+        File.binwrite('game.gb', RomImage.build)
+        allow(Ruby::Gbc::Frontends::Driver).to receive(:new).and_call_original
+      end
+
+      it 'fails before it plays', :aggregate_failures do
+        expect(command_line.call).to eq(1)
+        expect(errors.string).to eq("ruby-gbc: .: Is a directory\n")
+        expect(Ruby::Gbc::Frontends::Driver).not_to have_received(:new)
+      end
+    end
+
     # The JIT starts after 60 frames.
     context 'when it plays 61 frames' do
       before do
@@ -241,8 +257,10 @@ RSpec.describe Ruby::Gbc::CommandLine do
     # The window has specs of its own (spec/ruby/gbc/frontends/window_spec.rb).
     context 'when it is asked to play in a window' do
       let(:window) { instance_double(Ruby::Gbc::Frontends::Window, buttons: 0, paused?: false, play: nil, close: nil) }
+      let(:sound) { instance_double(Ruby::Gbc::Frontends::Window::SoundStream, close: nil) }
 
       before do
+        allow(Ruby::Gbc::Frontends::Window::SoundStream).to receive(:open).and_return(sound)
         allow(window).to receive(:closed?).and_return(false, true)
         allow(window).to receive(:present)
         allow(Ruby::Gbc::Frontends::Window).to receive(:new).and_return(window)
@@ -333,6 +351,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
         it 'closes the window all the same', :aggregate_failures do
           expect(command_line.call).to eq(130)
           expect(window).to have_received(:close).once
+          expect(sound).to have_received(:close).once
         end
       end
 
@@ -349,7 +368,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
           expect(command_line.call).to eq(0)
           expect(Ruby::Gbc::Frontends::Window)
             .to have_received(:new)
-            .with(screenshots: an_instance_of(Ruby::Gbc::Frontends::Screenshots), messages: output, scale: 4)
+            .with(screenshots: an_instance_of(Ruby::Gbc::Frontends::Screenshots), messages: output, scale: 4, sound:)
           expect(Ruby::Gbc::Frontends::Screenshots).to have_received(:new).with(name: 'The Game')
           expect(window).to have_received(:present).once
           expect(window).to have_received(:close).once
@@ -581,6 +600,21 @@ RSpec.describe Ruby::Gbc::CommandLine do
         command_line.call
 
         expect(ChunkyPNG::Image.from_file('pictures/last.png').pixels.last).to eq(0xADADADFF)
+      end
+    end
+
+    # The header of the file has 44 bytes, and a sample 4.
+    context 'when it saves the sound' do
+      let(:arguments) { %w[run game.gb --frames 3 --wav sounds/game.wav] }
+
+      before { File.binwrite('game.gb', RomImage.build) }
+
+      it 'saves what the digest is of, in a folder that it creates', :aggregate_failures do
+        command_line.call
+        samples = File.binread('sounds/game.wav', nil, 44)
+
+        expect(samples.bytesize / 4).to be > 2 * 803
+        expect(output.string).to end_with("sound: #{Digest::SHA256.hexdigest(samples)}\n")
       end
     end
 

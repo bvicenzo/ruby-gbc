@@ -21,6 +21,7 @@ module Ruby
         PAUSE = 'KEY_P'
         SCREENSHOT = 'KEY_S'
         FRAME_RATE = 'KEY_F'
+        MUTE = 'KEY_M'
         QUIT = 'KEY_ESCAPE'
 
         HELP = <<~TEXT
@@ -33,6 +34,7 @@ module Ruby
               P             stop the game, or go on
               S             save the picture as a PNG file, in the current folder
               F             show the frames per second
+              M             take the sound away, or give it back
               Escape        quit
         TEXT
 

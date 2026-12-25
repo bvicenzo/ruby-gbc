@@ -44,10 +44,12 @@ module Ruby
           chosen_jit = jit
           battery_keeper = battery_keeper_with(Saves::Directory.new.path_for(@rom_path), game) if game.battery_ram
           screenshots = Frontends::Screenshots.new(name: File.basename(@rom_path, '.*'))
-          window = Frontends::Window.new(screenshots:, messages: @output, scale: @scale)
+          sound = Frontends::Window::SoundStream.open
+          window = Frontends::Window.new(screenshots:, messages: @output, scale: @scale, sound:)
           drive(game, frontend: window, jit: chosen_jit, battery_keeper:)
         ensure
           window&.close
+          sound&.close
         end
       end
     end
