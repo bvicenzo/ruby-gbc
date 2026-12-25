@@ -40,6 +40,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | HALT | the instruction that stops the CPU until an interrupt is pending | [halt](https://gbdev.io/pandocs/halt.html) |
 | HBlank | the rest after a line is drawn; mode 0 | [Rendering](https://gbdev.io/pandocs/Rendering.html#ppu-modes) |
 | Header | the cartridge's identity card, `$0100-$014F` of its ROM: title, mapper, sizes and Color support | [The Cartridge Header](https://gbdev.io/pandocs/The_Cartridge_Header.html) |
+| High-pass filter | takes the constant part out of a sound, as the capacitor of the console's output does; without it, each change of that part would be heard as a pop | [Audio details](https://gbdev.io/pandocs/Audio_details.html#mixer) |
 | HRAM | high RAM, `$FF80-$FFFE`, reachable even during OAM DMA | [Memory Map](https://gbdev.io/pandocs/Memory_Map.html) |
 | HuC1, HuC3, MMM01, TAMA5, Pocket Camera | rarer mapper chips, by the names in the cartridge type table; none has a plan yet, and they are in the backlog | [Cartridge type](https://gbdev.io/pandocs/The_Cartridge_Header.html#0147--cartridge-type) |
 | IE, IF | the registers of enabled and of requested interrupts | [Interrupts](https://gbdev.io/pandocs/Interrupts.html) |
@@ -93,6 +94,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | Undefined opcode | one of the 11 opcodes with no instruction, which lock the CPU up until the console is turned off | [CPU Instruction Set](https://gbdev.io/pandocs/CPU_Instruction_Set.html) |
 | VBlank | the 10 lines after the picture; mode 1 | [Rendering](https://gbdev.io/pandocs/Rendering.html#ppu-modes) |
 | VRAM | video RAM: tiles and tile maps | [Memory Map](https://gbdev.io/pandocs/Memory_Map.html#vram-memory-map) |
+| Wave RAM | the 16 bytes, `$FF30-$FF3F`, where a program draws the wave of the third channel: 32 samples of 4 bits | [Audio Registers](https://gbdev.io/pandocs/Audio_Registers.html#ff30ff3f--wave-pattern-ram) |
 | Window, of a bank | the fixed range of addresses where the CPU sees whichever bank is chosen | [MBCs](https://gbdev.io/pandocs/MBCs.html) |
 | Window, of the picture | the second layer of tiles, drawn over the background from WX, WY on | [Window](https://gbdev.io/pandocs/Window.html) |
 | WRAM | work RAM, the console's main memory | [Memory Map](https://gbdev.io/pandocs/Memory_Map.html) |
@@ -120,10 +122,10 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | A/B comparison | two versions measured alternately in one session, so the machine's drift affects both |
 | Catch-up | running a component from where it stopped to the current time, only when someone looks at it |
 | Deadline | the time of a component's next event that the CPU must not run past |
-| Digest | a fingerprint (SHA-256) of all the pictures and samples of a run; equal digests mean equal output |
+| Digest | a fingerprint (SHA-256) of all the pictures of a run, or of all its samples; equal digests mean equal output |
 | Dump | a copy of a cartridge's contents in a file |
 | Frontend | what shows the picture and plays the sound; never part of the core |
-| Headless | with no window: the emulator runs, and leaves pictures and a digest |
+| Headless | with no window: the emulator runs, and leaves pictures and digests |
 | Hot path | code that runs per instruction, access, dot or sound step, where every call costs |
 | Judge | a test ROM or a data set, made by others, that says whether the emulation is right |
 | Mealybug Tearoom | a suite of free test programs, not a game, that change the picture in the middle of a line; `rake test_roms:fetch` downloads it |

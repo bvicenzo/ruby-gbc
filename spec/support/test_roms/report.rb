@@ -15,6 +15,8 @@ module TestRoms
     LIMIT_IN_FRAMES = 400
 
     ANSWERS = ->(path) { RomRun.from_file(path, limit_in_frames: LIMIT_IN_FRAMES).result.passed? }
+    # Those of Blargg about the sound take up to 30 seconds of the console.
+    SLOW_ANSWERS = ->(path) { RomRun.from_file(path).result.passed? }
     PICTURE = ->(path) { PictureComparison.of(path).difference.nil? }
     GAMBATTE = ->(path) { GambatteRun.new(path).passed? }
 
@@ -84,7 +86,7 @@ module TestRoms
       gambatte('`halt` and `irq_precedence`', 'halt,irq_precedence'),
       gambatte('STAT, LY and mode 3', 'enable_display,ly*,lcdirq_precedence,m0*,m1,m2*,miscmstatirq,vram*'),
       gambatte('`sound`', 'sound'),
-      Group.new(title: 'Blargg, `dmg_sound`', patterns: ['blargg/dmg_sound/rom_singles/*.gb'], judge: ANSWERS)
+      Group.new(title: 'Blargg, `dmg_sound`', patterns: ['blargg/dmg_sound/rom_singles/*.gb'], judge: SLOW_ANSWERS)
     ].freeze
 
     HEADER = "| ROMs | Pass | Fail | Not run | Those that fail |\n|---|---:|---:|---:|---|\n"

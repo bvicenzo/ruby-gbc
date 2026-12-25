@@ -4,7 +4,8 @@ A Game Boy and Game Boy Color emulator written in pure Ruby.
 
 **Status: under construction.** It reads cartridges and tells what is in them, and its CPU passes the community's tests
 of instructions and interrupts. It plays games of the original Game Boy in a window, with the keyboard. It keeps what
-you save inside a game. There is no sound yet, and no Game Boy Color.
+you save inside a game. It computes the sound, but does not play it yet, and there is no
+Game Boy Color.
 
 It is a study project. It explores how the Game Boy works, and how fast an accurate emulator in modern Ruby can get,
 while the code stays readable for people who do not know the hardware. It follows
@@ -61,9 +62,9 @@ To play 300 frames of a ROM with no window, and save the last picture:
 bundle exec exe/ruby-gbc run roms/game.gb --frames 300 --screenshot tmp/picture.png
 ```
 
-It prints a digest, a fingerprint of all the pictures: the same ROM and the same buttons always give the same one. The
-buttons come from a file, with `--input`, and no save is read or written unless `--save` names one.
-`bundle exec exe/ruby-gbc run --help` explains the options.
+It prints two digests, the fingerprints of all the pictures and of all the sound: the same ROM and the same buttons
+always give the same ones. The buttons come from a file, with `--input`, and no save is read or written unless `--save`
+names one. `bundle exec exe/ruby-gbc run --help` explains the options.
 
 To see what a ROM says about itself (title, mapper, sizes, Color support):
 

@@ -147,7 +147,7 @@ Read by the global skill `/implement-plan [NN]`. Do not copy or edit the skill.
 - `bundle exec rake`: tests and lint
 - `bundle exec exe/ruby-gbc roms/<file>`: plays a ROM in a window; `--help` lists the keys and the options
 - `bundle exec exe/ruby-gbc run roms/<file> --frames 300 --screenshot tmp/picture.png`: plays with no window, and prints
-  a digest of the pictures; `--input` takes the buttons from a file
+  the digests of the pictures and of the sound; `--input` takes the buttons from a file
 - `bundle exec rake test_roms:fetch`: fetch what is missing or damaged of the test ROMs, CPU cases and logs; one group
   alone with `'test_roms:fetch[roms]'`, `[cpu_cases]` or `[cpu_logs]`. A spec declares a file with `test_rom: 'path'`
 - `bundle exec rake rom:header ROM='roms/<file>'`: what a ROM's header says; also for names with commas or brackets

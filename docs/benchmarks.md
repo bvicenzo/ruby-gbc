@@ -20,7 +20,8 @@ what its conditions say, so each table has them. For what ruby-nes had already f
   in it, and which frames are measured ([plan 19](../plans/19-frame-benchmark.md#design-notes)).
 - **99% of the frames within**: the time that all the frames take at most, but for the slowest one in a hundred. The
   sound needs every frame ready in 16.7 ms, however fast the mean is.
-- **Pictures** and **Digest**: whether two versions drew the same, by the fingerprint of every picture of the run.
+- **Pictures**, **Sound** and **Digest**: whether two versions drew and sounded the same, by the fingerprints of every
+  picture and of every sample of the run.
 
 The tables of the CPU measure the CPU, the bus, the cartridge, the timer and the serial port, with no sound. Since plan
 10 the PPU is there too, and since plan 11 it draws the background, so numbers from before and after those plans do not
@@ -489,3 +490,17 @@ ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Int
 | pokemon-red | yjit | 799.2 → 768.3 | 1.9 → 1.8 ms | -3.9% | -4.0%, +28.0%, -3.9%, -5.7%, -3.5% | **others** |
 | king-of-fighters-95 | yjit | 384.6 → 377.5 | 3.0 → 3.0 ms | -1.0% | -1.0%, -4.0%, -0.7%, -7.2%, +0.4% | the same |
 | king-of-fighters-96 | yjit | 373.5 → 368.7 | 3.2 → 3.3 ms | -1.4% | -4.2%, -1.3%, -1.5%, +0.3%, -1.4% | the same |
+
+### The other two channels and the filter, plan 22
+
+The code of plan 21 gives no digest of the sound, so whether it changed is not known; it did, because it had two channels
+and no filter.
+
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 2.04 at the start; rounds: 3
+
+| Workload | Configuration | Frames a second | 99% of the frames within | Change | By round | Pictures | Sound |
+|---|---|---:|---:|---:|---|---|---|
+| fairylake | yjit | 1028.7 → 981.1 | 1.0 → 1.1 ms | -4.7% | -5.7%, -3.8%, -4.7% | the same | not known |
+| pokemon-red | yjit | 767.5 → 712.7 | 1.8 → 1.9 ms | -9.8% | -11.3%, -9.8%, -7.1% | the same | not known |
+| king-of-fighters-95 | yjit | 379.0 → 359.4 | 3.0 → 3.6 ms | -5.4% | -5.4%, -5.4%, -4.4% | the same | not known |
+| king-of-fighters-96 | yjit | 367.8 → 358.3 | 3.2 → 3.5 ms | -2.2% | -2.0%, -2.7%, -2.2% | the same | not known |

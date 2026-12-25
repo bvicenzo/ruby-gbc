@@ -6,8 +6,8 @@ decision, it updates this document and its [Decisions log](#decisions-log). New 
 [`how-a-game-boy-works.md`](how-a-game-boy-works.md) first. Terms are in [`GLOSSARY.md`](GLOSSARY.md).
 
 The emulator is being built plan by plan ([index](../plans/README.md)); so far it reads cartridges, and has the bus with
-its clock, the CPU with its interrupts, the timer, the serial port, the joypad, the PPU and the first two channels of
-the sound, joined in a `Console`. The PPU draws the whole picture, and the OAM DMA fills the table of the objects.
+its clock, the CPU with its interrupts, the timer, the serial port, the joypad, the PPU and the sound, joined in a
+`Console`. The PPU draws the whole picture, and the OAM DMA fills the table of the objects.
 Everything marked **(hypothesis)** is a design to be confirmed or replaced by the plan named beside it; the rest is
 settled.
 
@@ -67,10 +67,10 @@ After that, the highest multiple of real time. ZJIT and the interpreter are meas
 | `Ppu` | modes, STAT, the picture | 10-14 |
 | `OamDma` | the copy of the 160 bytes of OAM, and its conflicts with the CPU | 13 |
 | `Joypad`, `Joypad::Script` | the button matrix and its interrupt; the buttons of a whole run, written down before it | 15 |
-| `Apu` | the sound: the clock of the notes, the channels, and their mixture in samples | 21-22 |
+| `Apu` | the sound: the clock of the notes, the channels, their mixture in samples, and the filter of the output | 21-22 |
 | `Audio` | the output of the samples to the sound card | 23 |
 | `Debug` | looking at a run from outside: `Debug::Tracer` writes the CPU's state before each instruction, and `Debug::Stepper` tells what the next step will do | 05 |
-| `Frontends::Driver` | runs the console frame by frame for a frontend: buttons in, picture out; starts the JIT | 16 |
+| `Frontends::Driver` | runs the console frame by frame for a frontend: buttons in, picture and sound out; starts the JIT | 16 |
 | `Frontends::Headless`, `Frontends::Window` | the frontends: with no window, and with one; never loaded by the core | 16, 18 |
 | `Frontends::Window::Picture` | the frame on the graphics card, whose shader turns the colours into those of the monitor | 18 |
 | `Frontends::FramePacing` | waits, so that the game has the pace of the console | 18 |
@@ -265,6 +265,13 @@ count varies from frame to frame. Each one is the average of the level during it
 `Apu::SampleBuffer` is told by how much the level changes at a dot, shares the change between the sample where it
 happens and the next by the part of the sample that is left, and adds everything up once, at the end of the frame.
 
+`Apu::Output` puts together what comes after the channels. The converter of a channel gives a level even when nothing
+plays, and `Apu::HighPassFilter` takes that constant part out, sample by sample, as a capacitor does in the console.
+With no power in any converter the output is 0, and the filter waits.
+
+The channels share code by inheritance: `Apu::Channel` has the notes and their length, `Apu::ChannelWithEnvelope` the
+volume of the pulses and of the noise, and each kind adds how its wave goes.
+
 ## Boot and revisions
 
 The console starts in the state the boot ROM leaves, at `$0100`
@@ -363,6 +370,8 @@ advance.
 | A volume written during a note ("zombie mode") follows the common rules; DMG units differ among themselves | [Audio details](https://gbdev.io/pandocs/Audio_details.html#obscure-behavior) | not planned |
 | A sweep that takes the pitch too high ends the note at once, and on the hardware some machine cycles later; Gambatte's `ch1_init_reset_sweep_counter_timing_nr52_1` sees one | [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c), square_sweep_calculate_countdown | not planned |
 | After a sweep pace of 0, a new one waits for the end of the count of 8 ticks that the 0 stands for ([Audio details](https://gbdev.io/pandocs/Audio_details.html#obscure-behavior)). Another page says that the count starts again as soon as the pace is written. No test ROM that we found judges it | [Audio Registers](https://gbdev.io/pandocs/Audio_Registers.html#ff10--aud1sweep-channel-1-sweep) | not planned |
+| The clock of the noise starts again with each note, and its first step comes a whole period later. On the hardware the clock goes on between notes, and the DMG has odd cases of some dots. No test ROM that we found judges it | [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c), prepare_noise_start | not planned (plan 22, decision 4) |
+| When a new note damages the wave of the third channel, ours does what most sources say; consoles differ among themselves | [Audio details](https://gbdev.io/pandocs/Audio_details.html#obscure-behavior), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c), GB_IO_NR34 | not planned |
 | The DMG's OAM corruption bug | [OAM Corruption Bug](https://gbdev.io/pandocs/OAM_Corruption_Bug.html) | backlog |
 | Super Game Boy commands, link cable, infrared | [Pan Docs](https://gbdev.io/pandocs/) | backlog |
 
@@ -413,3 +422,5 @@ the plan in the last column.
 | 34 | The renderer says when mode 3 ends, and no formula does | A formula would repeat all that delays a pixel, and every write in the middle of a line would change it | settled, 14 |
 | 35 | The console gives out a copy of the RAM with a battery, and takes one back; it knows nothing of files | The core stays without the disk, and a run with no window is always the same | settled, 20 |
 | 36 | A sample is the average of the sound during its time, computed from the changes of level | The work is done per change and not per sample, and notes too high for the samples do not turn into false low ones | settled, 21 |
+| 37 | The filter of the output works on the samples, with floating-point numbers, and not on the changes of level | It is the code of the documentation, and needs two multiplications per sample | settled, 22 |
+| 38 | The driver hands each frontend the sound of a frame, and then its picture | The headless one makes a digest of it, and the window plays it | settled, 22; the window in 23 |

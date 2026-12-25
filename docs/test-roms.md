@@ -122,8 +122,7 @@ and the comparison follows it there, not our console:
 
 `RUBYOPT=--yjit bundle exec rake test_roms:report` runs the ROMs about the timing, the interrupts and the picture for
 the DMG, and writes this table. The next one says why the others fail. "Not run" are those whose cartridge has a chip
-that the emulator does not know yet. Gambatte has more folders, which wait for their plans: `speedchange` and others. Of
-the ROMs of the sound that fail, 14 of Gambatte and the 8 of Blargg need the third or the fourth channel, of plan 22.
+that the emulator does not know yet. Gambatte has more folders, which wait for their plans: `speedchange` and others.
 
 <!-- report -->
 | ROMs | Pass | Fail | Not run | Those that fail |
@@ -142,17 +141,18 @@ the ROMs of the sound that fail, 14 of Gambatte and the 8 of Blargg need the thi
 | Gambatte, `sprites` | 95 | 1 | 0 | `10spritesPrLine_10xposA7_m0irq_2_dmg08_cgb04c_out2` |
 | Gambatte, `oamdma` and `oam_access` | 410 | 7 | 0 | `late_sp00x_2_dmg08_cgb04c_out3`, `late_sp02x_2_dmg08_cgb04c_out3`, `oamdma_late_halt_stat_2_dmg08_cgb04c_out3`, `oamdma_srcFE00_busyread0000_dmg08_cgb04c_out0`, `oamdma_srcFE00_busyreadA000_dmg08_cgb04c_out0`, `oamdma_srcFE00_busyreadC000_dmg08_out0_cgb_xoutblank`, `oamdma_srcFE00_readFE00_dmg08_cgb04c_out0` |
 | Gambatte, `halt` and `irq_precedence` | 82 | 13 | 0 | `late_m0int_halt_m0stat_scx2_3a_dmg08_cgb04c_out0`, `late_m0int_halt_m0stat_scx3_2b_dmg08_cgb04c_out2`, `late_m0int_halt_m0stat_scx3_3a_dmg08_cgb04c_out0`, `late_m0int_halt_m0stat_scx3_3b_dmg08_out0_cgb04c_out2`, `late_m0irq_halt_dec_scx2_2_dmg08_cgb04c_out6`, `late_m0irq_halt_dec_scx3_2_dmg08_cgb04c_out6`, `late_m0irq_halt_m0stat_scx3_2b_dmg08_cgb04c_out2`, `late_m0irq_halt_m0stat_scx3_3b_dmg08_cgb04c_out2`, `late_m0irq_retrigger_scx1_1_dmg08_cgb04c_outE2`, `late_m0irq_vs_tima_scx2_1_dmg08_cgb04c_out4` and 3 more |
-| Gambatte, STAT, LY and mode 3 | 631 | 8 | 0 | `enable_wxA6_2x_spxA7_3_dmg08_cgb04c_out2`, `lycdisable_ff45_scx3_3_dmg08_cgb04c_out0`, `lyc147++_ly148_push_m1irq_late_enable_dmg08_cgb04c_out3`, `lyc147_ly148_push_m1irq_late_enable_dmg08_cgb04c_out2`, `lyc148_ly148_push_m1irq_late_enable_dmg08_cgb04c_out0`, `m2int_m0irq_scx3_ifw_2_dmg08_cgb04c_out0`, `m2int_m0irq_scx3_ifw_4_dmg08_cgb04c_out0`, `m0statwirq_scx2_2_dmg08_out2` |
-| Gambatte, `sound` | 124 | 15 | 0 | `ch1_init_reset_sweep_counter_timing_nr52_1_dmg08_cgb04c_out1`, `ch3_div_write_reset_length_counter_timing_nr52_1_dmg08_cgb04c_outF4`, `ch3_late_div_write_nr52_1a_dmg08_cgb04c_outF4`, `ch3_late_div_write_nr52_2a_dmg08_cgb04c_outF4`, `ch3_reset_nr4init_freq7fd_read_ff30_1_dmg08_cgb04c_out10`, `ch3_reset_nr4init_freq7fd_read_ff30_4_dmg08_cgb04c_out32`, `ch3_reset_nr4init_freq7fd_write_ff30_1_dmg08_cgb04c_out32`, `ch3_reset_nr4init_freq7fd_write_ff30_2_dmg08_out32_cgb04c_out00`, `ch3_reset_nr4init_freq7fd_write_ff30_3_dmg08_cgb04c_out00`, `ch3_reset_nr4init_freq7fd_write_ff30_4_dmg08_out32_cgb04c_out00` and 5 more |
-| Blargg, `dmg_sound` | 4 | 8 | 0 | `01-registers`, `02-len ctr`, `03-trigger`, `08-len ctr during power`, `09-wave read while on`, `10-wave trigger while on`, `11-regs after power`, `12-wave write while on` |
+| Gambatte, STAT, LY and mode 3 | 634 | 5 | 0 | `enable_wxA6_2x_spxA7_3_dmg08_cgb04c_out2`, `lycdisable_ff45_scx3_3_dmg08_cgb04c_out0`, `m2int_m0irq_scx3_ifw_2_dmg08_cgb04c_out0`, `m2int_m0irq_scx3_ifw_4_dmg08_cgb04c_out0`, `m0statwirq_scx2_2_dmg08_out2` |
+| Gambatte, `sound` | 138 | 1 | 0 | `ch1_init_reset_sweep_counter_timing_nr52_1_dmg08_cgb04c_out1` |
+| Blargg, `dmg_sound` | 12 | 0 | 0 |  |
 <!-- /report -->
 
 ### One by one
 
 | ROM | Model | Result | Plan | Notes |
 |---|---|---|---|---|
-| `blargg/dmg_sound/rom_singles`: 04 to 07 | DMG | passes | 21 | |
-| `gambatte/sound`: 112 of the 113 about the first two channels | DMG | passes | 21 | the other is a known gap: a sweep that ends a note some machine cycles late |
+| `blargg/dmg_sound/dmg_sound.gb`, and the 12 of `rom_singles` | DMG | passes | 22 | 04 to 07 since plan 21 |
+| `mooneye-test-suite/acceptance/boot_hwio-dmgABCmgb` | DMG | passes | 22 | |
+| `gambatte/sound`: 138 of the 139 marked `dmg08` | DMG | passes | 22 | 112 since plan 21. The other is a known gap: a sweep that ends a note some machine cycles late |
 | `blargg/cpu_instrs/individual`, 01 to 11 | DMG | passes | 06 | 02 since plan 07 |
 | `mooneye-test-suite/acceptance`: `boot_regs-dmgABC`, `ei_sequence`, `ei_timing`, `if_ie_registers`, `rapid_di_ei`, `reti_intr_timing`, `bits/reg_f`, `bits/unused_hwio-GS`, `instr/daa`, `interrupts/ie_push` | DMG | passes | 06 | |
 | `mooneye-test-suite/acceptance`: the 13 of `timer`, `div_timing`, `boot_div-dmgABCmgb`, `serial/boot_sclk_align-dmgABCmgb`, `intr_timing`, `pop_timing`, `halt_ime1_timing` | DMG | passes | 07 | |

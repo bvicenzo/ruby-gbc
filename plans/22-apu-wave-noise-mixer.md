@@ -1,6 +1,6 @@
 # 22 — APU: wave, noise and mixer
 
-**Status:** in progress (base BASE)
+**Status:** in progress (base 13edfc2)
 **Depends on:** [19](19-frame-benchmark.md), [21](21-apu-pulses.md)
 **Loop:** plan loop, correctness loop
 
@@ -31,17 +31,17 @@ Out: the CGB's differences (plan 31), the sound card (plan 23).
 
 ## Tasks
 
-- [ ] The wave channel, its RAM and the DMG's oddities
-- [ ] The noise channel
-- [ ] The filter, and the level of the mixer
-- [ ] The digest of the samples, in the headless frontend, the command line and the frame benchmark
+- [x] The wave channel, its RAM and the DMG's oddities
+- [x] The noise channel
+- [x] The filter, and the level of the mixer
+- [x] The digest of the samples, in the headless frontend, the command line and the frame benchmark
 
 ## Acceptance criteria
 
-- [ ] `dmg_sound.gb` passes, all 12 parts.
-- [ ] Mooneye's `boot_hwio-dmgABCmgb` and `bits/unused_hwio-GS` pass, now that every register exists.
-- [ ] The ROMs of Gambatte's `sound` folder about the third and the fourth channels pass.
-- [ ] Digests of samples are part of the frame benchmark.
+- [x] `dmg_sound.gb` passes, all 12 parts.
+- [x] Mooneye's `boot_hwio-dmgABCmgb` and `bits/unused_hwio-GS` pass, now that every register exists.
+- [x] The ROMs of Gambatte's `sound` folder about the third and the fourth channels pass.
+- [x] Digests of samples are part of the frame benchmark.
 
 ## Decisions
 
@@ -58,6 +58,15 @@ Out: the CGB's differences (plan 31), the sound card (plan 23).
    ([inherited findings](../docs/inherited-findings.md)), only comes if a measurement asks for it, in plan 24.
 6. **The driver hands the samples of each frame to the frontend.** The headless one makes a digest of them, and plan 23
    plays them.
+
+## What was done
+
+- The 12 ROMs of `dmg_sound` pass, alone and in one, and so do Mooneye's two and the 26 of Gambatte about these
+  channels. Three more of Gambatte pass that are about the picture: their stack is in the wave RAM.
+- The delay of the first step of a wave comes from SameBoy, and Gambatte and Blargg agree with it to the dot.
+- `ruby-gbc run` prints two digests now, of the pictures and of the sound, and the frame benchmark compares both.
+- Cost: 2% to 10% of the frames a second, with YJIT ([benchmarks](../docs/benchmarks.md)). The slowest game still runs
+  at 6 times the speed of the console.
 
 ## References
 
