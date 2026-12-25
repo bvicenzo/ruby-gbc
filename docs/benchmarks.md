@@ -702,5 +702,6 @@ ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Int
 | king-of-fighters-96 | yjit | 361.5 → 331.6 | 3.8 → 6.4 ms | -8.3% | -25.6%, -6.3%, +26.4%, -8.3%, -14.9% | the same | the same |
 
 The machine was hot, between 76 and 98 °C, and the rounds say nothing but that the digests are equal. So again the best
-of 10 short runs each, in turns, on the frames 200 to 700: 690 → 704 frames a second in `pokemon-red`, 838 → 842 in
-`king-of-fighters-95` and 833 → 845 in `king-of-fighters-96`. The games of the original did not change.
+of 8 short runs each, in turns, on the frames 200 to 700, after the corrections of the review: 1439 → 1439 frames a
+second in `fairylake`, 702 → 701 in `pokemon-red`, 838 → 838 in `king-of-fighters-95` and 953 → 950 in
+`king-of-fighters-96`. The games of the original did not change.

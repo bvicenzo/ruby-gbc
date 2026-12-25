@@ -1,6 +1,6 @@
 # 29 — VRAM DMA
 
-**Status:** in progress (base 6c46f06)
+**Status:** done (2026-12-25)
 **Depends on:** [26](26-cgb-palettes-and-attributes.md), [28](28-double-speed.md)
 **Loop:** plan loop, correctness loop
 
@@ -88,6 +88,16 @@ passed 253 of the 254.
 ## References
 
 [VDMA](https://gbdev.io/pandocs/VDMA.html), [SameSuite](https://github.com/LIJI32/SameSuite)
+
+## What was done
+
+- `Cgb::VideoDma` decides when a block is copied, and `Cgb::BlockCopier` copies it. A game asks for all at once, or for a
+  block at each HBlank.
+- The CPU can hold an opcode that it has read ahead, which is what the hardware does when a copy comes in between. The
+  defect of `HALT` is now the same thing.
+- The interrupt of LYC comes a dot later on the Color, which also cured most of what plan 28 left in `lcd_offset`.
+- SameSuite's four `dma` ROMs pass, and 249 of Gambatte's 250. `hdma_transition_speedchange_oamdma` is a known gap.
+- Pokémon Crystal shows its text, its menus and its rooms whole.
 
 ## Manual test
 

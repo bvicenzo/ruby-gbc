@@ -63,7 +63,7 @@ each says what it depends on. New to emulators? Start with [`how-a-game-boy-work
 | 26 | [CGB palettes and attributes](26-cgb-palettes-and-attributes.md) | 25 | done |
 | 27 | [DMG games on the Color](27-dmg-games-on-cgb.md) | 26 | done |
 | 28 | [Double speed](28-double-speed.md) | 25 | done |
-| 29 | [VRAM DMA](29-vram-dma.md) | 26, 28 | in progress |
+| 29 | [VRAM DMA](29-vram-dma.md) | 26, 28 | done |
 | 30 | [MBC3 clock](30-mbc3-clock.md) | 20 | pending |
 | 31 | [CGB sound](31-cgb-sound.md) | 22, 28 | pending |
 | 32 | [CGB performance pass](32-cgb-performance-pass.md) | 27, 29, 30, 31 | pending |
