@@ -39,6 +39,33 @@ module Ruby
         Ppu::SECOND_OBJECT_PALETTE => 0xFF
       }.freeze
 
+      # What the boot ROM writes to the sound, in its order (https://gbdev.gg8.se/wiki/articles/Gameboy_Bootstrap_ROM),
+      # with the period of the second of its two notes. They leave the registers of
+      # https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers.
+      SOUND_REGISTERS_AFTER_BOOT = {
+        Apu::MASTER => 0x80,
+        0xFF11 => 0x80,
+        0xFF12 => 0xF3,
+        Apu::PANNING => 0xF3,
+        Apu::VOLUME => 0x77,
+        0xFF13 => 0xC1,
+        0xFF14 => 0x87
+      }.freeze
+
+      # Where the sound is then. No document says it.
+      #
+      # - The sequencer: the boot ROM turns the sound on right after it clears the 8192 bytes of video RAM, with 28 dots for
+      #   each. A step lasts 8192 dots, so that is after 28 of them. The system counter says that the steps up to the end
+      #   are 5 more than a multiple of 8. So the sound took 1 more than a multiple of 8, and the next is the step 1.
+      # - The wave: these are the only numbers with which the ROMs `ch1_init_pos_1` to `_8` of Gambatte all pass.
+      SOUND_POSITION_AFTER_BOOT = { sequencer_step: 1, wave_step: 2, dots_to_wave_step: 28 }.freeze
+
+      def self.sound_after_boot(clock:, system_counter:)
+        Apu
+          .new(clock:, system_counter:, registers: SOUND_REGISTERS_AFTER_BOOT)
+          .tap { |apu| apu.go_on_from(**SOUND_POSITION_AFTER_BOOT) }
+      end
+
       # What the boot ROM leaves in the CPU when it hands over to the game
       # (https://gbdev.io/pandocs/Power_Up_Sequence.html#cpu-registers, the column DMG).
       def self.registers_after_boot(header)

@@ -82,6 +82,24 @@ RSpec.describe Ruby::Gbc::Console do
       expect(console.bus.read(0xFF47)).to eq(0xFC)
     end
 
+    # The boot ROM leaves the first channel on: https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers
+    it 'reaches the sound, as the boot ROM left it' do
+      expect([*0xFF10..0xFF14, 0xFF24, 0xFF25, 0xFF26].map { |address| console.bus.read(address) })
+        .to eq([0x80, 0xBF, 0xF3, 0xFF, 0xBF, 0x77, 0xF3, 0xF1])
+    end
+
+    # The bit 4 of DIV is on when it is written, and the note has one tick left:
+    # https://gbdev.io/pandocs/Audio_details.html#div-apu
+    it 'tells the sound when DIV is written' do
+      console.bus.write(0xFF26, 0x00)
+      console.bus.write(0xFF04, 0)
+      console.bus.write(0xFF26, 0x80)
+      [[0xFF11, 0x3F], [0xFF12, 0xF0], [0xFF14, 0xC0]].each { |address, value| console.bus.write(address, value) }
+      console.bus.idle_until(console.bus.elapsed_dots + 4096)
+
+      expect { console.bus.write(0xFF04, 0) }.to change { console.bus.read(0xFF26) }.from(0xF1).to(0xF0)
+    end
+
     # https://gbdev.gg8.se/wiki/articles/Gameboy_Bootstrap_ROM
     it 'finds in video RAM the logo that the boot ROM left there', :aggregate_failures do
       expect(console.bus.read(0x8010)).to eq(0b1111_0000)
@@ -230,6 +248,43 @@ RSpec.describe Ruby::Gbc::Console do
         console.run_frame
 
         expect(console.frame_buffer[(64 * 160) + 31, 6]).to eq([4, 1, 1, 1, 1, 4])
+      end
+    end
+  end
+
+  describe '#samples' do
+    subject(:console) { described_class.new(cartridge: Ruby::Gbc::Cartridge::Loader.from_bytes(image)) }
+
+    # JR -2, an instruction that jumps to itself.
+    context 'when a program does nothing' do
+      let(:image) { RomImage.with_program([[0x18, 0xFE]]) }
+
+      # A frame has 70 224 dots of the 4 194 304 in a second, so 803.65 samples.
+      it 'has the time of each frame, with a left and a right for each sample' do
+        sizes = Array.new(20) { console.run_frame && console.samples.size }
+
+        expect(sizes.last(19).uniq).to contain_exactly(2 * 803, 2 * 804)
+      end
+
+      it 'is silent, because the note of the boot ROM has faded' do
+        console.run_frame
+
+        expect(console.samples.each_slice(2).uniq.size).to eq(1)
+      end
+    end
+
+    # LD A, value; LDH (register), A for the volume and the period of the second channel, and then JR -2. The period $700
+    # is 131 072 / (2048 - 1792) = 512 Hz (https://gbdev.io/pandocs/Audio_Registers.html#ff13--nr13-channel-1-period-low-write-only),
+    # and 60 frames are 1.0046 seconds.
+    context 'when a program plays a note' do
+      let(:image) { RomImage.with_program([[0x3E, 0xF0], [0xE0, 0x17], [0x3E, 0x87], [0xE0, 0x19], [0x18, 0xFE]]) }
+
+      it 'goes up and down as many times a second as the period says' do
+        levels = Array.new(60) { console.run_frame && console.samples.each_slice(2).map(&:first) }.flatten
+        middle = levels.minmax.sum / 2
+        waves = levels.each_cons(2).count { |before, after| before < middle && after >= middle }
+
+        expect(waves).to be_within(1).of(514)
       end
     end
   end

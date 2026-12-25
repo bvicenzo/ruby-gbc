@@ -20,6 +20,7 @@ module Ruby
         @system_counter = SystemCounter.new(clock: @bus, start: Dmg::SYSTEM_COUNTER_AFTER_BOOT)
         @timer = Timer.new(clock: @bus, system_counter: @system_counter, interrupts: @interrupts)
         @serial = Serial.new(clock: @bus, system_counter: @system_counter, interrupts: @interrupts, link:)
+        @apu = Dmg.sound_after_boot(clock: @bus, system_counter: @system_counter)
         @ppu = Ppu.new(
           clock: @bus,
           interrupts: @interrupts,
@@ -57,11 +58,16 @@ module Ruby
       def run_frame
         frames = @ppu.frames
         step_or_rest while @ppu.frames == frames
+        @apu.finish_frame
       end
 
       # The picture of the last frame that ended: 160 × 144 colours of 15 bits, row by row. It is valid until the next
       # frame ends (docs/architecture.md, Frame buffer contract).
       def frame_buffer = @ppu.frame_buffer
+
+      # The sound of the last frame that ended: 48 000 samples a second, each with its left and its right, from -32 768 to
+      # 32 767. Their count changes from frame to frame.
+      def samples = @apu.samples
 
       # A copy of the RAM that the battery of the cartridge keeps, or nil when there is none.
       def battery_ram = @mapper.battery_ram
@@ -80,8 +86,10 @@ module Ruby
         @bus.connect(Timer::ADDRESSES, @timer)
         @bus.connect(Serial::ADDRESSES, @serial)
         @bus.connect(Joypad::ADDRESSES, @joypad)
+        @bus.connect(Apu::ADDRESSES, @apu)
         @system_counter.attach(@timer)
         @system_counter.attach(@serial)
+        @system_counter.attach(@apu)
         @interrupts.attach(@timer)
         @interrupts.attach(@serial)
       end
