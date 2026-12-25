@@ -156,6 +156,103 @@ RSpec.describe Ruby::Gbc::Ppu::PixelQueue do
     end
   end
 
+  # The tile of the stripes that comes after the first pixels is the 1.
+  describe '#advance_by' do
+    context 'when the dots do not get to the row' do
+      subject(:queue) { described_class.new(Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.stripes)) }
+
+      before { queue.restart }
+
+      it 'leaves the others for later', :aggregate_failures do
+        queue.advance_by(4, 0, 1)
+        queue.advance(0, 1)
+        expect(queue).not_to be_fill_due
+
+        queue.advance(0, 1)
+        expect(queue).to be_fill_due
+        expect { queue.fill }.to change(queue, :pixels).from(0).to(0b01_01_01_01_01_01_01_01)
+      end
+    end
+
+    context 'when the dots get to the row' do
+      subject(:queue) { described_class.new(Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.stripes)) }
+
+      before { queue.restart }
+
+      it 'has it when no dot had gone' do
+        queue.advance_by(6, 0, 1)
+
+        expect { queue.fill }.to change(queue, :pixels).from(0).to(0b01_01_01_01_01_01_01_01)
+      end
+
+      it 'reads the tile of the position of the first dot', :aggregate_failures do
+        queue.advance(0, 1)
+        queue.advance_by(9, 0, 9)
+
+        expect(queue).to be_fill_due
+        expect { queue.fill }.to change(queue, :pixels).from(0).to(0b01_01_01_01_01_01_01_01)
+      end
+    end
+
+    context 'when some of the reads are already done' do
+      subject(:queue) { described_class.new(fetcher) }
+
+      let(:fetcher) do
+        instance_double(Ruby::Gbc::Ppu::BackgroundFetcher, fetch_tile: nil, fetch_low: nil, fetch_high: nil)
+      end
+
+      before { queue.restart }
+
+      it 'reads the two bytes after the number', :aggregate_failures do
+        2.times { queue.advance(5, 40) }
+        queue.advance_by(4, 5, 42)
+
+        expect(fetcher).to have_received(:fetch_tile).once
+        expect(fetcher).to have_received(:fetch_low).with(5).once
+        expect(fetcher).to have_received(:fetch_high).with(5).once
+      end
+
+      it 'reads only the high byte after the low one', :aggregate_failures do
+        4.times { queue.advance(5, 40) }
+        queue.advance_by(2, 5, 44)
+
+        expect(fetcher).to have_received(:fetch_low).once
+        expect(fetcher).to have_received(:fetch_high).with(5).once
+      end
+
+      it 'reads nothing after the row' do
+        6.times { queue.advance(5, 40) }
+        queue.advance_by(2, 5, 46)
+
+        expect(fetcher).to have_received(:fetch_high).once
+      end
+    end
+  end
+
+  describe '#drop' do
+    subject(:queue) { described_class.new(Ruby::Gbc::Ppu::BackgroundFetcher.new(video_bytes)) }
+
+    let(:video_bytes) { VideoMemoryImage.with(0x8000 => [0b0101_1011, 0b0011_1100]) }
+
+    before do
+      queue.advance_by(6, 0, 1)
+      queue.fill
+    end
+
+    it 'takes the first pixels out', :aggregate_failures do
+      queue.drop(3)
+
+      expect(queue.size).to eq(5)
+      expect(Array.new(5) { queue.take }).to eq([3, 3, 2, 1, 1])
+    end
+
+    it 'can take them all' do
+      queue.drop(8)
+
+      expect(queue).to be_empty
+    end
+  end
+
   describe '#next_tile' do
     subject(:queue) { described_class.new(Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.stripes)) }
 

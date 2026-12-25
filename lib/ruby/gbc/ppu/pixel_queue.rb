@@ -22,9 +22,15 @@ module Ruby
         BITS_PER_PIXEL = BackgroundFetcher::BITS_PER_PIXEL
         FIRST_PIXEL_SHIFT = (TILE_WIDTH - 1) * BITS_PER_PIXEL
         QUEUE_MASK = (1 << (TILE_WIDTH * BITS_PER_PIXEL)) - 1
+        # Times one of these, the queue is shifted to the left by so many pixels. The JITs compile a multiplication
+        # inline, and not a shift by an amount that varies.
+        SHIFTS_BY_PIXELS = Array.new(TILE_WIDTH + 1) { |count| 1 << (count * BITS_PER_PIXEL) }.freeze
 
         # What is in the queue. When a tile starts to be read, it is all of its 8 pixels.
         attr_reader :pixels
+
+        # How many pixels are in it.
+        attr_reader :size
 
         def initialize(fetcher)
           @fetcher = fetcher
@@ -67,6 +73,17 @@ module Ruby
           @fetch_dot += 1
         end
 
+        # As many dots at once. `position` is that of the first of them.
+        def advance_by(dots, line, position)
+          last_dot = @fetch_dot + dots
+          if last_dot >= ROW_READY
+            read_what_is_left(line, position)
+          else
+            advance(line, position) while @fetch_dot < last_dot
+          end
+          @fetch_dot = last_dot
+        end
+
         def fill
           @pixels = @fetcher.row
           @size = TILE_WIDTH
@@ -88,9 +105,26 @@ module Ruby
           pixel
         end
 
+        # Takes the first pixels out.
+        def drop(count)
+          @pixels = (@pixels * SHIFTS_BY_PIXELS[count]) & QUEUE_MASK # glossary: move-bits
+          @size -= count
+        end
+
         # When all the 8 pixels came out at once, the three reads of the next tile are done at once too.
         def next_tile(line, position)
           @pixels = @fetcher.fetch_row(line, position)
+        end
+
+        private
+
+        def read_what_is_left(line, position)
+          if @fetch_dot <= TILE_READ
+            @fetcher.fetch_row(line, @fetch_dot == TILE_CHOSEN ? position : @position)
+          elsif @fetch_dot <= HIGH_READ
+            @fetcher.fetch_low(line) if @fetch_dot <= LOW_READ
+            @fetcher.fetch_high(line)
+          end
         end
       end
     end

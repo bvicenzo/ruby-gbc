@@ -69,6 +69,34 @@ RSpec.describe Ruby::Gbc::Ppu::PixelMixer do
     end
   end
 
+  # The object is in the columns 8 to 15.
+  describe '#put_pixels' do
+    subject(:mixer) { described_class.new(picture:, object_line:, control: 0b11) }
+
+    let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+    let(:object_line) { ObjectLineImage.with_one_object(column: 8) }
+
+    before { picture.drawn_frame.fill(9) }
+
+    it 'puts as many pixels as it is told, the first in the highest bits' do
+      mixer.put_pixels(1, 40, 0b00_01_10_11_11_10_01_00, 3)
+
+      expect(picture.drawn_frame[160 + 39, 5]).to eq([9, 0, 1, 2, 9])
+    end
+
+    it 'puts the object where there is one' do
+      mixer.put_pixels(1, 5, 0b00_01_10_11_11_10_01_00, 5)
+
+      expect(picture.drawn_frame[160 + 5, 6]).to eq([0, 1, 2, 1, 1, 9])
+    end
+
+    it 'puts nothing before the first column of the screen' do
+      mixer.put_pixels(1, -2, 0b00_01_10_11_11_10_01_00, 4)
+
+      expect(picture.drawn_frame[160 - 2, 5]).to eq([9, 9, 2, 3, 9])
+    end
+  end
+
   describe '#put_tile' do
     subject(:mixer) { described_class.new(picture:, object_line: ObjectLineImage.with_no_object) }
 

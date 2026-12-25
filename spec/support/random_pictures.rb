@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# Draws the first lines of a frame while registers are written at random moments, both a tile at a time and dot by dot,
-# and says in which of many such pictures the two differ. `DrawingPaths` tries every dot of one write, and this tries
+# Draws the first lines of a frame while registers are written at random moments, both many dots at a time and dot by dot,
+# and says in which of many such pictures the two differ, or the end of the last line does. `DrawingPaths` tries every dot of one write, and this tries
 # what happens between many. The seeds are fixed, so a failure comes back.
 class RandomPictures
   LINES = 4
@@ -40,7 +40,13 @@ class RandomPictures
     end
     catch_up(renderer, from: dot, to: LINES * DOTS_PER_LINE, step:)
 
-    picture.drawn_frame.first(LINES * Ruby::Gbc::Ppu::Picture::WIDTH)
+    [picture.drawn_frame.first(LINES * Ruby::Gbc::Ppu::Picture::WIDTH), end_of_last_line(renderer)]
+  end
+
+  def end_of_last_line(renderer)
+    line_start = (LINES - 1) * DOTS_PER_LINE
+
+    (0..DOTS_PER_LINE).bsearch { |dot| renderer.line_drawn?(line_start, line_start + dot) }
   end
 
   # When each comes, and to which register, in order.

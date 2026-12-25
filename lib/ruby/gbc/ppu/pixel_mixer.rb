@@ -15,7 +15,9 @@ module Ruby
         PIXEL_MASK = BackgroundFetcher::PIXEL_MASK
         # How far each of the 8 pixels is from the lowest bits, with 2 bits for each.
         PIXEL_SHIFTS = [14, 12, 10, 8, 6, 4, 2, 0].freeze
+        FIRST_PIXEL_SHIFT = PIXEL_SHIFTS.first
         DIFFERENT_TILE_ROWS = 1 << (TILE_WIDTH * BackgroundFetcher::BITS_PER_PIXEL)
+        TILE_ROW_MASK = DIFFERENT_TILE_ROWS - 1
         # A palette is a byte.
         DIFFERENT_PALETTES = 256
 
@@ -108,6 +110,17 @@ module Ruby
           colour = hidden ? @colours[colour_number] : @object_colours[object_pixel & ObjectLine::COLOUR_MASK]
 
           @picture.drawn_frame[(line * Picture::WIDTH) + column - @columns_behind] = colour
+        end
+
+        # The first pixels of a tile, which has 2 bits for each, the leftmost at the top. Those of negative columns are
+        # out of the screen.
+        def put_pixels(line, column, pixels, count)
+          end_column = column + count
+          while column < end_column
+            put_pixel(line, column, pixels >> FIRST_PIXEL_SHIFT) if column >= 0 # glossary: bit-field
+            pixels = (pixels << BackgroundFetcher::BITS_PER_PIXEL) & TILE_ROW_MASK # glossary: move-bits
+            column += 1
+          end
         end
 
         # Takes 8 pixels of the background, with 2 bits for each, the leftmost at the top. Their colours are ready since

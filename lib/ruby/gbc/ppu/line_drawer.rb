@@ -8,9 +8,10 @@ module Ruby
       # objects, which are read by the `ObjectReader`. So this is also what knows when a line ends. Plan 14 has the
       # dots.
       #
-      # When 8 dots in a row have to be drawn, the tile goes to the screen at once; `draw_dot` does the rest, and is
-      # what defines the right answer.
+      # `draw_dot` is what defines the right answer. `Leaps` does the same for many dots at once, where it can.
       class LineDrawer
+        include Leaps
+
         TILE_WIDTH = BackgroundFetcher::TILE_WIDTH
 
         # The position is the column of the screen whose pixel comes out next. A line starts with 16 pixels to drop: the
@@ -21,10 +22,7 @@ module Ruby
         FINE_SCROLL_FOUND = -8
         LAST_WITH_NO_FINE_SCROLL = -9
         FIRST_COLUMN = 0
-        LAST_TILE_COLUMN = Picture::WIDTH - TILE_WIDTH
         FINE_SCROLL_MASK = 0b111
-        # Before all those that exist.
-        NO_POSITION = LINE_START - 1
 
         # A window that waited since the line before starts with its second tile. The first would have been behind the
         # pixels that nobody sees.
@@ -68,6 +66,7 @@ module Ruby
 
         # Draws what comes before some dot. Says whether the line is over.
         def draw_until(dot)
+          start_drawing(dot) if @next_dot == @first_dot && @next_dot < dot
           draw(dot) while @next_dot < dot && !@finished
 
           @finished
@@ -88,44 +87,7 @@ module Ruby
 
         private
 
-        # When the fetcher starts with a tile the queue has just been filled, so that is when a whole tile can go.
-        def draw(dot)
-          if @queue.tile_starting? && @next_dot + TILE_WIDTH <= dot && @position >= FIRST_COLUMN
-            last_position = last_whole_tile
-            return draw_tiles(dot, last_position) if @position <= last_position
-          end
-
-          draw_dot
-        end
-
-        # The last position, from this one on, in which a whole tile can go with nothing in its way: the end of the line,
-        # an object or the window. It is before this one if none can. Asking it once for many tiles takes a tenth of the
-        # time off a frame (docs/benchmarks.md, The length of a line).
-        def last_whole_tile
-          return NO_POSITION unless @mixer.free_tile?(@position)
-
-          before_object = @object_reader.next_column - COLUMNS_BEFORE_SCREEN - TILE_WIDTH
-
-          [before_object, @window.last_position_before(@position), LAST_TILE_COLUMN].min
-        end
-
-        def draw_tiles(dot, last_position)
-          draw_tile while @position <= last_position && @next_dot + TILE_WIDTH <= dot && !@finished
-        end
-
-        def draw_tile
-          @mixer.put_tile(@line, @position, @queue.pixels)
-          @window_starting = false
-          @position += TILE_WIDTH
-          @next_dot += TILE_WIDTH
-          return @finished = true if @position == Picture::WIDTH
-
-          # When the next tile started to be read, 7 of the 8 pixels had not come out yet.
-          @queue.next_tile(@line, @position - (TILE_WIDTH - 1))
-        end
-
         def draw_dot
-          start_drawing if @next_dot == @first_dot
           @next_dot += 1
           @object_reader.finish
           look_for_window_and_objects unless @object_reader.reading?
@@ -137,14 +99,19 @@ module Ruby
           run_fetcher
         end
 
-        # The first dot of a line. It has the window from there on only if it waited since the line before.
-        def start_drawing
+        # What comes before the first dot of a line. It has the window from there on only if it waited since the line
+        # before.
+        def start_drawing(dot)
+          @first_dot = NEVER
           @object_search.catch_up(@next_dot)
           @object_reader.start_line(@object_search)
           @window.reach_line(@line)
-          return @fetcher.show_background unless @window.start_drawing
-
-          @fetcher.show_window(@window.next_row, tile: FIRST_TILE_AFTER_WAIT)
+          if @window.start_drawing
+            @fetcher.show_window(@window.next_row, tile: FIRST_TILE_AFTER_WAIT)
+          else
+            @fetcher.show_background
+          end
+          leap_to_first_tile(dot)
         end
 
         def look_for_window_and_objects
@@ -216,8 +183,10 @@ module Ruby
 
         def run_fetcher
           @queue.advance(@line, @position)
-          return unless @queue.fill_due?
+          fill_queue if @queue.fill_due?
+        end
 
+        def fill_queue
           @gap_allowed && @window.gap_at?(@position) ? @queue.fill_with_gap : @queue.fill
         end
       end

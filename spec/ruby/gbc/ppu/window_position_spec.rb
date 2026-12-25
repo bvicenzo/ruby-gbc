@@ -198,6 +198,41 @@ RSpec.describe Ruby::Gbc::Ppu::WindowPosition do
     end
   end
 
+  # The pixels before the column 0 are not seen, and can be dropped together if the window does nothing with them.
+  describe '#nothing_before_screen?' do
+    context 'when the frame did not reach the window' do
+      subject(:window) { described_class.new(window_x: 0, window_y: 100, control: 0b0010_0000) }
+
+      before { window.reach_line(0) }
+
+      it { expect(window).to be_nothing_before_screen }
+    end
+
+    context 'when the frame reached the window' do
+      subject(:window) { described_class.new(window_y: 0, control: 0b0010_0000) }
+
+      before { window.reach_line(0) }
+
+      it 'is false while the window starts before the screen', :aggregate_failures do
+        window.window_x = 6
+        expect(window).not_to be_nothing_before_screen
+
+        window.window_x = 7
+        expect(window).to be_nothing_before_screen
+      end
+
+      # What a window that is off leaves is a gap, a dot before it would start.
+      it 'needs one column more when the window goes off', :aggregate_failures do
+        window.window_x = 7
+        window.control = 0
+        expect(window).not_to be_nothing_before_screen
+
+        window.window_x = 8
+        expect(window).to be_nothing_before_screen
+      end
+    end
+  end
+
   describe '#next_row' do
     subject(:window) { described_class.new(window_x: 7, window_y: 0, control: 0b0010_0000) }
 

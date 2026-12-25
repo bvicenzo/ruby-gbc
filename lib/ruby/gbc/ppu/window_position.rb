@@ -106,6 +106,13 @@ module Ruby
           position > start + 1 ? NOWHERE : start - BackgroundFetcher::TILE_WIDTH - 1
         end
 
+        # Whether the window, and its rules, have nothing to do until the pixel of the column 0 is about to come out.
+        def nothing_before_screen?
+          return true unless @frame_reached || @covers_line
+
+          @window_x > COLUMNS_BEFORE_SCREEN || (@enabled && @window_x == COLUMNS_BEFORE_SCREEN)
+        end
+
         # The window starts in a line, so one more of its rows is used.
         def next_row
           @row = Bits.wrap_to_byte(@row + 1)

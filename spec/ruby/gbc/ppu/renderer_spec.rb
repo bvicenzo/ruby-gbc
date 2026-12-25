@@ -336,6 +336,21 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
       it('draws the same as dot by dot') { expect(paths.differences).to be_empty }
     end
 
+    # While the object is read, a pixel of the window still has to come out as a gap, and the new WX does not say so.
+    context 'when it draws many dots at once and WX changes under an object' do
+      subject(:paths) do
+        DrawingPaths.new(
+          VideoMemoryImage.black_under_stripes,
+          object_bytes: ObjectMemoryImage.with([18, 1, 1, 0]),
+          change: :change_window_x,
+          value: 158,
+          registers: { change_control: 0b1111_0011, change_window_x: 0 }
+        )
+      end
+
+      it('draws the same as dot by dot') { expect(paths.differences).to be_empty }
+    end
+
     context 'when it draws many dots at once and WY changes' do
       subject(:paths) do
         DrawingPaths.new(
