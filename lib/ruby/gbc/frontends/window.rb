@@ -2,6 +2,7 @@
 
 require_relative 'frame_pacing'
 require_relative 'frame_rate'
+require_relative 'jit'
 require_relative 'keyboard'
 require_relative 'sound_pacing'
 
@@ -33,7 +34,7 @@ module Ruby
           @messages = messages
           @paused = false
           @quit = false
-          @rate_shown = false
+          @rate_shown = true
           @sound = sound
           @pacing = sound ? SoundPacing.new(stream: sound) : FramePacing.new
           @frame_rate = FrameRate.new
@@ -132,8 +133,11 @@ module Ruby
         def text
           return 'paused' if @paused
 
-          [@frame_rate, *gaps].join(', ') if @rate_shown
+          [@frame_rate, jit, *gaps].join(', ') if @rate_shown
         end
+
+        # The one that is on now: it starts some frames after the game.
+        def jit = Jit.running || 'no JIT'
 
         # Whoever plays hears them as crackles, and here learns that the computer was late.
         def gaps

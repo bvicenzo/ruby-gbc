@@ -208,14 +208,13 @@ speed and 2 in double speed ([Rendering](https://gbdev.io/pandocs/Rendering.html
 4. **Interrupts are pushed.** Components call `InterruptController#request(source)`; the controller keeps the pending
    set, IF & IE, up to date. The CPU reads one Integer per instruction. A program can read IF in the middle of an
    instruction, when a component is still behind the clock, so the controller lets those that `attach` gave it catch up
-   first.
-   The CPU looks at the interrupts at the end of the machine cycle that fetches the next instruction, and gives that
-   instruction up if there is one. So after each instruction `Console#step` lets the components go one machine cycle
-   ahead of the clock. No program can see it, because the first access of an instruction comes after its fetch. Whoever
-   looks from outside with `Bus#peek` can. A CPU at rest fetches nothing, and looks sooner: that of the DMG in the
-   middle of its machine cycle, so there the components go only 2 dots ahead, and that of the Color at the end of it, so
-   they go no further than the clock (decision 31). Each model says it in `DOTS_UNTIL_LOOK_AT_REST`.
-   On the DMG, VBlank and LYC come in the first half of a machine cycle, so a halted CPU notices them as soon as one that runs
+   first. The CPU looks at the interrupts at the end of the machine cycle that fetches the next instruction, and gives
+   that instruction up if there is one. So after each instruction `Console#step` lets the components go one machine
+   cycle ahead of the clock. No program can see it, because the first access of an instruction comes after its fetch.
+   Whoever looks from outside with `Bus#peek` can. A CPU at rest fetches nothing, and looks sooner: that of the DMG in
+   the middle of its machine cycle, so there the components go only 2 dots ahead, and that of the Color at the end of
+   it, so they go no further than the clock (decision 31). Each model says it in `DOTS_UNTIL_LOOK_AT_REST`. On the DMG,
+   VBlank and LYC come in the first half of a machine cycle, so a halted CPU notices them as soon as one that runs
    would. The timer, mode 0 and mode 2 (but for line 0) come after the middle, and it notices them one machine cycle
    later.
 5. **HALT and STOP jump.** A CPU at rest does nothing until an interrupt is pending
@@ -304,10 +303,10 @@ volume of the pulses and of the noise, and each kind adds how its wave goes.
 
 In the window, the sound card is the clock of the game (decision 16). `Frontends::SoundPacing` gives it chunks of 804
 samples, the first whole number where a frame fits, and waits when it has two. If the card runs out of samples, which is
-heard as a crackle, the gap is counted and F shows it. The card has to ask for less than a chunk at a time, or else
-raylib fills what is missing with silence and the game is slow: on Linux, `Frontends::SoundLatency` asks PipeWire and
-PulseAudio for 4 thousandths of a second. Whoever has another value in `PULSE_LATENCY_MSEC` keeps it. With no sound
-card, or when the sound system stops, the clock of the computer gives the pace.
+heard as a crackle, the gap is counted and shown beside the frames per second. The card has to ask for less than a chunk
+at a time, or else raylib fills what is missing with silence and the game is slow: on Linux, `Frontends::SoundLatency`
+asks PipeWire and PulseAudio for 4 thousandths of a second. Whoever has another value in `PULSE_LATENCY_MSEC` keeps it.
+With no sound card, or when the sound system stops, the clock of the computer gives the pace.
 
 The first second has one gap, when the JIT starts: compiling the emulator takes some 60 thousandths of a second, more
 than the two chunks last ([benchmarks](benchmarks.md#the-pace-of-the-sound-card)).

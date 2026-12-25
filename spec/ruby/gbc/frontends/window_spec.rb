@@ -100,6 +100,12 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
 
     after { window.close }
 
+    # F leaves no text over the picture. The window has to be open to hear it.
+    before do
+      window
+      SimulatedKeyboard.hold('KEY_F')
+    end
+
     # Blue, which is less pure on the screen of the Color.
     it 'shows the pictures as the screen of the Color does' do
       window.correct_colours
@@ -185,6 +191,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
     let(:frame_rate) { instance_double(Ruby::Gbc::Frontends::FrameRate, tick: nil, to_s: '60.0 fps') }
 
     before do
+      allow(Ruby::Gbc::Frontends::Jit).to receive(:running).and_return('zjit')
       allow(Ruby::Gbc::Frontends::FramePacing).to receive(:new).and_return(pacing)
       allow(Ruby::Gbc::Frontends::FrameRate).to receive(:new).and_return(frame_rate)
       window
@@ -196,6 +203,9 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
     context 'when the scale is 2' do
       let(:scale) { 2 }
       let(:sound) { nil }
+
+      # F leaves no text over the picture.
+      before { SimulatedKeyboard.hold('KEY_F') }
 
       it 'fills the whole window, from the first frame on' do
         white = Array.new(23_040, 0x7FFF)
@@ -217,7 +227,25 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
           expect(pacing).to have_received(:wait).once
           expect(window).to have_attributes(closed?: false, paused?: false)
           expect(screenshots).not_to have_received(:save)
-          expect(Raylib).not_to have_received(:DrawText)
+        end
+
+        # The green of raylib.
+        it 'shows the frames per second and the JIT, in green over the picture', :aggregate_failures do
+          pixels = shown_pixels { window.present(frame_buffer) }
+
+          expect(Raylib).to have_received(:DrawText).with('60.0 fps, zjit', any_args)
+          expect(pixels.flatten(1).uniq).to contain_exactly([0, 0, 0], [0, 228, 48])
+        end
+      end
+
+      # As in the first frames, before the JIT starts.
+      context 'and no JIT is on' do
+        before { allow(Ruby::Gbc::Frontends::Jit).to receive(:running).and_return(nil) }
+
+        it 'says so' do
+          window.present(frame_buffer)
+
+          expect(Raylib).to have_received(:DrawText).with('60.0 fps, no JIT', any_args)
         end
       end
 
@@ -229,7 +257,11 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
           Ruby::Gbc::Console.new(cartridge: Ruby::Gbc::Cartridge::Loader.from_file(path))
         end
 
-        before { 10.times { console.run_frame } }
+        # F leaves no text over the picture.
+        before do
+          SimulatedKeyboard.hold('KEY_F')
+          10.times { console.run_frame }
+        end
 
         it 'shows the same picture, pixel by pixel, that is saved with no window' do
           shown = shown_pixels { window.present(console.frame_buffer) }
@@ -248,10 +280,11 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
       context 'and P is pressed' do
         before { SimulatedKeyboard.hold('KEY_P') }
 
-        it 'pauses, says so, and stays so while the key is held', :aggregate_failures do
+        it 'pauses, says only that, and stays so while the key is held', :aggregate_failures do
           2.times { window.present(frame_buffer) }
 
           expect(window).to be_paused
+          expect(Raylib).to have_received(:DrawText).twice
           expect(Raylib).to have_received(:DrawText).with('paused', any_args).twice
         end
 
@@ -268,33 +301,20 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
       context 'and F is pressed' do
         before { SimulatedKeyboard.hold('KEY_F') }
 
-        # The green of raylib.
-        it 'shows the frames per second, in green over the picture', :aggregate_failures do
-          pixels = shown_pixels { window.present(frame_buffer) }
+        it 'hides the frames per second, and they stay hidden while the key is held' do
+          2.times { window.present(frame_buffer) }
 
-          expect(Raylib).to have_received(:DrawText).with('60.0 fps', any_args)
-          expect(pixels.flatten(1).uniq).to contain_exactly([0, 0, 0], [0, 228, 48])
+          expect(Raylib).not_to have_received(:DrawText)
         end
 
-        it 'hides them when it is pressed again' do
+        it 'shows them when it is pressed again' do
           window.present(frame_buffer)
           SimulatedKeyboard.release('KEY_F')
           window.present(frame_buffer)
           SimulatedKeyboard.hold('KEY_F')
           window.present(frame_buffer)
 
-          expect(Raylib).to have_received(:DrawText).twice
-        end
-      end
-
-      context 'and P is pressed with the frames per second on the screen' do
-        before { %w[KEY_F KEY_P].each { |key| SimulatedKeyboard.hold(key) } }
-
-        it 'says only that it is paused', :aggregate_failures do
-          window.present(frame_buffer)
-
           expect(Raylib).to have_received(:DrawText).once
-          expect(Raylib).to have_received(:DrawText).with('paused', any_args)
         end
       end
 
@@ -369,26 +389,21 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
         end
       end
 
-      context 'and F is pressed and the sound has no gaps' do
-        before { SimulatedKeyboard.hold('KEY_F') }
-
-        it 'shows only the frames per second' do
+      context 'and the sound has no gaps' do
+        it 'shows nothing about them' do
           window.present(frame_buffer)
 
-          expect(Raylib).to have_received(:DrawText).with('60.0 fps', any_args)
+          expect(Raylib).to have_received(:DrawText).with('60.0 fps, zjit', any_args)
         end
       end
 
-      context 'and F is pressed and the sound has gaps' do
-        before do
-          SimulatedKeyboard.hold('KEY_F')
-          2.times { window.play([1] * 1608) }
-        end
+      context 'and the sound has gaps' do
+        before { 2.times { window.play([1] * 1608) } }
 
         it 'shows how many too' do
           window.present(frame_buffer)
 
-          expect(Raylib).to have_received(:DrawText).with('60.0 fps, gaps in the sound: 1', any_args)
+          expect(Raylib).to have_received(:DrawText).with('60.0 fps, zjit, gaps in the sound: 1', any_args)
         end
       end
     end

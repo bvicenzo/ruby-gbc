@@ -33,7 +33,7 @@ module Ruby
               Right Shift   Select
               P             stop the game, or go on
               S             save the picture as a PNG file, in the current folder
-              F             show the frames per second
+              F             hide the frames per second and the JIT, or show them
               M             take the sound away, or give it back
               Escape        quit
         TEXT

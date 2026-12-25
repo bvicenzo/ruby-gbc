@@ -32,8 +32,9 @@ bundle exec exe/ruby-gbc roms/game.gb
 ```
 
 The arrows are the directions, X is A, Z is B, Enter is Start and the Right Shift is Select. P stops the game, M takes
-the sound away or gives it back, S saves the picture, F shows the frames per second and Escape quits. With `--help`
-instead of a ROM, the program lists them and the options.
+the sound away or gives it back, S saves the picture and Escape quits. The green text has the frames per second, 59.7
+when all goes well, and the compiler that makes Ruby faster; F hides it or shows it. With `--help` instead of a ROM, the
+program lists them and the options.
 
 The colours of a game of the Game Boy Color are shown as the game has them, and its screen was paler and mixed them.
 With `--colour-correction` they look nearer to that.
