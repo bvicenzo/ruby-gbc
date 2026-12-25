@@ -30,11 +30,7 @@ module TestRoms
     WITH_DMG_ANSWER = ->(path) { !GambatteRun.answer_in(path).nil? }
     WITH_DMG_PICTURE = ->(path) { Dir.glob("#{path.delete_suffix(File.extname(path)).tr('-', '?')}{-,_}dmg*.png").any? }
 
-    # What the names of the ROMs that change the speed of the Color have. They wait for plan 28.
-    CHANGE_OF_SPEED = /_ds[_.]|speedchange|lcdoffset/
-    WITH_COLOR_ANSWER = ->(path) {
-      !GambatteRun.answer_in(path, model_name: COLOR).nil? && !File.basename(path).match?(CHANGE_OF_SPEED)
-    }
+    WITH_COLOR_ANSWER = ->(path) { !GambatteRun.answer_in(path, model_name: COLOR).nil? }
 
     # Mealybug has pictures of two revisions of the CPU of the Color, and those of the C are more.
     REVISION_C = '_cgb_c'
@@ -59,7 +55,7 @@ module TestRoms
         title:,
         patterns:,
         judge: ->(path) { PictureComparison.of(path, model_name: COLOR, endings: [ending]).difference.nil? },
-        filter: ->(path) { !path.match?(CHANGE_OF_SPEED) && !PictureComparison.picture_of(path, [ending]).nil? }
+        filter: ->(path) { !PictureComparison.picture_of(path, [ending]).nil? }
       )
     end
     private_class_method :color_pictures
@@ -125,6 +121,12 @@ module TestRoms
         patterns: ['mooneye-test-suite-wilbertpol/acceptance/gpu/*C.gb'],
         judge: COLOR_ANSWERS
       ),
+      # The names of this suite say for which revisions of the CPU each ROM is, and `ncm` is Non-CGB mode.
+      Group.new(
+        title: 'AGE, for the CPU CGB C, on the Color',
+        patterns: ['age-test-roms/{halt,lcd-align-ly,ly,oam,speed-switch,stat-*,vram}/*-{cgb,ncm}BC{,E}.gb'],
+        judge: COLOR_ANSWERS
+      ),
       color_pictures('`cgb-acid2` and `cgb-acid-hell`', ['cgb-acid*/*.gbc'], ''),
       color_pictures('`dmg-acid2` and `palettely`, on the Color', ['{dmg-acid2,scribbltests/palettely}/*.gb'], '-cgb'),
       color_pictures('Mealybug, pictures of the CPU CGB C', ['mealybug-tearoom-tests/**/*.gb{,c}'], REVISION_C),
@@ -138,7 +140,9 @@ module TestRoms
       color_gambatte('`oamdma` and `oam_access`', 'oamdma,oam_access'),
       color_gambatte('`halt` and `irq_precedence`', 'halt,irq_precedence'),
       color_gambatte('STAT, LY and mode 3', 'enable_display,ly*,lcdirq_precedence,m0*,m1,m2*,miscmstatirq,vram*'),
-      color_gambatte('`sound`', 'sound')
+      color_gambatte('`sound`', 'sound'),
+      color_gambatte('`speedchange`', 'speedchange'),
+      color_gambatte('`lcd_offset`', 'lcd_offset')
     ].freeze
 
     HEADER = "| ROMs | Pass | Fail | Not run | Those that fail |\n|---|---:|---:|---:|---|\n"

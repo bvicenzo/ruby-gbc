@@ -142,10 +142,10 @@ RSpec.describe TestRoms::Report do
         expect(described_class::WITH_DMG_ANSWER.call('a/late_1.gbc')).to be(false)
       end
 
-      it 'takes only those with one for the Color, and at its normal speed', :aggregate_failures do
+      it 'takes only those with one for the Color, at both speeds', :aggregate_failures do
         expect(described_class::WITH_COLOR_ANSWER.call('a/late_1_dmg08_cgb04c_out3.gbc')).to be(true)
         expect(described_class::WITH_COLOR_ANSWER.call('a/late_1_dmg08_out3.gbc')).to be(false)
-        expect(described_class::WITH_COLOR_ANSWER.call('a/late_ds_1_cgb04c_out3.gbc')).to be(false)
+        expect(described_class::WITH_COLOR_ANSWER.call('a/late_ds_1_cgb04c_out3.gbc')).to be(true)
       end
     end
 
