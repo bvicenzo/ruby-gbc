@@ -1,0 +1,171 @@
+# frozen_string_literal: true
+
+require_relative 'apu/length_counter'
+require_relative 'apu/envelope'
+require_relative 'apu/sweep'
+require_relative 'apu/sequencer'
+require_relative 'apu/sample_buffer'
+require_relative 'apu/mixer'
+require_relative 'apu/pulse'
+require_relative 'apu/swept_pulse'
+
+module Ruby
+  module Gbc
+    # The sound (https://gbdev.io/pandocs/Audio.html). It has four channels, of which plan 22 brings the last two. It
+    # interrupts nobody, so nothing makes it keep up with the CPU: it runs when a program touches its registers or DIV,
+    # and at the end of a frame.
+    class Apu
+      FIRST_REGISTER = 0xFF10
+      VOLUME = 0xFF24
+      PANNING = 0xFF25
+      MASTER = 0xFF26
+      ADDRESSES = (FIRST_REGISTER..MASTER)
+
+      POWER = Bits::BIT_7
+      # Each channel has 5 registers, one channel after the other, and the second of each is the length
+      # (https://gbdev.io/pandocs/Audio_Registers.html).
+      REGISTERS_PER_CHANNEL = 5
+      CHANNEL_REGISTERS = (FIRST_REGISTER...VOLUME)
+
+      # The bits that read 1, whatever was written
+      # (https://gbdev.gg8.se/wiki/articles/Gameboy_sound_hardware#Register_Reading).
+      UNREADABLE_BITS = [
+        [0x80, 0x3F, 0x00, 0xFF, 0xBF],
+        [0xFF, 0x3F, 0x00, 0xFF, 0xBF],
+        [0x7F, 0xFF, 0x9F, 0xFF, 0xBF],
+        [0xFF, 0xFF, 0x00, 0x00, 0xBF],
+        [0x00, 0x00, 0x70]
+      ].flatten.freeze
+
+      # Enough for the envelope of any note to end.
+      TICKS_OF_LONGEST_ENVELOPE = Envelope::VOLUMES * Envelope::TICKS_WITHOUT_PACE
+
+      # The samples of the last frame that ended: 16-bit numbers, the left and the right of each sample in turns.
+      attr_reader :samples
+
+      # `clock` answers `elapsed_dots`. `registers` has what to write to them first, in order.
+      def initialize(clock:, system_counter:, registers:)
+        @clock = clock
+        @sequencer = Sequencer.new(system_counter:)
+        @buffer = SampleBuffer.new
+        @mixer = Mixer.new(@buffer)
+        @swept_pulse = SweptPulse.new(0, mixer: @mixer, sequencer: @sequencer)
+        @channels = [@swept_pulse, Pulse.new(1, mixer: @mixer, sequencer: @sequencer)].freeze
+        @registers = Array.new(ADDRESSES.size, 0)
+        @on = false
+        @samples = []
+        @played_until = clock.elapsed_dots
+        @next_step_dot = @sequencer.next_step_dot(@played_until)
+        registers.each { |address, value| write(address, value) }
+      end
+
+      # Goes to a moment long after the last write, when every note has faded: to a step of the sequencer that is about to
+      # come, and to a step of the wave of the first channel, with the dots that are left of it.
+      def go_on_from(sequencer_step:, wave_step:, dots_to_wave_step:)
+        TICKS_OF_LONGEST_ENVELOPE.times { tick_envelopes }
+        @sequencer.skip_to(sequencer_step)
+        @swept_pulse.go_on_from(wave_step:, next_step_dot: @played_until + dots_to_wave_step)
+      end
+
+      def read(address)
+        catch_up
+        position = address - FIRST_REGISTER
+        value = address == MASTER ? status : @registers[position]
+
+        value | UNREADABLE_BITS[position] # glossary: bits-on
+      end
+
+      # With the power off, only the power itself can be written, and the lengths
+      # (https://gbdev.io/pandocs/Audio_Registers.html, the note about the power).
+      def write(address, value)
+        catch_up
+        return switch_power(on: value.anybits?(POWER)) if address == MASTER
+        return write_length(address, value) unless @on
+
+        @registers[address - FIRST_REGISTER] = value
+        case address
+        when VOLUME then @mixer.amplify(value, @played_until)
+        when PANNING then @mixer.pan(value, @played_until)
+        else write_channel(address, value)
+        end
+      end
+
+      # Runs until some dot, step by step of the sequencer.
+      def catch_up(dot = @clock.elapsed_dots)
+        while @next_step_dot <= dot
+          run_channels(@next_step_dot)
+          take_step
+          @next_step_dot = @sequencer.next_step_dot(@played_until)
+        end
+        run_channels(dot)
+      end
+
+      # A program took the system counter back to 0, from the value given. If the bit that the sequencer watches was on,
+      # it went off (https://gbdev.io/pandocs/Audio_details.html#div-apu).
+      def counter_reset(last_value)
+        take_step if @sequencer.watched_bit_on?(last_value)
+        @next_step_dot = @sequencer.next_step_dot(@played_until)
+      end
+
+      # The frame ended, and its samples are ready.
+      def finish_frame
+        catch_up
+        @samples = @buffer.finish(@played_until)
+      end
+
+      private
+
+      # Whether each channel plays, in the lowest bits.
+      def status
+        power = @on ? POWER : 0
+
+        @channels.each_with_index.sum(power) { |channel, number| channel.on? ? 1 << number : 0 }
+      end
+
+      def run_channels(dot)
+        @buffer.make_room(dot)
+        @channels.each { |channel| channel.run(dot) }
+        @played_until = dot
+      end
+
+      def take_step
+        step = @sequencer.advance
+        return unless @on
+
+        @channels.each { |channel| channel.tick_length(@played_until) } if Sequencer.length_step?(step)
+        @swept_pulse.tick_sweep(@played_until) if Sequencer.sweep_step?(step)
+        tick_envelopes if Sequencer.envelope_step?(step)
+      end
+
+      def tick_envelopes
+        @channels.each { |channel| channel.tick_envelope(@played_until) }
+      end
+
+      def switch_power(on:)
+        return if on == @on
+
+        @on = on
+        on ? @sequencer.restart(@played_until) : clear
+      end
+
+      def clear
+        @registers.fill(0)
+        @mixer.pan(0, @played_until)
+        @mixer.amplify(0, @played_until)
+        @channels.each { |channel| channel.turn_off_power(@played_until) }
+      end
+
+      def write_channel(address, value)
+        number, register = (address - FIRST_REGISTER).divmod(REGISTERS_PER_CHANNEL)
+
+        @channels[number]&.write(register, value, @played_until)
+      end
+
+      def write_length(address, value)
+        number, register = (address - FIRST_REGISTER).divmod(REGISTERS_PER_CHANNEL)
+
+        @channels[number]&.load_length(value) if register == Pulse::LENGTH
+      end
+    end
+  end
+end
