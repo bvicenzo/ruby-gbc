@@ -55,4 +55,26 @@ RSpec.describe Ruby::Gbc::Mappers::RomAndRam do
       expect(mapper.read_ram(0xBFFF)).to eq(0x00)
     end
   end
+
+  describe '#battery_ram' do
+    subject(:mapper) { described_class.new(cartridge) }
+
+    context 'when the cartridge has no battery' do
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(type: 0x08)) }
+
+      it { expect(mapper.battery_ram).to be_nil }
+    end
+
+    context 'when the cartridge has a battery' do
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(type: 0x09)) }
+
+      it 'is a copy of the RAM, which later writes do not change' do
+        mapper.write_ram(0xA001, 7)
+        kept = mapper.battery_ram
+        mapper.write_ram(0xA001, 8)
+
+        expect(kept).to eq([0, 7, *Array.new(8190, 0)])
+      end
+    end
+  end
 end

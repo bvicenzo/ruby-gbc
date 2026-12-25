@@ -393,4 +393,23 @@ RSpec.describe Ruby::Gbc::Console do
       end
     end
   end
+
+  describe '#battery_ram' do
+    context 'when the cartridge has no battery' do
+      subject(:console) { described_class.new(cartridge: Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build)) }
+
+      it { expect(console.battery_ram).to be_nil }
+    end
+
+    context 'when the cartridge has a battery' do
+      subject(:console) { described_class.new(cartridge:) }
+
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(type: 0x03, ram_size: 0x02)) }
+
+      it 'is what the battery keeps' do
+        expect { console.battery_ram = Array.new(8192, 5) }
+          .to change(console, :battery_ram).from(Array.new(8192, 0)).to(Array.new(8192, 5))
+      end
+    end
+  end
 end

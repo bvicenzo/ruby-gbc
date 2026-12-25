@@ -17,6 +17,9 @@ module Ruby
         def read_ram(_address) = NOTHING_ANSWERS
 
         def write_ram(_address, _value) = nil
+
+        # There is nothing for a battery to keep.
+        def battery_ram = nil
       end
     end
   end

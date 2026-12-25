@@ -8,11 +8,14 @@ module Ruby
       # $A000-$BFFF, the most that can be connected (https://gbdev.io/pandocs/nombc.html), whatever size the header
       # declares.
       class RomAndRam < RomOnly
+        include BatteryRam
+
         RAM_START = 0xA000
 
         def initialize(cartridge)
           super
           @ram = Array.new(RAM_WINDOW_SIZE, 0)
+          @has_battery = cartridge.header.type.features.include?(:battery)
         end
 
         def read_ram(address) = @ram[address - RAM_START]

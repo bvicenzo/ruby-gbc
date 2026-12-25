@@ -317,4 +317,60 @@ RSpec.describe Ruby::Gbc::Mappers::Mbc3 do
       it('has the eighth bank, which is not the fourth') { expect(mapper.read_ram(0xA000)).to eq(0x17) }
     end
   end
+
+  describe '#battery_ram' do
+    subject(:mapper) { described_class.new(cartridge) }
+
+    context 'when the cartridge has a battery, but no RAM' do
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(type: 0x0F)) }
+
+      it { expect(mapper.battery_ram).to be_nil }
+    end
+
+    context 'when the cartridge has RAM, but no battery' do
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(type: 0x12, ram_size: 0x03)) }
+
+      it { expect(mapper.battery_ram).to be_nil }
+    end
+
+    context 'when the cartridge has both' do
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(type: 0x13, ram_size: 0x03)) }
+
+      before do
+        mapper.write_rom(0x0000, 0x0A)
+        mapper.write_rom(0x4000, 3)
+        mapper.write_ram(0xBFFF, 7)
+        mapper.write_rom(0x0000, 0x00)
+      end
+
+      it 'has all the banks, one after the other, even with the RAM disabled' do
+        expect(mapper.battery_ram).to eq([*Array.new(32_767, 0), 7])
+      end
+    end
+  end
+
+  describe '#battery_ram=' do
+    subject(:mapper) { described_class.new(cartridge) }
+
+    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(type: 0x13, ram_size: 0x02)) }
+
+    context 'when there are more or fewer bytes than the RAM has' do
+      it 'raises an error, and keeps the RAM as it was', :aggregate_failures do
+        expect { mapper.battery_ram = [1, 2] }.to raise_error(ArgumentError, 'the RAM has 8192 bytes, and not 2')
+        expect(mapper.battery_ram).to eq(Array.new(8192, 0))
+      end
+    end
+
+    context 'when there are as many bytes as the RAM has' do
+      let(:kept) { Array.new(8192, 5) }
+
+      it 'copies them to where the console reads them, and lets go of the ones given', :aggregate_failures do
+        mapper.battery_ram = kept
+        mapper.write_rom(0x0000, 0x0A)
+
+        expect(mapper.read_ram(0xA000)).to eq(5)
+        expect { mapper.write_ram(0xA000, 9) }.not_to change(kept, :first)
+      end
+    end
+  end
 end

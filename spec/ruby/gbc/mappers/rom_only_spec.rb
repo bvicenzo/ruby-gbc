@@ -65,4 +65,12 @@ RSpec.describe Ruby::Gbc::Mappers::RomOnly do
       expect(mapper.read_ram(0xA000)).to eq(0xFF)
     end
   end
+
+  describe '#battery_ram' do
+    subject(:mapper) { described_class.new(cartridge) }
+
+    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
+
+    it('is nil, because there is no RAM to keep') { expect(mapper.battery_ram).to be_nil }
+  end
 end

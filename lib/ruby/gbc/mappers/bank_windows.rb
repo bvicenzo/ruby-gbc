@@ -9,6 +9,8 @@ module Ruby
       # change (https://gbdev.io/pandocs/MBCs.html). Reads are on the hot path of every instruction, so a window is
       # kept as the place in memory where it starts.
       module BankWindows
+        include BatteryRam
+
         ROM_BANK_SIZE = 16 * KIBIBYTE
         ROM_WINDOW_ADDRESS_WIDTH = 14
         ROM_WINDOW_ADDRESS_MASK = ROM_BANK_SIZE - 1
@@ -50,6 +52,7 @@ module Ruby
         # (decision 2).
         def connect_ram(header)
           @has_ram = header.type.features.include?(:ram)
+          @has_battery = @has_ram && header.type.features.include?(:battery)
           @ram = Array.new(header.ram_size.zero? ? RAM_BANK_SIZE : header.ram_size, 0)
           @ram_window_mask = [@ram.size, RAM_BANK_SIZE].min - 1
           @ram_window_offset = 0

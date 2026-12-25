@@ -14,7 +14,8 @@ module Ruby
       # `link` is what is at the other end of the cable of the serial port, and `shades` are the colours of white, light
       # grey, dark grey and black.
       def initialize(cartridge:, link: Serial::NothingConnected.new, shades: Dmg::GREY_SHADES)
-        @bus = Bus.new(mapper: Mappers.build(cartridge))
+        @mapper = Mappers.build(cartridge)
+        @bus = Bus.new(mapper: @mapper)
         @interrupts = InterruptController.new(requested: Dmg::INTERRUPTS_REQUESTED_AFTER_BOOT)
         @system_counter = SystemCounter.new(clock: @bus, start: Dmg::SYSTEM_COUNTER_AFTER_BOOT)
         @timer = Timer.new(clock: @bus, system_counter: @system_counter, interrupts: @interrupts)
@@ -61,6 +62,14 @@ module Ruby
       # The picture of the last frame that ended: 160 × 144 colours of 15 bits, row by row. It is valid until the next
       # frame ends (docs/architecture.md, Frame buffer contract).
       def frame_buffer = @ppu.frame_buffer
+
+      # A copy of the RAM that the battery of the cartridge keeps, or nil when there is none.
+      def battery_ram = @mapper.battery_ram
+
+      # Gives the cartridge the RAM that its battery kept. Raises ArgumentError when it has another size.
+      def battery_ram=(bytes)
+        @mapper.battery_ram = bytes
+      end
 
       private
 
