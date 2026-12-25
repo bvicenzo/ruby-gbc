@@ -61,7 +61,7 @@ each says what it depends on. New to emulators? Start with [`how-a-game-boy-work
 | 24 | [DMG performance pass](24-dmg-performance-pass.md) | 14, 19, 20, 23 | done |
 | 25 | [CGB model and banks](25-cgb-model-and-banks.md) | 24 | done |
 | 26 | [CGB palettes and attributes](26-cgb-palettes-and-attributes.md) | 25 | done |
-| 27 | [DMG games on the Color](27-dmg-games-on-cgb.md) | 26 | pending |
+| 27 | [DMG games on the Color](27-dmg-games-on-cgb.md) | 26 | in progress |
 | 28 | [Double speed](28-double-speed.md) | 25 | pending |
 | 29 | [VRAM DMA](29-vram-dma.md) | 26, 28 | pending |
 | 30 | [MBC3 clock](30-mbc3-clock.md) | 20 | pending |

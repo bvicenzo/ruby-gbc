@@ -1,6 +1,6 @@
 # 27 — DMG games on the Color
 
-**Status:** pending
+**Status:** in progress (base 0101c1a)
 **Depends on:** [26](26-cgb-palettes-and-attributes.md)
 **Loop:** plan loop, correctness loop
 
@@ -24,9 +24,8 @@ We do the same, as an option.
   mixer of the DMG, whose tables of colours are what changes here.
 - In this mode BGP, OBP0 and OBP1 index the Color's palettes, and objects follow the DMG's order.
 - The suites' pictures for this mode use one fixed set of colours
-  ([notes](https://github.com/c-sp/game-boy-test-roms/blob/master/src/howto/blargg.md)). They are `BACKGROUND_COLOURS`
-  and `OBJECT_COLOURS` of `TestRoms::PictureColours::Shades`, which today takes them for shades. Then it can compare
-  colours.
+  ([notes](https://github.com/c-sp/game-boy-test-roms/blob/master/src/howto/blargg.md)). They are those that the boot
+  ROM gives to a game that it does not know. Until this plan `TestRoms::PictureColours` took them for shades.
 
 - What a program writes to BGPI, BGPD, OBPI and OBPD in this mode is lost today, and the sources do not agree on what
   should happen ([known gaps](../docs/architecture.md#known-gaps)).
@@ -51,12 +50,33 @@ The title's checksum adds the 16 raw bytes of the ROM, not `header.title`, which
 
 ## Acceptance criteria
 
-- [ ] The pictures for the CGB of `cpu_instrs`, dmg-acid2 and `mbc3-tester` match.
+- [ ] The pictures for the CGB of dmg-acid2, of `palettely` and of `sprite_priority`, and the 24 of Mealybug that
+      matched in shades, match in colours (decision 7).
 - [ ] Pokémon Red runs in colour, with the palette that the tables give for its title.
 
-## Open decisions
+## Decisions
 
-None yet.
+1. **The original stays the default for its own games**, and `--model cgb` gives them colours. It is what most of these
+   games were drawn for, and the user knows the option.
+2. **`--palette` takes the name of the buttons** that who plays holds on the real console while the logo is on the
+   screen: `up`, `up+a`, `up+b`, and so on, 12 in all. It is an error on any other console than the Color with a game of
+   the original, because there it would do nothing.
+3. **The palettes come from the open boot ROM of SameBoy** (Expat licence, credited in the file), turned into Ruby by a
+   script and not by hand. Four of its sets start in the middle of a palette, to save room in the ROM. Here those are
+   three more rows of the table.
+4. **A model builds its own picture** (`picture`), as it builds its renderer (decision 42 of the architecture).
+   `Console` takes `colours`, and only the model knows what they are: four shades on the DMG, a `CompatibilityPalettes`
+   in Non-CGB mode, nothing in CGB mode. `Ppu::Picture` gets one list of shades for the background and one for each
+   palette of the objects, so the code of each dot stays as it was.
+5. **BGPI and OBPI can be written in Non-CGB mode, and BGPD and OBPD do nothing**, as in SameBoy. Pan Docs says that the
+   indexes always read `$FF`, but Mooneye's `boot_hwio-C`, verified on the console, reads `$C8` and `$D0`. For the
+   colours SameBoy cites a real game, Game & Watch Gallery 2, that writes there and keeps its palette.
+6. **The logo stays in the tile map only for the titles with the sums `$43` and `$58`**, of Nintendo, as Pan Docs says.
+   The tiles are there for every game: Mealybug's pictures show one of them. Plan 26 (decision 8) had left both.
+7. **Two pictures of the first list of criteria cannot match here.** `cpu_instrs` doubles the speed of the Color, so it
+   waits for plan 28. The picture of `mbc3-tester` has a green, `#7BFF4A`, that is not the `#7BFF31` of the notes of its
+   own suite; all the other pixels match. No picture is edited, so it is recorded as one that cannot pass.
+8. **With the LCD off the screen is white whatever the palette**, as in SameBoy.
 
 ## References
 
