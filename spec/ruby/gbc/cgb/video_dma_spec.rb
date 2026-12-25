@@ -7,7 +7,7 @@ RSpec.describe Ruby::Gbc::Cgb::VideoDma do
   describe '#read' do
     subject(:dma) { described_class.new(bus:, interrupts:, timing:, copier:) }
 
-    let(:bus) { ScreenlessBus.with({}, model: Ruby::Gbc::Cgb).tap { |bus| bus.skip(-bus.elapsed_dots) } }
+    let(:bus) { ScreenlessBus.at_dot_zero(model: Ruby::Gbc::Cgb) }
     let(:interrupts) { Ruby::Gbc::InterruptController.new }
     let(:timing) { Ruby::Gbc::Cgb::FrameTiming.new(position: 0, renderer: FixedLineEnds.new(254)) }
     let(:copier) do
@@ -65,7 +65,7 @@ RSpec.describe Ruby::Gbc::Cgb::VideoDma do
   describe '#write' do
     subject(:dma) { described_class.new(bus:, interrupts:, timing:, copier:) }
 
-    let(:bus) { ScreenlessBus.with({}, model: Ruby::Gbc::Cgb).tap { |bus| bus.skip(-bus.elapsed_dots) } }
+    let(:bus) { ScreenlessBus.at_dot_zero(model: Ruby::Gbc::Cgb) }
     let(:interrupts) { Ruby::Gbc::InterruptController.new }
     let(:timing) { Ruby::Gbc::Cgb::FrameTiming.new(position: 0, renderer: FixedLineEnds.new(254)) }
     let(:copier) do
@@ -191,7 +191,7 @@ RSpec.describe Ruby::Gbc::Cgb::VideoDma do
   describe '#catch_up' do
     subject(:dma) { described_class.new(bus:, interrupts:, timing:, copier:) }
 
-    let(:bus) { ScreenlessBus.with({}, model: Ruby::Gbc::Cgb).tap { |bus| bus.skip(-bus.elapsed_dots) } }
+    let(:bus) { ScreenlessBus.at_dot_zero(model: Ruby::Gbc::Cgb) }
     let(:interrupts) { Ruby::Gbc::InterruptController.new }
     let(:timing) { Ruby::Gbc::Cgb::FrameTiming.new(position: 0, renderer:) }
     let(:renderer) { FixedLineEnds.new(254) }
@@ -229,7 +229,7 @@ RSpec.describe Ruby::Gbc::Cgb::VideoDma do
   describe '#run' do
     subject(:dma) { described_class.new(bus:, interrupts:, timing:, copier:) }
 
-    let(:bus) { ScreenlessBus.with({}, model: Ruby::Gbc::Cgb).tap { |bus| bus.skip(-bus.elapsed_dots) } }
+    let(:bus) { ScreenlessBus.at_dot_zero(model: Ruby::Gbc::Cgb) }
     let(:interrupts) { Ruby::Gbc::InterruptController.new }
     let(:timing) { Ruby::Gbc::Cgb::FrameTiming.new(position: 0, renderer: FixedLineEnds.new(254)) }
     let(:copier) { instance_double(Ruby::Gbc::Cgb::BlockCopier, past_the_end?: false) }
@@ -283,7 +283,7 @@ RSpec.describe Ruby::Gbc::Cgb::VideoDma do
   describe '#cpu_wakes' do
     subject(:dma) { described_class.new(bus:, interrupts:, timing:, copier:) }
 
-    let(:bus) { ScreenlessBus.with({}, model: Ruby::Gbc::Cgb).tap { |bus| bus.skip(-bus.elapsed_dots) } }
+    let(:bus) { ScreenlessBus.at_dot_zero(model: Ruby::Gbc::Cgb) }
     let(:interrupts) { Ruby::Gbc::InterruptController.new }
     let(:timing) { Ruby::Gbc::Cgb::FrameTiming.new(position: 0, renderer: FixedLineEnds.new(254)) }
     let(:copier) { instance_double(Ruby::Gbc::Cgb::BlockCopier, copy_block: nil, past_the_end?: false) }
@@ -368,7 +368,7 @@ RSpec.describe Ruby::Gbc::Cgb::VideoDma do
   describe '#speed_changed' do
     subject(:dma) { described_class.new(bus:, interrupts:, timing:, copier:) }
 
-    let(:bus) { ScreenlessBus.with({}, model: Ruby::Gbc::Cgb).tap { |bus| bus.skip(-bus.elapsed_dots) } }
+    let(:bus) { ScreenlessBus.at_dot_zero(model: Ruby::Gbc::Cgb) }
     let(:interrupts) { Ruby::Gbc::InterruptController.new }
     let(:timing) { Ruby::Gbc::Cgb::FrameTiming.new(position: 0, renderer: FixedLineEnds.new(254)) }
     let(:copier) do
@@ -412,7 +412,7 @@ RSpec.describe Ruby::Gbc::Cgb::VideoDma do
   describe '#lcd_stopped' do
     subject(:dma) { described_class.new(bus:, interrupts:, timing:, copier:) }
 
-    let(:bus) { ScreenlessBus.with({}, model: Ruby::Gbc::Cgb).tap { |bus| bus.skip(-bus.elapsed_dots) } }
+    let(:bus) { ScreenlessBus.at_dot_zero(model: Ruby::Gbc::Cgb) }
     let(:interrupts) { Ruby::Gbc::InterruptController.new }
     let(:timing) { Ruby::Gbc::Cgb::FrameTiming.new(position: 0, renderer: FixedLineEnds.new(254)) }
     let(:copier) { instance_double(Ruby::Gbc::Cgb::BlockCopier, copy_block: nil, past_the_end?: false) }
@@ -443,7 +443,7 @@ RSpec.describe Ruby::Gbc::Cgb::VideoDma do
   describe '#lcd_started' do
     subject(:dma) { described_class.new(bus:, interrupts:, timing:, copier:) }
 
-    let(:bus) { ScreenlessBus.with({}, model: Ruby::Gbc::Cgb).tap { |bus| bus.skip(-bus.elapsed_dots) } }
+    let(:bus) { ScreenlessBus.at_dot_zero(model: Ruby::Gbc::Cgb) }
     let(:interrupts) { Ruby::Gbc::InterruptController.new }
     let(:timing) { Ruby::Gbc::Cgb::FrameTiming.new(position: 0, renderer: FixedLineEnds.new(254)) }
     let(:copier) { instance_double(Ruby::Gbc::Cgb::BlockCopier, copy_block: nil, past_the_end?: false) }
@@ -457,7 +457,8 @@ RSpec.describe Ruby::Gbc::Cgb::VideoDma do
         dma.lcd_started(1000)
       end
 
-      it('waits for the first HBlank') { expect(dma.deadline).to be_between(1000 + 250, 1000 + 256) }
+      # The first line is 4 dots shorter (`FrameTiming`), and the rest is as in any other.
+      it('waits for the first HBlank') { expect(dma.deadline).to eq(1251) }
     end
   end
 end

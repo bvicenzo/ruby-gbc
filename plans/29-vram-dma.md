@@ -22,7 +22,7 @@ LCD off.
 
 In: GDMA and HDMA, the time they take from the CPU, their registers.
 Also in: the interrupt of LYC on the Color, one dot later (decision 7).
-Out: sources that Pan Docs marks as untested.
+Also in: what a copy reads from a source that is not one (decision 9).
 
 ## Design notes
 
@@ -65,7 +65,8 @@ passed 253 of the 254.
    up, it is copied if the rest began outside an HBlank and ends inside one, or if the copy was about to start when the
    CPU went to rest. In the second case the CPU held the next opcode, so an interrupt waits for one more instruction.
    Pan Docs says only that the transfer stops in `HALT`; the rest is in SameBoy (`allow_hdma_on_wake`) and Gambatte
-   (`haltHdmaState_`).
+   (`haltHdmaState_`). A change to the double speed is the exception: a block that waits is copied in the pause, all at
+   once, and ends the HDMA, and the count of blocks does not notice (Gambatte, `Memory::stop`).
 6. **An OAM DMA that runs during a copy loses its own bytes.** What the copy reads goes to OAM, at the low byte of its
    address. The place in OAM whose turn it was should also keep what it had. Ours gets its byte, because all are copied
    at the start: a known gap, which no ROM sees.
@@ -73,11 +74,16 @@ passed 253 of the 254.
    it, and a CPU that is always in step with the PPU hardly sees the difference, because it looks only every 4 dots. For
    that dot nothing is compared, so the wire of STAT is low between the interrupt of LYC and that of the next mode. Of
    the 1230 ROMs of Gambatte about STAT and LYC on the Color, 1142 passed before and 1176 pass now: 41 more pass, and 7
-   that passed do not. Those 7 are a known gap. Two of them stay at normal speed, and write to LYC in the last dots
-   before the line that LYC asks for.
+   that passed do not. They are those with a `cgb04c` in the name, and no `hdma`, in the folders `lcd_offset`, `lyc*`,
+   `ly0`, `m0*`, `m1`, `m2*`, `miscmstatirq`, `irq_precedence`, `vram_m3`, `vramw_m3end`, `cgbpal_m3`, `oam_access`,
+   `halt`, `enable_display` and `display_startstate`. For the same reason, at double speed a write to LYC changes the
+   wire a dot after the CPU ends it, and not at once as in plan 28. Those 7 are a known gap. Two of them stay at normal
+   speed, and write to LYC in the last dots before the line that LYC asks for.
 8. **After a program gives an HDMA up, `VDMA_LEN` says the length that the program wrote.** Pan Docs says that it is how
    many blocks were left. SameBoy and Gambatte agree with each other, and not with it. No test ROM that we found judges
    it, so this is a known gap until one does.
+9. **A copy from video RAM, or from `$E000` on, reads `$FF`.** Pan Docs says that the first gives garbage, and that the
+   second is untested. Gambatte's `dma/dma_*_read` pass with `$FF`.
 
 ## References
 

@@ -11,7 +11,7 @@ module Ruby
         # In dots after the one in which the CPU ends the write.
         DOTS_UNTIL_SOURCES_CHANGE = 2
         DOTS_UNTIL_LINE_CHANGES = 5
-        # At double speed (plans/28-double-speed.md, decision 6).
+        # At double speed (plans/28-double-speed.md, decision 6, and plans/29-vram-dma.md, decision 7).
         DOTS_UNTIL_SOURCES_CHANGE_AT_DOUBLE_SPEED = 0
         DOTS_UNTIL_LINE_CHANGES_AT_DOUBLE_SPEED = 1
 

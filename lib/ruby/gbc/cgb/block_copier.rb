@@ -28,9 +28,11 @@ module Ruby
 
         # The memories that are not a source: video RAM, and all that is after work RAM. Pan Docs says that the first
         # gives garbage, and that nobody has tested the others. Gambatte's `dma/dma_*_read` want $FF from both
-        # (https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/dma).
-        NO_SOURCE_BLOCKS = [0x8000, 0xE000].map { |start| start >> Bus::BLOCK_ADDRESS_WIDTH }.freeze
-        NOTHING = 0xFF
+        # (https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/dma, plans/29-vram-dma.md,
+        # decision 9).
+        NO_SOURCE_BLOCKS = [Ppu::VideoMemory::START, OamDma::NOTHING_START]
+          .map { |start| start >> Bus::BLOCK_ADDRESS_WIDTH }
+          .freeze
 
         # `oam_dma` is told of each byte, because the two may run at the same time. Pan Docs does not know the addresses
         # that the boot ROM leaves, and here they are 0.
@@ -91,7 +93,7 @@ module Ruby
         def source_byte
           block = @source >> Bus::BLOCK_ADDRESS_WIDTH # glossary: block-number
 
-          NO_SOURCE_BLOCKS.include?(block) ? NOTHING : @bus.source_byte(@source)
+          NO_SOURCE_BLOCKS.include?(block) ? OamDma::NOTHING : @bus.source_byte(@source)
         end
       end
     end

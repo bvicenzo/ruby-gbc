@@ -37,7 +37,7 @@ module Ruby
       # At double speed the same ROMs want this one.
       DOTS_UNTIL_REQUEST_IS_DISCARDED_AT_DOUBLE_SPEED = 0
 
-      # The address of the next byte to run.
+      # The address of the next byte to read. `next_instruction` is where the next instruction is.
       attr_reader :program_counter
 
       # What else STOP may do. A CPU has only one speed until somebody gives it another of these.
@@ -67,7 +67,8 @@ module Ruby
         @interrupts_enabled = interrupts_enabled
         @enabling_interrupts = false
         @opcode_held = false
-        @held_opcode = 0
+        @next_opcode = 0
+        @next_opcode_address = 0
         @running = true
         @halted = false
         @stopped = false
@@ -89,7 +90,13 @@ module Ruby
       # The CPU stops for a copy to video RAM. The hardware reads an opcode while the instruction before it ends, so the
       # CPU has the next one already, whatever the copy does to it (plans/29-vram-dma.md, decision 2).
       def make_way_for_copy
-        @opcode_held ? @bus.idle : hold_opcode(fetch_byte)
+        if @opcode_held
+          @bus.idle
+        else
+          @next_opcode_address = @program_counter
+          @next_opcode = fetch_byte
+          @opcode_held = true
+        end
         @video_dma.run
       end
 
@@ -107,6 +114,15 @@ module Ruby
           stack_pointer: @stack_pointer,
           program_counter: @program_counter
         )
+      end
+
+      # The address of the next instruction. It is the program counter, unless the CPU read that opcode ahead.
+      def next_instruction = @opcode_held ? @next_opcode_address : @program_counter
+
+      # Whether the next step calls the handler of an interrupt. The instruction after HALT comes first if a copy to video
+      # RAM waited for the CPU to wake up.
+      def handler_next?
+        @interrupts_enabled && @interrupts.pending != 0 && (@running || !@video_dma.waiting?)
       end
 
       # Whether the CPU takes interrupts at all. The documentation calls it IME, and no program can read it.
@@ -247,16 +263,12 @@ module Ruby
       #
       # Both are the same here: HALT reads the next opcode ahead, and the program counter stays on it.
       def halt
-        next_opcode = @bus.peek_next(@program_counter)
-        return hold_opcode(next_opcode) unless @interrupts.pending.zero?
+        @next_opcode_address = @program_counter
+        @next_opcode = @bus.peek_next(@program_counter)
+        return @opcode_held = true unless @interrupts.pending.zero?
 
         @halted = true
-        rest(@bus.next_access_dot, next_opcode)
-      end
-
-      def hold_opcode(opcode)
-        @opcode_held = true
-        @held_opcode = opcode
+        rest(@bus.next_access_dot)
       end
 
       # The opcode was read ahead, but its machine cycle still passes.
@@ -264,14 +276,14 @@ module Ruby
         @opcode_held = false
         finish_enabling_interrupts if @enabling_interrupts
         @bus.idle
-        execute(@held_opcode)
+        execute(@next_opcode)
       end
 
-      # The CPU stops running at this dot. If a copy was about to start, the CPU has read the next opcode for it.
-      def rest(dot, next_opcode)
+      # The CPU stops running at this dot. If a copy was about to start, the CPU keeps the opcode that it read ahead.
+      def rest(dot)
         @running = false
         @video_dma.cpu_rests(dot)
-        hold_opcode(next_opcode) if @video_dma.waiting?
+        @opcode_held = true if @video_dma.waiting?
       end
 
       # The byte after STOP is part of it, and has no effect. With an interrupt pending, STOP has only 1 byte, and that
@@ -280,18 +292,19 @@ module Ruby
       # not stop (https://gbdev.io/pandocs/Reducing_Power_Consumption.html, the chart).
       def stop
         interrupt_pending = @interrupts.pending != 0
-        second_byte = interrupt_pending ? @bus.peek_next(@program_counter) : fetch_byte
-        return change_speed(second_byte, pause: !interrupt_pending) if @speed_switch.armed? && !@joypad.wire_low?
+        @next_opcode_address = @program_counter
+        @next_opcode = interrupt_pending ? @bus.peek_next(@program_counter) : fetch_byte
+        return change_speed(pause: !interrupt_pending) if @speed_switch.armed? && !@joypad.wire_low?
         return if @joypad.wire_low? && interrupt_pending
 
         @joypad.wire_low? ? @halted = true : @stopped = true
-        rest(@bus.elapsed_dots, second_byte)
+        rest(@bus.elapsed_dots)
       end
 
       # What STOP does when a program prepared a change of speed. The CPU is at rest in the pause, as after HALT.
-      def change_speed(second_byte, pause:)
+      def change_speed(pause:)
         @halted = pause
-        rest(@bus.elapsed_dots, second_byte) if pause
+        rest(@bus.elapsed_dots) if pause
         @speed_switch.change(pause:)
       end
 
@@ -299,6 +312,7 @@ module Ruby
         @running = false
         @locked = true
         @locking_opcode = opcode
+        @video_dma.cpu_rests(@bus.elapsed_dots)
       end
     end
   end

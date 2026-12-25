@@ -192,7 +192,7 @@ RSpec.describe Ruby::Gbc::Cgb::NonCgbMode do
     it('never has a change prepared') { expect(described_class.speed_switch).not_to be_armed }
   end
 
-  # "This register always reads $FF in Non-CGB Mode": https://gbdev.io/pandocs/VDMA.html
+  # Its registers are only of CGB mode (https://gbdev.io/pandocs/VDMA.html).
   describe '.video_dma' do
     it('never has a copy to make') { expect(described_class.video_dma).not_to be_requested }
   end

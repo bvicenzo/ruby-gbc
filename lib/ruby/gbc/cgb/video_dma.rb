@@ -25,7 +25,10 @@ module Ruby
         # What a register that is only for writing reads.
         WRITE_ONLY = 0xFF
 
-        # For the DMA an HBlank starts, and ends, this long after the interrupt of mode 0 would.
+        # For the DMA an HBlank starts, and ends, this long after the interrupt of mode 0 would. It is the number with
+        # which Gambatte's `dma/hdma_*` pass, whose own is in `isHdmaPeriod`
+        # (https://github.com/pokemon-speedrunning/gambatte-core/blob/master/libgambatte/src/video.cpp,
+        # plans/29-vram-dma.md, decision 4).
         DOTS_AFTER_HBLANK_REQUEST = 1
 
         # The deadline of a block that is asked for already.

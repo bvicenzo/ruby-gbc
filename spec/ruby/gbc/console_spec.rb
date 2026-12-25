@@ -586,6 +586,19 @@ RSpec.describe Ruby::Gbc::Console do
         expect(console.cpu.registers.register_b).to eq(1)
       end
     end
+
+    # LD A, $85; LDH ($55), A; and an undefined opcode, on the Color.
+    context 'when the CPU locks up while the DMA to video RAM has blocks to copy' do
+      let(:image) { RomImage.with_program([[0x3E, 0x85], [0xE0, 0x55], [0xD3]], cgb_flag: 0x80) }
+
+      it 'still ends the frame, with no block copied' do
+        game = Ruby::Gbc::Cartridge::Loader.from_bytes(image)
+        console_of_the_color = described_class.new(cartridge: game, model: Ruby::Gbc::Cgb)
+        console_of_the_color.run_frame
+
+        expect(console_of_the_color.bus.peek(0xFF55)).to eq(0x05)
+      end
+    end
   end
 
   describe '#battery_ram' do

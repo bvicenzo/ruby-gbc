@@ -18,4 +18,7 @@ module ScreenlessBus
 
     bus
   end
+
+  # The same with empty memories, and its clock at 0, for the specs that count dots from the start of a frame.
+  def self.at_dot_zero(model:) = with({}, model:).tap { |bus| bus.skip(-bus.elapsed_dots) }
 end

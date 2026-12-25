@@ -87,7 +87,73 @@ RSpec.describe Ruby::Gbc::Cpu do
     end
   end
 
-  # HALT, and STOP with a change of speed, put the CPU to rest.
+  describe '#next_instruction' do
+    subject(:cpu) { described_class.new(bus:, interrupts:, registers:).tap { |cpu| cpu.video_dma = video_dma } }
+
+    let(:interrupts) { Ruby::Gbc::InterruptController.new }
+    let(:registers) { described_class::Registers.new(program_counter: 0x0010) }
+    let(:video_dma) { instance_double(Ruby::Gbc::Cgb::VideoDma, run: nil) }
+
+    context 'when the CPU has not read the next opcode' do
+      let(:bus) { FlatBus.new({}) }
+
+      it('is where the program counter is') { expect(cpu.next_instruction).to eq(0x0010) }
+    end
+
+    context 'when the CPU read it before a copy' do
+      let(:bus) { FlatBus.new({}) }
+
+      before { cpu.make_way_for_copy }
+
+      it 'is where it read it, and not where the program counter is', :aggregate_failures do
+        expect(cpu.next_instruction).to eq(0x0010)
+        expect(cpu.registers.program_counter).to eq(0x0011)
+      end
+    end
+
+    # The defect of HALT: https://gbdev.io/pandocs/halt.html#halt-bug
+    context 'when HALT read it ahead' do
+      let(:bus) { FlatBus.new(0x0010 => 0x76) }
+
+      before do
+        interrupts.write(0xFFFF, 0b0_0001)
+        interrupts.write(0xFF0F, 0b0_0001)
+        cpu.step
+      end
+
+      it('is where the program counter stayed') { expect(cpu.next_instruction).to eq(0x0011) }
+    end
+  end
+
+  describe '#handler_next?' do
+    subject(:cpu) do
+      described_class
+        .new(bus: FlatBus.new(0x0000 => 0x76, 0x0001 => 0x04), interrupts:, interrupts_enabled: true)
+        .tap { |cpu| cpu.video_dma = video_dma }
+    end
+
+    let(:interrupts) { Ruby::Gbc::InterruptController.new }
+
+    before do
+      cpu.step
+      interrupts.write(0xFFFF, 0b0_0001)
+      interrupts.write(0xFF0F, 0b0_0001)
+    end
+
+    context 'when a copy waited for the CPU to wake up from HALT' do
+      let(:video_dma) { instance_double(Ruby::Gbc::Cgb::VideoDma, cpu_rests: nil, waiting?: true) }
+
+      it('is false, because the instruction after HALT comes first') { expect(cpu).not_to be_handler_next }
+    end
+
+    context 'when no copy waited' do
+      let(:video_dma) { instance_double(Ruby::Gbc::Cgb::VideoDma, cpu_rests: nil, waiting?: false) }
+
+      it { expect(cpu).to be_handler_next }
+    end
+  end
+
+  # HALT, STOP with a change of speed, and an undefined opcode put the CPU to rest.
   describe '#step' do
     subject(:cpu) do
       described_class.new(bus:, interrupts:, interrupts_enabled:, registers:).tap do |cpu|
@@ -98,6 +164,19 @@ RSpec.describe Ruby::Gbc::Cpu do
 
     let(:interrupts) { Ruby::Gbc::InterruptController.new }
     let(:registers) { described_class::Registers.new(stack_pointer: 0xD000) }
+
+    context 'when an undefined opcode locks the CPU up' do
+      let(:bus) { FlatBus.new(0x0000 => 0xD3) }
+      let(:speed_switch) { described_class::NoSpeedSwitch.new }
+      let(:interrupts_enabled) { false }
+      let(:video_dma) { instance_double(Ruby::Gbc::Cgb::VideoDma, cpu_rests: nil, waiting?: false) }
+
+      it 'tells the DMA, which would wait for ever for the CPU to make way' do
+        cpu.step
+
+        expect(video_dma).to have_received(:cpu_rests).with(4)
+      end
+    end
 
     context 'when HALT runs, and no copy was about to start' do
       let(:bus) { FlatBus.new(0x0000 => 0x76, 0x0001 => 0x04, 0x0002 => 0x0C) }

@@ -85,17 +85,18 @@ module Ruby
 
         def initialize(...)
           super
+          @video_dma = Cpu::NoVideoDma.new
           speed_changed(double: false)
         end
 
         def start(dot)
           super
-          @video_dma&.lcd_started(dot)
+          @video_dma.lcd_started(dot)
         end
 
         def stop
           super
-          @video_dma&.lcd_stopped
+          @video_dma.lcd_stopped
         end
 
         def speed_changed(double:)

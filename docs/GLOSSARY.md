@@ -140,8 +140,8 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | Frontend | what shows the picture and plays the sound; never part of the core |
 | Gap, of the sound | a moment when the sound card has no samples to play, which is heard as a crackle; also called an underrun |
 | Headless | with no window: the emulator runs, and leaves pictures and digests |
+| Held opcode | one that the CPU has read and not run yet, because a copy to video RAM came in between, or because of the defect of `HALT` |
 | Hot path | code that runs per instruction, access, dot or sound step, where every call costs |
-| Held opcode | one that the CPU has read and not run yet, because a copy to video RAM came in between |
 | Judge | a test ROM or a data set, made by others, that says whether the emulation is right |
 | Latency | the delay between producing a sound and hearing it |
 | Leap | many dots of a line drawn at once, up to the next one in which something may change; the result is that of drawing them one by one |

@@ -536,6 +536,19 @@ RSpec.describe Ruby::Gbc::Bus do
 
       it('sees the end of the next access') { expect { bus.peek_next(0xFF04) }.to throw_symbol(:clock_seen, 8) }
     end
+
+    # The copy starts a machine cycle after the write, and the CPU then reads the byte that the DMA moves
+    # (https://gbdev.io/pandocs/OAM_DMA_Transfer.html).
+    context 'when an OAM DMA copies its first byte during the access' do
+      let(:shared_bus) { ScreenlessBus.with({ 0xC000 => [0x12], 0xD000 => [0x34] }) }
+
+      before do
+        shared_bus.write(0xFF46, 0xC0)
+        shared_bus.idle
+      end
+
+      it('gives that byte') { expect(shared_bus.peek_next(0xD000)).to eq(0x12) }
+    end
   end
 
   describe '#write' do

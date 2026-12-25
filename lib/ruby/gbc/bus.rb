@@ -156,9 +156,11 @@ module Ruby
         byte
       end
 
-      # The same for the next access: the byte that `read` would give if the CPU used it now.
+      # The same for the next access: the byte that `read` would give if the CPU used it now. It is for the CPU, so an OAM
+      # DMA gets there first, as in `read`.
       def peek_next(address)
         @elapsed_dots += @dots_per_machine_cycle
+        @oam_dma.catch_up(@elapsed_dots) if @shared
         byte = peek(address)
         @elapsed_dots -= @dots_per_machine_cycle
 

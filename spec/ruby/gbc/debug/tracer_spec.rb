@@ -5,7 +5,8 @@ RSpec.describe Ruby::Gbc::Debug::Tracer do
   describe '#line' do
     subject(:tracer) { described_class.new(cpu:, bus:) }
 
-    let(:cpu) { Ruby::Gbc::Cpu.new(bus:, registers:) }
+    let(:cpu) { Ruby::Gbc::Cpu.new(bus:, registers:).tap { |new_cpu| new_cpu.video_dma = video_dma } }
+    let(:video_dma) { instance_double(Ruby::Gbc::Cgb::VideoDma, run: nil) }
 
     context 'when the instruction is in the middle of the memory' do
       let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge)) }
@@ -32,6 +33,18 @@ RSpec.describe Ruby::Gbc::Debug::Tracer do
       end
 
       it('lets no time pass') { expect { tracer.line }.not_to change(bus, :elapsed_dots) }
+    end
+
+    # The CPU of the Color reads the next opcode before a copy to video RAM, and runs it after.
+    context 'when the CPU has read the opcode already' do
+      let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge)) }
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(image) }
+      let(:image) { RomImage.with_program([[0x3E, 0x42], [0x06, 0x07]]) }
+      let(:registers) { Ruby::Gbc::Cpu::Registers.new(program_counter: 0x0150) }
+
+      before { cpu.make_way_for_copy }
+
+      it('has the address where it is') { expect(tracer.line).to end_with('PC:0150 PCMEM:3E,42,06,07') }
     end
 
     context 'when the instruction is at the last address' do

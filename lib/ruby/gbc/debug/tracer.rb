@@ -18,9 +18,10 @@ module Ruby
           @bus = bus
         end
 
-        # The registers, and the bytes from the program counter on. Taking it changes nothing in the console.
+        # The registers, and the bytes of the next instruction. When the CPU read its opcode ahead, the program counter
+        # shown is where that opcode is. Taking the line changes nothing in the console.
         def line
-          registers = @cpu.registers
+          registers = @cpu.registers.with(program_counter: @cpu.next_instruction)
 
           "#{format(REGISTERS_FORMAT, registers.to_h)} PCMEM:#{bytes_at(registers.program_counter)}"
         end
