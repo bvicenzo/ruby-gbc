@@ -55,6 +55,101 @@ RSpec.describe Ruby::Gbc::Saves::ClockRecord do
     end
   end
 
+  # A frame of the game has less than a second, so what is missing is that somebody paused the window, that the computer
+  # slept, or that it was slow for long.
+  describe '#catch_up' do
+    subject(:record) { described_class.new(clock:, time:) }
+
+    let(:clock) { Ruby::Gbc::Mappers::RealTimeClock.new.tap { |new_clock| new_clock.follow(console_clock) } }
+    let(:console_clock) { instance_double(Ruby::Gbc::Bus) }
+
+    context 'when the run does not look at the time' do
+      let(:time) { Ruby::Gbc::Saves::NoTimeOfDay }
+
+      before { allow(console_clock).to receive(:elapsed_dots).and_return(0) }
+
+      it 'leaves the clock as it is' do
+        record.catch_up
+
+        expect(clock.registers).to eq([0, 0, 0, 0, 0])
+      end
+    end
+
+    context 'when the computer counts the time too' do
+      let(:time) { Ruby::Gbc::Saves::TimeOfDay }
+
+      # The seconds of the computer and those of the game do not start together, so one may only be the rounding.
+      context 'and the game is a second behind it' do
+        before do
+          allow(Time).to receive(:now).and_return(Time.at(1_800_000_000), Time.at(1_800_000_011))
+          allow(console_clock).to receive(:elapsed_dots).and_return(0, 10 * 4_194_304)
+        end
+
+        it 'leaves the clock with the time of the game' do
+          record.catch_up
+
+          expect(clock.registers).to eq([10, 0, 0, 0, 0])
+        end
+      end
+
+      context 'and the game is two seconds behind it' do
+        before do
+          allow(Time).to receive(:now).and_return(Time.at(1_800_000_000), Time.at(1_800_000_012))
+          allow(console_clock).to receive(:elapsed_dots).and_return(0, 10 * 4_194_304)
+        end
+
+        it 'gives the clock what is missing' do
+          record.catch_up
+
+          expect(clock.registers).to eq([12, 0, 0, 0, 0])
+        end
+      end
+
+      context 'and it already gave the clock what was missing' do
+        before do
+          allow(Time).to receive(:now).and_return(Time.at(1_800_000_000), Time.at(1_800_003_600))
+          allow(console_clock).to receive(:elapsed_dots).and_return(0)
+        end
+
+        it 'does not give it again' do
+          2.times { record.catch_up }
+
+          expect(clock.registers).to eq([0, 0, 1, 0, 0])
+        end
+      end
+
+      context 'and the save was loaded after the console was built' do
+        before do
+          allow(Time).to receive(:now).and_return(Time.at(1_800_000_000), Time.at(1_800_000_600))
+          allow(console_clock).to receive(:elapsed_dots).and_return(0)
+          record.load([1, 2, 3, 4, 0, 5, 6, 7, 8, 1, 1_800_000_000].pack('L<10 Q<').bytes)
+        end
+
+        it 'does not count twice what passed until then' do
+          record.catch_up
+
+          expect(clock.registers).to eq([1, 12, 3, 4, 0])
+        end
+      end
+
+      context 'and the game stopped its clock' do
+        before do
+          allow(Time).to receive(:now).and_return(Time.at(1_800_000_000), Time.at(1_800_003_600))
+          allow(console_clock).to receive(:elapsed_dots).and_return(0)
+          clock.write(Ruby::Gbc::Mappers::RealTimeClock::CONTROL, 0x40)
+        end
+
+        it 'never gives it that time, not even when the clock goes on', :aggregate_failures do
+          record.catch_up
+          expect(clock.registers).to eq([0, 0, 0, 0, 0x40])
+          clock.write(Ruby::Gbc::Mappers::RealTimeClock::CONTROL, 0)
+          record.catch_up
+          expect(clock.registers).to eq([0, 0, 0, 0, 0])
+        end
+      end
+    end
+  end
+
   describe '#times_set' do
     subject(:record) { described_class.new(clock:, time: Ruby::Gbc::Saves::TimeOfDay) }
 

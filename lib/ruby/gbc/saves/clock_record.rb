@@ -15,12 +15,17 @@ module Ruby
         FORMS = { SIZE => FORM, OLD_SIZE => OLD_FORM }.freeze
         # A save with the RAM alone is good too. Its clock starts from 0.
         SIZES = [0, OLD_SIZE, SIZE].freeze
+        # In seconds. Those of the computer and those of the game do not start together, so a difference of one may only
+        # be the rounding.
+        SMALLEST_DELAY = 2
 
-        # `time` answers `timestamp`, `seconds_since` and `goes_on_alone?`, as `TimeOfDay` does.
+        # `time` answers `timestamp`, `seconds_since` and `goes_on_alone?`, as `TimeOfDay` does. The console must not
+        # have run yet.
         def initialize(clock:, time:)
           @clock = clock
           @time = time
           @starts_now = true
+          start_watching
         end
 
         # How many bytes of a file may be of the clock.
@@ -44,9 +49,28 @@ module Ruby
           registers, latched = numbers.each_slice(Mappers::RealTimeClock::REGISTERS).to_a
           @clock.restore(registers:, latched:)
           @clock.pass(@time.seconds_since(written_at))
+          start_watching
+        end
+
+        # The battery of a cartridge does not wait for the console, but our clock counts the time of the game. So this
+        # gives it what is missing when the window was paused, or the computer slept or was slow. A clock that the game
+        # stopped loses that time, as in the cartridge.
+        def catch_up
+          delay = @time.seconds_since(@watched_since) - @clock.console_seconds - @seconds_given
+          return if delay < SMALLEST_DELAY
+
+          @clock.pass(delay)
+          @seconds_given += delay
         end
 
         def bytes = [*@clock.registers, *@clock.latched, @time.timestamp].pack(FORM).bytes
+
+        private
+
+        def start_watching
+          @watched_since = @time.timestamp
+          @seconds_given = 0
+        end
       end
     end
   end

@@ -41,15 +41,15 @@ colours that the real one chooses for its title, and with `--palette left`, or t
 real one gives to who holds these buttons when it is turned on.
 
 The screen of the Game Boy Color was paler than a monitor and mixed the colours, and the games were painted for it. So
-the window imitates it. With `--no-colour-correction` the colours are as the game has them, and so they are always in the
-pictures that are saved.
+the window imitates it. With `--no-colour-correction` the colours are as the game has them, and so they are always in
+the pictures that are saved.
 
 What you save inside a game is kept in `~/.local/share/ruby-gbc/saves`, or in `ruby-gbc/saves` of the folder in
 `$XDG_DATA_HOME`, in a file with the name of the ROM and the ending `.sav`. It is written a second or two after the game
 saves, and when the window closes; if the game never stops using that memory, every 10 seconds. The file is the memory
 of the cartridge and, for games with a clock, the time after it, in the form that most emulators share, so theirs work
-here, and ours there. The clock goes on while the game is closed, and stands still while the window is paused. Two ROMs
-whose names differ only in the folder or the ending share a save.
+here, and ours there. The clock goes on while the game is closed, and while the window is paused, as the battery of a
+real cartridge keeps it going. Two ROMs whose names differ only in the folder or the ending share a save.
 
 The window uses [raylib](https://www.raylib.com), which comes with `bundle install`. On Linux it needs OpenGL; if the
 program says that the library cannot be opened, install the package that has `libOpenGL.so.0` (`libopengl0` on Debian

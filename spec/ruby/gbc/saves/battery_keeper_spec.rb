@@ -13,6 +13,19 @@ RSpec.describe Ruby::Gbc::Saves::BatteryKeeper do
     end
     let(:messages) { StringIO.new }
 
+    context 'when the cartridge has a clock, and the computer counted more time than the game' do
+      let(:clock_record) { instance_double(Ruby::Gbc::Saves::ClockRecord, times_set: 0, catch_up: nil) }
+
+      before { allow(console).to receive(:battery_ram).and_return([0]) }
+
+      it 'has the clock catch up, without waiting for the next look at the RAM', :aggregate_failures do
+        described_class.new(console:, file:, messages:, clock_record:).frame_ended
+
+        expect(clock_record).to have_received(:catch_up).once
+        expect(file).not_to have_received(:write)
+      end
+    end
+
     context 'when a second has not passed' do
       before { allow(console).to receive(:battery_ram).and_return([0], [1]) }
 
@@ -37,7 +50,7 @@ RSpec.describe Ruby::Gbc::Saves::BatteryKeeper do
     end
 
     context 'when the game set the clock, and the RAM is as it was loaded' do
-      let(:clock_record) { instance_double(Ruby::Gbc::Saves::ClockRecord, bytes: [7, 8]) }
+      let(:clock_record) { instance_double(Ruby::Gbc::Saves::ClockRecord, bytes: [7, 8], catch_up: nil) }
 
       before do
         allow(console).to receive(:battery_ram).and_return([0])
@@ -87,7 +100,7 @@ RSpec.describe Ruby::Gbc::Saves::BatteryKeeper do
       end
 
       context 'and the cartridge has a clock' do
-        let(:clock_record) { instance_double(Ruby::Gbc::Saves::ClockRecord, bytes: [7, 8], times_set: 0) }
+        let(:clock_record) { instance_double(Ruby::Gbc::Saves::ClockRecord, bytes: [7, 8], times_set: 0, catch_up: nil) }
 
         before { allow(console).to receive(:battery_ram).and_return([0], [1], [1]) }
 
@@ -152,7 +165,14 @@ RSpec.describe Ruby::Gbc::Saves::BatteryKeeper do
     context 'when time passed, and nothing else changed' do
       let(:keeper_of_both) { described_class.new(console:, file:, messages: StringIO.new, clock_record:) }
       let(:clock_record) do
-        instance_double(Ruby::Gbc::Saves::ClockRecord, bytes: [7, 8], times_set: 0, sizes: [0, 2], load: nil)
+        instance_double(
+          Ruby::Gbc::Saves::ClockRecord,
+          bytes: [7, 8],
+          times_set: 0,
+          sizes: [0, 2],
+          load: nil,
+          catch_up: nil
+        )
       end
 
       before { allow(console).to receive(:battery_ram).and_return([0]) }
@@ -221,10 +241,25 @@ RSpec.describe Ruby::Gbc::Saves::BatteryKeeper do
       end
 
       context 'and it can be written' do
-        it 'writes it' do
-          keeper.finish
+        context 'and the cartridge has no clock' do
+          it 'writes it' do
+            keeper.finish
 
-          expect(file).to have_received(:write).with([1])
+            expect(file).to have_received(:write).with([1])
+          end
+        end
+
+        # No frame ends while the window is paused, so the clock may be behind when it closes.
+        context 'and the cartridge has a clock' do
+          let(:clock_record) { instance_double(Ruby::Gbc::Saves::ClockRecord, times_set: 0, catch_up: nil, bytes: [7]) }
+
+          it 'has the clock catch up before it writes both', :aggregate_failures do
+            described_class.new(console:, file:, messages: StringIO.new, clock_record:).finish
+
+            expect(clock_record).to have_received(:catch_up).ordered
+            expect(clock_record).to have_received(:bytes).ordered
+            expect(file).to have_received(:write).with([1, 7])
+          end
         end
       end
     end

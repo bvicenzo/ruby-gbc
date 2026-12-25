@@ -18,6 +18,8 @@ module Ruby
 
         def self.load(_bytes) = nil
 
+        def self.catch_up = nil
+
         def self.bytes = NO_BYTES
       end
     end

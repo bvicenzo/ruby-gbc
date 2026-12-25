@@ -39,6 +39,7 @@ module Ruby
         # A game takes several frames to save. So the save is written when nothing has changed since the last look. Some
         # games use this RAM all the time for other things too, and it never rests: then it is written now and then.
         def frame_ended
+          @clock_record.catch_up
           @frames += 1
           look if (@frames % FRAMES_BETWEEN_LOOKS).zero?
         end
@@ -49,6 +50,7 @@ module Ruby
         # A game that changed nothing does not write its save again: somebody may have played with the same file
         # meanwhile, and this would take that away.
         def finish
+          @clock_record.catch_up
           last_state = state
 
           keep(last_state) if last_state != @last_kept || @clock_record.must_be_written_at_end?

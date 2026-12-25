@@ -19,6 +19,27 @@ RSpec.describe Ruby::Gbc::Mappers::RealTimeClock do
     end
   end
 
+  describe '#console_seconds' do
+    subject(:clock) { described_class.new.tap { |new_clock| new_clock.follow(console_clock) } }
+
+    let(:console_clock) { instance_double(Ruby::Gbc::Bus) }
+
+    context 'when a second has not passed' do
+      before { allow(console_clock).to receive(:elapsed_dots).and_return(4_194_303) }
+
+      it('has none') { expect(clock.console_seconds).to eq(0) }
+    end
+
+    context 'when a second has passed, and the game had stopped the clock' do
+      before do
+        allow(console_clock).to receive(:elapsed_dots).and_return(4_194_304)
+        clock.write(described_class::CONTROL, 0x40)
+      end
+
+      it('counts it all the same') { expect(clock.console_seconds).to eq(1) }
+    end
+  end
+
   describe '#times_set' do
     subject(:clock) { described_class.new.tap { |new_clock| new_clock.follow(console_clock) } }
 

@@ -78,7 +78,11 @@ Out: other cartridges with clocks (backlog).
 9. **A cartridge with a clock and no RAM, type `$0F`, has a save too**: the 48 bytes alone.
 10. **While the window is paused, or slower than the console, the clock is slow with it**, because it counts the time of
     the game. When the game sets the clock or saves, that time is lost for good. A real cartridge would not lose it. To
-    recover it, the file could say how much the clock is behind; it is a known gap, for the user to decide.
+    recover it, the file could say how much the clock is behind; it is a known gap, for the user to decide. **After M8
+    the user chose to do as the real cartridge.** In a window, `Saves::ClockRecord#catch_up` compares, after each frame
+    and before the last save, the time of the computer with that of the game, and gives the clock what is missing. A
+    difference under two seconds may be only the rounding, and stays. A run with no window does not do it, so it still
+    gives the same on any day.
 
 ## References
 
@@ -93,15 +97,16 @@ Out: other cartridges with clocks (backlog).
 - A run with no window gives the same digests whatever the day.
 - The independent review found that closing a window where nobody had played wrote over a newer save. Now the file is
   written only when the game changed something (decision 4).
-- The clock is slow after a pause of the window. It is a known gap (decision 10).
+- The clock was slow after a pause of the window. Since M8 it catches up (decision 10).
 
 ## Manual test
 
 1. Run `bundle exec exe/ruby-gbc roms/<Pokémon Crystal>`, start a new game, and set the time when Professor Oak asks for
    it. Play until you can walk, save in the menu, and close the window.
 2. Ten minutes later, run it again and continue. Expected: the day and the time at the bottom of the first menu are ten
-   minutes ahead. Do not pause the window meanwhile, nor use `run --save` on this save:
-   both make the clock lose time (decisions 3 and 10).
+   minutes ahead. Do not use `run --save` on this save meanwhile: it makes the clock lose time (decision 3).
+3. In the game, pause with P for some minutes, go on, and save, close the window and
+   continue. Expected: the first menu has the right time, with those minutes too.
 
 ## Jargon
 

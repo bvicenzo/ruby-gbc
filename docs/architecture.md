@@ -311,9 +311,9 @@ catch-up agrees with the Game Boy; the shortcut does not, so it stays behind.
   `Cgb::CompatibilityPalettes` chooses them by the title of the game, as the boot ROM does, or by the option
   `--palette`.
 - Two buffers alternate, so a frontend always gets a whole frame. The one it gets is valid until the next frame ends.
-- Turning colours into what the monitor shows is the frontend's job, on the GPU. When the console is a Color, it imitates
-  the screen of that one, unless `--no-colour-correction` is given. The greys of the original stay as they are, and so
-  do the colours of the pictures that are saved.
+- Turning colours into what the monitor shows is the frontend's job, on the GPU. When the console is a Color, it
+  imitates the screen of that one, unless `--no-colour-correction` is given. The greys of the original stay as they
+  are, and so do the colours of the pictures that are saved.
 - The expected pictures of the test suites use `#555555` and `#AAAAAA` for the middle greys, which 5-bit channels cannot
   represent exactly, so specs map the four shades before comparing. CGB channels expand as `(x << 3) | (x >> 2)`
   ([test ROM notes](https://github.com/c-sp/game-boy-test-roms/blob/master/src/howto/blargg.md)), except in Gambatte's
@@ -445,7 +445,6 @@ advance.
 | Mealybug's pictures are labelled DMG-blob, DMG-CPU B, CPU CGB C and CPU CGB D, none of them our revisions | [Mealybug](https://github.com/mattcurrie/mealybug-tearoom-tests/tree/master/expected) | plans 14 and 26 |
 | A ROM with a wrong header checksum, or with the bottom half of the logo wrong on `Dmg`, is loaded; the console locks up | [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html) | not planned (plan 01, decisions 1 and 4) |
 | MMM01 cartridges, collections of games, have their real header in the last 32 KiB of the ROM; we read the first game's, at `$0100` | [MMM01](https://gbdev.io/pandocs/MMM01.html) | backlog |
-| The clock of the MBC3 counts the time of the game, so it is slow after the window was paused, or while the emulator is slower than the console | [MBC3](https://gbdev.io/pandocs/MBC3.html#clock-counter-registers) | the user decides (plan 30, decision 10) |
 | The copy that a game reads from the clock of the MBC3 changes when it writes `$00` and then `$01`, as the documentation says; SameBoy and a newer Gambatte change it at any write, and no test ROM tells which is right | [MBC3](https://gbdev.io/pandocs/MBC3.html#6000-7fff---latch-clock-data-write-only) | not planned (plan 30, decision 6) |
 | The motor that some MBC5 cartridges have does nothing | [MBC5](https://gbdev.io/pandocs/MBC5.html#rumble) | not planned |
 | Cartridges with RAM and no mapper (types `$08` and `$09`) get 8 KiB of it; how they really behave is unknown, and no licensed game uses them | [Cartridge type](https://gbdev.io/pandocs/The_Cartridge_Header.html#0147--cartridge-type) | not planned (plan 02, decision 3) |
@@ -540,5 +539,5 @@ the plan in the last column.
 | 43 | The moments of the picture of the Color are those of the CPU CGB C, though the console is a CPU CGB E | The judges are of that revision: Gambatte's ROMs for the Color and most of Mealybug's pictures | settled, 26 |
 | 44 | A change of speed is told once to each part that follows the CPU, which keeps its own numbers for each speed; no part asks for the speed at an access | The parts that both consoles share cost the same as before, and the numbers of a speed are together in a table | settled, 28 |
 | 45 | The CPU can hold an opcode that it has read and not run, and only a copy to video RAM and the defect of `HALT` make it do so | Elsewhere an instruction still starts by reading its opcode, so the hot path is the same, and the two odd cases became one | settled, 29 |
-| 46 | The clock of a cartridge counts the time of the game; the calendar comes in only outside the core, when a save is loaded or written | A run gives the same pictures on any day, and the core still knows nothing of files or of the computer | settled, 30 |
+| 46 | The clock of a cartridge counts the time of the game; the calendar comes in only outside the core, when a save is loaded or written, and in a window at each frame, to give the clock the time that the game lost | A run with no window gives the same pictures on any day, and the core still knows nothing of files or of the computer | settled, 30; the frames of a window, after M8 |
 | 47 | The channels of the Color are those of the CPU CGB E, though the moments of its picture are those of the C | It is our console, SameSuite judges it dot by dot, and Gambatte's ROMs for the C differ only where SameBoy says that the two do | settled, 31 |

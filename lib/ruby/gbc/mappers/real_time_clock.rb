@@ -8,8 +8,9 @@ module Ruby
       # game reads the copy, which only changes when it asks: a clock that moved between two reads could show 10:00
       # when 10:59 becomes 11:00.
       #
-      # It goes with the time of the game, and not with that of the computer, so that a run can be repeated. It counts
-      # what passed only when somebody asks for the time, which games do seldom: this is not a hot path.
+      # It goes with the time of the game, and not with that of the computer, so that a run can be repeated. Who wants it
+      # to follow the computer gives it the difference, with `pass`. It counts what passed only when somebody asks for
+      # the time, which games do seldom: this is not a hot path.
       class RealTimeClock
         # The place of each register in the lists of this class, which is also the order in which the game chooses them.
         SECONDS = 0
@@ -51,6 +52,9 @@ module Ruby
           @console_clock = console_clock
           @last_dot = console_clock.elapsed_dots
         end
+
+        # For how long the console has run, whether the game stopped this clock or not.
+        def console_seconds = @console_clock.elapsed_dots / Bus::DOTS_PER_SECOND
 
         # The time now, and that of the copy: a number for each register.
         def registers
