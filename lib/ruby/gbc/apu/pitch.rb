@@ -28,7 +28,7 @@ module Ruby
           super
         end
 
-        # The step that plays goes on as it was. On the Color, what happens depends on the dot.
+        # The step that plays goes on as it was, but for what a channel does at some dots.
         def change_period(period, _dot)
           @period = period
           @dots_per_step = (PERIOD_END - period) * self.class::DOTS_PER_UNIT

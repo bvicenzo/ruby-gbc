@@ -8,12 +8,16 @@ module Ruby
         # dots, and there the wave takes a step and the counter takes the period again. We do not count: we keep when a
         # step began and when it ends.
         #
-        # What is not as on the DMG comes from https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c, GB_IO_NR13 and
-        # GB_IO_NR14, for revisions D and E. SameSuite's `channel_1_*` and `channel_2_*` judge it.
+        # What is not as on the DMG comes from https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c, GB_IO_NR14, for
+        # revisions D and E. SameSuite's `channel_1_*` and `channel_2_*` judge it.
         module PulseClock
           # The highest bit of the counter is on from 1024 on. That is so in the last 1024 of its units.
           HIGHEST_BIT = 1024
           DOTS_WITH_HIGHEST_BIT = HIGHEST_BIT * Apu::Pulse::DOTS_PER_UNIT
+          # A note that starts during another finds the counter a little ahead, and more so while the first step of the
+          # other waits.
+          DOTS_AHEAD_IN_NOTE = 2
+          DOTS_AHEAD_IN_WAIT = 4
 
           HIGHEST_PERIOD = Apu::Pitch::PERIOD_END - 1
           MORE_DOTS_FOR_HIGHEST_PERIOD = 4
@@ -25,31 +29,18 @@ module Ruby
           private
 
           def reset
-            @changed_step_start = 0
-            @changed_step_end = 0
-            # When the first step of the note comes, after the wait.
-            @first_step_dot = 0
+            super
             # Whether the counter had its highest bit on when the last note ended.
             @highest_bit_on = false
-            super
+            # Whether the wave did not move since the last silence, up to the start of this note.
+            @still = false
           end
 
           def new_envelope = Envelope.new
 
-          # When the step that plays began. If the period changed since then, the step still has the length of before.
-          def step_start
-            @next_step_dot == @changed_step_end ? @changed_step_start : @next_step_dot - @dots_per_step
-          end
-
-          # A step that begins at the same dot takes the new period already.
-          def change_period(period, dot)
-            start = step_start if @dots_per_step
+          def change_period(period, _dot)
             @period_before = @period
             super
-            return @next_step_dot = dot + @dots_per_step if @on && start == dot && dot >= @first_step_dot
-
-            @changed_step_start = start || 0
-            @changed_step_end = @next_step_dot
           end
 
           def write_control(value, dot)
@@ -73,32 +64,26 @@ module Ruby
           # The first step waits for the next block of 4 dots. The counter takes the period, and if its highest bit goes
           # from on to off then, the wave takes a step.
           def start_note(dot)
-            delay = @on ? Apu::Pulse::DELAY_AFTER_NOTE_IN_DOTS : Apu::Pulse::DELAY_AFTER_SILENCE_IN_DOTS
-            delay += MORE_DOTS_FOR_HIGHEST_PERIOD if waits_for_highest_period?(dot)
-            move_wave(1) if @period < HIGHEST_BIT && highest_bit_goes_off?(dot)
-            @high = false unless @on
+            moves = @period < HIGHEST_BIT && highest_bit_goes_off?(dot)
+            @still = !moves && (!@on || (@still && dot < @first_step_dot))
+            move_wave(1) if moves
+            more_dots = waits_for_highest_period? ? MORE_DOTS_FOR_HIGHEST_PERIOD : 0
 
-            wait_until(dot + @sequencer.dots_to_alignment(dot) + delay)
-            @running = true
+            super(dot + @sequencer.dots_to_alignment(dot) + more_dots)
           end
 
           def highest_bit_goes_off?(dot)
             return @highest_bit_on unless @on
+            return @next_step_dot - step_start <= DOTS_WITH_HIGHEST_BIT + DOTS_AHEAD_IN_WAIT if waiting?(dot)
 
-            step_start != dot && highest_bit_on?(dot)
+            step_start != dot && @next_step_dot - dot <= DOTS_WITH_HIGHEST_BIT + DOTS_AHEAD_IN_NOTE
           end
 
-          def highest_bit_on?(dot) = @next_step_dot - [dot, step_start].max <= DOTS_WITH_HIGHEST_BIT
+          # Whether the counter is still at the period, because the first step of the note waits for its start.
+          def waiting?(dot) = dot < @first_step_dot && dot <= step_start
 
-          def waits_for_highest_period?(dot)
-            @on && dot < @first_step_dot && @period == HIGHEST_PERIOD && @period_before != HIGHEST_PERIOD
-          end
-
-          def wait_until(start)
-            @next_step_dot = start + @dots_per_step
-            @first_step_dot = @next_step_dot
-            @changed_step_start = start
-            @changed_step_end = @next_step_dot
+          def waits_for_highest_period?
+            @on && @still && @period == HIGHEST_PERIOD && @period_before != HIGHEST_PERIOD
           end
 
           # After a silence the wave is low until the next step. If it took a step, that is heard as soon as something
@@ -122,7 +107,7 @@ module Ruby
 
           # The wave stops with the note. On the DMG it goes on.
           def stop_counter(dot)
-            @highest_bit_on = highest_bit_on?(dot) if @on
+            @highest_bit_on = @next_step_dot - [dot, step_start].max <= DOTS_WITH_HIGHEST_BIT if @on
             @running = false
           end
         end

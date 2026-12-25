@@ -179,6 +179,26 @@ RSpec.describe Ruby::Gbc::Apu::Pulse do
       end
     end
 
+    # The counter takes the period at that dot, and finds the new one (apu.c, just_reloaded).
+    context 'when the period changes together with a step' do
+      let(:mixer) { instance_double(Ruby::Gbc::Apu::Mixer, play: nil) }
+
+      before do
+        channel.write(described_class::LENGTH, 0b1100_0000, 0)
+        channel.write(described_class::ENVELOPE, 0xF0, 0)
+        channel.write(described_class::CONTROL, 0x87, 0)
+        channel.run(8 + 1024)
+        channel.write(described_class::PERIOD_LOW, 0xFF, 8 + 1024)
+      end
+
+      it 'uses the new one at once', :aggregate_failures do
+        channel.run(8 + 1024 + (6 * 4))
+
+        expect(mixer).to have_received(:play).with(0, 15, 8 + 1024 + 4)
+        expect(mixer).to have_received(:play).with(0, 0, 8 + 1024 + (6 * 4))
+      end
+    end
+
     # Gambatte's `ch1_duty0_to_duty3_pos3_2` judges it.
     context 'when the duty changes during a note' do
       let(:mixer) { instance_double(Ruby::Gbc::Apu::Mixer, play: nil) }
@@ -356,6 +376,19 @@ RSpec.describe Ruby::Gbc::Apu::Pulse do
     end
 
     before { channel.write(described_class::ENVELOPE, 0x21, 0) }
+
+    context 'when the volume does not move' do
+      before do
+        channel.write(described_class::CONTROL, 0x87, 0)
+        channel.count_envelope
+      end
+
+      it 'plays nothing' do
+        channel.move_envelope(13)
+
+        expect(mixer).not_to have_received(:play).with(0, anything, 13)
+      end
+    end
 
     context 'when no note plays' do
       before { channel.tap(&:count_envelope).prepare_envelope }

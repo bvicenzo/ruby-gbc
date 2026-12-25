@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 # The facts are in https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c, GB_IO_NR23 and GB_IO_NR24, for revision E,
-# and SameSuite's `channel_2_*` judge them. What is as on the DMG is in the spec of `Ruby::Gbc::Apu::Pulse`.
+# and SameSuite's `channel_2_*` judge them. What is as on the DMG is in the spec of `Ruby::Gbc::Apu::Pulse`. So is when a
+# new duty is heard, in which we do not follow SameBoy (plans/31-cgb-sound.md, decision 8).
 #
 # With the duty of 75%, the wave is low in its first step, and high in the 6 that come next. With a period of 0 a step
 # lasts 8192 dots, with $700 it lasts 1024, and with $7FF it lasts 4.
@@ -108,7 +109,7 @@ RSpec.describe Ruby::Gbc::Cgb::Sound::Pulse do
         end
 
         it 'leaves the wave where it was' do
-          channel.move_envelope(9001)
+          channel.write(described_class::ENVELOPE, 0xF0, 9001)
 
           expect(mixer).to have_received(:play).with(1, 0, 9001)
         end
@@ -123,7 +124,7 @@ RSpec.describe Ruby::Gbc::Cgb::Sound::Pulse do
 
         it 'takes the wave a step ahead, which is only heard when something else changes', :aggregate_failures do
           channel.write(described_class::CONTROL, 0x80, 9000)
-          channel.move_envelope(9001)
+          channel.write(described_class::ENVELOPE, 0xF0, 9001)
 
           expect(mixer).to have_received(:play).with(1, 0, 9000)
           expect(mixer).to have_received(:play).with(1, 15, 9001)
@@ -131,7 +132,7 @@ RSpec.describe Ruby::Gbc::Cgb::Sound::Pulse do
 
         it 'leaves the wave where it was, if the new period is in the second half too' do
           channel.write(described_class::CONTROL, 0x84, 9000)
-          channel.move_envelope(9001)
+          channel.write(described_class::ENVELOPE, 0xF0, 9001)
 
           expect(mixer).to have_received(:play).with(1, 0, 9001)
         end
@@ -148,7 +149,7 @@ RSpec.describe Ruby::Gbc::Cgb::Sound::Pulse do
         end
 
         it 'takes the wave a step ahead too' do
-          channel.move_envelope(9001)
+          channel.write(described_class::ENVELOPE, 0xF0, 9001)
 
           expect(mixer).to have_received(:play).with(1, 15, 9001)
         end
@@ -164,7 +165,7 @@ RSpec.describe Ruby::Gbc::Cgb::Sound::Pulse do
         end
 
         it 'takes the wave a step ahead too' do
-          channel.move_envelope(9001)
+          channel.write(described_class::ENVELOPE, 0xF0, 9001)
 
           expect(mixer).to have_received(:play).with(1, 15, 9001)
         end
@@ -174,23 +175,60 @@ RSpec.describe Ruby::Gbc::Cgb::Sound::Pulse do
     context 'when a note starts during another' do
       before { channel.write(described_class::CONTROL, 0x80, 0) }
 
+      # The hardware looks 2 dots ahead: the counter gets to its half at 4104.
       context 'and the counter is in its first half' do
-        before { channel.run(4103) }
+        before { channel.run(4100) }
 
         it 'leaves the wave where it was' do
-          channel.write(described_class::CONTROL, 0x80, 4103)
+          channel.write(described_class::CONTROL, 0x80, 4100)
 
-          expect(mixer).to have_received(:play).with(1, 0, 4103)
+          expect(mixer).to have_received(:play).with(1, 0, 4100)
         end
       end
 
       context 'and the counter is in its second half' do
-        before { channel.run(4104) }
+        before { channel.run(4102) }
 
         it 'takes the wave a step ahead, and is heard at once' do
-          channel.write(described_class::CONTROL, 0x80, 4104)
+          channel.write(described_class::CONTROL, 0x80, 4102)
 
-          expect(mixer).to have_received(:play).with(1, 15, 4104)
+          expect(mixer).to have_received(:play).with(1, 15, 4102)
+        end
+      end
+    end
+
+    # The first step of a note waits 8 dots, with the counter still at the period. Before the end of the wait the
+    # hardware looks 4 dots ahead, so $3FF is in the second half already.
+    context 'when a note starts before the wait of another ends' do
+      context 'and the period of the other is in the first half' do
+        before do
+          channel.write(described_class::PERIOD_LOW, 0xFE, 0)
+          channel.write(described_class::CONTROL, 0x83, 0)
+        end
+
+        it 'leaves the wave where it was' do
+          channel.write(described_class::CONTROL, 0x80, 4)
+
+          expect(mixer).to have_received(:play).with(1, 0, 4)
+        end
+      end
+
+      context 'and the period of the other is in the second half' do
+        before do
+          channel.write(described_class::PERIOD_LOW, 0xFF, 0)
+          channel.write(described_class::CONTROL, 0x83, 0)
+        end
+
+        it 'takes the wave a step ahead' do
+          channel.write(described_class::CONTROL, 0x80, 4)
+
+          expect(mixer).to have_received(:play).with(1, 15, 4)
+        end
+
+        it 'does so also when the wait ends with it' do
+          channel.write(described_class::CONTROL, 0x80, 8)
+
+          expect(mixer).to have_received(:play).with(1, 15, 8)
         end
       end
     end
@@ -222,6 +260,23 @@ RSpec.describe Ruby::Gbc::Cgb::Sound::Pulse do
         channel.run(112)
 
         expect(mixer).to have_received(:play).with(1, 15, 112)
+      end
+    end
+
+    # With the duty of 75%, the first step to come is high.
+    context 'when a note goes to the highest period before the first step of another, which came after a third' do
+      before do
+        channel.write(described_class::PERIOD_LOW, 0xFF, 0)
+        channel.write(described_class::CONTROL, 0x87, 0)
+        channel.run(12)
+        channel.write(described_class::CONTROL, 0x86, 12)
+      end
+
+      it 'waits as always, because the wave was heard' do
+        channel.write(described_class::CONTROL, 0x87, 20)
+        channel.run(28)
+
+        expect(mixer).to have_received(:play).with(1, 15, 28)
       end
     end
 
@@ -286,7 +341,7 @@ RSpec.describe Ruby::Gbc::Cgb::Sound::Pulse do
         it 'goes on' do
           channel.run(1036)
           channel.write(described_class::CONTROL, 0x06, 1036)
-          channel.move_envelope(1040)
+          channel.write(described_class::ENVELOPE, 0xF0, 1040)
 
           expect(mixer).to have_received(:play).with(1, 15, 1040)
         end
@@ -296,7 +351,7 @@ RSpec.describe Ruby::Gbc::Cgb::Sound::Pulse do
         it 'undoes the step, which is heard when something else changes' do
           channel.run(1034)
           channel.write(described_class::CONTROL, 0x06, 1034)
-          channel.move_envelope(1040)
+          channel.write(described_class::ENVELOPE, 0xF0, 1040)
 
           expect(mixer).to have_received(:play).with(1, 0, 1040)
         end
@@ -305,7 +360,7 @@ RSpec.describe Ruby::Gbc::Cgb::Sound::Pulse do
           channel.run(1034)
           channel.write(described_class::PERIOD_LOW, 0x80, 1034)
           channel.write(described_class::CONTROL, 0x06, 1034)
-          channel.move_envelope(1040)
+          channel.write(described_class::ENVELOPE, 0xF0, 1040)
 
           expect(mixer).to have_received(:play).with(1, 0, 1040)
         end

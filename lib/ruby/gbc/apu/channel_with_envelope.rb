@@ -23,8 +23,7 @@ module Ruby
         end
 
         def move_envelope(dot)
-          @envelope.move
-          play(dot) if @on
+          @envelope.move { play(dot) if @on }
         end
 
         private

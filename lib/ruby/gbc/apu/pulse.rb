@@ -63,11 +63,35 @@ module Ruby
         def reset
           super
           @wave = WAVES.first
-          change_period(0, 0)
           @step = 0
+          @next_step_dot = 0
+          @dots_per_step = 0
+          # A step whose period changed after it began: when it did, and when it ends.
+          @changed_step_start = 0
+          @changed_step_end = 0
+          # When the first step of the note comes, after the wait.
+          @first_step_dot = 0
           # Whether the wave goes on. In the DMG it does so after a note ends, until the converter loses its power
           # (https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c, square_clock_active).
           @running = false
+          @period = 0
+          change_period(0, 0)
+        end
+
+        # When the step that plays began. If the period changed since then, the step still has the length of before.
+        def step_start
+          @next_step_dot == @changed_step_end ? @changed_step_start : @next_step_dot - @dots_per_step
+        end
+
+        # The step that plays goes on as it was. One that begins at the same dot takes the new period already
+        # (https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c, just_reloaded).
+        def change_period(period, dot)
+          start = step_start
+          super
+          return @next_step_dot = dot + @dots_per_step if @running && start == dot && dot >= @first_step_dot
+
+          @changed_step_start = start
+          @changed_step_end = @next_step_dot
         end
 
         def write_length(value)
@@ -77,9 +101,16 @@ module Ruby
 
         # A note does not go back to the start of the wave. After a silence it is low until the next step.
         def start_note(dot)
-          @next_step_dot = dot + @dots_per_step + (@on ? DELAY_AFTER_NOTE_IN_DOTS : DELAY_AFTER_SILENCE_IN_DOTS)
+          wait_until(dot + (@on ? DELAY_AFTER_NOTE_IN_DOTS : DELAY_AFTER_SILENCE_IN_DOTS))
           @high = false unless @on
           @running = true
+        end
+
+        def wait_until(start)
+          @next_step_dot = start + @dots_per_step
+          @first_step_dot = @next_step_dot
+          @changed_step_start = start
+          @changed_step_end = @next_step_dot
         end
 
         def disconnect(dot)

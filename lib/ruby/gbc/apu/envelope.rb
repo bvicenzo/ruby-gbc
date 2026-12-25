@@ -86,11 +86,15 @@ module Ruby
           @past_the_end = @volume == (@upwards ? LOUDEST : 0)
         end
 
+        # Calls the block if the volume moves.
         def move
           return unless @prepared
 
           give_up_move
-          step if @moving && @pace.positive?
+          return unless @moving && @pace.positive?
+
+          step
+          yield if block_given?
         end
 
         private
@@ -98,14 +102,14 @@ module Ruby
         # The value of the register changes under a note (https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c,
         # _nrx2_glitch).
         def replace(value)
-          free = @moving && @pace.zero?
+          unpaced = @moving && @pace.zero?
           upwards_before = @upwards
           write(value)
           turned = @upwards != upwards_before
 
           follow_new_pace if @prepared
-          turn(free) if turned
-          step if free && moves_at_once?(turned)
+          turn(unpaced) if turned
+          step if unpaced && moves_at_once?(turned)
         end
 
         def follow_new_pace
@@ -114,8 +118,8 @@ module Ruby
         end
 
         # The new direction counts the volume from the other end, but not from the same number in each case.
-        def turn(free)
-          return @volume = LOUDEST - @volume if @upwards && free
+        def turn(unpaced)
+          return @volume = LOUDEST - @volume if @upwards && unpaced
 
           @volume = ((@upwards ? LOUDEST - 1 : VOLUMES) - @volume) % VOLUMES
         end
