@@ -51,7 +51,7 @@ module Ruby
         def play
           game = console
           chosen_jit = jit
-          battery_keeper = battery_keeper_with(Saves::Directory.new.path_for(@rom_path), game) if game.battery_ram
+          battery_keeper = battery_keeper_of(game) if game.battery_ram
           screenshots = Frontends::Screenshots.new(name: File.basename(@rom_path, '.*'))
           sound = Frontends::Window::SoundStream.open
           window = Frontends::Window.new(screenshots:, messages: @output, scale: @scale, sound:)
@@ -60,6 +60,12 @@ module Ruby
         ensure
           window&.close
           sound&.close
+        end
+
+        def battery_keeper_of(game)
+          path = Saves::Directory.new.path_for(@rom_path)
+
+          battery_keeper_with(path, game, time: Saves::TimeOfDay)
         end
       end
     end

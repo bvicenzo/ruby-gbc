@@ -70,6 +70,19 @@ RSpec.describe Ruby::Gbc::Saves::BatteryKeeper do
         end
       end
 
+      context 'and the cartridge has a clock' do
+        let(:clock_record) { instance_double(Ruby::Gbc::Saves::ClockRecord, bytes: [7, 8]) }
+
+        before { allow(console).to receive(:battery_ram).and_return([0], [1], [1]) }
+
+        it 'writes the clock after the RAM' do
+          keeper_of_both = described_class.new(console:, file:, messages:, clock_record:)
+          120.times { keeper_of_both.frame_ended }
+
+          expect(file).to have_received(:write).with([1, 7, 8])
+        end
+      end
+
       context 'and it cannot be written' do
         before do
           allow(console).to receive(:battery_ram).and_return([0], [1])
@@ -117,6 +130,18 @@ RSpec.describe Ruby::Gbc::Saves::BatteryKeeper do
         keeper.finish
 
         expect(file).not_to have_received(:write)
+      end
+    end
+
+    context 'when only the clock changed' do
+      let(:clock_record) { instance_double(Ruby::Gbc::Saves::ClockRecord, bytes: [7, 8], always_changes?: true) }
+
+      before { allow(console).to receive(:battery_ram).and_return([0]) }
+
+      it 'writes both' do
+        described_class.new(console:, file:, messages: StringIO.new, clock_record:).finish
+
+        expect(file).to have_received(:write).with([0, 7, 8])
       end
     end
 
@@ -176,12 +201,27 @@ RSpec.describe Ruby::Gbc::Saves::BatteryKeeper do
     context 'when there is a save' do
       let(:file) { instance_double(Ruby::Gbc::Saves::BatteryFile, ensure_writable: nil) }
 
-      before { allow(file).to receive(:read).with(size: 2).and_return([1, 2]) }
+      context 'and the cartridge has no clock' do
+        before { allow(file).to receive(:read).with(size: 2, clock_sizes: [0]).and_return([1, 2]) }
 
-      it 'gives it to the console' do
-        keeper.load
+        it 'gives it to the console' do
+          keeper.load
 
-        expect(console).to have_received(:battery_ram=).with([1, 2])
+          expect(console).to have_received(:battery_ram=).with([1, 2])
+        end
+      end
+
+      context 'and the cartridge has a clock' do
+        let(:clock_record) { instance_double(Ruby::Gbc::Saves::ClockRecord, sizes: [0, 3], load: nil) }
+
+        before { allow(file).to receive(:read).with(size: 2, clock_sizes: [0, 3]).and_return([1, 2, 7, 8, 9]) }
+
+        it 'gives the RAM to the console, and what comes after it to the clock', :aggregate_failures do
+          described_class.new(console:, file:, messages: StringIO.new, clock_record:).load
+
+          expect(console).to have_received(:battery_ram=).with([1, 2])
+          expect(clock_record).to have_received(:load).with([7, 8, 9])
+        end
       end
     end
   end

@@ -478,6 +478,46 @@ RSpec.describe Ruby::Gbc::CommandLine do
       end
     end
 
+    # Its save is only the clock: ten numbers of 4 bytes, which start with the seconds and the minutes, and the time of
+    # the file.
+    context 'when it plays a game with a clock in a window, twice, ten minutes apart' do
+      let(:arguments) { %w[game.gb] }
+      let(:window) do
+        instance_double(Ruby::Gbc::Frontends::Window, buttons: 0, paused?: false, play: nil, present: nil, close: nil)
+      end
+
+      before do
+        File.binwrite('game.gb', RomImage.with_program([[0x18, 0xFE]], type: 0x0F))
+        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data')))
+        allow(window).to receive(:closed?).and_return(false, true, false, true)
+        allow(Ruby::Gbc::Frontends::Window).to receive(:new).and_return(window)
+        allow(Ruby::Gbc::Frontends::Window::SoundStream).to receive(:open).and_return(nil)
+        allow(Ruby::Gbc::Saves::TimeOfDay).to receive(:timestamp).and_return(1_800_000_000, 1_800_000_600)
+      end
+
+      it 'finds the clock ten minutes later' do
+        2.times { described_class.new(arguments, output:, errors:).call }
+
+        expect(File.binread('data/ruby-gbc/saves/game.sav').unpack('L<10 Q<'))
+          .to eq([0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 1_800_000_600])
+      end
+    end
+
+    context 'when `run` plays a game with a clock' do
+      let(:arguments) { %w[run game.gb --frames 60 --save mine.sav] }
+
+      before do
+        File.binwrite('game.gb', RomImage.with_program([[0x18, 0xFE]], type: 0x0F))
+        File.binwrite('mine.sav', [58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1_800_000_000].pack('L<10 Q<'))
+      end
+
+      # The time that it writes is that of the programs that do not know it.
+      it 'counts the second that it played, and not the time since the save', :aggregate_failures do
+        expect(command_line.call).to eq(0)
+        expect(File.binread('mine.sav').unpack('L<10 Q<')).to eq([59, *Array.new(9, 0), 0x7FFF_FFFF_7FFF_FFFF])
+      end
+    end
+
     context 'when `run` plays a game with a battery' do
       before do
         File.binwrite('game.gb', RomImage.counting_in_its_ram)

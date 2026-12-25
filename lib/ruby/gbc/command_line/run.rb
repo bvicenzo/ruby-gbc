@@ -30,8 +30,9 @@ module Ruby
         ].freeze
 
         SAVE_HELP = [
-          'the file that keeps the RAM of the cartridge: read',
-          'before the game, and written after it'
+          'the file that keeps the RAM and the clock of the',
+          'cartridge: read before the game, and written after',
+          'it. The clock stands still while no game is played'
         ].freeze
 
         # There is no RAM to keep in a file.
@@ -61,7 +62,7 @@ module Ruby
           game = console
           chosen_jit = jit
           ensure_battery(game) if @save_path
-          battery_keeper = battery_keeper_with(@save_path, game) if @save_path
+          battery_keeper = battery_keeper_with(@save_path, game, time: Saves::NoTimeOfDay) if @save_path
           make_room_for_picture if @picture_path
           recording = recording_of_sound if @sound_path
           frontend = Frontends::Headless.new(frames: @frames, script: buttons, recording:)

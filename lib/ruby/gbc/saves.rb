@@ -15,4 +15,8 @@ end
 
 require_relative 'saves/directory'
 require_relative 'saves/battery_file'
+require_relative 'saves/time_of_day'
+require_relative 'saves/no_time_of_day'
+require_relative 'saves/clock_record'
+require_relative 'saves/no_clock_record'
 require_relative 'saves/battery_keeper'

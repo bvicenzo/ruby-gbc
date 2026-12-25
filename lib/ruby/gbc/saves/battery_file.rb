@@ -6,8 +6,8 @@ require 'tempfile'
 module Ruby
   module Gbc
     module Saves
-      # The RAM of a cartridge in a file: its bytes and nothing more, as in other emulators. Those of a cartridge with a
-      # clock have the time after the RAM there, which we do not read yet (docs/architecture.md, Known gaps).
+      # What a battery keeps, in a file, as in other emulators: the bytes of the RAM, and after them those of the clock
+      # when the cartridge has one (`ClockRecord`).
       class BatteryFile
         UNSIGNED_BYTES = 'C*'
         # Of the file that is written before it takes the name of the save.
@@ -22,11 +22,12 @@ module Ruby
           @path = path
         end
 
-        # The bytes, or nil when there is no file yet. Raises InvalidSave when the file does not have `size` bytes, and
-        # when it is a link to nowhere: the save may be on a disk that is not connected.
-        def read(size:)
+        # The bytes, or nil when there is no file yet. `size` is that of the RAM, and `clock_sizes` are those that what
+        # comes after it may have. Raises InvalidSave when the file has another size, and when it is a link to nowhere:
+        # the save may be on a disk that is not connected.
+        def read(size:, clock_sizes: [0])
           contents = File.binread(@path)
-          return contents.bytes if contents.bytesize == size
+          return contents.bytes if clock_sizes.include?(contents.bytesize - size)
 
           wrong_size = "#{@path} is not a save of this game: it has #{contents.bytesize} bytes, " \
                        "and the RAM of the cartridge #{size}"

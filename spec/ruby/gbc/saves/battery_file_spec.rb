@@ -42,6 +42,14 @@ RSpec.describe Ruby::Gbc::Saves::BatteryFile do
       it { expect { file.read(size: 4) }.to raise_error(Ruby::Gbc::Saves::InvalidSave, /5 bytes/) }
     end
 
+    context 'when the file has more than the RAM, and the clock may have as much' do
+      before { File.binwrite('game.sav', 'abcdef') }
+
+      it 'gives it all' do
+        expect(file.read(size: 4, clock_sizes: [0, 2])).to eq([97, 98, 99, 100, 101, 102])
+      end
+    end
+
     context 'when the file has the size of the RAM' do
       before { File.binwrite('game.sav', "\x00\x7F\x80\xFF".b) }
 

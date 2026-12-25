@@ -92,11 +92,14 @@ module Ruby
           battery_keeper&.finish
         end
 
-        # What keeps the RAM of the cartridge in a file, once it has what the file had. Raises Saves::InvalidSave.
-        def battery_keeper_with(path, console)
+        # What keeps the RAM and the clock of the cartridge in a file, once they have what the file had. `time` is what
+        # the clock goes by while the game is closed. Raises Saves::InvalidSave.
+        def battery_keeper_with(path, console, time:)
           file = Saves::BatteryFile.new(path)
+          clock = console.real_time_clock
+          clock_record = clock ? Saves::ClockRecord.new(clock:, time:) : Saves::NoClockRecord
 
-          Saves::BatteryKeeper.new(console:, file:, messages: @errors).tap(&:load)
+          Saves::BatteryKeeper.new(console:, file:, messages: @errors, clock_record:).tap(&:load)
         end
 
         def jit
