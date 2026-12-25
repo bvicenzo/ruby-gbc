@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-require 'ruby/gbc/frontends/frame_digest'
+require 'ruby/gbc/frontends/run_digest'
 
-RSpec.describe Ruby::Gbc::Frontends::FrameDigest do
+RSpec.describe Ruby::Gbc::Frontends::RunDigest do
   describe '#to_s' do
     subject(:digest) { described_class.new }
 
@@ -20,6 +20,12 @@ RSpec.describe Ruby::Gbc::Frontends::FrameDigest do
       [frames[0], changed, frames[2]].each { |frame| other.add(frame) }
 
       expect(other.to_s).not_to eq(digest.to_s)
+    end
+
+    it 'takes samples too, with their sign' do
+      sound = described_class.new.tap { |other| other.add([-2, 1]) }
+
+      expect(sound.to_s).to eq(Digest::SHA256.hexdigest("\xFE\xFF\x01\x00".b))
     end
 
     it 'is another when the frames come in another order' do

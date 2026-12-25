@@ -50,7 +50,7 @@ module Ruby
           when LENGTH then @length.load(value)
           when LEVEL then write_level(value, dot)
           when PERIOD_LOW then write_period_low(value)
-          when CONTROL then write_control(value, dot)
+          else write_control(value, dot)
           end
         end
 

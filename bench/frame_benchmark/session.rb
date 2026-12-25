@@ -14,7 +14,19 @@ module FrameBenchmark
       @workload.play(frontend, configuration)
       frame_seconds = frontend.frame_seconds.last(@workload.measured_frames)
 
-      Measurement.new(workload: @workload.name, configuration:, revision:, frame_seconds:, digest: headless.digest)
+      Measurement.new(
+        workload: @workload.name,
+        configuration:,
+        revision:,
+        frame_seconds:,
+        digest: headless.digest,
+        sound_digest: sound_digest_of(headless)
+      )
     end
+
+    private
+
+    # The emulator may be an old one, to be compared with that of now. Before plan 22 it gave no digest of the sound.
+    def sound_digest_of(headless) = headless.respond_to?(:sound_digest) ? headless.sound_digest : nil
   end
 end

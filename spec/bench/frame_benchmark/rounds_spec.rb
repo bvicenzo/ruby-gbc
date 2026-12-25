@@ -14,20 +14,48 @@ RSpec.describe FrameBenchmark::Rounds do
 
     context 'when the same code drew other pictures' do
       before do
-        with_yjit = FrameBenchmark::Measurement
-          .new(workload: 'a-game', configuration: 'yjit', revision: 'now', frame_seconds: [1.0], digest: 'ab')
+        with_yjit = FrameBenchmark::Measurement.new(
+          workload: 'a-game',
+          configuration: 'yjit',
+          revision: 'now',
+          frame_seconds: [1.0],
+          digest: 'ab',
+          sound_digest: 'ef'
+        )
         allow(process).to receive(:measure).and_return(with_yjit, with_yjit.with(configuration: 'zjit', digest: 'cd'))
       end
 
-      it 'raises OtherPictures, with who drew them' do
+      it 'raises OtherOutput, with who drew them' do
         expect { rounds.measurements }.to raise_error(
-          FrameBenchmark::OtherPictures,
+          FrameBenchmark::OtherOutput,
           'a-game did not always draw the same pictures (now): ab with yjit, and cd with zjit'
         )
       end
     end
 
-    context 'when each code always drew the same pictures' do
+    context 'when the same code made another sound' do
+      before do
+        with_yjit = FrameBenchmark::Measurement.new(
+          workload: 'a-game',
+          configuration: 'yjit',
+          revision: 'now',
+          frame_seconds: [1.0],
+          digest: 'ab',
+          sound_digest: 'ef'
+        )
+        allow(process)
+          .to receive(:measure).and_return(with_yjit, with_yjit.with(configuration: 'zjit', sound_digest: 'cd'))
+      end
+
+      it 'raises OtherOutput, with who made it' do
+        expect { rounds.measurements }.to raise_error(
+          FrameBenchmark::OtherOutput,
+          'a-game did not always make the same sound (now): ef with yjit, and cd with zjit'
+        )
+      end
+    end
+
+    context 'when each code always gave the same' do
       before do
         allow(process).to receive(:measure) do |workload, configuration, revision|
           FrameBenchmark::Measurement.new(
@@ -35,7 +63,8 @@ RSpec.describe FrameBenchmark::Rounds do
             configuration:,
             revision: revision.name,
             frame_seconds: [1.0],
-            digest: "that of #{revision.name}"
+            digest: "that of #{revision.name}",
+            sound_digest: "the other of #{revision.name}"
           )
         end
       end

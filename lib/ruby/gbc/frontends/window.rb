@@ -41,6 +41,8 @@ module Ruby
         def buttons = Keyboard.buttons { |key| ::Raylib.IsKeyDown(::Raylib.const_get(key)) }
 
         # Shows the picture, does what the keys that were pressed ask for, and waits for the time of the next frame.
+        def play(_samples) = nil
+
         def present(frame_buffer)
           obey_keys(frame_buffer)
           draw(frame_buffer)

@@ -88,6 +88,10 @@ RSpec.describe Ruby::Gbc::Console do
         .to eq([0x80, 0xBF, 0xF3, 0xFF, 0xBF, 0x77, 0xF3, 0xF1])
     end
 
+    it 'reaches the wave of the sound' do
+      expect { console.bus.write(0xFF3F, 0xAB) }.to change { console.bus.read(0xFF3F) }.to(0xAB)
+    end
+
     # The bit 4 of DIV is on when it is written, and the note has one tick left:
     # https://gbdev.io/pandocs/Audio_details.html#div-apu
     it 'tells the sound when DIV is written' do

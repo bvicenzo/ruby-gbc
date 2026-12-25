@@ -50,6 +50,12 @@ RSpec.describe Ruby::Gbc::Apu::Wave do
       end
     end
 
+    context 'when the level changes with the converter off' do
+      before { channel.write(described_class::LEVEL, 0b0010_0000, 0) }
+
+      it('gives nothing to the mixer') { expect(mixer).not_to have_received(:play) }
+    end
+
     # The samples of the wave are 15 and 12, and the first one that is read is the second.
     context 'when the level changes during a note' do
       before do

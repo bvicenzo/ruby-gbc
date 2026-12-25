@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 module FrameBenchmark
-  # A frontend that does nothing with the pictures, so that the profile only has the emulator in it, and that starts the
-  # profiler when the warm-up is over.
+  # A frontend that does nothing with the pictures nor with the sound, so that the profile only has the emulator in it,
+  # and that starts the profiler when the warm-up is over.
   class ProfiledFrontend
     def initialize(workload, collector:)
       @workload = workload
@@ -16,6 +16,8 @@ module FrameBenchmark
     def paused? = false
 
     def buttons = @script.buttons_at(@presented)
+
+    def play(_samples) = nil
 
     def present(_frame_buffer)
       @presented += 1

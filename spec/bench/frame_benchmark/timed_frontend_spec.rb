@@ -18,6 +18,19 @@ RSpec.describe FrameBenchmark::TimedFrontend do
       expect(timed_frontend.frame_seconds).to eq([0.5, 0.25])
     end
 
+    # The driver plays the sound first, but that of before plan 22 plays none.
+    it 'takes no time again after the sound of the frame' do
+      2.times { [timed_frontend.buttons, timed_frontend.play([0, 0]), timed_frontend.present([0])] }
+
+      expect(timed_frontend.frame_seconds).to eq([0.5, 0.25])
+    end
+
+    it 'hands the sound to the other frontend' do
+      timed_frontend.buttons
+
+      expect { timed_frontend.play([1, 1]) }.to change(frontend, :sound_digest)
+    end
+
     it 'hands the picture to the other frontend, which says when to stop' do
       expect { 2.times { [timed_frontend.buttons, timed_frontend.present([0])] } }
         .to change(timed_frontend, :closed?).from(false).to(true).and change(timed_frontend, :digest)

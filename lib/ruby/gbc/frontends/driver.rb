@@ -10,6 +10,8 @@ module Ruby
       # - `closed?`: whether to stop, asked before each frame;
       # - `paused?`: whether the console stands still. If so, it is given the same picture again;
       # - `buttons`: those that are held during the next frame, as the number that `Console#buttons=` takes;
+      # - `play(samples)`: takes the sound of the frame that has just ended, 48 000 samples a second, the left and the
+      #   right of each in turns. There is none while it is paused;
       # - `present(frame_buffer)`: takes the picture of the frame that has just ended, which is valid until the next one
       #   ends (docs/architecture.md, Frame buffer contract).
       class Driver
@@ -47,6 +49,7 @@ module Ruby
         def run_frame
           @console.buttons = @frontend.buttons
           @console.run_frame
+          @frontend.play(@console.samples)
           @follower.frame_ended
         end
       end

@@ -24,23 +24,38 @@ RSpec.describe FrameBenchmark::Session do
 
     after { FileUtils.remove_entry(directory) }
 
-    it 'gives the time of the frames that come after the warm-up, and the digest of the pictures of all of them' do
-      headless = Ruby::Gbc::Frontends::Headless.new(frames: 63, script: Ruby::Gbc::Joypad::Script.new([]))
-      workload.play(headless, 'yjit')
+    context 'when the emulator is that of now' do
+      it 'gives the time of the frames that come after the warm-up, and the digests of all of them' do
+        headless = Ruby::Gbc::Frontends::Headless.new(frames: 63, script: Ruby::Gbc::Joypad::Script.new([]))
+        workload.play(headless, 'yjit')
 
-      expect(session.measure('yjit', revision: 'now')).to have_attributes(
-        workload: 'a-game',
-        configuration: 'yjit',
-        revision: 'now',
-        frame_seconds: [123, 125],
-        digest: headless.digest
-      )
+        expect(session.measure('yjit', revision: 'now')).to have_attributes(
+          workload: 'a-game',
+          configuration: 'yjit',
+          revision: 'now',
+          frame_seconds: [123, 125],
+          digest: headless.digest,
+          sound_digest: headless.sound_digest
+        )
+      end
+
+      it 'starts the JIT of the configuration, once' do
+        session.measure('yjit', revision: 'now')
+
+        expect(BenchmarkTools::Configuration).to have_received(:start_jit).with('yjit').once
+      end
     end
 
-    it 'starts the JIT of the configuration, once' do
-      session.measure('yjit', revision: 'now')
+    # That of before plan 22, when `bench:compare` measures it.
+    context 'when the emulator gives no digest of the sound' do
+      let(:old_frontend) { instance_double(Ruby::Gbc::Frontends::Headless, digest: 'ab') }
 
-      expect(BenchmarkTools::Configuration).to have_received(:start_jit).with('yjit').once
+      before do
+        allow(Ruby::Gbc::Frontends::Headless).to receive(:new).and_return(old_frontend)
+        allow(old_frontend).to receive(:closed?).and_return(true)
+      end
+
+      it('has none') { expect(session.measure('yjit', revision: 'before').sound_digest).to be_nil }
     end
   end
 end

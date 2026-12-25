@@ -36,10 +36,22 @@ RSpec.describe Ruby::Gbc::Frontends::Headless do
     subject(:frontend) { described_class.new(frames: 2, script: Ruby::Gbc::Joypad::Script.new([])) }
 
     it 'is that of all the pictures' do
-      digest = Ruby::Gbc::Frontends::FrameDigest.new
+      digest = Ruby::Gbc::Frontends::RunDigest.new
       [[1], [2]].each { |frame| [digest.method(:add), frontend.method(:present)].each { it.call(frame) } }
 
       expect(frontend.digest).to eq(digest.to_s)
+    end
+  end
+
+  describe '#sound_digest' do
+    subject(:frontend) { described_class.new(frames: 2, script: Ruby::Gbc::Joypad::Script.new([])) }
+
+    it 'is that of all the samples, and has nothing of the pictures' do
+      digest = Ruby::Gbc::Frontends::RunDigest.new
+      [[1, -1], [2, 2]].each { |samples| [digest.method(:add), frontend.method(:play)].each { it.call(samples) } }
+      frontend.present([3])
+
+      expect(frontend.sound_digest).to eq(digest.to_s)
     end
   end
 end

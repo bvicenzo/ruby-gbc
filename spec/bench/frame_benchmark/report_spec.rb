@@ -15,21 +15,22 @@ RSpec.describe FrameBenchmark::Report do
             configuration: 'yjit',
             revision: 'now',
             frame_seconds: [seconds, seconds],
-            digest: 'abcdef0123456789'
+            digest: 'abcdef0123456789',
+            sound_digest: '0123456789abcdef'
           )
         ]
       end
     end
 
-    it 'has the speed, how much of the real console that is, the slowest frames and the start of the digest' do
+    it 'has the speed, how much of the real console that is, the slowest frames and the start of the digests' do
       expect(report.to_markdown).to eq(<<~MARKDOWN)
         ### Frames
 
         Ruby on a machine
 
-        | Workload | Configuration | Frames a second | Real time | Spread | 99% of the frames within | Digest |
-        |---|---|---:|---:|---:|---:|---|
-        | a-game | yjit | 113.5 | 190% | 5.3% | 8.8 ms | `abcdef012345` |
+        | Workload | Configuration | Frames a second | Real time | Spread | 99% of the frames within | Pictures | Sound |
+        |---|---|---:|---:|---:|---:|---|---|
+        | a-game | yjit | 113.5 | 190% | 5.3% | 8.8 ms | `abcdef012345` | `0123456789ab` |
       MARKDOWN
     end
   end

@@ -240,7 +240,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
 
     # The window has specs of its own (spec/ruby/gbc/frontends/window_spec.rb).
     context 'when it is asked to play in a window' do
-      let(:window) { instance_double(Ruby::Gbc::Frontends::Window, buttons: 0, paused?: false, close: nil) }
+      let(:window) { instance_double(Ruby::Gbc::Frontends::Window, buttons: 0, paused?: false, play: nil, close: nil) }
 
       before do
         allow(window).to receive(:closed?).and_return(false, true)
@@ -388,7 +388,9 @@ RSpec.describe Ruby::Gbc::CommandLine do
     # times that the game was played.
     context 'when it plays a game with a battery in a window' do
       let(:arguments) { %w[game.gb] }
-      let(:window) { instance_double(Ruby::Gbc::Frontends::Window, buttons: 0, paused?: false, close: nil, present: nil) }
+      let(:window) do
+        instance_double(Ruby::Gbc::Frontends::Window, buttons: 0, paused?: false, play: nil, present: nil, close: nil)
+      end
       let(:save) { File.expand_path('data/ruby-gbc/saves/game.sav') }
 
       before do
@@ -544,7 +546,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
 
       it 'plays a second, and saves nothing', :aggregate_failures do
         expect(command_line.call).to eq(0)
-        expect(output.string).to match(/\Aframes: 60, digest: \h{64}\n\z/)
+        expect(output.string).to match(/\Aframes: 60\npictures: \h{64}\nsound: \h{64}\n\z/)
         expect(Dir.children('.')).to eq(['game.gb'])
       end
     end
@@ -560,17 +562,19 @@ RSpec.describe Ruby::Gbc::CommandLine do
         File.write('buttons.yml', '- { frame: 2, held: [b] }')
       end
 
-      it 'plays the frames with the buttons, and prints their digest', :aggregate_failures do
-        digest = Ruby::Gbc::Frontends::FrameDigest.new
+      it 'plays the frames with the buttons, and prints the digests of both outputs', :aggregate_failures do
+        pictures = Ruby::Gbc::Frontends::RunDigest.new
+        sound = Ruby::Gbc::Frontends::RunDigest.new
         console = Ruby::Gbc::Console.new(cartridge: Ruby::Gbc::Cartridge::Loader.from_bytes(image))
         [0, 0, *([Ruby::Gbc::Joypad::B] * 8)].each do |buttons|
           console.buttons = buttons
           console.run_frame
-          digest.add(console.frame_buffer)
+          pictures.add(console.frame_buffer)
+          sound.add(console.samples)
         end
 
         expect(command_line.call).to eq(0)
-        expect(output.string).to eq("frames: 10, digest: #{digest}\n")
+        expect(output.string).to eq("frames: 10\npictures: #{pictures}\nsound: #{sound}\n")
       end
 
       it 'saves the last picture, in a folder that it creates' do
@@ -593,8 +597,8 @@ RSpec.describe Ruby::Gbc::CommandLine do
 
       let(:program) { File.expand_path('../../../exe/ruby-gbc', __dir__) }
 
-      it 'prints the same digest with a JIT and with none', :aggregate_failures do
-        expect(lines.map(&:first).uniq).to contain_exactly(/\Aframes: 90, digest: \h{64}\n\z/)
+      it 'prints the same digests with a JIT and with none', :aggregate_failures do
+        expect(lines.map(&:first).uniq).to contain_exactly(/\Aframes: 90\npictures: \h{64}\nsound: \h{64}\n\z/)
         expect(lines.map { |_line, status| status.exitstatus }).to eq([0, 0])
       end
     end

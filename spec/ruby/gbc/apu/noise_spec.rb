@@ -31,6 +31,13 @@ RSpec.describe Ruby::Gbc::Apu::Noise do
       end
     end
 
+    # It is the only register that this channel does not have.
+    context 'when it goes to the first register' do
+      before { channel.write(0, 0xFF, 0) }
+
+      it('changes nothing') { expect(channel).not_to be_on }
+    end
+
     context 'when the length is written' do
       before do
         channel.write(described_class::LENGTH, 0b1111_1111, 0)

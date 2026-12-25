@@ -12,7 +12,7 @@ RSpec.describe FrameBenchmark::MeasuringProcess do
 
     before do
       allow(process).to receive(:last_line).with('yjit', 'a-game', 'before', '/elsewhere').and_return(<<~JSON)
-        {"workload":"a-game","configuration":"yjit","revision":"before","frame_seconds":[0.5],"digest":"ab"}
+        {"workload":"a-game","configuration":"yjit","revision":"before","frame_seconds":[0.5],"digest":"ab","sound_digest":"ef"}
       JSON
     end
 

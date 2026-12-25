@@ -17,7 +17,7 @@ module FrameBenchmark
   class UnknownWorkload < BenchmarkTools::Error; end
 
   # The same code drew other pictures, so its speeds do not compare.
-  class OtherPictures < BenchmarkTools::Error; end
+  class OtherOutput < BenchmarkTools::Error; end
 
   # Loads the emulator of the repository, or of the copy of it, that is in a folder. The commits from before there was a
   # driver cannot play a game.

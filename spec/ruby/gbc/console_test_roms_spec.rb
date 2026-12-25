@@ -11,6 +11,17 @@ RSpec.describe Ruby::Gbc::Console do
     end
 
     context(
+      'when it runs the ROM boot_hwio-dmgABCmgb of Mooneye',
+      test_rom: 'mooneye-test-suite/acceptance/boot_hwio-dmgABCmgb.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/acceptance/boot_hwio-dmgABCmgb.gb'))
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
       'when it runs the ROM bits/unused_hwio-GS of Mooneye',
       test_rom: 'mooneye-test-suite/acceptance/bits/unused_hwio-GS.gb'
     ) do
@@ -897,6 +908,33 @@ RSpec.describe Ruby::Gbc::Console do
     end
 
     context(
+      'when it runs the ROM dmg_sound 01-registers of Blargg',
+      test_rom: 'blargg/dmg_sound/rom_singles/01-registers.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('blargg/dmg_sound/rom_singles/01-registers.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM dmg_sound 02-len ctr of Blargg',
+      test_rom: 'blargg/dmg_sound/rom_singles/02-len ctr.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('blargg/dmg_sound/rom_singles/02-len ctr.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM dmg_sound 03-trigger of Blargg',
+      test_rom: 'blargg/dmg_sound/rom_singles/03-trigger.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('blargg/dmg_sound/rom_singles/03-trigger.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
       'when it runs the ROM dmg_sound 04-sweep of Blargg',
       test_rom: 'blargg/dmg_sound/rom_singles/04-sweep.gb'
     ) do
@@ -931,6 +969,66 @@ RSpec.describe Ruby::Gbc::Console do
 
       it { expect(run.result).to be_passed }
     end
+
+    context(
+      'when it runs the ROM dmg_sound 08-len ctr during power of Blargg',
+      test_rom: 'blargg/dmg_sound/rom_singles/08-len ctr during power.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('blargg/dmg_sound/rom_singles/08-len ctr during power.gb'))
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM dmg_sound 09-wave read while on of Blargg',
+      test_rom: 'blargg/dmg_sound/rom_singles/09-wave read while on.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('blargg/dmg_sound/rom_singles/09-wave read while on.gb'))
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM dmg_sound 10-wave trigger while on of Blargg',
+      test_rom: 'blargg/dmg_sound/rom_singles/10-wave trigger while on.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('blargg/dmg_sound/rom_singles/10-wave trigger while on.gb'))
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM dmg_sound 11-regs after power of Blargg',
+      test_rom: 'blargg/dmg_sound/rom_singles/11-regs after power.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('blargg/dmg_sound/rom_singles/11-regs after power.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM dmg_sound 12-wave write while on of Blargg',
+      test_rom: 'blargg/dmg_sound/rom_singles/12-wave write while on.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('blargg/dmg_sound/rom_singles/12-wave write while on.gb'))
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
+    # The twelve of them in one, which goes from one to the next by itself.
+    context 'when it runs the ROM dmg_sound of Blargg', :slow, test_rom: 'blargg/dmg_sound/dmg_sound.gb' do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('blargg/dmg_sound/dmg_sound.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
   end
 
   # What the screen shows, or whether there is a sound, after some frames, as the names of the files have it.
@@ -958,6 +1056,26 @@ RSpec.describe Ruby::Gbc::Console do
       subject(:family) { TestRoms::RomFamily.new('gambatte/sound/ch2_*_dmg08_{cgb04c_out,out}*.gbc') }
 
       it { expect(family).to have_attributes(size: 44, wrong_answers: {}) }
+    end
+
+    context(
+      'when it runs the ROMs of Gambatte about the third channel',
+      :slow,
+      test_rom: 'gambatte/sound/ch3_reset_nr4init_freq7fd_read_ff30_1_dmg08_cgb04c_out10.gbc'
+    ) do
+      subject(:family) { TestRoms::RomFamily.new('gambatte/sound/ch3_*_dmg08_{cgb04c_out,out}*.gbc') }
+
+      it { expect(family).to have_attributes(size: 20, wrong_answers: {}) }
+    end
+
+    context(
+      'when it runs the ROMs of Gambatte about the fourth channel',
+      :slow,
+      test_rom: 'gambatte/sound/ch4_late_div_write_nr52_1a_dmg08_cgb04c_outF8.gbc'
+    ) do
+      subject(:family) { TestRoms::RomFamily.new('gambatte/sound/ch4_*_dmg08_{cgb04c_out,out}*.gbc') }
+
+      it { expect(family).to have_attributes(size: 6, wrong_answers: {}) }
     end
   end
 

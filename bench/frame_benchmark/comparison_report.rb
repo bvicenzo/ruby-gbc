@@ -4,8 +4,8 @@ module FrameBenchmark
   # A section of docs/benchmarks.md that compares the code of now with that of before.
   class ComparisonReport
     HEADER = <<~MARKDOWN
-      | Workload | Configuration | Frames a second | 99% of the frames within | Change | By round | Pictures |
-      |---|---|---:|---:|---:|---|---|
+      | Workload | Configuration | Frames a second | 99% of the frames within | Change | By round | Pictures | Sound |
+      |---|---|---:|---:|---:|---|---|---|
     MARKDOWN
 
     # `rounds` has a list of measurements for each round, with both revisions in it.
@@ -23,7 +23,7 @@ module FrameBenchmark
       @rounds.flatten.group_by { [it.workload, it.configuration] }.map do |names, measurements|
         before, now = measurements.partition { |measurement| measurement.revision == Revision::BEFORE }
 
-        "| #{[*names, *numbers(before, now), *changes(before, now), pictures(before, now)].join(' | ')} |\n"
+        "| #{[*names, *numbers(before, now), *changes(before, now), *outputs(before, now)].join(' | ')} |\n"
       end
     end
 
@@ -45,8 +45,16 @@ module FrameBenchmark
       [signed(BenchmarkTools::Statistics.median(changes)), changes.map { |change| signed(change) }.join(', ')]
     end
 
-    # A fidelity fix changes them on purpose, and an optimisation never does.
-    def pictures(before, now) = before.first.digest == now.first.digest ? 'the same' : '**others**'
+    # Whether the pictures and the sound are the same. A fidelity fix changes them on purpose, and an optimisation never
+    # does.
+    def outputs(before, now)
+      %i[digest sound_digest].map do |digest|
+        digests = [before, now].map { |measurements| measurements.first.public_send(digest) }
+        next 'not known' if digests.any?(&:nil?)
+
+        digests.uniq.one? ? 'the same' : '**others**'
+      end
+    end
 
     def signed(percentage) = format('%+.1f%%', percentage)
   end

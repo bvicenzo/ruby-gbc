@@ -10,8 +10,8 @@ module FrameBenchmark
     MILLISECONDS = 1_000
 
     HEADER = <<~MARKDOWN
-      | Workload | Configuration | Frames a second | Real time | Spread | 99% of the frames within | Digest |
-      |---|---|---:|---:|---:|---:|---|
+      | Workload | Configuration | Frames a second | Real time | Spread | 99% of the frames within | Pictures | Sound |
+      |---|---|---:|---:|---:|---:|---|---|
     MARKDOWN
 
     # `rounds` has a list of measurements for each round.
@@ -27,8 +27,12 @@ module FrameBenchmark
 
     def rows
       @rounds.flatten.group_by { [it.workload, it.configuration] }.map do |names, measurements|
-        "| #{[*names, *numbers(measurements), "`#{measurements.first.digest[...SHOWN_DIGITS]}`"].join(' | ')} |\n"
+        "| #{[*names, *numbers(measurements), *digests(measurements.first)].join(' | ')} |\n"
       end
+    end
+
+    def digests(measurement)
+      [measurement.digest, measurement.sound_digest].map { |digest| "`#{digest[...SHOWN_DIGITS]}`" }
     end
 
     def numbers(measurements)

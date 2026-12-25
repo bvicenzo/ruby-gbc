@@ -8,7 +8,7 @@ require_relative 'command'
 module Ruby
   module Gbc
     class CommandLine
-      # `ruby-gbc run`: plays a ROM with no window, and prints the digest of its pictures.
+      # `ruby-gbc run`: plays a ROM with no window, and prints the digests of its pictures and of its sound.
       class Run < Command
         # A second of the game.
         DEFAULT_FRAMES = 60
@@ -16,7 +16,8 @@ module Ruby
         BANNER = <<~TEXT
           Usage: ruby-gbc run ROM [options]
 
-          Plays a ROM with no window, and prints a digest: the fingerprint of all its pictures.
+          Plays a ROM with no window, and prints two digests: the fingerprints of all its pictures
+          and of all its sound.
         TEXT
         FRAMES_HELP = ["how many frames to play; #{DEFAULT_FRAMES}, a second, if nobody says"].freeze
         # OptionParser takes a line that starts with a dash for one more option, so the example starts with spaces.
@@ -61,7 +62,7 @@ module Ruby
           battery_keeper = battery_keeper_with(@save_path, game) if @save_path
           make_room_for_picture if @picture_path
           drive(game, frontend:, jit: chosen_jit, battery_keeper:)
-          @output.puts "frames: #{@frames}, digest: #{frontend.digest}"
+          @output.puts "frames: #{@frames}", "pictures: #{frontend.digest}", "sound: #{frontend.sound_digest}"
           save_picture(frontend.last_frame) if @picture_path
         end
 

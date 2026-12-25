@@ -15,7 +15,8 @@ RSpec.describe FrameBenchmark::ComparisonReport do
             configuration: 'yjit',
             revision: 'before',
             frame_seconds: [before_seconds],
-            digest: 'ab'
+            digest: 'ab',
+            sound_digest: 'ef'
           )
           [before.with(revision: 'now', frame_seconds: [now_seconds]), before]
         end
@@ -27,21 +28,60 @@ RSpec.describe FrameBenchmark::ComparisonReport do
 
           Ruby on a machine
 
-          | Workload | Configuration | Frames a second | 99% of the frames within | Change | By round | Pictures |
-          |---|---|---:|---:|---:|---|---|
-          | a-game | yjit | 100.0 → 100.0 | 10.0 → 10.0 ms | +25.0% | +25.0%, +0.0%, +100.0% | the same |
+          | Workload | Configuration | Frames a second | 99% of the frames within | Change | By round | Pictures | Sound |
+          |---|---|---:|---:|---:|---|---|---|
+          | a-game | yjit | 100.0 → 100.0 | 10.0 → 10.0 ms | +25.0% | +25.0%, +0.0%, +100.0% | the same | the same |
         MARKDOWN
       end
     end
 
     context 'when the pictures are others' do
       let(:rounds) do
-        before = FrameBenchmark::Measurement
-          .new(workload: 'a-game', configuration: 'yjit', revision: 'before', frame_seconds: [1.0], digest: 'ab')
+        before = FrameBenchmark::Measurement.new(
+          workload: 'a-game',
+          configuration: 'yjit',
+          revision: 'before',
+          frame_seconds: [1.0],
+          digest: 'ab',
+          sound_digest: 'ef'
+        )
         [[before, before.with(revision: 'now', digest: 'cd')]]
       end
 
-      it('says so') { expect(report.to_markdown.lines.last).to end_with("| +0.0% | +0.0% | **others** |\n") }
+      it('says so') { expect(report.to_markdown.lines.last).to end_with("| **others** | the same |\n") }
+    end
+
+    context 'when the sound is another' do
+      let(:rounds) do
+        before = FrameBenchmark::Measurement.new(
+          workload: 'a-game',
+          configuration: 'yjit',
+          revision: 'before',
+          frame_seconds: [1.0],
+          digest: 'ab',
+          sound_digest: 'ef'
+        )
+        [[before, before.with(revision: 'now', sound_digest: 'cd')]]
+      end
+
+      it('says so') { expect(report.to_markdown.lines.last).to end_with("| the same | **others** |\n") }
+    end
+
+    # The code of before plan 22 gives no digest of it.
+    context 'when the sound of before is not known' do
+      let(:rounds) do
+        before = FrameBenchmark::Measurement.new(
+          workload: 'a-game',
+          configuration: 'yjit',
+          revision: 'before',
+          frame_seconds: [1.0],
+          digest: 'ab',
+          sound_digest: nil
+        )
+        [[before, before.with(revision: 'now', sound_digest: 'cd')]]
+      end
+
+      it('says so') { expect(report.to_markdown.lines.last).to end_with("| the same | not known |\n") }
     end
   end
 end

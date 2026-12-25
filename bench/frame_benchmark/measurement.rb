@@ -3,10 +3,10 @@
 require 'json'
 
 module FrameBenchmark
-  Measurement = Data.define(:workload, :configuration, :revision, :frame_seconds, :digest)
+  Measurement = Data.define(:workload, :configuration, :revision, :frame_seconds, :digest, :sound_digest)
 
-  # What one process measured: the time of each frame after the warm-up, and the digest of the pictures of the whole run.
-  # It goes to the process that writes the table as a line of JSON.
+  # What one process measured: the time of each frame after the warm-up, and the digests of the pictures and of the
+  # sound of the whole run. It goes to the process that writes the table as a line of JSON.
   class Measurement
     # The sound needs all the frames in time, and not only the mean. One in a hundred may be late for reasons of the
     # computer.

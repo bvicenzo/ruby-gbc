@@ -10,7 +10,13 @@ RSpec.describe Ruby::Gbc::Frontends::Driver do
     subject(:driver) { described_class.new(console:, frontend:, jit:) }
 
     let(:console) do
-      instance_double(Ruby::Gbc::Console, 'buttons=': nil, run_frame: nil, frame_buffer: :the_picture)
+      instance_double(
+        Ruby::Gbc::Console,
+        'buttons=': nil,
+        run_frame: nil,
+        frame_buffer: :the_picture,
+        samples: :the_sound
+      )
     end
     let(:jit) { instance_double(Ruby::Gbc::Frontends::Jit, start: nil) }
 
@@ -25,21 +31,22 @@ RSpec.describe Ruby::Gbc::Frontends::Driver do
     end
 
     context 'when the frontend closes after one frame' do
-      let(:frontend) { instance_double(Ruby::Gbc::Frontends::Headless, buttons: 0b1000, present: nil, paused?: false) }
+      let(:frontend) { instance_double(Ruby::Gbc::Frontends::Headless, buttons: 0b1000, play: nil, present: nil, paused?: false) }
 
       before { allow(frontend).to receive(:closed?).and_return(false, true) }
 
-      it 'gives it the buttons, runs the frame, and hands its picture over', :aggregate_failures do
+      it 'gives it the buttons, runs the frame, and hands its sound and its picture over', :aggregate_failures do
         driver.run
 
         expect(console).to have_received(:buttons=).with(0b1000).ordered
         expect(console).to have_received(:run_frame).once.ordered
+        expect(frontend).to have_received(:play).with(:the_sound).once.ordered
         expect(frontend).to have_received(:present).with(:the_picture).once.ordered
       end
     end
 
     context 'when the buttons change from one frame to the next' do
-      let(:frontend) { instance_double(Ruby::Gbc::Frontends::Headless, present: nil, paused?: false) }
+      let(:frontend) { instance_double(Ruby::Gbc::Frontends::Headless, play: nil, present: nil, paused?: false) }
 
       before do
         allow(frontend).to receive(:closed?).and_return(false, false, true)
@@ -55,14 +62,15 @@ RSpec.describe Ruby::Gbc::Frontends::Driver do
     end
 
     context 'when the frontend is paused' do
-      let(:frontend) { instance_double(Ruby::Gbc::Frontends::Headless, present: nil, paused?: true) }
+      let(:frontend) { instance_double(Ruby::Gbc::Frontends::Headless, play: nil, present: nil, paused?: true) }
 
       before { allow(frontend).to receive(:closed?).and_return(false, false, true) }
 
-      it 'hands the same picture over, and runs nothing', :aggregate_failures do
+      it 'hands the same picture over, runs nothing and plays nothing', :aggregate_failures do
         driver.run
 
         expect(console).not_to have_received(:run_frame)
+        expect(frontend).not_to have_received(:play)
         expect(frontend).to have_received(:present).with(:the_picture).twice
       end
     end
@@ -70,7 +78,7 @@ RSpec.describe Ruby::Gbc::Frontends::Driver do
     context 'when somebody follows the run' do
       subject(:followed_driver) { described_class.new(console:, frontend:, jit:, follower:) }
 
-      let(:frontend) { instance_double(Ruby::Gbc::Frontends::Headless, buttons: 0, present: nil) }
+      let(:frontend) { instance_double(Ruby::Gbc::Frontends::Headless, buttons: 0, play: nil, present: nil) }
       let(:follower) { instance_double(Ruby::Gbc::Saves::BatteryKeeper, frame_ended: nil) }
 
       before do
@@ -88,7 +96,7 @@ RSpec.describe Ruby::Gbc::Frontends::Driver do
 
     # A pause counts for nothing: neither to start the JIT before its time, nor to miss it.
     context 'when the frontend is paused between two frames, and closes before the frame 61' do
-      let(:frontend) { instance_double(Ruby::Gbc::Frontends::Headless, buttons: 0, present: nil) }
+      let(:frontend) { instance_double(Ruby::Gbc::Frontends::Headless, buttons: 0, play: nil, present: nil) }
 
       before do
         allow(frontend).to receive(:closed?).and_return(*Array.new(70, false), true)
@@ -104,7 +112,7 @@ RSpec.describe Ruby::Gbc::Frontends::Driver do
     end
 
     context 'when the frontend is paused as the frame 61 comes, and then goes on' do
-      let(:frontend) { instance_double(Ruby::Gbc::Frontends::Headless, buttons: 0, present: nil) }
+      let(:frontend) { instance_double(Ruby::Gbc::Frontends::Headless, buttons: 0, play: nil, present: nil) }
 
       before do
         allow(frontend).to receive(:closed?).and_return(*Array.new(71, false), true)
@@ -122,7 +130,7 @@ RSpec.describe Ruby::Gbc::Frontends::Driver do
     context 'when the run has 60 frames' do
       let(:frontend) { Ruby::Gbc::Frontends::Headless.new(frames: 60, script: Ruby::Gbc::Joypad::Script.new([])) }
 
-      before { allow(console).to receive(:frame_buffer).and_return([]) }
+      before { allow(console).to receive_messages(frame_buffer: [], samples: []) }
 
       it 'never starts the JIT' do
         driver.run
@@ -134,7 +142,7 @@ RSpec.describe Ruby::Gbc::Frontends::Driver do
     context 'when the run is longer than 60 frames' do
       let(:frontend) { Ruby::Gbc::Frontends::Headless.new(frames: 61, script: Ruby::Gbc::Joypad::Script.new([])) }
 
-      before { allow(console).to receive(:frame_buffer).and_return([]) }
+      before { allow(console).to receive_messages(frame_buffer: [], samples: []) }
 
       it 'starts the JIT once' do
         driver.run
