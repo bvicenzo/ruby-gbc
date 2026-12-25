@@ -1074,6 +1074,41 @@ RSpec.describe Ruby::Gbc::Console do
 
       it { expect(family).to have_attributes(size: 5, failures: {}) }
     end
+
+    # Those whose names have a revision that is ours, and a change of speed or what it is measured with. The others of
+    # the suite are known gaps (docs/test-roms.md).
+    context(
+      'when it runs the ROMs of AGE that change the speed of the Color',
+      :slow,
+      test_rom: 'age-test-roms/speed-switch/spsw-div-cgbBCE.gb'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new(
+          'age-test-roms/speed-switch/spsw-{div,mode0,stop-prefetch}-cgbBCE.gb',
+          'age-test-roms/speed-switch/spsw-tima-cgbBC.gb',
+          'age-test-roms/stat-mode*/*-ds-cgbBCE.gb',
+          'age-test-roms/{oam,vram}/*-{cgbBCE,dmgC-cgbBC}.gb',
+          limit_in_frames: 600,
+          model_name: 'cgb'
+        )
+      end
+
+      it { expect(family).to have_attributes(size: 10, failures: {}) }
+    end
+
+    # It doubles the speed by itself on the Color.
+    context(
+      'when it runs the ROM cpu_instrs of Blargg on the Color',
+      :slow,
+      test_rom: 'blargg/cpu_instrs/cpu_instrs.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun
+          .from_file(test_rom_path('blargg/cpu_instrs/cpu_instrs.gb'), limit_in_frames: 3600, model_name: 'cgb')
+      end
+
+      it { expect(run.result).to be_passed }
+    end
   end
 
   # What the screen shows, or whether there is a sound, after some frames, as the names of the files have it.
@@ -1581,6 +1616,78 @@ RSpec.describe Ruby::Gbc::Console do
       end
 
       it { expect(family).to have_attributes(size: 135, wrong_answers: {}) }
+    end
+
+    # They measure how long the CPU takes to answer an interrupt, at both speeds.
+    context(
+      'when it runs the ROM interrupt_time of Blargg on the Color',
+      test_rom: 'blargg/interrupt_time/interrupt_time.gb'
+    ) do
+      subject(:comparison) do
+        TestRoms::PictureComparison
+          .of(test_rom_path('blargg/interrupt_time/interrupt_time.gb'), model_name: 'cgb')
+      end
+
+      it { expect(comparison.difference).to be_nil }
+    end
+
+    # Without those that play the first two channels, some of which are known gaps (docs/test-roms.md).
+    context(
+      'when it runs the ROMs of Gambatte that change the speed',
+      :slow,
+      test_rom: 'gambatte/speedchange/speedchange_div_1_cgb04c_out00.gbc'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new(
+          'gambatte/speedchange/speedchange*{_div,_tima,m3stat,key1}*cgb04c_out*.gbc',
+          'gambatte/speedchange/key1*cgb04c_out*.gbc',
+          model_name: 'cgb'
+        )
+      end
+
+      it { expect(family).to have_attributes(size: 163, wrong_answers: {}) }
+    end
+
+    context(
+      'when it runs the ROMs of Gambatte about LY and STAT at double speed',
+      :slow,
+      test_rom: 'gambatte/ly0/lycint152_ly0stat_ds_1_cgb04c_outC1.gbc'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new(
+          'gambatte/{enable_display,halt,ly0,lyc153int_m2irq,m0int_m0stat}/**/*_ds_[0-9]_*cgb04c_out*.gbc',
+          'gambatte/{m2int_m2irq,m2int_m2stat,m2int_m3stat,vramw_m3end}/**/*_ds_[0-9]_*cgb04c_out*.gbc',
+          model_name: 'cgb'
+        )
+      end
+
+      it { expect(family).to have_attributes(size: 130, wrong_answers: {}) }
+    end
+
+    context(
+      'when it runs the ROMs of Gambatte about the objects at double speed',
+      :slow,
+      test_rom: 'gambatte/sprites/10spritesprline_1xposa0_m3stat_ds_1_cgb04c_out3.gbc'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new('gambatte/sprites/**/*_ds_[0-9]_*cgb04c_out*.gbc', model_name: 'cgb')
+      end
+
+      it { expect(family).to have_attributes(size: 309, wrong_answers: {}) }
+    end
+
+    # Without those that read back what a push left past OAM or in IF, which is as in the revision C of the CPU.
+    context(
+      'when it runs the ROMs of Gambatte about the conflicts of the OAM DMA on the Color',
+      :slow,
+      test_rom: 'gambatte/oamdma/oamdma_src0000_busypop7FFF_dmg08_cgb04c_out657665AA.gbc'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily
+          .new('gambatte/oamdma/oamdma_src*_busy{[^p],p[^u],push[^F]}*cgb04c_out*.gbc', model_name: 'cgb')
+      end
+
+      it { expect(family).to have_attributes(size: 293, wrong_answers: {}) }
     end
   end
 end
