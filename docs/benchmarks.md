@@ -670,3 +670,22 @@ It may be about 1% slower; the others did not change.
 Pokémon Crystal is not one of these workloads, because it waits for plans 28 to 30. Tried by hand, from its frame 900 to
 the 2100, with YJIT: 500 frames a second, 8 times the speed of the console. It was 600 with plan 25, which drew it in
 greys, with neither the attributes of the tiles nor the palettes.
+
+### Frames, the double speed against plan 27
+
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 1.60 at the start; rounds: 5
+
+| Workload | Configuration | Frames a second | 99% of the frames within | Change | By round | Pictures | Sound |
+|---|---|---:|---:|---:|---|---|---|
+| fairylake | yjit | 1373.7 → 1382.5 | 1.1 → 1.0 ms | +5.0% | -24.9%, +5.0%, +9.0%, +37.5%, -6.1% | the same | the same |
+| pokemon-red | yjit | 903.0 → 972.8 | 2.0 → 1.7 ms | +3.4% | +8.9%, -27.1%, -1.6%, +3.4%, +74.4% | the same | the same |
+| king-of-fighters-95 | yjit | 355.9 → 371.2 | 4.4 → 5.1 ms | +10.6% | -36.3%, -41.5%, +10.6%, +62.8%, +19.5% | the same | the same |
+| king-of-fighters-96 | yjit | 340.8 → 356.7 | 5.9 → 4.3 ms | +17.4% | -24.7%, -23.4%, +17.4%, +66.6%, +23.5% | the same | the same |
+
+The machine was hot, and the desktop was busy, so these rounds say nothing but that the digests are equal. What such
+noise cannot improve is the best of many runs. Of 9 short ones each, in turns, the best were 558 → 564 frames a second
+in `pokemon-red`, and 655 → 647 in `king-of-fighters-95`: the games of the original did not change.
+
+**What double speed costs.** The same program of the Color, a loop that never rests, takes 1.16 ms a frame at normal
+speed and 1.96 ms at double speed, with YJIT, on the same busy machine: 69% more, for twice as many instructions.
+Drawing and the sound cost the same in both. That is still 509 frames a second, 8.5 times the speed of the console.
