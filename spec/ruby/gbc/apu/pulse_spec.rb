@@ -400,6 +400,20 @@ RSpec.describe Ruby::Gbc::Apu::Pulse do
       end
     end
 
+    context 'when the note ends right before the volume moves' do
+      before do
+        channel.write(described_class::LENGTH, 63, 0)
+        channel.write(described_class::CONTROL, 0xC7, 0)
+        channel.tap(&:count_envelope).tap(&:prepare_envelope).tick_length(12)
+      end
+
+      it 'plays nothing' do
+        channel.move_envelope(13)
+
+        expect(mixer).not_to have_received(:play).with(0, anything, 13)
+      end
+    end
+
     context 'when a note plays' do
       before do
         channel.write(described_class::LENGTH, 0b1100_0000, 0)
