@@ -24,6 +24,28 @@ RSpec.describe Ruby::Gbc::Cgb do
     end
   end
 
+  # Gambatte's `ch1_init_pos_*` say where the wave is, on a Color of revision C.
+  describe '.sound_after_boot' do
+    let(:apu) { described_class.sound_after_boot(clock:, system_counter:) }
+
+    let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 0) }
+    let(:system_counter) { Ruby::Gbc::SystemCounter.new(clock:) }
+
+    # https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers
+    it 'leaves the first channel on, and silent', :aggregate_failures do
+      expect(apu.read(0xFF26)).to eq(0xF1)
+      expect(apu.level_of(0)).to eq(0)
+    end
+
+    # The third channel, which the DMG would not let a program read during a note.
+    it 'has the channels of the Color' do
+      { 0xFF30 => 0x12, 0xFF31 => 0x12, 0xFF1A => 0x80, 0xFF1E => 0x87 }
+        .each { |address, value| apu.write(address, value) }
+
+      expect(apu.read(0xFF35)).to eq(0x12)
+    end
+  end
+
   # What each reads after $00 and after $FF are written, as in Mooneye's `bits/unused_hwio-C`
   # (https://github.com/Gekkio/mooneye-test-suite/blob/main/misc/bits/unused_hwio-C.s), but in CGB Mode.
   describe '.own_registers' do

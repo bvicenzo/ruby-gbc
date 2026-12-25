@@ -11,13 +11,13 @@ module Ruby
         def write(register, value, dot)
           return super unless register == SWEEP
 
-          @sweep.write(value, @period, dot) { |period| slide(period, dot) }
+          @sweep.write(value, @period, dot) { |period| change_period(period, dot) }
           turn_off(dot) if @sweep.overflowed?
         end
 
         # The sequencer is heard a machine cycle after its step, as programs are.
         def tick_sweep(dot)
-          @sweep.tick(@period, dot - @sequencer.delay) { |period| slide(period, dot) }
+          @sweep.tick(@period, dot - @sequencer.delay) { |period| change_period(period, dot) }
         end
 
         # Plays until a dot, and lets the sweep see its sum on the way.
@@ -39,8 +39,6 @@ module Ruby
         end
 
         def new_sweep = Sweep.new(sequencer: @sequencer)
-
-        def slide(period, _dot) = change_period(period)
 
         def trigger(dot)
           after_silence = !@on

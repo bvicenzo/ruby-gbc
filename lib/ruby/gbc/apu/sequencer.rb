@@ -71,6 +71,9 @@ module Ruby
         # are left until the next block (https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c, lf_div).
         def dots_to_alignment(dot) = (@start_dot - dot) % DOTS_PER_BLOCK
 
+        # How long the sound has been on.
+        def dots_on(dot) = dot - @start_dot
+
         def skip_to(step)
           @next_step = step
         end

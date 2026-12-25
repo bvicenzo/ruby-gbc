@@ -44,6 +44,11 @@ module Ruby
           @enabled = false
         end
 
+        # Nothing is left of it.
+        def empty
+          @count = 0
+        end
+
         private
 
         def refill(between_ticks)

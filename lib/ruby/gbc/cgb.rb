@@ -148,8 +148,17 @@ module Ruby
 
       def self.oam_dma(**) = OamDma.new(page: OAM_DMA_PAGE_AFTER_BOOT, **)
 
-      # The same as on the DMG, until plan 31.
-      def self.sound_after_boot(...) = Dmg.sound_after_boot(...)
+      # Where the sound is after the boot. No document says it. These are the only numbers with which the ROMs
+      # `ch1_init_pos_*` and `ch2_init_env_counter_timing_*` of Gambatte all pass, on a Color of its revision, C (plan 31,
+      # decision 5).
+      SOUND_POSITION_AFTER_BOOT = { sequencer_step: 0, wave_step: 6, dots_to_wave_step: 152 }.freeze
+
+      # The boot ROM writes the same as that of the DMG.
+      def self.sound_after_boot(clock:, system_counter:)
+        Apu
+          .new(clock:, system_counter:, registers: Dmg::SOUND_REGISTERS_AFTER_BOOT, channels: Sound::CHANNELS)
+          .tap { |apu| apu.go_on_from(**SOUND_POSITION_AFTER_BOOT) }
+      end
 
       # The devices of the I/O registers that the original does not have, by address
       # (https://gbdev.io/pandocs/CGB_Registers.html). SYS, at $FF4C, is not among them: only the boot ROM can use it.
@@ -212,6 +221,7 @@ require_relative 'cgb/window_position'
 require_relative 'cgb/renderer'
 require_relative 'cgb/register'
 require_relative 'cgb/sound_levels'
+require_relative 'cgb/sound'
 require_relative 'cgb/oam_dma'
 require_relative 'cgb/undocumented_registers'
 require_relative 'cgb/paused_picture'

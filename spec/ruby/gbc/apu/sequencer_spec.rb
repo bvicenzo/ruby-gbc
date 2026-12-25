@@ -151,6 +151,17 @@ RSpec.describe Ruby::Gbc::Apu::Sequencer do
     end
   end
 
+  describe '#dots_on' do
+    subject(:sequencer) { described_class.new(system_counter:) }
+
+    let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 0) }
+    let(:system_counter) { Ruby::Gbc::SystemCounter.new(clock:) }
+
+    before { sequencer.restart(102) }
+
+    it('is how long ago the sound was turned on') { expect(sequencer.dots_on(202)).to eq(100) }
+  end
+
   describe '#between_length_ticks?' do
     subject(:sequencer) { described_class.new(system_counter:) }
 

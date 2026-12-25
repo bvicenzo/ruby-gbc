@@ -33,7 +33,7 @@ module Ruby
           case register
           when LENGTH then write_length(value)
           when ENVELOPE then write_envelope(value, dot)
-          when PERIOD_LOW then write_period_low(value)
+          when PERIOD_LOW then write_period_low(value, dot)
           when CONTROL then write_control(value, dot)
           end
         end
@@ -63,7 +63,7 @@ module Ruby
         def reset
           super
           @wave = WAVES.first
-          change_period(0)
+          change_period(0, 0)
           @step = 0
           # Whether the wave goes on. In the DMG it does so after a note ends, until the converter loses its power
           # (https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c, square_clock_active).

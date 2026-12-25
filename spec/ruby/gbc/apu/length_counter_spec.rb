@@ -145,4 +145,19 @@ RSpec.describe Ruby::Gbc::Apu::LengthCounter do
       expect(Array.new(2) { counter.tick }).to eq([false, true])
     end
   end
+
+  describe '#empty' do
+    subject(:counter) { described_class.new(64) }
+
+    before do
+      counter.load(63)
+      counter.empty
+    end
+
+    it 'leaves nothing to count, so the next note is the longest' do
+      counter.control(enabled: true, triggered: true, between_ticks: false)
+
+      expect(Array.new(64) { counter.tick }.index(true)).to eq(63)
+    end
+  end
 end

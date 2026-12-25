@@ -51,6 +51,9 @@ module Ruby
         [0x00, 0x00, 0x70]
       ].flatten.freeze
 
+      # Those of the DMG.
+      CHANNELS = [SweptPulse, Pulse, Wave, Noise].freeze
+
       # Enough for the envelope of any note to end.
       TICKS_OF_LONGEST_ENVELOPE = Envelope::VOLUMES * Envelope::TICKS_WITHOUT_PACE
 
@@ -61,13 +64,14 @@ module Ruby
       # The samples of the last frame that ended: 16-bit numbers, the left and the right of each sample in turns.
       attr_reader :samples
 
-      # `clock` answers `elapsed_dots`. `registers` has what to write to them first, in order.
-      def initialize(clock:, system_counter:, registers:)
+      # `clock` answers `elapsed_dots`. `registers` has what to write to them first, in order. `channels` has the class of
+      # each of the four.
+      def initialize(clock:, system_counter:, registers:, channels: CHANNELS)
         @clock = clock
         @sequencer = Sequencer.new(system_counter:)
         @output = Output.new
         @mixer = @output.mixer
-        connect_channels
+        connect_channels(channels)
         @registers = Array.new(ADDRESSES.size, 0)
         @on = false
         @samples = []
@@ -153,14 +157,12 @@ module Ruby
       private
 
       # In the order of their registers, of their places in the mixer and of their bits in the register of the power.
-      def connect_channels
-        parts = { mixer: @mixer, sequencer: @sequencer }
-        @swept_pulse = SweptPulse.new(0, **parts)
-        pulse = Pulse.new(1, **parts)
-        @wave = Wave.new(2, **parts)
-        noise = Noise.new(3, **parts)
-
-        @channels = [@swept_pulse, pulse, @wave, noise].freeze
+      def connect_channels(channels)
+        @channels = channels
+          .each_with_index
+          .map { |channel, number| channel.new(number, mixer: @mixer, sequencer: @sequencer) }
+          .freeze
+        @swept_pulse, pulse, @wave, noise = @channels
         @channels_with_envelope = [@swept_pulse, pulse, noise].freeze
       end
 

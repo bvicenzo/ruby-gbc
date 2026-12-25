@@ -51,7 +51,7 @@ module Ruby
           when CONVERTER then write_converter(value, dot)
           when LENGTH then @length.load(value)
           when LEVEL then write_level(value, dot)
-          when PERIOD_LOW then write_period_low(value)
+          when PERIOD_LOW then write_period_low(value, dot)
           else write_control(value, dot)
           end
         end
@@ -87,7 +87,7 @@ module Ruby
           super
           @converter_on = false
           @quarters = 0
-          change_period(0)
+          change_period(0, 0)
           @position = 0
           # What the channel read last. It plays this, and not the RAM.
           @byte = 0
