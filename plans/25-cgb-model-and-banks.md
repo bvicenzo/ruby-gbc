@@ -1,6 +1,6 @@
 # 25 — CGB model and banks
 
-**Status:** in progress (base a654825)
+**Status:** done (2026-12-25)
 **Depends on:** [24](24-dmg-performance-pass.md)
 **Loop:** plan loop, correctness loop
 
