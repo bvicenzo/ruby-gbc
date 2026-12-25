@@ -1,6 +1,6 @@
 # 26 — CGB palettes and attributes
 
-**Status:** pending
+**Status:** in progress (base ad72958)
 **Depends on:** [25](25-cgb-model-and-banks.md)
 **Loop:** plan loop, correctness loop
 
@@ -29,6 +29,8 @@ Out: DMG games on the Color (plan 27).
 
 - Palette memory keeps the 15-bit colours the frame buffer needs, computed on write.
 - The composer is the CGB's own object. The DMG's stays untouched.
+- **What differs is a class of its own, which inherits from the DMG's.** The model builds the parts of its picture, so
+  no part asks which console it is in.
 - Colour correction is the frontend's business and off in tests.
 - **The moments of the Color's picture are not those of the DMG.** Plan 25 runs the test ROMs on the Color with the
   timing of the DMG, and [the table](../docs/test-roms.md#how-many-pass) counts what fails: about LY, LYC and STAT, the
@@ -53,9 +55,32 @@ Out: DMG games on the Color (plan 27).
 - [ ] Mealybug's CGB results are recorded, with revisions C and D side by side.
 - [ ] The DMG digests are unchanged.
 
-## Open decisions
+## Decisions
 
-1. Colour correction on or off by default in the window. Recommendation: decide with the user, looking at both.
+1. **The colours are shown as they are, and `--colour-correction` in the window imitates the screen of the Color.** The
+   user can compare the two and change the default: it is one constant.
+2. **The moments of the picture are those of the CPU CGB C, though the console is a CPU CGB E** (architecture, decision
+   12). The judges of the picture are of that revision: Gambatte's names with `cgb04c`, and 27 pictures of Mealybug
+   against 20 of the revision D. The two are recorded side by side.
+3. **When each write counts, in dots after the end of the machine cycle of the CPU that writes.** SCX counts at once for
+   the fine scroll and 1 dot later for the tiles; SCY 1; WX and LCDC 0, but 1 for the choice of the tiles and of the
+   maps, and for the size of the objects; WY 4, and it is compared a dot after that; the colours of the palette memory
+   0, and BGP, OBP0 and OBP1 1 dot *before*. The numbers started from SameBoy's (`cgb_conflict_map`), and Mealybug's and
+   Gambatte's pictures settled them.
+4. **STAT and LYC.** A write to STAT does not request an interrupt by mistake, as Pan Docs says. It counts 2 dots later,
+   and one to LYC 5 dots later. The bit of mode 2 is the exception: turned off it counts at once, and turned on it still
+   finds the pulse of the mode 2 that started in those 2 dots. No document has this: it is what makes 60 more of
+   Gambatte's ROMs pass.
+5. **A CPU in HALT looks at the interrupts at the end of the machine cycle**, and not in its middle as on the DMG. This
+   is what SameBoy does, and 12 more of Gambatte's `halt` ROMs pass.
+6. **The palette memory is locked from the start of mode 3 to 4 dots after its end.** Pan Docs only says "during mode
+   3". All of Gambatte's `cgbpal_m3` pass.
+7. **Turning LCDC's bit of the objects off does not save their time** on the Color, and they are only hidden.
+8. **In Non-CGB mode the picture has the Color's moments, and the DMG's rules and greys.** Its colours are of plan 27.
+   Its video RAM starts with the logo, because Mealybug's pictures show the ® that the boot ROM leaves. This changes
+   decision 10 of plan 25 for this mode.
+9. **OPRI is only read**, because Pan Docs says that a write after boot changes nothing: in CGB mode the first object in
+   OAM is in front, and in Non-CGB mode the one more to the left.
 
 ## References
 
