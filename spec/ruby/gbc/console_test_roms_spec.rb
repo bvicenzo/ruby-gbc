@@ -1131,13 +1131,10 @@ RSpec.describe Ruby::Gbc::Console do
       test_rom: 'gambatte/sound/ch1_init_pos_1_dmg08_outaudio0_cgb04c_outaudio1.gbc'
     ) do
       subject(:family) do
-        TestRoms::RomFamily.new(
-          'gambatte/sound/ch1_{div_write,duty,init_pos,late_div}*_dmg08_{cgb04c_out,out}*.gbc',
-          'gambatte/sound/ch1_init_reset_sweep_counter_timing_{?,??,nr52_[2-4]}_dmg08_{cgb04c_out,out}*.gbc'
-        )
+        TestRoms::RomFamily.new('gambatte/sound/ch1_*_dmg08_{cgb04c_out,out}*.gbc')
       end
 
-      it { expect(family).to have_attributes(size: 68, wrong_answers: {}) }
+      it { expect(family).to have_attributes(size: 69, wrong_answers: {}) }
     end
 
     context(
@@ -1741,6 +1738,47 @@ RSpec.describe Ruby::Gbc::Console do
       end
 
       it { expect(family).to have_attributes(size: 78, wrong_answers: {}) }
+    end
+
+    # The others hear the first step of a note, which is not the same in the revision C of the CPU, of which they are (plan
+    # 31, decision 4), or are known gaps.
+    context(
+      'when it runs the ROMs of Gambatte about the sound on the Color',
+      :slow,
+      test_rom: 'gambatte/sound/ch2_init_env_counter_timing_2_dmg08_outaudio1_cgb04c_outaudio0.gbc'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new(
+          'gambatte/sound/ch1_{div_write,late_div}*cgb04c_out*.gbc',
+          'gambatte/sound/ch1_init_reset_sweep_counter_timing_{?,11,12,nr52_?}_*cgb04c_out*.gbc',
+          'gambatte/sound/ch[2-4]_*cgb04c_out*.gbc',
+          model_name: 'cgb'
+        )
+      end
+
+      it { expect(family).to have_attributes(size: 105, wrong_answers: {}) }
+    end
+
+    context 'when it runs the ROMs cgb_sound of Blargg', :slow, test_rom: 'blargg/cgb_sound/cgb_sound.gb' do
+      subject(:family) do
+        TestRoms::RomFamily.new('blargg/cgb_sound/rom_singles/*.gb', model_name: 'cgb', limit_in_frames: 1200)
+      end
+
+      it { expect(family).to have_attributes(size: 12, failures: {}) }
+    end
+
+    # Those with no revision of the CPU in their names, and the one of revisions D and E.
+    context(
+      'when it runs the ROMs of SameSuite about the sound',
+      :slow,
+      test_rom: 'same-suite/apu/channel_1/channel_1_sweep.gb'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily
+          .new('same-suite/apu/**/{*[^BCA0],*[^b]0,*cgbDE}.gb', model_name: 'cgb', limit_in_frames: 600)
+      end
+
+      it { expect(family).to have_attributes(size: 63, failures: {}) }
     end
 
     context 'when it runs the ROMs of SameSuite about the DMA to video RAM', test_rom: 'same-suite/dma/hdma_mode0.gb' do

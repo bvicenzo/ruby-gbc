@@ -24,6 +24,7 @@ module TestRoms
     COLOR_ANSWERS = ->(path) {
       RomRun.from_file(path, limit_in_frames: LIMIT_IN_FRAMES, model_name: COLOR).result.passed?
     }
+    SLOW_COLOR_ANSWERS = ->(path) { RomRun.from_file(path, model_name: COLOR).result.passed? }
     COLOR_GAMBATTE = ->(path) { GambatteRun.new(path, model_name: COLOR).passed? }
 
     # Only the ROMs whose names or pictures say that they are for the DMG.
@@ -144,7 +145,17 @@ module TestRoms
       color_gambatte('`speedchange`', 'speedchange'),
       color_gambatte('`lcd_offset`', 'lcd_offset'),
       color_gambatte('`dma`', 'dma'),
-      Group.new(title: 'SameSuite, `dma`, on the Color', patterns: ['same-suite/dma/*.gb'], judge: COLOR_ANSWERS)
+      Group.new(
+        title: 'Blargg, `cgb_sound`, on the Color',
+        patterns: ['blargg/cgb_sound/rom_singles/*.gb'],
+        judge: SLOW_COLOR_ANSWERS
+      ),
+      Group.new(title: 'SameSuite, `dma`, on the Color', patterns: ['same-suite/dma/*.gb'], judge: COLOR_ANSWERS),
+      Group.new(
+        title: 'SameSuite, `apu`, on the Color',
+        patterns: ['same-suite/apu/**/*.gb'],
+        judge: SLOW_COLOR_ANSWERS
+      )
     ].freeze
 
     HEADER = "| ROMs | Pass | Fail | Not run | Those that fail |\n|---|---:|---:|---:|---|\n"

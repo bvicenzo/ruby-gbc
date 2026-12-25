@@ -33,35 +33,36 @@ Out: revisions other than E.
 
 ## Tasks
 
-- [ ] Rules per model, as objects
-- [ ] PCM12 and PCM34
-- [ ] SameSuite, one ROM at a time
-- [ ] What the ROMs show to be the same on the DMG: the envelope and the sweep
+- [x] Rules per model, as objects
+- [x] PCM12 and PCM34
+- [x] SameSuite, one ROM at a time
+- [x] What the ROMs show to be the same on the DMG: the envelope and the sweep
 
 ## Acceptance criteria
 
-- [ ] `cgb_sound.gb` passes.
-- [ ] SameSuite's 70 sound ROMs have a result each; the failures are gaps with a reason.
+- [x] `cgb_sound.gb` passes.
+- [x] SameSuite's 70 sound ROMs have a result each; the failures are gaps with a reason.
 
 ## Decisions
 
 1. **All 63 of SameSuite's ROMs that speak of revision E are required.** With only PCM12 and PCM34, 39 passed. The other
    7 have the name of other revisions (`-A`, `-cgb0`, `-cgbB`, `-cgb0B`, `-cgb0BC`), whose sound is not ours, so they have
    to fail.
-2. **Each model gives its four channels** (`sound_channels`), so nothing asks which console it is. Those of the Color
-   inherit from those of the DMG and change what is different.
+2. **Each model gives the `Apu` the classes of its four channels**, so nothing asks which console it is. Those of the
+   Color, in `Cgb::Sound`, inherit from those of the DMG and change what is different.
 3. **The envelope and the sweep are the same in the two consoles**, with one small rule of each model. SameBoy has them
    so ([apu.c](https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c)), SameSuite judges them on the Color and
    Gambatte on the DMG. This closes a known gap: the 139 ROMs of Gambatte's `sound` for the DMG pass now, and it was 138.
    So the sound of the games of the DMG changes a little.
 4. **Gambatte measured a Color of revision C, and we are revision E.** They differ in how a note starts: in E, a new
    note may take the wave one step ahead (SameBoy says so, and SameSuite's `channel_1_restart` and others need it).
-   The ROMs `ch1_duty*` and `ch1_init_pos*` of Gambatte hear that step, so some fail, as they would on our console. With
-   the rule turned off they pass, so nothing else is wrong in them.
+   The ROMs `ch1_duty*` and `ch1_init_pos*` of Gambatte hear that step, so some fail, as SameBoy says that they would on
+   our console: 139 of the 161 for the Color pass, and it was 143. With the rule turned off, 159 pass. The other two are
+   known gaps.
 5. **Where the sound is after the boot of the Color comes from Gambatte**, as on the DMG: only one position of the wave
    makes its eight `ch1_init_pos` pass, with the rule of decision 4 turned off.
-6. **The sound after a change of speed stays a known gap.** No single correction makes Gambatte's `speedchange` pass, and
-   they are of revision C.
+6. **The sound after a change of speed stays a known gap.** We tried to move the wave by 0 to 4 dots, in each direction
+   of the change, and 14 of the 24 ROMs of `speedchange` that differ still did, though not always the same ones.
 7. **What a write to the period of the noise does to its random numbers is followed only in part.** SameBoy has tables
    of it, and says that they are different from console to console, and even from one time to the next. SameSuite needs
    none of them.
@@ -72,8 +73,18 @@ Out: revisions other than E.
 
 ## Manual test
 
-1. Run `bundle exec rake test_roms:run ROM='blargg/cgb_sound/cgb_sound.gb'`. Expected: all "ok" and "Passed".
+1. Run `MODEL=cgb bundle exec rake test_roms:run ROM='blargg/cgb_sound/cgb_sound.gb'`. Expected: "ok" after each number
+   from 01 to 12, and "Passed".
+2. Run `MODEL=cgb bundle exec rake test_roms:run ROM='same-suite/apu/channel_4/channel_4_align.gb'`. Expected: "The ROM passed."
+3. Play some minutes of a game for the Color: `bundle exec exe/ruby-gbc roms/<file>`. Expected: the music sounds as it
+   should, with no clicks and no wrong notes. Nobody has listened to it yet: only the test ROMs judged it.
+4. Play some minutes of a game for the DMG, which has small changes too. Expected: the same.
 
 ## Jargon
 
 - **PCM12, PCM34**: registers that show the channels' output as numbers.
+- **Envelope**: the volume of a note that goes up or down by itself.
+- **Sweep**: the pitch of the first channel that slides by itself.
+- **Period**: how long a step of a wave lasts. The shorter it is, the higher the note.
+- **Shift register**: the row of bits that the noise comes from. At each step they move one place.
+- **Revision**: one of the versions of the chip. Ours is the CPU CGB E.
