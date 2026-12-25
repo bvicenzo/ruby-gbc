@@ -70,8 +70,11 @@ passed 253 of the 254.
    address. The place in OAM whose turn it was should also keep what it had. Ours gets its byte, because all are copied
    at the start: a known gap, which no ROM sees.
 7. **The interrupt of LYC on the Color comes one dot after ours.** The ROMs of this plan that change the speed showed
-   it. On the DMG and at normal speed nobody sees the difference, because the CPU looks only every 4 dots. For that dot
-   nothing is compared, so the wire of STAT is low between the interrupt of LYC and that of the next mode.
+   it, and a CPU that is always in step with the PPU hardly sees the difference, because it looks only every 4 dots. For
+   that dot nothing is compared, so the wire of STAT is low between the interrupt of LYC and that of the next mode. Of
+   the 1230 ROMs of Gambatte about STAT and LYC on the Color, 1142 passed before and 1176 pass now: 41 more pass, and 7
+   that passed do not. Those 7 are a known gap. Two of them stay at normal speed, and write to LYC in the last dots
+   before the line that LYC asks for.
 
 ## References
 

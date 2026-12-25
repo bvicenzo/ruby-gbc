@@ -11,8 +11,13 @@ module Ruby
         # In dots after the one in which the CPU ends the write.
         DOTS_UNTIL_SOURCES_CHANGE = 2
         DOTS_UNTIL_LINE_CHANGES = 5
-        # At double speed both count at once (plans/28-double-speed.md, decision 6).
-        DOTS_UNTIL_CHANGES_AT_DOUBLE_SPEED = 0
+        # At double speed (plans/28-double-speed.md, decision 6).
+        DOTS_UNTIL_SOURCES_CHANGE_AT_DOUBLE_SPEED = 0
+        DOTS_UNTIL_LINE_CHANGES_AT_DOUBLE_SPEED = 1
+
+        # The source of LYC starts to hold this long after that of the DMG, and until then nothing is compared. Only a CPU
+        # that is out of step with the PPU can tell: Gambatte's `lcd_offset` judges it (plans/29-vram-dma.md, decision 7).
+        DOTS_WITH_NO_LINE = 1
 
         def initialize(timing:, interrupts:)
           super
@@ -22,8 +27,8 @@ module Ruby
         end
 
         def speed_changed(double:)
-          @dots_until_sources_change = double ? DOTS_UNTIL_CHANGES_AT_DOUBLE_SPEED : DOTS_UNTIL_SOURCES_CHANGE
-          @dots_until_line_changes = double ? DOTS_UNTIL_CHANGES_AT_DOUBLE_SPEED : DOTS_UNTIL_LINE_CHANGES
+          @dots_until_sources_change = double ? DOTS_UNTIL_SOURCES_CHANGE_AT_DOUBLE_SPEED : DOTS_UNTIL_SOURCES_CHANGE
+          @dots_until_line_changes = double ? DOTS_UNTIL_LINE_CHANGES_AT_DOUBLE_SPEED : DOTS_UNTIL_LINE_CHANGES
         end
 
         # Here a write selects no source by mistake (https://gbdev.io/pandocs/STAT.html#spurious-stat-interrupts). The
@@ -59,6 +64,22 @@ module Ruby
         end
 
         private
+
+        # Mode 2 holds until the line is compared.
+        def mode_source(dot, line, dot_in_line)
+          object_scan_goes_on = dot_in_line == OBJECT_SCAN_PULSE_END && line.between?(1, FrameTiming::VISIBLE_LINES - 1)
+
+          object_scan_goes_on ? OBJECT_SCAN_SOURCE : super
+        end
+
+        def line_on_the_wire(line, dot_in_line)
+          return FrameTiming::NO_LINE if dot_in_line == SAME_LINE_START && line.positive?
+          return FrameTiming::NO_LINE if dot_in_line == FIRST_LINE_START_IN_LAST_LINE && line == FrameTiming::LAST_LINE
+
+          super
+        end
+
+        def same_line_position = super + DOTS_WITH_NO_LINE
 
         def source_starts?(dot) = dot == @known_start || super
 

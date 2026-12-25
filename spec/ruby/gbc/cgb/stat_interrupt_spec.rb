@@ -256,7 +256,7 @@ RSpec.describe Ruby::Gbc::Cgb::StatInterrupt do
       end
     end
 
-    # The wire has the line 1 from the dot 457 on.
+    # The wire has the line 1 from the dot 458 on.
     context 'when the line of the old value starts after the write' do
       before do
         stat.compare_with(110, 1)
@@ -265,8 +265,8 @@ RSpec.describe Ruby::Gbc::Cgb::StatInterrupt do
 
       context 'and that is up to 5 dots later' do
         it 'still requests its interrupt' do
-          stat.compare_with(452, 9)
-          stat.catch_up(457)
+          stat.compare_with(453, 9)
+          stat.catch_up(458)
 
           expect(interrupts.read(0xFF0F)).to eq(0b1110_0010)
         end
@@ -274,7 +274,7 @@ RSpec.describe Ruby::Gbc::Cgb::StatInterrupt do
 
       context 'and that is 6 dots later' do
         it 'requests nothing' do
-          stat.compare_with(451, 9)
+          stat.compare_with(452, 9)
           stat.catch_up(500)
 
           expect(interrupts.read(0xFF0F)).to eq(0b1110_0000)
@@ -332,11 +332,87 @@ RSpec.describe Ruby::Gbc::Cgb::StatInterrupt do
         interrupts.write(0xFF0F, 0)
       end
 
-      it 'requests the interrupt in the dot of the write' do
+      it 'requests the interrupt a dot after the write', :aggregate_failures do
         stat.compare_with(500, 1)
         stat.catch_up(500)
+        expect(interrupts.read(0xFF0F)).to eq(0b1110_0000)
+
+        stat.catch_up(501)
+        expect(interrupts.read(0xFF0F)).to eq(0b1110_0010)
+      end
+    end
+  end
+
+  # Gambatte's `lcd_offset` judges when the line of LYC starts, and `m1/lycint143_*` that nothing is compared before it
+  # (https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests).
+  describe '#catch_up' do
+    subject(:stat) { described_class.new(timing:, interrupts:) }
+
+    let(:timing) { Ruby::Gbc::Cgb::FrameTiming.new(position: 0, renderer: FixedLineEnds.new(254)) }
+    let(:interrupts) { Ruby::Gbc::InterruptController.new }
+
+    context 'when the line of LYC starts' do
+      before do
+        stat.compare_with(0, 1)
+        stat.write(100, 0b0100_0000)
+      end
+
+      it 'requests the interrupt 2 dots after the start of the line', :aggregate_failures do
+        stat.catch_up(457)
+        expect(interrupts.read(0xFF0F)).to eq(0b1110_0000)
+
+        stat.catch_up(458)
+        expect(interrupts.read(0xFF0F)).to eq(0b1110_0010)
+      end
+    end
+
+    # LYC is compared with 0 in the middle of the line 153, which starts at the dot 69 768.
+    context 'when LYC is 0 and the last line gets to its middle' do
+      before do
+        stat.compare_with(0, 0)
+        stat.write(100, 0b0100_0000)
+        stat.catch_up(1000)
+        interrupts.write(0xFF0F, 0)
+      end
+
+      it 'requests the interrupt 10 dots after the start of the line', :aggregate_failures do
+        stat.catch_up(69_777)
+        expect(interrupts.read(0xFF0F)).to eq(0b1110_0000)
+
+        stat.catch_up(69_778)
+        expect(interrupts.read(0xFF0F)).to eq(0b1110_0010)
+      end
+    end
+
+    # Lines 143 and 144, which start at the dots 65 208 and 65 664. The other source is VBlank.
+    context 'when VBlank starts after the line of LYC' do
+      before do
+        stat.compare_with(0, 143)
+        stat.write(100, 0b0101_0000)
+        stat.catch_up(65_300)
+        interrupts.write(0xFF0F, 0)
+      end
+
+      it 'requests the interrupt again, because the wire was low in between' do
+        stat.catch_up(65_666)
 
         expect(interrupts.read(0xFF0F)).to eq(0b1110_0010)
+      end
+    end
+
+    # Gambatte's `lcdirq_precedence/lcdirqprecedence_lycirq_ly44_lcdstat68` judges it.
+    context 'when mode 2 starts before the line of LYC' do
+      before do
+        stat.compare_with(0, 1)
+        stat.write(100, 0b0110_0000)
+        stat.catch_up(456)
+        interrupts.write(0xFF0F, 0)
+      end
+
+      it 'requests nothing more, because mode 2 holds until then' do
+        stat.catch_up(500)
+
+        expect(interrupts.read(0xFF0F)).to eq(0b1110_0000)
       end
     end
   end
