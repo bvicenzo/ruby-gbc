@@ -76,7 +76,7 @@ module Ruby
         # The same, and looks at the objects whose turn comes before that dot, because OAM is about to change.
         def catch_up_with_search(dot)
           catch_up(dot)
-          @object_search.catch_up(dot)
+          @object_search.catch_up_before_change(dot)
         end
 
         # Whether the line that starts in some dot of the clock has been drawn by another dot of it.

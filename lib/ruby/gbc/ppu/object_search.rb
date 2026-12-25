@@ -31,6 +31,8 @@ module Ruby
         # https://gbdev.io/pandocs/LCDC.html#lcdc2--obj-size
         HEIGHT = 8
         TALL_HEIGHT = 16
+        # The rows of the lowest object end here. Y is a byte.
+        DIFFERENT_LINES = (1 << 8) + TALL_HEIGHT
 
         # How many were found.
         attr_reader :size
@@ -42,6 +44,8 @@ module Ruby
         # `object_bytes` is what OAM has. The PPU reads it directly, because the locks are for the CPU.
         def initialize(object_bytes, tall: false)
           @object_bytes = object_bytes
+          @lines_with_objects = Array.new(DIFFERENT_LINES, false)
+          @lines_known = false
           @columns = Array.new(LIMIT, 0)
           @rows = Array.new(LIMIT, 0)
           @addresses = Array.new(LIMIT, 0)
@@ -61,6 +65,7 @@ module Ruby
 
         def tall=(tall)
           @height = tall ? TALL_HEIGHT : HEIGHT
+          @lines_known = false
         end
 
         def tall? = @height == TALL_HEIGHT
@@ -82,14 +87,33 @@ module Ruby
           due = OBJECTS if due > OBJECTS
           return if due <= @looked_at
 
-          look_until(due * BYTES_PER_OBJECT)
+          find_lines_with_objects unless @lines_known
+          look_until(due * BYTES_PER_OBJECT) if @lines_with_objects[@scanned_y]
           @looked_at = due
+        end
+
+        # The same, when OAM is about to change.
+        def catch_up_before_change(dot)
+          catch_up(dot)
+          @lines_known = false
         end
 
         private
 
-        # Almost every line looks at the 40 objects and finds none, so the loop calls no other method until it finds one
-        # (docs/benchmarks.md, The objects).
+        # OAM changes once in a frame, and most lines have no object. To know which have one is much faster than to
+        # look at the 40 objects in each line (docs/benchmarks.md, The drawing of whole games).
+        def find_lines_with_objects
+          @lines_with_objects.fill(false)
+          address = 0
+          while address < ObjectMemory::SIZE
+            @lines_with_objects.fill(true, @object_bytes[address], @height)
+            address += BYTES_PER_OBJECT
+          end
+          @lines_known = true
+        end
+
+        # Most objects are not in the line, so the loop calls no other method until it finds one (docs/benchmarks.md,
+        # The objects).
         def look_until(last_address)
           object_bytes = @object_bytes
           scanned_y = @scanned_y
