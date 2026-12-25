@@ -7,7 +7,7 @@ CpuBenchmark::SourceRewrite.load('bus.rb', { /^      def (read|write)_work_ram\(
 module Ruby
   module Gbc
     class Bus
-      WORK_RAM_ADDRESS_MASK = WORK_RAM_SIZE - 1
+      WORK_RAM_ADDRESS_MASK = (FEWEST_WORK_RAM_BANKS * WORK_RAM_BANK_SIZE) - 1
 
       private
 

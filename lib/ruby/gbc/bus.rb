@@ -17,13 +17,17 @@ module Ruby
       # The 3 high bits of an address say in which of the 8 blocks of 8 KiB it is.
       BLOCK_ADDRESS_WIDTH = 13
 
-      WORK_RAM_SIZE = 8 * KIBIBYTE
-      # Work RAM is seen through windows of 4 KiB, which is the size of a bank on the Color.
+      # The original console has two banks of work RAM, which never change places.
+      FEWEST_WORK_RAM_BANKS = 2
+      WORK_RAM_BANK_SIZE = 4 * KIBIBYTE
+      # Work RAM is seen through windows of the size of a bank.
       WINDOW_ADDRESS_WIDTH = 12
       WINDOW_ADDRESS_MASK = 0x0FFF
       WINDOW_NUMBER_MASK = 0b11
       # Where the windows at $C000, $D000, $E000 and $F000 start in work RAM. The last two are the echo.
       WORK_RAM_WINDOW_OFFSETS = [0x0000, 0x1000, 0x0000, 0x1000].freeze
+      # The windows whose bank may change, at $D000 and $F000.
+      SWITCHABLE_WINDOWS = [1, 3].freeze
 
       OBJECT_MEMORY_START = 0xFE00
       REGISTERS_START = 0xFF00
@@ -38,11 +42,11 @@ module Ruby
 
       # The RAM starts with zeros, so that runs are reproducible. On the hardware it is random
       # (https://gbdev.io/pandocs/Power_Up_Sequence.html).
-      def initialize(mapper:)
+      def initialize(mapper:, work_ram_banks: FEWEST_WORK_RAM_BANKS)
         @elapsed_dots = 0
         @dots_per_machine_cycle = DOTS_PER_MACHINE_CYCLE
         @mapper = mapper
-        @work_ram = Array.new(WORK_RAM_SIZE, 0)
+        @work_ram = Array.new(work_ram_banks * WORK_RAM_BANK_SIZE, 0)
         @work_ram_window_offsets = WORK_RAM_WINDOW_OFFSETS.dup
         @high_ram = Array.new(HIGH_RAM_ADDRESSES.size, 0)
         @unmapped = Unmapped.new
@@ -65,6 +69,13 @@ module Ruby
       def connect_picture_memories(video_memory:, object_memory:)
         @video_memory = video_memory
         @object_memory = object_memory
+      end
+
+      # Chooses the bank that is seen from $D000 on, and in its echo. Bank 0 is always at $C000, and bank 1 takes its place
+      # here (https://gbdev.io/pandocs/CGB_Registers.html#ff70--wbk-cgb-mode-only-wram-bank).
+      def select_work_ram_bank(bank)
+        offset = [bank, 1].max * WORK_RAM_BANK_SIZE
+        SWITCHABLE_WINDOWS.each { |window| @work_ram_window_offsets[window] = offset }
       end
 
       # From now on, and until it ends, the OAM DMA uses the memories too, and may get in the way of the CPU.

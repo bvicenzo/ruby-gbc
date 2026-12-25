@@ -165,6 +165,44 @@ RSpec.describe Ruby::Gbc::Bus do
     end
   end
 
+  # Only on the Color. Writing 0 maps bank 1 (https://gbdev.io/pandocs/CGB_Registers.html#ff70--wbk-cgb-mode-only-wram-bank).
+  describe '#select_work_ram_bank' do
+    subject(:bus) { described_class.new(mapper: instance_double(Ruby::Gbc::Mappers::RomAndRam), work_ram_banks: 8) }
+
+    before do
+      bus.write(0xC000, 0x10)
+      bus.write(0xD000, 0x11)
+      bus.select_work_ram_bank(7)
+      bus.write(0xDFFF, 0x17)
+    end
+
+    context 'when the bank is 0' do
+      it 'shows bank 1', :aggregate_failures do
+        bus.select_work_ram_bank(0)
+
+        expect(bus.read(0xD000)).to eq(0x11)
+        expect(bus.read(0xDFFF)).to eq(0x00)
+      end
+    end
+
+    context 'when the bank is 1' do
+      it 'shows it from $D000 on, and in the echo', :aggregate_failures do
+        bus.select_work_ram_bank(1)
+
+        expect(bus.read(0xD000)).to eq(0x11)
+        expect(bus.read(0xF000)).to eq(0x11)
+      end
+    end
+
+    context 'when the bank is 7, the last' do
+      it 'shows it from $D000 on, and leaves bank 0 where it is', :aggregate_failures do
+        expect(bus.read(0xD000)).to eq(0x00)
+        expect(bus.read(0xDFFF)).to eq(0x17)
+        expect(bus.read(0xC000)).to eq(0x10)
+      end
+    end
+  end
+
   describe '#read' do
     subject(:bus) { described_class.new(mapper:) }
 
