@@ -62,8 +62,8 @@ Pokémon Crystal waits for the Color (plan 32): on the DMG it only shows a notic
 
 ## Acceptance criteria
 
-- [x] The code compared with itself differs by less than 3% under YJIT, and two sessions by 5% or less
-  (decision 4).
+- [x] The code compared with itself differs by less than 3% under YJIT, in the median of 5
+  rounds (decision 4). It was "two sessions agree within 3%", and they do not.
 - [x] A changed pixel in any frame changes the digest.
 - [x] The first profile says where the time goes, with a table.
 
@@ -76,9 +76,10 @@ Pokémon Crystal waits for the Color (plan 32): on the DMG it only shows a notic
 3. **The interrupt check is measured by doing it twice**, in a throwaway commit compared with the current one. Without
    it no game runs, and what the second check costs is what the first one does.
 
-4. **What has to agree within 3% is a comparison in turns, and not two sessions.** The plan asked it of two sessions, and
-   they differ by up to 5%, because the processor of the laptop heats up and slows down. In turns and with 5 rounds, the
-   code differs from itself by 1.4% at most, so `rake bench:compare` can tell the 3% that keep an optimisation.
+4. **What has to agree within 3% is a comparison in turns, and not two sessions.** The plan asked it of two sessions,
+   and they differ by up to 5.5%, because the processor of the laptop heats up and slows down. In turns and with 5
+   rounds, the code differs from itself by 2.8% at most. That is close to the 3% that keep an optimisation, so a gain of
+   less than 5% is measured again before it is kept.
 5. **The 60 interpreted frames of the driver stay.** A fight needs about 30.
 
 ## What was done
@@ -87,7 +88,11 @@ Pokémon Crystal waits for the Color (plan 32): on the DMG it only shows a notic
   `rake bench:compare` compares the code with a commit, and `rake profile:frames` says where the time goes.
 - With YJIT, Pokémon Red runs at 13 times the speed of the console and both King of Fighters at 6. The PPU takes 71% to
   78% of the time of a game ([benchmarks](../docs/benchmarks.md#whole-frames)).
-- Checking the interrupts before each instruction costs less than can be measured on whole frames.
+- Checking the interrupts before each instruction costs about 1% on whole frames, at the edge of what can be measured.
+- **Review:** it found no wrong behaviour. Applied: the conclusions say no more than the numbers, the raw tables are
+  kept with their conditions, a clock of the benchmarks' own, one place that plays a workload, two specs that prove
+  more, and clearer names and messages. Declined: sharing a constant and a line of format between the two reports, and
+  one script for both King of Fighters, whose buttons may change apart.
 
 ## References
 

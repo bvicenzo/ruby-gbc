@@ -147,10 +147,11 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | OpenGL | the interface through which programs draw with the graphics card |
 | Pending | an RSpec example that is reported but not run, with the reason |
 | PNG, ZIP | an image format and an archive format; both compress with zlib |
+| Profile | a record of where the processor was, taken thousands of times a second, which says where the time goes |
 | raylib | the library, written in C, that opens the window, draws and reads the keyboard |
 | RGB555 | a colour of 15 bits, 5 for each of red, green and blue |
+| Revision | of the hardware, one of the versions of its chips, such as DMG-CPU C; of the code, in the benchmarks, the version that a commit has |
 | Shader | a small program that the graphics card runs for each pixel |
-| Profile | a record of where the processor was, taken thousands of times a second, which says where the time goes |
 | SHA-256 | the hash used for checksums and digests |
 | Spinel | matz's ahead-of-time Ruby compiler |
 | TDD | test-driven development: the test is written, and seen failing, before the code |

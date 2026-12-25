@@ -221,12 +221,12 @@ Plan 19 measures games, and not test programs of the CPU. The first numbers, one
 
 | Workload | YJIT | ZJIT | No JIT |
 |---|---:|---:|---:|
-| `fairylake` | 1074 | 489 | 171 |
-| `pokemon-red` | 755 | 426 | 146 |
-| `king-of-fighters-95` | 379 | 186 | 75 |
-| `king-of-fighters-96` | 379 | 179 | 74 |
+| `fairylake` | 1056 | 484 | 170 |
+| `pokemon-red` | 780 | 420 | 149 |
+| `king-of-fighters-95` | 373 | 188 | 78 |
+| `king-of-fighters-96` | 379 | 183 | 77 |
 
-In frames a second; the console makes 59.73. The digests are equal in the three.
+In frames a second; the console makes 59.73. The digests are equal in the three ([table](#whole-frames-plan-19)).
 
 **How far to trust a number.** The computer is a laptop whose processor reaches 97 °C under this load, and then slows
 itself down. A single run moves by 4%, and now and then one is 20% off. Four sessions under YJIT, the first two of 3
@@ -239,9 +239,11 @@ rounds and the others of 5, in frames a second:
 | `king-of-fighters-95` | 388 | 389 | 374 | 386 |
 | `king-of-fighters-96` | 378 | 374 | 368 | 374 |
 
-So two sessions may differ by 5%, and only a comparison in turns decides anything. The code compared with itself by
-`rake 'bench:compare[HEAD]'`, in 5 rounds, gave -0.8%, +1.4%, +0.4% and +0.4%: a change of 3% is told from noise by the
-median of 5 rounds, and not by any single one.
+So two sessions may differ by more than 5%, and only a comparison in turns decides anything. The code was compared with
+itself, in 5 rounds, by `rake 'bench:compare[HEAD]'`, twice. The medians were -0.8%, +1.4%, +0.4% and +0.4% the first
+time, and -1.0%, +2.8%, -0.3% and +0.4% the second ([table](#the-code-compared-with-itself-plan-19)); single rounds went
+from -23% to +22%. So the median of 5 rounds may be almost 3% wrong. A change of less than 5%, or whose rounds do not
+agree, is measured again before it is believed.
 
 **Where the time goes**, under YJIT, by `rake profile:frames`. "-" is a method that is not among the 25 that take the
 most in that workload:
@@ -268,8 +270,9 @@ most in that workload:
 | `Ppu::LineDrawer#take_pixel` | 3.7% | 2.1% | 2.5% | 2.6% |
 | `Ppu::LineDrawer#draw_tile` | 4.2% | 3.4% | 1.4% | 1.2% |
 
-- **The PPU is spread over many small methods**, and most of them are of the path that draws dot by dot. Whole tiles are
-  a tenth of the time in the fights, and a quarter or more in the other two.
+- **The PPU is spread over many small methods**, and most of them are of the path that draws dot by dot. Whole tiles
+  (`put_tile`, `draw_tile` and `fetch_tile`) are a tenth of the time in the fights, and a quarter to a third in the
+  other two.
 - What a profile gives to a method is approximate: a JIT may put a small method inside the one that calls it, and the
   time then goes to the caller.
 
@@ -285,10 +288,13 @@ most in that workload:
 | 60 | 1027, 1026 | 386, 376 |
 | 180 | 1058, 1056 | 376, 387 |
 
-The CPU alone had enough with 10. A fight needs about 30, and the 60 of `Frontends::Driver` stay.
+The CPU alone had enough with 10, and so has `fairylake`. This fight needs about 30, and the other games were not tried.
+The 60 of `Frontends::Driver` stay.
 
-**Checking the interrupts before each instruction costs too little to measure here.** The current code, compared in 5
-rounds with one that checks them twice, was 1.6%, -0.4%, 1.3% and 0.6% faster, within what the code differs from itself.
+**Checking the interrupts before each instruction costs about 1%, at the edge of what we can measure.** In a throwaway
+commit, `Cpu#step` had the line that checks them twice, one after the other. The code with one check was 1.6%, -0.4%,
+1.3% and 0.6% faster ([table](#frames-with-the-interrupts-checked-twice-plan-19)). The first check may cost more than
+the second, which finds everything it needs at hand, so this is a lower limit.
 
 ### Verdicts on the variants
 
@@ -424,3 +430,46 @@ speed leaves out the first 300 frames. "With no wait" is how fast it can go.
 
 It is one run of each, to know if the games are playable, and not a comparison. There is no sound yet, and a window that
 is seen may cost a little more.
+
+### Whole frames, plan 19
+
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 0.84 at the start; rounds: 1
+
+| Workload | Configuration | Frames a second | Real time | Spread | 99% of the frames within | Digest |
+|---|---|---:|---:|---:|---:|---|
+| fairylake | interpreter | 170.4 | 285% | 0.0% | 6.9 ms | `2527e2dfd41b` |
+| fairylake | yjit | 1055.5 | 1767% | 0.0% | 1.2 ms | `2527e2dfd41b` |
+| fairylake | zjit | 483.9 | 810% | 0.0% | 2.3 ms | `2527e2dfd41b` |
+| pokemon-red | interpreter | 149.3 | 250% | 0.0% | 9.6 ms | `017934bd221c` |
+| pokemon-red | yjit | 780.0 | 1306% | 0.0% | 1.9 ms | `017934bd221c` |
+| pokemon-red | zjit | 420.0 | 703% | 0.0% | 3.7 ms | `017934bd221c` |
+| king-of-fighters-95 | interpreter | 77.8 | 130% | 0.0% | 14.4 ms | `cf5300cd1efe` |
+| king-of-fighters-95 | yjit | 373.0 | 624% | 0.0% | 4.0 ms | `cf5300cd1efe` |
+| king-of-fighters-95 | zjit | 187.6 | 314% | 0.0% | 5.9 ms | `cf5300cd1efe` |
+| king-of-fighters-96 | interpreter | 77.2 | 129% | 0.0% | 14.7 ms | `3dee93e9b51e` |
+| king-of-fighters-96 | yjit | 379.4 | 635% | 0.0% | 2.9 ms | `3dee93e9b51e` |
+| king-of-fighters-96 | zjit | 182.7 | 306% | 0.0% | 6.0 ms | `3dee93e9b51e` |
+
+### The code compared with itself, plan 19
+
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 1.00 at the start; rounds: 5
+
+| Workload | Configuration | Frames a second | 99% of the frames within | Change | By round | Pictures |
+|---|---|---:|---:|---:|---|---|
+| fairylake | yjit | 1056.2 → 1028.9 | 1.0 → 1.0 ms | -1.0% | -23.4%, +0.5%, -3.4%, -1.0%, -1.0% | the same |
+| pokemon-red | yjit | 781.0 → 801.6 | 1.9 → 1.8 ms | +2.8% | +2.8%, +0.2%, -4.2%, +3.9%, +3.2% | the same |
+| king-of-fighters-95 | yjit | 383.4 → 375.4 | 3.0 → 3.2 ms | -0.3% | -5.8%, +4.1%, +0.3%, -0.3%, -4.2% | the same |
+| king-of-fighters-96 | yjit | 363.6 → 374.0 | 3.3 → 3.0 ms | +0.4% | -2.2%, +3.2%, +3.1%, +0.4%, +0.3% | the same |
+
+### Frames, with the interrupts checked twice, plan 19
+
+Before, they were checked twice; after, once, as now.
+
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 0.99 at the start; rounds: 5
+
+| Workload | Configuration | Frames a second | 99% of the frames within | Change | By round | Pictures |
+|---|---|---:|---:|---:|---|---|
+| fairylake | yjit | 1040.4 → 1050.4 | 1.1 → 1.0 ms | +1.6% | -0.8%, +1.7%, +1.6%, -2.1%, +1.6% | the same |
+| pokemon-red | yjit | 795.6 → 796.7 | 1.8 → 1.8 ms | -0.4% | -0.4%, -2.5%, -1.3%, +1.2%, +0.5% | the same |
+| king-of-fighters-95 | yjit | 383.5 → 387.6 | 3.0 → 2.9 ms | +1.3% | +1.3%, +1.1%, +2.0%, +2.0%, -2.6% | the same |
+| king-of-fighters-96 | yjit | 365.4 → 367.8 | 3.5 → 3.2 ms | +0.6% | +0.6%, +1.7%, -1.2%, +0.9%, -0.9% | the same |
