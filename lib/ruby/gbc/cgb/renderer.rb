@@ -18,7 +18,7 @@ module Ruby
         AT_NORMAL_SPEED = Delays.new(layers: 0, fetcher: 1, window_y: 4, line_compared: 5)
         AT_DOUBLE_SPEED = Delays.new(layers: -1, fetcher: 0, window_y: 1, line_compared: 2)
 
-        # The PPU still finds objects in the first dots of an OAM DMA. Gambatte's `oamdma/late_sp00x_2` and
+        # The PPU still finds objects in the first dots of an OAM DMA, and we do the same in the pause. Gambatte's `oamdma/late_sp00x_2` and
         # `late_sp02x_2` see it.
         DOTS_UNTIL_OBJECTS_ARE_HIDDEN = 2
 
@@ -33,6 +33,11 @@ module Ruby
 
         def hide_objects(after_dot, until_dot)
           super(after_dot + DOTS_UNTIL_OBJECTS_ARE_HIDDEN, until_dot)
+        end
+
+        # The PPU cannot reach OAM in the pause of a change of speed that began in mode 2.
+        def hide_objects_in_pause(after_dot, until_dot)
+          @object_search.hide_objects_in_pause(after_dot + DOTS_UNTIL_OBJECTS_ARE_HIDDEN, until_dot)
         end
 
         def change_scroll_x(dot, value)

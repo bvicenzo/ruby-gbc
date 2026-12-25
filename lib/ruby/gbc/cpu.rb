@@ -124,6 +124,12 @@ module Ruby
         @stopped && @joypad.wire_low?
       end
 
+      # The machine cycles have another length from now on, which the bus knows. The CPU only counts them.
+      def speed_changed(double:)
+        @dots_until_request_is_discarded =
+          double ? DOTS_UNTIL_REQUEST_IS_DISCARDED_AT_DOUBLE_SPEED : DOTS_UNTIL_REQUEST_IS_DISCARDED
+      end
+
       # The undefined opcode that locked the CPU up, or nil.
       def locking_opcode = @locked ? @locking_opcode : nil
 
@@ -234,8 +240,6 @@ module Ruby
       # What STOP does when a program prepared a change of speed. The CPU is at rest in the pause, as after HALT.
       def change_speed(pause:)
         @speed_switch.change(pause:)
-        @dots_until_request_is_discarded =
-          @speed_switch.double? ? DOTS_UNTIL_REQUEST_IS_DISCARDED_AT_DOUBLE_SPEED : DOTS_UNTIL_REQUEST_IS_DISCARDED
         @running = !pause
         @halted = pause
       end

@@ -21,8 +21,8 @@ module Ruby
       CLOCK_SELECT_MASK = 0b0000_0011
       # The others read 1 (https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers).
       UNUSED_CONTROL_BITS = 0b1111_1000
-      # How often the count goes up, by the number in the clock select.
-      DOTS_PER_TICK = [1024, 16, 64, 256].freeze
+      # How far the system counter goes between two ticks, in which the count goes up, by the number in the clock select.
+      VALUES_PER_TICK = [1024, 16, 64, 256].freeze
 
       # The first value that does not fit in TIMA.
       OVERFLOW = 256
@@ -79,12 +79,15 @@ module Ruby
       end
 
       # The counter went back to 0, as when a program resets it, and has the speed of the CPU from now on. For the bits
-      # of the three fast rates it went on for a little more before that. No document says so: Gambatte's core does it
+      # of the three fast rates it went on for a little more before that, which is enough for one tick at most. No
+      # document says so: Gambatte's core does it
       # (https://github.com/pokemon-speedrunning/gambatte-core/blob/master/libgambatte/src/tima.cpp, `speedChange`),
       # and its 43 ROMs that read DIV or TIMA after a change of speed agree.
       def speed_changed(last_value, double:)
         @reload_delay = double ? RELOAD_DELAY_AT_DOUBLE_SPEED : RELOAD_DELAY
-        counter_reset(@dots_per_tick == DOTS_PER_TICK.first ? last_value : last_value + VALUES_BEFORE_SPEED_CHANGE)
+        ticked = signal_at?(last_value) || (fast? && signal_at?(last_value + VALUES_BEFORE_SPEED_CHANGE))
+
+        resume_counting(count_at(last_value), since: 0, edge: ticked)
       end
 
       private
@@ -121,19 +124,21 @@ module Ruby
       def choose_rate(control)
         @control = control
         @running = (control & ENABLE) != 0 # glossary: flag-set
-        @dots_per_tick = DOTS_PER_TICK[control & CLOCK_SELECT_MASK]
+        @values_per_tick = VALUES_PER_TICK[control & CLOCK_SELECT_MASK]
       end
+
+      def fast? = @values_per_tick != VALUES_PER_TICK.first
 
       # Whether the timer is on, and the bit that it watches too: the bit is on in the second half of each period.
       def signal_at?(counter_value)
-        @running && (counter_value & (@dots_per_tick / 2)) != 0 # glossary: flag-set
+        @running && (counter_value & (@values_per_tick / 2)) != 0 # glossary: flag-set
       end
 
       # Never more than 255 but in the machine cycle of the overflow.
       def count_at(counter_value)
         return @count unless @running
 
-        ticks = (counter_value / @dots_per_tick) - (@counted_until / @dots_per_tick)
+        ticks = (counter_value / @values_per_tick) - (@counted_until / @values_per_tick)
         Bits.wrap_to_byte(@count + ticks)
       end
 
@@ -167,7 +172,7 @@ module Ruby
 
       def reload_after(count, counter_value)
         ticks_until_overflow = OVERFLOW - count
-        overflow_value = ((counter_value / @dots_per_tick) + ticks_until_overflow) * @dots_per_tick
+        overflow_value = ((counter_value / @values_per_tick) + ticks_until_overflow) * @values_per_tick
 
         [@system_counter.dot_of(overflow_value) + @reload_delay, NEVER].min
       end

@@ -8,7 +8,12 @@ RSpec.describe Ruby::Gbc::Cgb::PausedPicture do
 
     let(:timing) { Ruby::Gbc::Cgb::FrameTiming.new(position: 0, renderer: FixedLineEnds.new) }
     let(:renderer) do
-      instance_double(Ruby::Gbc::Cgb::Renderer, hide_colours: nil, hide_objects: nil, catch_up_with_search: nil)
+      instance_double(
+        Ruby::Gbc::Cgb::Renderer,
+        hide_colours: nil,
+        hide_objects_in_pause: nil,
+        catch_up_with_search: nil
+      )
     end
 
     context 'when it is mode 3' do
@@ -16,7 +21,7 @@ RSpec.describe Ruby::Gbc::Cgb::PausedPicture do
         picture.pause(456 + 100, 70_000)
 
         expect(renderer).not_to have_received(:hide_colours)
-        expect(renderer).not_to have_received(:hide_objects)
+        expect(renderer).not_to have_received(:hide_objects_in_pause)
       end
     end
 
@@ -25,7 +30,7 @@ RSpec.describe Ruby::Gbc::Cgb::PausedPicture do
         picture.pause(456 + 40, 70_000)
 
         expect(renderer).to have_received(:catch_up_with_search).with(456 + 40).ordered
-        expect(renderer).to have_received(:hide_objects).with(456 + 40, 70_000).ordered
+        expect(renderer).to have_received(:hide_objects_in_pause).with(456 + 40, 70_000).ordered
         expect(renderer).not_to have_received(:hide_colours)
       end
     end
@@ -56,7 +61,7 @@ RSpec.describe Ruby::Gbc::Cgb::PausedPicture do
         Ruby::Gbc::Cgb::Renderer,
         hide_colours: nil,
         show_colours: nil,
-        hide_objects: nil,
+        hide_objects_in_pause: nil,
         catch_up_with_search: nil
       )
     end
@@ -68,7 +73,7 @@ RSpec.describe Ruby::Gbc::Cgb::PausedPicture do
         picture.go_on(5000)
 
         expect(renderer).not_to have_received(:show_colours)
-        expect(renderer).not_to have_received(:hide_objects)
+        expect(renderer).not_to have_received(:hide_objects_in_pause)
       end
     end
 
@@ -78,7 +83,7 @@ RSpec.describe Ruby::Gbc::Cgb::PausedPicture do
       it 'hides no object from then on' do
         picture.go_on(5000)
 
-        expect(renderer).to have_received(:hide_objects).with(456 + 40, 5000)
+        expect(renderer).to have_received(:hide_objects_in_pause).with(456 + 40, 5000)
       end
     end
 

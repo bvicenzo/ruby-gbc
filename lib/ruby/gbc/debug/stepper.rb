@@ -14,12 +14,12 @@ module Ruby
           @cpu = console.cpu
         end
 
-        # Lets a halted CPU wait until an interrupt is pending, but for no longer than a second.
+        # Lets a halted CPU wait until it has something to wake up for, but for no longer than a second.
         def rest
           return unless @cpu.halted?
 
           rest_end = @console.bus.elapsed_dots + LONGEST_REST
-          @console.step until interrupt_pending? || @console.bus.elapsed_dots >= rest_end
+          @console.step until @cpu.wakes_up? || @console.bus.elapsed_dots >= rest_end
         end
 
         # Whether the next step runs something, and is not one more machine cycle of rest.

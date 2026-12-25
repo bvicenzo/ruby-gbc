@@ -95,7 +95,11 @@ They were taken with a prototype of the whole plan, run against the 1194 ROMs of
    only by a CPU that runs, so it is enough to change the colours when the pause starts and when it ends.
 9. **What is left goes to where it belongs.** The sound after a change of speed is a dot or two away in 24 ROMs, and
    waits for the sound of the Color, in plan 31. About 80 more, on writes in the very dots in which something starts,
-   are known gaps, like those of plan 26. ROMs that use the DMA to video RAM wait for plan 29.
+   are known gaps, like those of plan 26. So is the request that the Color discards one machine cycle sooner
+   (`tc00_irq_late_retrigger_2` and `start_wait_trigger_int8_read_if_2`): the change of speed did not explain it. ROMs
+   that use the DMA to video RAM wait for plan 29.
+10. **The timer after a change of speed is that of the CPU CGB C**, like the moments of the picture (decision 43 of the
+    architecture): the judges are of that revision. AGE has a ROM of the same for the E, `spsw-tima-cgbE`, which fails.
 
 ## References
 
@@ -109,3 +113,6 @@ They were taken with a prototype of the whole plan, run against the 1194 ROMs of
 ## Jargon
 
 - **Double speed**: 2 dots per machine cycle instead of 4.
+- **Pause**: the time in which the CPU is at rest while its speed changes. The picture and the sound go on.
+- **Out of step**: the CPU looks at the PPU in dots that are not multiples of 4 from the start of a line.
+- **Conflict**: an access of the CPU to a memory whose wires the OAM DMA is using. It never gets there.

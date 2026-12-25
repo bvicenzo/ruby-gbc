@@ -397,7 +397,6 @@ RSpec.describe Ruby::Gbc::Cpu do
         instance_double(
           Ruby::Gbc::Cgb::SpeedSwitch,
           armed?: true,
-          double?: true,
           pause_over?: false,
           change: nil,
           end_pause: nil
@@ -458,65 +457,39 @@ RSpec.describe Ruby::Gbc::Cpu do
 
     # The same ROMs as above, with `ds` in their names.
     context 'when a device requests the same interrupt again as its handler is called at double speed' do
-      subject(:cpu) do
-        described_class
-          .new(bus:, interrupts:, interrupts_enabled: true)
-          .tap { |cpu| cpu.speed_switch = speed_switch }
-      end
+      subject(:cpu) { described_class.new(bus:, interrupts:, interrupts_enabled: true) }
 
-      let(:bus) { FlatBus.new(0x0000 => 0x10) }
-      let(:speed_switch) do
-        instance_double(
-          Ruby::Gbc::Cgb::SpeedSwitch,
-          armed?: true,
-          double?: true,
-          pause_over?: false,
-          change: nil,
-          end_pause: nil
-        )
-      end
+      let(:bus) { FlatBus.new({}) }
 
       before do
         allow(interrupts).to receive(:acknowledge).and_call_original
-        cpu.step
         interrupts.write(0xFFFF, 0b0_0010)
         interrupts.write(0xFF0F, 0b0_0010)
-        cpu.step
       end
 
       it 'discards only what came until the last push' do
+        cpu.speed_changed(double: true)
+        cpu.step
+
         expect(interrupts).to have_received(:acknowledge).with(0b0_0010, bus.elapsed_dots)
       end
     end
 
     context 'when a device requests the same interrupt again as its handler is called at normal speed again' do
-      subject(:cpu) do
-        described_class
-          .new(bus:, interrupts:, interrupts_enabled: true)
-          .tap { |cpu| cpu.speed_switch = speed_switch }
-      end
+      subject(:cpu) { described_class.new(bus:, interrupts:, interrupts_enabled: true) }
 
-      let(:bus) { FlatBus.new(0x0000 => 0x10) }
-      let(:speed_switch) do
-        instance_double(
-          Ruby::Gbc::Cgb::SpeedSwitch,
-          armed?: true,
-          double?: false,
-          pause_over?: false,
-          change: nil,
-          end_pause: nil
-        )
-      end
+      let(:bus) { FlatBus.new({}) }
 
       before do
         allow(interrupts).to receive(:acknowledge).and_call_original
-        cpu.step
         interrupts.write(0xFFFF, 0b0_0010)
         interrupts.write(0xFF0F, 0b0_0010)
-        cpu.step
       end
 
       it 'discards what comes until 3 dots after the last push' do
+        [true, false].each { |double| cpu.speed_changed(double:) }
+        cpu.step
+
         expect(interrupts).to have_received(:acknowledge).with(0b0_0010, bus.elapsed_dots + 3)
       end
     end

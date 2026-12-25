@@ -131,8 +131,8 @@ module Ruby
 
       # What `STOP` may do besides stopping the console. The parts of the PPU follow the speed because it changes the
       # dots in which the CPU looks at them.
-      def self.speed_switch(ppu:, oam_dma:, **)
-        followers = [oam_dma, ppu.timing, ppu.renderer, ppu.stat]
+      def self.speed_switch(cpu:, ppu:, oam_dma:, **)
+        followers = [cpu, oam_dma, ppu.timing, ppu.renderer, ppu.stat]
         picture = PausedPicture.new(timing: ppu.timing, renderer: ppu.renderer)
 
         SpeedSwitch.new(followers:, picture:, **)

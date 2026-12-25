@@ -121,8 +121,8 @@ at double speed an access to the memory costs 2 of them instead of 4
 
 A game asks for the change in a register, and makes it with `STOP`, the instruction that puts the original to sleep. The
 console then rests for some 16 thousandths of a second, about a frame, or twice as much on the way back to the normal
-speed, and wakes up at the other one. What lives by
-the clock of the processor changes with it: the timer, the link cable, and the copy of the table of objects.
+speed, and wakes up at the other one. What lives by the clock of the processor changes with it: the timer, the link
+cable, and the copy of the table of objects.
 
 ### Old games in colour
 

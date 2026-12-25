@@ -25,11 +25,13 @@ module Ruby
         end
 
         def read_in_conflict(address, dot)
-          return @bus.source_byte(reached_address(address)) if reaches_work_ram?(address)
+          byte = super
+          spoil(dot, 0) if video?(@source) && !reaches_work_ram?(address)
+          byte
+        end
 
-          copied_byte = super
-          spoil(dot, 0) if video?(@source)
-          copied_byte
+        def byte_in_conflict(address, dot)
+          reaches_work_ram?(address) ? @bus.source_byte(reached_address(address)) : super
         end
 
         def write_in_conflict(address, value, dot)

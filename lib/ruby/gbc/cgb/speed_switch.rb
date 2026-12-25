@@ -54,8 +54,6 @@ module Ruby
         # Whether the next `STOP` changes the speed.
         def armed? = @armed
 
-        def double? = @double
-
         # Whether a CPU at rest may go on, because its pause ended.
         def pause_over? = @pause_over
 

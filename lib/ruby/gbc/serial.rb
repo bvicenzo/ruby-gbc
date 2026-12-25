@@ -18,11 +18,12 @@ module Ruby
 
       BITS_PER_BYTE = 8
       # The clock of the port changes when a bit of the system counter goes from 1 to 0, a falling edge: the bit 7,
-      # every 256 dots. It takes two to move a bit, 512 dots, which makes the 8192 bits a second of the documentation.
-      DOTS_PER_EDGE = 256
+      # every 256 values. It takes two to move a bit, 512, which at normal speed makes the 8192 bits a second of the
+      # documentation.
+      VALUES_PER_EDGE = 256
       # The fast clock moves 262 144 bits a second, 32 times as many
       # (https://gbdev.io/pandocs/Serial_Data_Transfer_(Link_Cable).html#internal-clock).
-      DOTS_PER_FAST_EDGE = 8
+      VALUES_PER_FAST_EDGE = 8
       EDGES_PER_BIT = 2
       EDGES_PER_TRANSFER = BITS_PER_BYTE * EDGES_PER_BIT
 
@@ -81,7 +82,7 @@ module Ruby
         return unless transferring?
 
         edges = edges_at(last_value)
-        edges += 1 if last_value.anybits?(@dots_per_edge / 2)
+        edges += 1 if last_value.anybits?(@values_per_edge / 2)
         count_from(edges, since: 0)
       end
 
@@ -102,7 +103,7 @@ module Ruby
 
       def choose_clock(control)
         @control = control
-        @dots_per_edge = control.anybits?(CLOCK_SPEED) ? DOTS_PER_FAST_EDGE : DOTS_PER_EDGE
+        @values_per_edge = control.anybits?(CLOCK_SPEED) ? VALUES_PER_FAST_EDGE : VALUES_PER_EDGE
       end
 
       # With the clock of the other console, the transfer waits for it.
@@ -117,8 +118,8 @@ module Ruby
       def count_from(edges, since:)
         @edges = edges
         @counted_until = since
-        last_edge = (since / @dots_per_edge) + EDGES_PER_TRANSFER - edges
-        move_deadline(@system_counter.dot_of(last_edge * @dots_per_edge))
+        last_edge = (since / @values_per_edge) + EDGES_PER_TRANSFER - edges
+        move_deadline(@system_counter.dot_of(last_edge * @values_per_edge))
       end
 
       def move_deadline(dot)
@@ -127,7 +128,7 @@ module Ruby
       end
 
       def edges_at(counter_value)
-        @edges + (counter_value / @dots_per_edge) - (@counted_until / @dots_per_edge)
+        @edges + (counter_value / @values_per_edge) - (@counted_until / @values_per_edge)
       end
 
       # The bits go out from the highest, and those that arrive take their places from the lowest.

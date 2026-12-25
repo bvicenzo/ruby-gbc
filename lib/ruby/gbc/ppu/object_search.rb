@@ -52,6 +52,8 @@ module Ruby
           self.tall = tall
           @hidden_after = 0
           @hidden_until = 0
+          @paused_after = 0
+          @paused_until = 0
           start(0, 0)
         end
 
@@ -79,6 +81,12 @@ module Ruby
         def hide_objects(after_dot, until_dot)
           @hidden_after = after_dot
           @hidden_until = until_dot + DOTS_HIDDEN_AFTER_TRANSFER
+        end
+
+        # Neither does it in some pauses of a change of speed, in which an OAM DMA may be waiting.
+        def hide_objects_in_pause(after_dot, until_dot)
+          @paused_after = after_dot
+          @paused_until = until_dot + DOTS_HIDDEN_AFTER_TRANSFER
         end
 
         # Looks at the objects whose dots come before this one.
@@ -134,7 +142,7 @@ module Ruby
         def hidden?(address)
           dot = @first_look + (address / BYTES_PER_OBJECT * DOTS_PER_OBJECT)
 
-          dot > @hidden_after && dot <= @hidden_until
+          (dot > @hidden_after && dot <= @hidden_until) || (dot > @paused_after && dot <= @paused_until)
         end
 
         # The ones that are more to the right move one place back, to make room for it.

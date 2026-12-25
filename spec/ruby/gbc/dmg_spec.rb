@@ -70,4 +70,9 @@ RSpec.describe Ruby::Gbc::Dmg do
       end
     end
   end
+
+  # Only the Color has two (https://gbdev.io/pandocs/CGB_Registers.html).
+  describe '.speed_switch' do
+    it('never has a change prepared') { expect(described_class.speed_switch).not_to be_armed }
+  end
 end

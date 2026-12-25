@@ -66,7 +66,10 @@ module Ruby
       end
 
       # What the CPU reads in a conflict.
-      def read_in_conflict(_address, dot) = @object_memory.transferred(place_at(dot))
+      def read_in_conflict(address, dot) = byte_in_conflict(address, dot)
+
+      # The same, for whoever only looks.
+      def byte_in_conflict(_address, dot) = @object_memory.transferred(place_at(dot))
 
       # What a write of the CPU does in a conflict: its byte goes to OAM. Work RAM is still giving its own at the same
       # time, and only the bits that are on in both stay on. Gambatte's ROMs show it (plan 13, decision 2).
@@ -126,7 +129,7 @@ module Ruby
       #
       # Nobody can see a byte before the others, because the CPU and the PPU do not reach OAM until the end, and on the
       # DMG nothing can change the source, because the writes to it are conflicts. So they are all copied now. On the
-      # Color, a game may choose another bank meanwhile, and we do not see it (docs/architecture.md, Known gaps).
+      # Color, a game may choose another bank meanwhile, and then `source_changed` copies the rest again.
       def start_copy
         @starting = false
         @start = @next_start

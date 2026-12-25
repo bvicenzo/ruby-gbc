@@ -184,8 +184,9 @@ pictures of Gambatte whose names have no console are not counted: its notes only
 | `mealybug-tearoom-tests/ppu`: `m3_lcdc_obj_size_change_scx`, `m3_lcdc_tile_sel_win_change`, `m3_wx_4_change_sprites` | Color | fails | | known gaps: 15, 8 and 10 pixels differ from the CPU CGB C |
 | `mealybug-tearoom-tests/ppu`: 10 of the 20 with a picture of the CPU CGB D | Color | passes | 26 | our picture is that of the C (plan 26, decision 2) |
 | `gambatte`: 191 of the 198 pictures for the Color | Color | passes | 28 | 113 since plan 26. 4 of `bgtiledata` and 3 of `scx_during_m3` are known gaps |
-| `age-test-roms`: 24 of the 27 with registers, for the CPU CGB C | Color | passes | 28 | those for the E judge another revision. `spsw-ch2-lc-delay` waits for plan 31, and the other two are known gaps |
+| `age-test-roms`: 24 of the 27 with registers, for the CPU CGB C | Color | passes | 28 | those that are only for the E judge another revision, and `spsw-tima-cgbE` is a known gap. `spsw-ch2-lc-delay` waits for plan 31, and the other two are known gaps |
 | `blargg/interrupt_time/interrupt_time.gb`, `blargg/cpu_instrs/cpu_instrs.gb` | Color | passes | 28 | they double the speed |
+| `blargg/mem_timing/mem_timing.gb` | Color | passes | 28 | at the normal speed |
 | `gambatte/speedchange`: 220 of the 242 | Color | passes | 28 | the others are about the sound, and wait for plan 31 |
 | `mooneye-test-suite/misc`: `boot_div-cgb0`, `boot_div-A`, `boot_regs-A` | Color | not run | | for the first Color and for the Game Boy Advance |
 | `gambatte/display_startstate`: the 10 for the Color | Color | passes | 25 | |

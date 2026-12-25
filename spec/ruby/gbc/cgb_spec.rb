@@ -116,18 +116,19 @@ RSpec.describe Ruby::Gbc::Cgb do
     let(:bus) { Ruby::Gbc::Bus.new(mapper: instance_double(Ruby::Gbc::Mappers::RomAndRam)) }
     let(:system_counter) { Ruby::Gbc::SystemCounter.new(clock: bus) }
     let(:interrupts) { Ruby::Gbc::InterruptController.new }
+    let(:cpu) { instance_double(Ruby::Gbc::Cpu, speed_changed: nil) }
     let(:oam_dma) { instance_double(described_class::OamDma, speed_changed: nil) }
     let(:ppu) { instance_double(Ruby::Gbc::Ppu, timing:, renderer:, stat:) }
     let(:timing) { instance_double(described_class::FrameTiming, speed_changed: nil) }
     let(:renderer) { instance_double(described_class::Renderer, speed_changed: nil) }
     let(:stat) { instance_double(described_class::StatInterrupt, speed_changed: nil) }
 
-    it 'tells the DMA and the parts of the PPU when the speed changes' do
+    it 'tells the CPU, the DMA and the parts of the PPU when the speed changes' do
       described_class
-        .speed_switch(ppu:, oam_dma:, bus:, system_counter:, interrupts:)
+        .speed_switch(cpu:, ppu:, oam_dma:, bus:, system_counter:, interrupts:)
         .change(pause: false)
 
-      expect([oam_dma, timing, renderer, stat]).to all(have_received(:speed_changed).with(double: true))
+      expect([cpu, oam_dma, timing, renderer, stat]).to all(have_received(:speed_changed).with(double: true))
     end
   end
 end

@@ -84,7 +84,7 @@ RSpec.describe Ruby::Gbc::Cgb::SpeedSwitch do
     context 'when the speed was the normal one' do
       it 'has 2 dots in each machine cycle after it, and 4 dots pass', :aggregate_failures do
         speed_switch.change(pause: false)
-        expect(speed_switch).to be_double
+        expect(speed_switch.read(0xFF4D)).to eq(0b1111_1110)
         expect(bus.elapsed_dots).to eq(4)
 
         bus.idle
@@ -110,7 +110,7 @@ RSpec.describe Ruby::Gbc::Cgb::SpeedSwitch do
 
       it 'has 4 dots in each machine cycle after it, and 1 dot passes', :aggregate_failures do
         speed_switch.change(pause: false)
-        expect(speed_switch).not_to be_double
+        expect(speed_switch.read(0xFF4D)).to eq(0b0111_1110)
         expect(bus.elapsed_dots).to eq(4 + 1)
 
         bus.idle

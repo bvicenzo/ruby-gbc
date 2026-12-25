@@ -239,7 +239,6 @@ RSpec.describe Ruby::Gbc::Serial do
     end
   end
 
-  # A write to DIV. The bit that the port watches is on from the dot 128 to the 255.
   # At double speed a bit takes half of the time: https://gbdev.io/pandocs/Serial_Data_Transfer_(Link_Cable).html.
   describe '#speed_changed' do
     subject(:serial) { described_class.new(clock: bus, system_counter:, interrupts: Ruby::Gbc::InterruptController.new) }
@@ -267,6 +266,7 @@ RSpec.describe Ruby::Gbc::Serial do
     end
   end
 
+  # A write to DIV. The bit that the port watches is on from the dot 128 to the 255.
   describe '#counter_reset' do
     subject(:serial) { described_class.new(clock: bus, system_counter:, interrupts: Ruby::Gbc::InterruptController.new) }
 

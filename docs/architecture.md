@@ -66,6 +66,7 @@ After that, the highest multiple of real time. ZJIT and the interpreter are meas
 | `Timer` | TIMA, its overflow and its interrupt | 07 |
 | `Ppu` | modes, STAT, the picture | 10-14 |
 | `OamDma` | the copy of the 160 bytes of OAM, and its conflicts with the CPU | 13 |
+| `Cgb::SpeedSwitch`, `Cgb::PausedPicture`, `Cgb::OamDma` | the two speeds of the CPU, what the PPU draws while it changes, and the conflicts of the OAM DMA on the Color | 28 |
 | `Cgb::Renderer` and the other parts of the Color's picture, `Cgb::PaletteMemory` | what the Color draws in another way, or at another moment, and the memory of its colours | 26 |
 | `Dmg`, `Cgb`, `Cgb::NonCgbMode`, `Models` | what each console is made of and how it starts; which one plays a cartridge | 25 |
 | `Joypad`, `Joypad::Script` | the button matrix and its interrupt; the buttons of a whole run, written down before it | 15 |
@@ -92,7 +93,7 @@ at accesses to its registers, at writes to DIV (which can advance its sequencer,
 [Pan Docs](https://gbdev.io/pandocs/CGB_Registers.html) distinguishes from both, so `Cgb::NonCgbMode` is the third.
 
 Each is a module, and all three answer the same names (decision 41): what the console is made of, such as
-`WORK_RAM_BANKS` and the wires of each memory; what its boot ROM leaves, such as `registers_after_boot`; and
+`WORK_RAM_BANKS` and the bits of its serial port; what its boot ROM leaves, such as `registers_after_boot`; and
 `own_registers`, the I/O registers that only it has. `Console` takes one as its `model`, and its parts read those names
 when they are built: numbers, tables and devices. The parts of the picture are too different for that, so the model
 builds them itself: `picture`, `renderer`, `frame_timing` and `stat_interrupt` (decision 42). After that nothing knows
@@ -243,6 +244,8 @@ speed and 2 in double speed ([Rendering](https://gbdev.io/pandocs/Rendering.html
    | `Bus` | 2 dots in a machine cycle |
    | `SystemCounter` | goes up twice in each dot, and the timer and the serial port, which count in its values, with it |
    | the sequencer of the sound | watches the bit above the usual one, and keeps its rate |
+   | `Timer` | the reload comes a machine cycle after the overflow, so 2 dots |
+   | `Cpu` | the request of the interrupt that it answers is discarded sooner |
    | `OamDma` | a byte in each machine cycle, so every 2 dots |
    | `Cgb::FrameTiming`, `Cgb::Renderer`, `Cgb::StatInterrupt` | the CPU looks at the picture in other dots, and its writes count sooner |
 
@@ -281,6 +284,7 @@ catch-up agrees with the Game Boy; the shortcut does not, so it stays behind.
     `Cgb::ColourPixelQueue` keeps them with the pixels, `Cgb::ColourObjectReader` takes the palette and the bank of an
     object, `Cgb::ObjectLine` puts the first object of OAM in front, and `Cgb::PixelMixer` has the colours and the
     [priorities](https://gbdev.io/pandocs/Tile_Maps.html#bg-to-obj-priority-in-cgb-mode);
+  - `Cgb::PausedPicture` takes the colours or the objects away while the CPU changes its speed;
   - `Cgb::PaletteMemory` is the memory of the colours, for the CPU. It tells the renderer each colour that changes,
     ready for the frame buffer.
 - The first picture after the LCD goes on is blank, and so are all while it is off
@@ -444,6 +448,7 @@ advance.
 | If a program changes the speed with an interrupt pending and interrupts enabled, the CPU "glitches" in a way that is not always the same; ours changes the speed and answers the interrupt | [Using the STOP Instruction](https://gbdev.io/pandocs/Reducing_Power_Consumption.html) | not planned |
 | RP, the register of the infrared port, never says that a signal comes, not even our own. Its bit 4 reads 1, as Pan Docs says, though SameBoy reads 0 there in our revision | [Infrared port](https://gbdev.io/pandocs/CGB_Registers.html#ff56--rp-cgb-mode-only-infrared-communications-port), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/memory.c), GB_IO_RP | not planned |
 | On the Color, 24 of Gambatte's 400 `oamdma` ROMs read the addresses after OAM, or `$FF01`, as the CPU CGB C gives them; ours are those of the E | [Pan Docs](https://gbdev.io/pandocs/Memory_Map.html#fea0feff-range), [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/oamdma) | not planned |
+| TIMA goes on for 4 values of the system counter before a change of speed takes it back to 0, as in the CPU CGB C. AGE's `spsw-tima-cgbE` says that the E, which is our console, does something else | [AGE](https://github.com/c-sp/age-test-roms), [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/speedchange) | not planned: the 43 ROMs of Gambatte and `spsw-tima-cgbBC` judge the C |
 | On the Color, a request that comes while the CPU answers another is discarded one machine cycle sooner. Gambatte's `tc00_irq_late_retrigger_2` and `start_wait_trigger_int8_read_if_2` see it | [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/tima) | not planned |
 | The picture of the Color is that of the CPU CGB C, and not of the E. SameBoy changes LY, compares it with LYC and reads the bytes of a tile at other moments from the revision D on. 9 of the ROMs of the older Mooneye for the Color, and 10 of Mealybug's 20 pictures of the revision D, see it | [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/display.c), [Mealybug](https://github.com/mattcurrie/mealybug-tearoom-tests), the older Mooneye | not planned (plan 26, decision 2) |
 | On the Color, a window turned off, or a WX or WY written, in the very dots in which the window starts: 31 of Gambatte's 255 `window` ROMs differ, half of them at double speed | [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/window) | not planned |

@@ -103,7 +103,7 @@ module Ruby
         oam_dma = model.oam_dma(bus: @bus, object_memory: @ppu.object_memory)
         @bus.connect(OamDma::ADDRESSES, oam_dma)
         clocks = { system_counter: @system_counter, interrupts: @interrupts }
-        speed_switch = model.speed_switch(bus: @bus, ppu: @ppu, oam_dma:, **clocks)
+        speed_switch = model.speed_switch(bus: @bus, cpu: @cpu, ppu: @ppu, oam_dma:, **clocks)
         @cpu.speed_switch = speed_switch
         model
           .own_registers(bus: @bus, ppu: @ppu, speed_switch:)

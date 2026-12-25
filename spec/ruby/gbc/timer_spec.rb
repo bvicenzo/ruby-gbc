@@ -530,6 +530,23 @@ RSpec.describe Ruby::Gbc::Timer do
 
         it('counts only what it had already counted') { expect(timer.read(0xFF05)).to eq(1) }
       end
+
+      # The bit is on at 12, and goes off in those 4.
+      context 'and that makes the count overflow' do
+        before do
+          timer.write(0xFF05, 0xFF)
+          timer.write(0xFF06, 0x23)
+          bus.idle_until(12)
+          system_counter.change_speed(double: true) { bus.skip(4) }
+        end
+
+        it 'takes the value of TMA, and requests the interrupt', :aggregate_failures do
+          bus.idle_until(20)
+
+          expect(timer.read(0xFF05)).to eq(0x23)
+          expect(interrupts.read(0xFF0F)).to eq(0b1110_0100)
+        end
+      end
     end
 
     context 'when it overflows at the normal speed again' do

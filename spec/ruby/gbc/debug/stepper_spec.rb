@@ -4,7 +4,8 @@ RSpec.describe Ruby::Gbc::Debug::Stepper do
   describe '#rest' do
     subject(:stepper) { described_class.new(console) }
 
-    let(:console) { Ruby::Gbc::Console.new(cartridge: Ruby::Gbc::Cartridge::Loader.from_bytes(image)) }
+    let(:console) { Ruby::Gbc::Console.new(cartridge:, model: Ruby::Gbc::Models.choose(cartridge.header)) }
+    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(image) }
 
     context 'when the CPU is not halted' do
       let(:image) { RomImage.build }
@@ -33,6 +34,21 @@ RSpec.describe Ruby::Gbc::Debug::Stepper do
           stepper.rest
 
           expect(console.cpu.registers).to have_attributes(program_counter: 0x0159, register_b: 0)
+        end
+      end
+
+      # LD A, 1; LDH ($4D), A; STOP; INC B, on the Color. It needs 4 steps, with the jump over the header.
+      context 'and the pause of a change of speed ends' do
+        let(:image) do
+          RomImage.with_program([[0x3E, 0x01], [0xE0, 0x4D], [0x10, 0x00], [0x04]], length: 4, cgb_flag: 0x80)
+        end
+
+        before { 4.times { console.step } }
+
+        it 'stops before the next instruction' do
+          stepper.rest
+
+          expect(console.cpu.registers).to have_attributes(program_counter: 0x0156, register_b: 0)
         end
       end
     end

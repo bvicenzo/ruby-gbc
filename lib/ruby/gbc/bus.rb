@@ -143,14 +143,14 @@ module Ruby
         end
       end
 
-      # The byte that `read` would give now, with no time passing, for whoever looks at the console from outside. The
-      # clock goes back first, so that the machine cycle of the read ends at the present. Between two instructions of a
-      # `Console`, the timer, the serial port and IF are already one machine cycle ahead of it (docs/architecture.md,
-      # Clock model). Looking does not change what the bus knows about the OAM DMA.
+      # The byte that `read` would give now, with no time passing, for whoever looks at the console from outside. Between
+      # two instructions of a `Console`, the timer, the serial port and IF are already one machine cycle ahead of it
+      # (docs/architecture.md, Clock model). Looking changes nothing in an OAM DMA, nor what the bus knows about it.
       def peek(address)
         shared = @shared
-        @elapsed_dots -= @dots_per_machine_cycle
-        byte = read(address)
+        return @oam_dma.byte_in_conflict(address, @elapsed_dots) if shared && @oam_dma.conflict?(address, @elapsed_dots)
+
+        byte = read_alone(address)
         @shared = shared
 
         byte
@@ -207,7 +207,8 @@ module Ruby
         @shared = @oam_dma.running?(@elapsed_dots)
       end
 
-      # The access as it always is, as if there were no DMA. The clock has already moved, so it goes back first.
+      # The access as it always is, as if there were no DMA. Its machine cycle ends at the present, so the clock goes back
+      # first.
       def read_alone(address)
         @shared = false
         @elapsed_dots -= @dots_per_machine_cycle

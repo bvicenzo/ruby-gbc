@@ -2,7 +2,7 @@
 
 module Ruby
   module Gbc
-    # The counter that goes up at every dot since the console was turned on
+    # The counter that goes up since the console was turned on, at every dot or, at double speed, twice in each
     # (https://github.com/AntonioND/giibiiadvance/blob/master/docs/TCAGBD.pdf, 5.1), and that the timer and the serial
     # port watch (https://gbdev.io/pandocs/Timer_Obscure_Behaviour.html, which counts the same in machine cycles).
     # Programs see its high byte, in the register DIV, and can only take it back to 0. It is not stored: it is the
@@ -11,13 +11,17 @@ module Ruby
       DIVIDER = 0xFF04
       ADDRESSES = [DIVIDER].freeze
 
+      # It follows the clock of the CPU (https://gbdev.io/pandocs/Timer_and_Divider_Registers.html#ff04--div-divider-register).
+      VALUES_PER_DOT = 1
+      VALUES_PER_DOT_AT_DOUBLE_SPEED = 2
+
       # `clock` answers `elapsed_dots`. `start` is the value of the counter when the clock was at 0.
       def initialize(clock:, start: 0)
         @clock = clock
         # The counter had this value at this dot, and since then nothing but time has changed it.
         @known_value = start
         @known_dot = 0
-        @values_per_dot = 1
+        @values_per_dot = VALUES_PER_DOT
         @held = false
         @devices = []
       end
@@ -64,7 +68,7 @@ module Ruby
         last_value = value
         yield
         go_back_to_zero
-        @values_per_dot = double ? 2 : 1
+        @values_per_dot = double ? VALUES_PER_DOT_AT_DOUBLE_SPEED : VALUES_PER_DOT
         @devices.each { |device| device.speed_changed(last_value, double:) }
       end
 

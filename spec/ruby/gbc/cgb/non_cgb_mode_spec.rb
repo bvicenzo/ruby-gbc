@@ -186,4 +186,9 @@ RSpec.describe Ruby::Gbc::Cgb::NonCgbMode do
       end
     end
   end
+
+  # The register SPD is only of CGB mode (https://gbdev.io/pandocs/CGB_Registers.html).
+  describe '.speed_switch' do
+    it('never has a change prepared') { expect(described_class.speed_switch).not_to be_armed }
+  end
 end

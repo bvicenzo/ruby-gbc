@@ -64,6 +64,32 @@ RSpec.describe Ruby::Gbc::Cgb::Renderer do
     end
   end
 
+  describe '#hide_objects_in_pause' do
+    subject(:renderer) do
+      RendererBuilder.with_objects(
+        video_bytes: VideoMemoryImage.with_banks({ 0x8000 => [0xFF, 0x00] * 8 }, {}),
+        object_bytes: ObjectMemoryImage.with([0, 0, 0, 0], [16, 8, 0, 0], [16, 24, 0, 0]),
+        picture:,
+        model: Ruby::Gbc::Cgb::NonCgbMode
+      )
+    end
+
+    let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+
+    before do
+      renderer.change_control(0, 0b1001_0010)
+      renderer.change_object_palette(0, 0, 0b1100)
+      renderer.start(0)
+    end
+
+    it 'still finds the objects of the first 2 dots' do
+      renderer.hide_objects_in_pause(2, 456)
+      renderer.catch_up(456)
+
+      expect(picture.drawn_frame.values_at(0, 16)).to eq([3, 0])
+    end
+  end
+
   # Gambatte's `sprites` measure it.
   describe '#line_drawn?' do
     subject(:renderer) do

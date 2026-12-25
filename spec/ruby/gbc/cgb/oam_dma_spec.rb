@@ -2,7 +2,7 @@
 
 # What is not as on the DMG. Work RAM has wires of its own on the Color
 # (https://gbdev.io/pandocs/OAM_DMA_Transfer.html#oam-dma-bus-conflicts). No document has the rest: Gambatte's ROMs
-# `oamdma/oamdma_src*_busy*` judge it (plans/28-double-speed.md, decision 8).
+# `oamdma/oamdma_src*_busy*` judge it (plans/28-double-speed.md, decision 7).
 RSpec.describe Ruby::Gbc::Cgb::OamDma do
   describe '#write' do
     context 'when the source is past work RAM' do
@@ -94,6 +94,15 @@ RSpec.describe Ruby::Gbc::Cgb::OamDma do
         160.times { bus.read(0xFF80) }
 
         expect([copied_byte, bus.read(0xFE00), bus.read(0xFE01)]).to eq([1, 0, 2])
+      end
+
+      it 'leaves OAM as it is if somebody only looks at the memory from outside', :aggregate_failures do
+        bus.write(0xFF46, 0x80)
+        2.times { bus.read(0xFF80) }
+        expect(bus.peek(0x9000)).to eq(1)
+        160.times { bus.read(0xFF80) }
+
+        expect(bus.read(0xFE00)).to eq(1)
       end
 
       it 'gives what is there in work RAM' do

@@ -36,7 +36,7 @@ module Ruby
 
         def hide_objects(dot, until_dot)
           @renderer.catch_up_with_search(dot)
-          @renderer.hide_objects(@paused_at, until_dot)
+          @renderer.hide_objects_in_pause(@paused_at, until_dot)
         end
       end
     end

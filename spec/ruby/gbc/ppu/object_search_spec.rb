@@ -264,4 +264,26 @@ RSpec.describe Ruby::Gbc::Ppu::ObjectSearch do
       expect(search.addresses.first(search.size)).to eq([0, 4])
     end
   end
+
+  # https://gbdev.io/pandocs/CGB_Registers.html#ff4d--spd-cgb-mode-only-prepare-speed-switch
+  describe '#hide_objects_in_pause' do
+    subject(:search) { described_class.new(ObjectMemoryImage.with(*Array.new(6) { [16, 80, 0, 0] })) }
+
+    it 'finds none of those whose dots are after the first, and up to 2 after the last' do
+      search.hide_objects_in_pause(4, 8)
+      search.start(0, 0)
+      search.catch_up(84)
+
+      expect(search.addresses.first(search.size)).to eq([0, 4, 20])
+    end
+
+    it 'does not give back those that an OAM DMA hides' do
+      search.hide_objects(0, 8)
+      search.hide_objects_in_pause(0, 2)
+      search.start(0, 0)
+      search.catch_up(84)
+
+      expect(search.addresses.first(search.size)).to eq([20])
+    end
+  end
 end

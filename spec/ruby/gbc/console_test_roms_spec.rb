@@ -1075,8 +1075,8 @@ RSpec.describe Ruby::Gbc::Console do
       it { expect(family).to have_attributes(size: 5, failures: {}) }
     end
 
-    # Those whose names have a revision that is ours, and a change of speed or what it is measured with. The others of
-    # the suite are known gaps (docs/test-roms.md).
+    # Those for the revision C of the CPU, whose picture ours has, that change the speed or measure what depends on it.
+    # The others of the suite are known gaps (docs/test-roms.md).
     context(
       'when it runs the ROMs of AGE that change the speed of the Color',
       :slow,
@@ -1097,6 +1097,18 @@ RSpec.describe Ruby::Gbc::Console do
     end
 
     # It doubles the speed by itself on the Color.
+    context(
+      'when it runs the ROM mem_timing of Blargg on the Color',
+      :slow,
+      test_rom: 'blargg/mem_timing/mem_timing.gb'
+    ) do
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('blargg/mem_timing/mem_timing.gb'), model_name: 'cgb')
+      end
+
+      it { expect(run.result).to be_passed }
+    end
+
     context(
       'when it runs the ROM cpu_instrs of Blargg on the Color',
       :slow,
