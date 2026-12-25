@@ -63,7 +63,7 @@ module Ruby
           # Whether the deadline is there only for mode 0.
           @only_hblank_expected = false
           # The last write to LYC while nothing was compared: when, and what the wire still compares with in that dot.
-          @unnoticed_at = nil
+          @unnoticed_at = NEVER
           @line_still_compared = 0
           # The bit of STAT that says so. It stays as it was while the LCD is off.
           @same_line_when_stopped = false
