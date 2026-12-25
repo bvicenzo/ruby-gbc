@@ -18,5 +18,6 @@
 *.gbc
 *.sav
 
-# Test ROMs, CPU cases and reference logs are fetched by `rake test_roms:fetch` (plan 00), never committed
-/spec/fixtures/test_roms/
+# Test ROMs, CPU cases and reference logs are fetched by `rake test_roms:fetch` (plan 00), never committed. With no slash at
+# the end, so that a link to another folder is not committed either
+/spec/fixtures/test_roms
