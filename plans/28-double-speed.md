@@ -31,7 +31,7 @@ Out: VRAM DMA (plan 29).
 - `STOP` already reads its second byte and ignores it (plan 05, decision 1). Pan Docs has a
   [chart](https://gbdev.io/pandocs/Reducing_Power_Consumption.html) of everything else it may do, and AGE's
   `spsw-stop-prefetch-cgbBCE.gb` may judge the length.
-- The OAM DMA of the Color waits here with its details (plan 25, decision 9). Gambatte's `oamdma` ROMs judge them, 205
+- The OAM DMA of the Color waits here with its details (plan 25, decision 9). Gambatte's `oamdma` ROMs judge them, 204
   of 400 fail, and SameBoy (`GB_dma_run` and `is_addr_in_dma_use`) has rules to try:
   - a source from `$E000` on gives `$FF`, and 131 of those ROMs have one;
   - when the source is not work RAM, an access of the CPU to work RAM does get there, but the bit 12 of its address
@@ -41,6 +41,10 @@ Out: VRAM DMA (plan 29).
     start.
 - `tc00_irq_late_retrigger_2` and `start_wait_trigger_int8_read_if_2` of Gambatte say that the Color discards a repeated
   request one machine cycle sooner than the DMG. A decision for this plan, which changes that moment anyway.
+- `Cgb::Renderer` and `Cgb::StatInterrupt` say when a write counts, up to 5 dots *after* it (plan 26, decisions 3 and
+  4). In double speed a machine cycle is only 2 dots, so the next access of the CPU can come before that. SameBoy has
+  other numbers for this speed (`cgb_double_conflict_map`), and Gambatte's ROMs with `ds` or `lcdoffset` in their names
+  judge them: 41 in `lcd_offset`, and some in nearly every folder.
 - Pan Docs says that it is unknown whether interrupts can happen during the pause. A gap, unless a ROM decides.
 
 ## Tasks

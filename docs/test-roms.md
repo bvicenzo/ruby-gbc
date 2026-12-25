@@ -94,9 +94,10 @@ channels mixes the three colours: red is `(R * 13 + G * 2 + B) / 2`, green is `(
 `TestRoms::RomRun` runs a ROM until it says whether it passed, for up to a minute of the console's time.
 `spec/ruby/gbc/console_test_roms_spec.rb` has the ROMs that pass, and the table below has them too.
 
-`TestRoms::PictureComparison` runs a ROM until its picture is ready, and compares it with the PNG file of its suite, as
-shades and not as colours. `rake test_roms:compare ROM='<path>'` does it by hand, and leaves both pictures in
-`tmp/pictures/`. When a picture is ready comes from the `game-boy-test-roms-howto.md` in the folder of each suite.
+`TestRoms::PictureComparison` runs a ROM until its picture is ready, and compares it with the PNG file of its suite: by
+its colours in CGB mode, and by its shades on the DMG and in Non-CGB mode. `rake test_roms:compare ROM='<path>'` does it
+by hand, and leaves both pictures in `tmp/pictures/`. When a picture is ready comes from the
+`game-boy-test-roms-howto.md` in the folder of each suite.
 
 The `sm83` cases pass for 499 of the 500 opcodes that have them. They compare the registers, the memory, each machine
 cycle, and whether interrupts are enabled or about to be. They also give the interrupt enable register, but only before
@@ -124,7 +125,8 @@ and the comparison follows it there, not our console:
 writes this table. A group is for the DMG unless it says "on the Color"; the ROMs of Gambatte have an answer for each in
 their names. The next table says why the others fail. "Not run" are those whose cartridge has a chip that the emulator
 does not know yet. Gambatte has more folders, which wait for their plans: `speedchange` and others. The ROMs that change
-the speed of the Color wait for plan 28, and are not counted.
+the speed of the Color wait for plan 28, and are not counted. Neither are the pictures of Gambatte whose names have no
+console: its notes only speak of `dmg08` and `cgb04c`.
 
 <!-- report -->
 | ROMs | Pass | Fail | Not run | Those that fail |
@@ -146,15 +148,19 @@ the speed of the Color wait for plan 28, and are not counted.
 | Gambatte, STAT, LY and mode 3 | 634 | 5 | 0 | `enable_wxA6_2x_spxA7_3_dmg08_cgb04c_out2`, `lycdisable_ff45_scx3_3_dmg08_cgb04c_out0`, `m2int_m0irq_scx3_ifw_2_dmg08_cgb04c_out0`, `m2int_m0irq_scx3_ifw_4_dmg08_cgb04c_out0`, `m0statwirq_scx2_2_dmg08_out2` |
 | Gambatte, `sound` | 138 | 1 | 0 | `ch1_init_reset_sweep_counter_timing_nr52_1_dmg08_cgb04c_out1` |
 | Blargg, `dmg_sound` | 12 | 0 | 0 |  |
-| Mooneye, `misc`, on the Color | 3 | 2 | 0 | `boot_hwio-C`, `vblank_stat_intr-C` |
-| The older Mooneye, `acceptance/gpu`, on the Color | 0 | 11 | 0 | `hblank_ly_scx_timing-C`, `ly00_mode1_2-C`, `ly_lyc-C`, `ly_lyc_0-C`, `ly_lyc_0_write-C`, `ly_lyc_144-C`, `ly_lyc_153-C`, `ly_lyc_153_write-C`, `ly_lyc_write-C`, `ly_new_frame-C` and 1 more |
+| Mooneye, `misc`, on the Color | 5 | 0 | 0 |  |
+| The older Mooneye, `acceptance/gpu`, on the Color | 2 | 9 | 0 | `ly00_mode1_2-C`, `ly_lyc-C`, `ly_lyc_0-C`, `ly_lyc_0_write-C`, `ly_lyc_144-C`, `ly_lyc_153-C`, `ly_lyc_153_write-C`, `ly_lyc_write-C`, `ly_new_frame-C` |
+| `cgb-acid2` and `cgb-acid-hell` | 2 | 0 | 0 |  |
+| Mealybug, pictures of the CPU CGB C | 24 | 3 | 0 | `m3_lcdc_obj_size_change_scx`, `m3_lcdc_tile_sel_win_change`, `m3_wx_4_change_sprites` |
+| Mealybug, pictures of the CPU CGB D | 10 | 10 | 0 | `m3_bgp_change`, `m3_bgp_change_sprites`, `m3_lcdc_obj_en_change_variant`, `m3_lcdc_obj_size_change_scx`, `m3_lcdc_tile_sel_win_change`, `m3_obp0_change`, `m3_scy_change`, `m3_window_timing`, `m3_window_timing_wx_0`, `m3_wx_4_change_sprites` |
+| Gambatte, pictures of the Color | 113 | 5 | 0 | `bgtiledata_spx08_1`, `bgtiledata_spx08_3`, `bgtiledata_spx0A_1`, `bgtiledata_spx0A_3`, `scx_during_m3_spx2` |
 | Gambatte, `display_startstate`, on the Color | 10 | 0 | 0 |  |
 | Gambatte, `tima`, `div` and `serial`, on the Color | 157 | 2 | 0 | `tc00_irq_late_retrigger_2_dmg08_outE4_cgb04c_outE0`, `start_wait_trigger_int8_read_if_2_dmg08_outE8_cgb04c_outE0` |
-| Gambatte, `window`, on the Color | 140 | 44 | 0 | `late_enable_afterVblank_4_dmg08_out3_cgb04c_out0`, `late_scx_late_wy_FFto4_ly4_wx00_2_dmg08_out3_cgb04c_out0`, `late_scx_late_wy_FFto4_ly4_wx20_2_dmg08_out3_cgb04c_out0`, `late_wy_10to0_ly1_2_dmg08_out3_cgb04c_out0`, `late_wy_10to1_ly1_2_dmg08_out3_cgb04c_out0`, `late_wy_1toFF_2_dmg08_out0_cgb04c_out3`, `late_wy_2toFF_2_dmg08_out0_cgb04c_out3`, `late_wy_FFto0_ly0_2_dmg08_out3_cgb04c_out0`, `late_wy_FFto0_ly2_2_dmg08_out3_cgb04c_out0`, `late_wy_FFto1_ly2_2_dmg08_out3_cgb04c_out0` and 34 more |
-| Gambatte, `sprites`, on the Color | 67 | 4 | 0 | `10spritesPrLine_10xposA7_m0irq_2_dmg08_cgb04c_out2`, `late_sizechange_2_dmg08_out0_cgb04c_out3`, `late_sizechange_sp01_2_dmg08_out0_cgb04c_out3`, `late_sizechange_sp39_2_dmg08_out0_cgb04c_out3` |
-| Gambatte, `oamdma` and `oam_access`, on the Color | 218 | 207 | 0 | `late_sp00x_2_dmg08_cgb04c_out3`, `late_sp02x_2_dmg08_cgb04c_out3`, `late_sp39x_4_cgb04c_out3`, `oamdma_late_halt_stat_2_dmg08_cgb04c_out3`, `oamdma_src0000_busypopDFFF_dmg08_out65766576_cgb04c_out657655AA`, `oamdma_src0000_busypopEFFF_dmg08_out65766576_cgb04c_out657655AA`, `oamdma_src0000_busypopFDFF_dmg08_out657665FF_cgb04c_out657655FF`, `oamdma_src0000_busypushE001_dmg08_out55AA1234_cgb04c_out6576AA55`, `oamdma_src0000_busypushF001_dmg08_out55AA1234_cgb04c_out6576AA55`, `oamdma_src0000_busypushFE01_dmg08_out65AA1298_cgb04c_out6576AA98` and 197 more |
-| Gambatte, `halt` and `irq_precedence`, on the Color | 74 | 41 | 0 | `late_m0int_halt_m0stat_scx2_3a_dmg08_cgb04c_out0`, `late_m0int_halt_m0stat_scx3_1b_dmg08_out0_cgb04c_out2`, `late_m0int_halt_m0stat_scx3_2b_dmg08_cgb04c_out2`, `late_m0int_halt_m0stat_scx3_3a_dmg08_cgb04c_out0`, `late_m0int_halt_m0stat_scx3_4b_dmg08_out0_cgb04c_out2`, `late_m0irq_halt_dec_scx2_2_dmg08_cgb04c_out6`, `late_m0irq_halt_dec_scx3_2_dmg08_cgb04c_out6`, `late_m0irq_halt_m0stat_scx3_1b_dmg08_out0_cgb04c_out2`, `late_m0irq_halt_m0stat_scx3_2b_dmg08_cgb04c_out2`, `late_m0irq_halt_m0stat_scx3_3b_dmg08_cgb04c_out2` and 31 more |
-| Gambatte, STAT, LY and mode 3, on the Color | 554 | 79 | 0 | `ly0_late_cgbpr_1_cgb04c_out55`, `ly0_late_cgbpw_1_cgb04c_outAA`, `ly0_late_cgbpw_2_cgb04c_out55`, `ly0_late_scx7_m3stat_scx0_2_dmg08_out87_cgb04c_out84`, `ly0_late_vramr_2_dmg08_outFF_cgb04c_out55`, `ly0_late_vramw_2_dmg08_out55_cgb04c_outAA`, `ly1_late_cgbpw_1_cgb04c_outAA`, `ly1_late_cgbpw_2_cgb04c_out55`, `early_ff41_response_1_cgb04c_out0`, `ff41_disable_2_dmg08_out0_cgb04c_out2` and 69 more |
+| Gambatte, `window`, on the Color | 166 | 18 | 0 | `late_wy_1_dmg08_cgb04c_out0`, `late_disable_1_dmg08_out3_cgb04c_out0`, `late_disable_late_scx03_wx0f_2_dmg08_out3_cgb04c_out0`, `late_disable_late_scx03_wx10_2_dmg08_out3_cgb04c_out0`, `late_disable_late_scx03_wx11_2_dmg08_out3_cgb04c_out0`, `late_disable_late_scx03_wx12_1_dmg08_cgb04c_out0`, `late_disable_scx2_0_dmg08_cgb04c_out0`, `late_disable_scx2_1_dmg08_out3_cgb04c_out0`, `late_disable_scx3_1_dmg08_out3_cgb04c_out0`, `late_disable_scx5_1_dmg08_out3_cgb04c_out0` and 8 more |
+| Gambatte, `sprites`, on the Color | 68 | 3 | 0 | `10spritesPrLine_10xposA7_m0irq_2_dmg08_cgb04c_out2`, `late_sizechange2_sp01_1_dmg08_cgb04c_out3`, `late_sizechange2_sp39_1_dmg08_cgb04c_out3` |
+| Gambatte, `oamdma` and `oam_access`, on the Color | 221 | 204 | 0 | `late_sp00x_2_dmg08_cgb04c_out3`, `late_sp02x_2_dmg08_cgb04c_out3`, `oamdma_late_halt_stat_2_dmg08_cgb04c_out3`, `oamdma_src0000_busypopDFFF_dmg08_out65766576_cgb04c_out657655AA`, `oamdma_src0000_busypopEFFF_dmg08_out65766576_cgb04c_out657655AA`, `oamdma_src0000_busypopFDFF_dmg08_out657665FF_cgb04c_out657655FF`, `oamdma_src0000_busypushE001_dmg08_out55AA1234_cgb04c_out6576AA55`, `oamdma_src0000_busypushF001_dmg08_out55AA1234_cgb04c_out6576AA55`, `oamdma_src0000_busypushFE01_dmg08_out65AA1298_cgb04c_out6576AA98`, `oamdma_src0000_busypushFEA1_dmg08_out65768700_cgb04c_out65768734` and 194 more |
+| Gambatte, `halt` and `irq_precedence`, on the Color | 86 | 29 | 0 | `late_m0int_halt_m0stat_scx2_3a_dmg08_cgb04c_out0`, `late_m0int_halt_m0stat_scx3_3a_dmg08_cgb04c_out0`, `late_m0irq_halt_dec_scx2_2_dmg08_cgb04c_out6`, `late_m0irq_halt_dec_scx3_2_dmg08_cgb04c_out6`, `hdma_vs_m0_scx1_cgb04c_out1234`, `hdma_vs_m0_scx2_cgb04c_out0183`, `hdma_vs_m0_scx2_halt_cgb04c_out1234`, `hdma_vs_m0_scx3_cgb04c_out1234`, `late_hdma_vs_ei_scx1_1_cgb04c_out102E`, `late_hdma_vs_ei_scx1_2_cgb04c_out1234` and 19 more |
+| Gambatte, STAT, LY and mode 3, on the Color | 621 | 12 | 0 | `ff45_disable_1_dmg08_cgb04c_out1`, `lyc0_ff45_disable_1_dmg08_cgb04c_outE0`, `lyc_ff45_disable2_1_dmg08_cgb04c_out1`, `lyc_ff45_trigger_delay_2_dmg08_out0_cgb04c_out2`, `enable_wxA6_2x_spxA7_1_dmg08_cgb04c_out2`, `enable_wxA6_2x_spxA7_2_dmg08_cgb04c_out2`, `m1irq_disable_1_dmg08_out3_cgb04c_out1`, `m1irq_m2disable_lycdisable_2_dmg08_out3_cgb04c_out1`, `late_enable_m1disable_ly0_2_dmg08_out2_cgb04c_out0`, `m2int_m0irq_scx3_ifw_2_dmg08_cgb04c_out0` and 2 more |
 | Gambatte, `sound`, on the Color | 122 | 17 | 0 | `ch1_init_pos_1_dmg08_outaudio0_cgb04c_outaudio1`, `ch1_init_pos_4_dmg08_outaudio1_cgb04c_outaudio0`, `ch1_init_pos_5_dmg08_outaudio1_cgb04c_outaudio0`, `ch1_init_pos_8_dmg08_outaudio0_cgb04c_outaudio1`, `ch1_init_reset_sweep_counter_timing_10_dmg08_outaudio0_cgb04c_outaudio1`, `ch1_init_reset_sweep_counter_timing_nr52_3_dmg08_out0_cgb04c_out1`, `ch2_init_env_counter_timing_1_dmg08_cgb04c_outaudio0`, `ch2_init_env_counter_timing_2_dmg08_outaudio1_cgb04c_outaudio0`, `ch2_init_env_counter_timing_3_dmg08_outaudio1_cgb04c_outaudio0`, `ch3_reset_nr4init_freq7fd_read_ff30_2_dmg08_outFF_cgb04c_out10` and 7 more |
 <!-- /report -->
 
@@ -163,14 +169,20 @@ the speed of the Color wait for plan 28, and are not counted.
 | ROM | Model | Result | Plan | Notes |
 |---|---|---|---|---|
 | `mooneye-test-suite/misc`: `boot_regs-cgb`, `boot_div-cgbABCDE`, `bits/unused_hwio-C` | Color | passes | 25 | with no flag of the Color in their headers, they run in Non-CGB mode |
-| `mooneye-test-suite/misc/boot_hwio-C.gb` | Color | fails | 26 | only for `$FF68` and `$FF6A`, the indexes of the palettes |
-| `mooneye-test-suite/misc/ppu/vblank_stat_intr-C.gb` | Color | fails | 26 | the STAT interrupt of the line 144 comes a machine cycle before VBlank |
+| `mooneye-test-suite/misc`: `boot_hwio-C`, `ppu/vblank_stat_intr-C` | Color | passes | 26 | also in Non-CGB mode |
+| `mooneye-test-suite-wilbertpol/acceptance/gpu`: `hblank_ly_scx_timing-C`, `stat_write_if-C` | Color | passes | 26 | |
+| `mooneye-test-suite-wilbertpol/acceptance/gpu`: the other 9 for the Color | Color | fails | | they judge a later revision: SameBoy does what they ask only from the CPU CGB D on, and Gambatte's `lycint152_ly0stat_2` says the opposite of one of them for the CPU CGB C ([plan 26](../plans/26-cgb-palettes-and-attributes.md), decision 2) |
+| `cgb-acid2/cgb-acid2.gbc`, `cgb-acid-hell/cgb-acid-hell.gbc` | Color | passes | 26 | |
+| `mealybug-tearoom-tests/ppu`: 24 of the 27 with a picture of the CPU CGB C | Color | passes | 26 | |
+| `mealybug-tearoom-tests/ppu`: `m3_lcdc_obj_size_change_scx`, `m3_lcdc_tile_sel_win_change`, `m3_wx_4_change_sprites` | Color | fails | | known gaps: 15, 8 and 10 pixels differ from the CPU CGB C |
+| `mealybug-tearoom-tests/ppu`: 10 of the 20 with a picture of the CPU CGB D | Color | passes | 26 | our picture is that of the C (plan 26, decision 2) |
+| `gambatte`: 113 of the 118 pictures for the Color | Color | passes | 26 | 4 of `bgtiledata` and `scx_during_m3_spx2` are known gaps |
 | `mooneye-test-suite/misc`: `boot_div-cgb0`, `boot_div-A`, `boot_regs-A` | Color | not run | | for the first Color and for the Game Boy Advance |
 | `gambatte/display_startstate`: the 10 for the Color | Color | passes | 25 | |
 | `gambatte`: 157 of the 159 of `tima`, `div` and `serial` for the Color | Color | passes | 25 | `tc00_irq_late_retrigger_2` and `start_wait_trigger_int8_read_if_2` wait for plan 28 |
-| `gambatte/oamdma`: 195 of the 400 for the Color | Color | passes | 25 | the others wait for plan 28 |
+| `gambatte/oamdma`: 196 of the 400 for the Color | Color | passes | 25 | the others wait for plan 28 |
 | `gambatte`: 122 of the 139 of `sound` for the Color | Color | passes | 25 | the others wait for plan 31 |
-| `gambatte`: `window`, `sprites`, `halt`, `irq_precedence`, STAT, LY and mode 3 | Color | passes, but for some | 26 | the table above has them |
+| `gambatte`: `window`, `sprites`, `halt`, `irq_precedence`, STAT, LY and mode 3 | Color | passes, but for some | 26 | the table above has them. 20 of `irq_precedence` have `hdma` in their names, and wait for plan 29; the others are known gaps ([architecture](architecture.md#known-gaps)) |
 | `blargg/dmg_sound/dmg_sound.gb`, and the 12 of `rom_singles` | DMG | passes | 22 | 04 to 07 since plan 21 |
 | `mooneye-test-suite/acceptance/boot_hwio-dmgABCmgb` | DMG | passes | 22 | |
 | `gambatte/sound`: 138 of the 139 marked `dmg08` | DMG | passes | 22 | 112 since plan 21. The other is a known gap: a sweep that ends a note some machine cycles late |

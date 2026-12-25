@@ -8,16 +8,19 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | Term | Meaning | Source |
 |---|---|---|
 | APU | Audio Processing Unit, the sound hardware | [Audio](https://gbdev.io/pandocs/Audio.html) |
+| Attributes, of a tile | a byte beside each tile of a tile map of the Color: its palette, its bank of video RAM, whether it is mirrored, and whether it stands in front of the objects | [Tile Maps](https://gbdev.io/pandocs/Tile_Maps.html#bg-map-attributes-cgb-mode-only) |
 | Background (BG) | the scrolling layer made of tiles picked by a tile map | [Tile Maps](https://gbdev.io/pandocs/Tile_Maps.html) |
 | Bank | a slice of a memory too large to be visible at once, swapped into a fixed window of addresses | [MBCs](https://gbdev.io/pandocs/MBCs.html) |
 | Battery, rumble, sensor | what a cartridge may have besides its memory: a battery that keeps the RAM alive, a motor that shakes the console, and a sensor of its movement | [Cartridge type](https://gbdev.io/pandocs/The_Cartridge_Header.html#0147--cartridge-type) |
 | BCD | binary-coded decimal: a byte that holds two decimal digits, one in each half, so `$42` stands for 42; scores are often kept this way | [RGBDS gbz80(7)](https://rgbds.gbdev.io/docs/gbz80.7) |
 | BGP, OBP0, OBP1 | the DMG's background palette and its two object palettes | [Palettes](https://gbdev.io/pandocs/Palettes.html) |
+| BGPI, BGPD, OBPI, OBPD | the CGB's registers of the palette memories: the place where to write, and the byte there, for the background and for the objects. BCPS, BCPD, OCPS and OCPD are older names of them | [Palettes](https://gbdev.io/pandocs/Palettes.html#lcd-color-palettes-cgb-only) |
 | Boot ROM | the program inside the console that runs before the cartridge | [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html) |
 | Call, return | a jump that leaves on the stack the address to come back to, and the jump back to it: `CALL` and `RET`. `RST`, restart, is a call to one of 8 fixed addresses, in a single byte, and `RETI` is a return that also enables the interrupts | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 7.7 |
 | `Cgb` (CGB) | the Game Boy Color, by its hardware name | [Specifications](https://gbdev.io/pandocs/Specifications.html) |
 | CGB Mode, Non-CGB Mode | the Color with its extras on, or behaving like the original for a game that does not declare support | [CGB Registers](https://gbdev.io/pandocs/CGB_Registers.html) |
 | Channel | one of the four instruments of the sound; also one of the three parts of a colour: red, green or blue | [Audio](https://gbdev.io/pandocs/Audio.html) |
+| Colour correction | changing the colours of a game so that a monitor shows them as the screen of the Color would | [Palettes](https://gbdev.io/pandocs/Palettes.html#rgb-translation-by-cgbs) |
 | Conflict, of the OAM DMA | an access of the CPU to the wires that the DMA is using; it never gets to the memory | [OAM DMA](https://gbdev.io/pandocs/OAM_DMA_Transfer.html#oam-dma-bus-conflicts) |
 | Contact bounce | the metal of a button that touches and lets go some times when it is pressed; we do not imitate it | [Joypad Input](https://gbdev.io/pandocs/Joypad_Input.html) |
 | CRAM | the CGB's palette memory | [Palettes](https://gbdev.io/pandocs/Palettes.html#lcd-color-palettes-cgb-only) |
@@ -50,6 +53,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | LCDC | LCD control: what is drawn, and from where | [LCDC](https://gbdev.io/pandocs/LCDC.html) |
 | LFSR | linear-feedback shift register: the noise channel's pseudo-random generator | [Audio details](https://gbdev.io/pandocs/Audio_details.html#noise-channel-ch4) |
 | LY, LYC | the line being drawn, and the line to compare it with | [STAT](https://gbdev.io/pandocs/STAT.html) |
+| Lock, of a memory | the time in which the PPU uses a memory, and the CPU reads `$FF` there and writes nothing | [Accessing VRAM and OAM](https://gbdev.io/pandocs/Accessing_VRAM_and_OAM.html) |
 | Machine cycle (M-cycle) | 4 dots, 2 in double speed: the time of one memory access | [Rendering](https://gbdev.io/pandocs/Rendering.html) |
 | Mapper | the chip of a cartridge that decides which bank is seen at each address; the smallest cartridges have none | [MBCs](https://gbdev.io/pandocs/MBCs.html) |
 | Matrix, of the buttons | wires in rows and columns, so that a few of them read many buttons: 4 wires for 8 buttons, in two groups | [Joypad Input](https://gbdev.io/pandocs/Joypad_Input.html) |

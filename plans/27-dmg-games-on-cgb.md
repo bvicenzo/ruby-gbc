@@ -20,9 +20,13 @@ We do the same, as an option.
 - Plan 25 made the mode, its registers, its state after boot, and `--model cgb`. In the games of Nintendo B has the sum
   of the title after boot, and H and L may depend on it ([CPU
   registers](https://gbdev.io/pandocs/Power_Up_Sequence.html)): that waits here.
+- Plan 26 gave this mode the moments of the Color, in greys. `Cgb::NonCgbMode.renderer` builds its picture with the
+  mixer of the DMG, whose tables of colours are what changes here.
 - In this mode BGP, OBP0 and OBP1 index the Color's palettes, and objects follow the DMG's order.
 - The suites' pictures for this mode use one fixed set of colours
-  ([notes](https://github.com/c-sp/game-boy-test-roms/blob/master/src/howto/blargg.md)).
+  ([notes](https://github.com/c-sp/game-boy-test-roms/blob/master/src/howto/blargg.md)). They are `BACKGROUND_COLOURS`
+  and `OBJECT_COLOURS` of `TestRoms::PictureColours::Shades`, which today takes them for shades. Then it can compare
+  colours.
 
 ## Scope
 

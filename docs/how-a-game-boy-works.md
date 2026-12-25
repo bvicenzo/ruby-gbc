@@ -99,6 +99,19 @@ the Color stores its colours ([Palettes](https://gbdev.io/pandocs/Palettes.html)
 small table turns each shade into one of those colours. Thanks to that, the window that shows the picture does not need
 to know which machine produced it.
 
+### What the Color adds to the picture
+
+Beside each tile of the background there is a second byte, its **attributes**: which of 8 palettes it uses, whether it
+is mirrored, and whether it stands in front of the objects. The objects have 8 palettes of their own. Each palette has 4
+colours, which the game writes in a small memory inside the PPU.
+
+The rest is the same work, with some steps in other moments. A game that changes a register in the middle of a line
+would show the difference by a pixel or two, so the picture of the Color has its own timetable
+([plan 26](../plans/26-cgb-palettes-and-attributes.md)).
+
+The screen of the Color was no monitor: it had no light of its own, and its colours mixed a little. We show the colours
+as the game has them, and the option `--colour-correction` imitates that screen.
+
 ## Turning it on
 
 A real Game Boy first runs a tiny program of its own, the **boot ROM**: the logo slides down, a sound plays, and the
@@ -114,7 +127,8 @@ Nintendo revised the chips over the years, and the revisions differ in tiny ways
 or no test could say who is right. We chose the revisions with the most evidence:
 
 - **DMG-CPU C** for the original: Blargg's test programs were verified on a real one.
-- **CPU CGB E** for the Color: the same, and some sound tests of SameSuite only pass on it.
+- **CPU CGB E** for the Color: the same, and some sound tests of SameSuite only pass on it. Its picture is that of the
+  CPU CGB C, because the tests of the picture were made with that one.
 
 Source: the notes in [game-boy-test-roms](https://github.com/c-sp/game-boy-test-roms/tree/master/src/howto). One suite
 of test programs, Mealybug Tearoom, only has reference pictures from other revisions. Where they disagree with ours we

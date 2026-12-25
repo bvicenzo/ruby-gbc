@@ -66,6 +66,7 @@ After that, the highest multiple of real time. ZJIT and the interpreter are meas
 | `Timer` | TIMA, its overflow and its interrupt | 07 |
 | `Ppu` | modes, STAT, the picture | 10-14 |
 | `OamDma` | the copy of the 160 bytes of OAM, and its conflicts with the CPU | 13 |
+| `Cgb::Renderer` and the other parts of the Color's picture, `Cgb::PaletteMemory` | what the Color draws in another way, or at another moment, and the memory of its colours | 26 |
 | `Dmg`, `Cgb`, `Cgb::NonCgbMode`, `Models` | what each console is made of and how it starts; which one plays a cartridge | 25 |
 | `Joypad`, `Joypad::Script` | the button matrix and its interrupt; the buttons of a whole run, written down before it | 15 |
 | `Apu` | the sound: the clock of the notes, the channels, their mixture in samples, and the filter of the output | 21-22 |
@@ -93,8 +94,9 @@ at accesses to its registers, at writes to DIV (which can advance its sequencer,
 Each is a module, and all three answer the same names (decision 41): what the console is made of, such as
 `WORK_RAM_BANKS` and the wires of each memory; what its boot ROM leaves, such as `registers_after_boot`; and
 `own_registers`, the I/O registers that only it has. `Console` takes one as its `model`, and its parts read those names
-when they are built: numbers, tables and devices. After that nothing knows the model, so **no hot path asks which one it
-runs on** (decision 9).
+when they are built: numbers, tables and devices. The parts of the picture are too different for that, so the model
+builds them itself: `renderer`, `frame_timing` and `stat_interrupt` (decision 42). After that nothing knows the model,
+so **no hot path asks which one it runs on** (decision 9).
 
 `Models.choose` gives the model of a cartridge. One whose header has bit 7 of `$0143` set runs on `Cgb`; any other runs
 on `Dmg` unless the user asks for `Cgb` ([CGB flag](https://gbdev.io/pandocs/The_Cartridge_Header.html#0143--cgb-flag);
@@ -252,6 +254,17 @@ catch-up agrees with the Game Boy; the shortcut does not, so it stays behind.
   - `Ppu::ObjectSearch` finds the objects of a line, `Ppu::ObjectReader` reads each when the pixels get to it, and
     `Ppu::ObjectLine` has their pixels, laid over each other.
   - `Ppu::PixelMixer` chooses between the background and the objects, and `Ppu::Picture` holds the finished colours.
+- **The Color has parts of its own**, in `lib/ruby/gbc/cgb/`, which inherit from those above and change only what
+  differs. To learn the Color, read them after the others:
+  - in both of its modes, `Cgb::Renderer` says when each write counts, `Cgb::FrameTiming` when the CPU reaches each
+    memory, and `Cgb::StatInterrupt` what a write to STAT or LYC does. `Cgb::WindowPosition` and `Cgb::PixelQueue` have
+    no odd cases of the DMG;
+  - only in CGB mode, `Cgb::BackgroundFetcher` reads the attributes of a tile with its number,
+    `Cgb::ColourPixelQueue` keeps them with the pixels, `Cgb::ColourObjectReader` takes the palette and the bank of an
+    object, `Cgb::ObjectLine` puts the first object of OAM in front, and `Cgb::PixelMixer` has the colours and the
+    [priorities](https://gbdev.io/pandocs/Tile_Maps.html#bg-to-obj-priority-in-cgb-mode);
+  - `Cgb::PaletteMemory` is the memory of the colours, for the CPU. It tells the renderer each colour that changes,
+    ready for the frame buffer.
 - The first picture after the LCD goes on is blank, and so are all while it is off
   ([LCDC.7](https://gbdev.io/pandocs/LCDC.html#lcdc7--lcd-enable)).
 - Colours are precomputed into tables when a palette is written, not looked up through registers for each pixel.
@@ -263,7 +276,8 @@ catch-up agrees with the Game Boy; the shortcut does not, so it stays behind.
 - `Dmg` turns its 4 shades into such colours through a table given to the console. The default is a neutral grey scale;
   a green one is a matter of changing the table.
 - Two buffers alternate, so a frontend always gets a whole frame. The one it gets is valid until the next frame ends.
-- Turning colours into what the monitor shows is the frontend's job, on the GPU.
+- Turning colours into what the monitor shows is the frontend's job, on the GPU. By default it changes nothing, and with
+  `--colour-correction` it imitates the screen of the Color.
 - The expected pictures of the test suites use `#555555` and `#AAAAAA` for the middle greys, which 5-bit channels cannot
   represent exactly, so specs map the four shades before comparing. CGB channels expand as `(x << 3) | (x >> 2)`
   ([test ROM notes](https://github.com/c-sp/game-boy-test-roms/blob/master/src/howto/blargg.md)), except in Gambatte's
@@ -303,7 +317,8 @@ The console starts in the state the boot ROM leaves, at `$0100`
 ([Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html#console-state-after-boot-rom-hand-off); decision
 11). A model has that state in its module. Where no document gives a value, such as where the picture is, or where the
 documents and the consoles disagree, a test ROM decides, and the constant cites it. The models are DMG-CPU C and CPU CGB
-E (decision 12). RAM, random on the hardware, starts with zeros, so runs are reproducible.
+E (decision 12), but the moments of the picture of the Color are those of the CPU CGB C, the one that its judges have
+(decision 43). RAM, random on the hardware, starts with zeros, so runs are reproducible.
 
 ## Layout and loading
 
@@ -406,10 +421,13 @@ advance.
 | The DMG's OAM corruption bug | [OAM Corruption Bug](https://gbdev.io/pandocs/OAM_Corruption_Bug.html) | backlog |
 | A game that changes the speed of the Color stops for good: its `STOP` is a real one, and with no buttons selected nothing wakes the console up. A game that also runs on the original can be played with `--model dmg` | [Double speed](https://gbdev.io/pandocs/CGB_Registers.html#ff4d--spd-cgb-mode-only-prepare-speed-switch) | plan 28 |
 | RP, the register of the infrared port, never says that a signal comes, not even our own. Its bit 4 reads 1, as Pan Docs says, though SameBoy reads 0 there in our revision | [Infrared port](https://gbdev.io/pandocs/CGB_Registers.html#ff56--rp-cgb-mode-only-infrared-communications-port), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/memory.c), GB_IO_RP | not planned |
-| The OAM DMA of the Color has rules that no document has. A copy from `$E000` on gets `$FF`, and ours gets work RAM, as on the DMG; and what happens in some conflicts differs. 205 of Gambatte's 400 `oamdma` ROMs for the Color fail, 131 of them with such a source | [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/oamdma), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/memory.c), GB_dma_run | plan 28 |
+| The OAM DMA of the Color has rules that no document has. A copy from `$E000` on gets `$FF`, and ours gets work RAM, as on the DMG; and what happens in some conflicts differs. 204 of Gambatte's 400 `oamdma` ROMs for the Color fail, 131 of them with such a source | [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/oamdma), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/memory.c), GB_dma_run | plan 28 |
 | On the Color, a request that comes while the CPU answers another is discarded one machine cycle sooner. Gambatte's `tc00_irq_late_retrigger_2` and `start_wait_trigger_int8_read_if_2` see it | [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/tima) | plan 28 |
-| The screen of the Color has moments of its own for LY, LYC, STAT, the window and mode 3, and ours has those of the DMG: the table of [the test ROMs](test-roms.md#how-many-pass) counts them | [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests), the older Mooneye | plan 26 |
-| Video RAM is empty when the Color starts; its boot ROM leaves tiles of the logo there | [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html) | plan 33 |
+| The picture of the Color is that of the CPU CGB C, and not of the E. SameBoy changes LY, compares it with LYC and reads the bytes of a tile at other moments from the revision D on. 9 of the ROMs of the older Mooneye for the Color, and 10 of Mealybug's 20 pictures of the revision D, see it | [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/display.c), [Mealybug](https://github.com/mattcurrie/mealybug-tearoom-tests), the older Mooneye | not planned (plan 26, decision 2) |
+| On the Color, a window turned off, or a WX or WY written, in the very dots in which the window starts: 15 of Gambatte's 184 `window` ROMs differ | [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/window) | not planned |
+| On the Color, a write to LYC or to STAT in the machine cycle in which its source starts or ends: 8 of Gambatte's ROMs in `lycEnable`, `m1`, `m2enable` and `miscmstatirq` differ | [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests) | not planned |
+| On the Color, a change of the size of the objects, of the tiles, of the scroll or of the window right while an object is read: 3 of Mealybug's 27 pictures of the revision C differ by 8 to 15 pixels, and 4 of Gambatte's `bgtiledata`, 2 of `sprites` and 1 of `scx_during_m3` | [Mealybug](https://github.com/mattcurrie/mealybug-tearoom-tests), [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests) | not planned |
+| Video RAM is empty when a game of the Color starts; the boot ROM leaves tiles of the logo there. In Non-CGB mode it starts as on the DMG | [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html) | plan 33 |
 | Super Game Boy commands, link cable, infrared | [Pan Docs](https://gbdev.io/pandocs/) | backlog |
 
 ## Concurrency
@@ -464,3 +482,5 @@ the plan in the last column.
 | 39 | The samples go to the sound card in chunks of 804, and two of them wait at most | A frame fits in one, so the picture never waits twice, and what is heard is some 50 thousandths of a second late | settled, 23 |
 | 40 | Everything up to the next event of a line is drawn at once, in `LineDrawer::Leaps`, and the hardware is described only in `LineDrawer` | The games run 31% to 85% faster with this and the other changes of the plan, and who wants to learn the hardware does not have to read them | settled, 24 |
 | 41 | A model is a module with the same names as the others, and the parts read it when they are built | A class of each part for each model would repeat what is equal, and a value or a table is enough for what differs | settled, 25 |
+| 42 | What the picture of the Color does in another way is a class that inherits from the DMG's, and the model builds the parts | The DMG's parts stay as they were and as fast, no part asks which console it is in, and each class of the Color reads as the list of its differences | settled, 26 |
+| 43 | The moments of the picture of the Color are those of the CPU CGB C, though the console is a CPU CGB E | The judges are of that revision: Gambatte's ROMs for the Color and most of Mealybug's pictures | settled, 26 |

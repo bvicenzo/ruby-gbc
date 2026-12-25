@@ -4,7 +4,7 @@ A Game Boy and Game Boy Color emulator written in pure Ruby.
 
 **Status: under construction.** It reads cartridges and tells what is in them, and its CPU passes the community's tests
 of instructions and interrupts. It plays games of the original Game Boy in a window, with the keyboard. It keeps what
-you save inside a game, and plays the sound. The Game Boy Color is under way: its games start, still in greys. Those that
+you save inside a game, and plays the sound. The Game Boy Color is under way: its games play in colour, but those that
 double its speed stop there for now; the ones that also run on the original can be played with `--model dmg`.
 
 It is a study project. It explores how the Game Boy works, and how fast an accurate emulator in modern Ruby can get,
@@ -34,6 +34,9 @@ bundle exec exe/ruby-gbc roms/game.gb
 The arrows are the directions, X is A, Z is B, Enter is Start and the Right Shift is Select. P stops the game, M takes
 the sound away or gives it back, S saves the picture, F shows the frames per second and Escape quits. With `--help`
 instead of a ROM, the program lists them and the options.
+
+The colours of a game of the Game Boy Color are shown as the game has them, and its screen was paler and mixed them.
+With `--colour-correction` they look nearer to that.
 
 What you save inside a game is kept in `~/.local/share/ruby-gbc/saves`, or in `ruby-gbc/saves` of the folder in
 `$XDG_DATA_HOME`, in a file with the name of the ROM and the ending `.sav`. It is written a second or two after the game
