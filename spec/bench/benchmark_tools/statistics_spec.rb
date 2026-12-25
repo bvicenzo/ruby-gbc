@@ -13,6 +13,16 @@ RSpec.describe BenchmarkTools::Statistics do
     end
   end
 
+  describe '.percentile' do
+    context 'when the share falls on one of the values' do
+      it('is that value') { expect(described_class.percentile((1..200).to_a.reverse, 99)).to eq(198) }
+    end
+
+    context 'when the share falls between two values' do
+      it('is the one after') { expect(described_class.percentile([30, 10, 20], 50)).to eq(20) }
+    end
+  end
+
   describe '.spread' do
     context 'when the farthest value is above the median' do
       it('is its distance, as a percentage') { expect(described_class.spread([9.0, 10.0, 12.0])).to eq(20.0) }

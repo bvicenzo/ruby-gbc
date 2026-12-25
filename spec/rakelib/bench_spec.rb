@@ -3,6 +3,7 @@
 require 'rake'
 
 require_relative '../../bench/cpu_benchmark'
+require_relative '../../bench/frame_benchmark'
 
 RSpec.describe 'rake bench', type: :task do
   describe '#invoke' do
@@ -91,6 +92,84 @@ RSpec.describe 'rake bench', type: :task do
         it 'measures them beside the baseline, in three rounds', :aggregate_failures do
           expect { task.invoke }.to output(/bits_helpers .*\| \+0.0% \| \+0.0%, \+0.0%, \+0.0% \|$/).to_stdout
           expect(process).to have_received(:measure).exactly(6).times
+        end
+      end
+    end
+
+    context 'when the task is bench:frames' do
+      subject(:task) { Rake::Task['bench:frames'] }
+
+      let(:process) { instance_double(FrameBenchmark::MeasuringProcess) }
+
+      before do
+        allow(File).to receive(:file?).and_return(true)
+        allow(FrameBenchmark::MeasuringProcess).to receive(:new).and_return(process)
+        allow(process).to receive(:measure) do |workload, configuration, revision|
+          FrameBenchmark::Measurement.new(
+            workload: workload.name,
+            configuration:,
+            revision: revision.name,
+            frame_seconds: [0.01],
+            digest: 'ab'
+          )
+        end
+      end
+
+      context 'and nothing is chosen' do
+        before { stub_const('ENV', {}) }
+
+        it 'measures every workload with the three configurations, once', :aggregate_failures do
+          expect { task.invoke }.to output(/rounds: 1$.*fairylake \| interpreter \| 100.0 .*96 \| zjit \|/m).to_stdout
+          expect(process).to have_received(:measure).exactly(12).times
+        end
+      end
+
+      context 'and the workloads, the configurations and the rounds are chosen' do
+        before { stub_const('ENV', { 'WORKLOADS' => 'pokemon-red', 'CONFIGURATIONS' => 'yjit', 'ROUNDS' => '2' }) }
+
+        it 'measures only those', :aggregate_failures do
+          expect { task.invoke }.to output(/^\|---.*\n\| pokemon-red \| yjit \|.*\n\z/).to_stdout
+          expect(process).to have_received(:measure).twice
+        end
+      end
+    end
+
+    context 'when the task is bench:compare' do
+      subject(:task) { Rake::Task['bench:compare'] }
+
+      let(:process) { instance_double(FrameBenchmark::MeasuringProcess) }
+      let(:before_revision) { FrameBenchmark::Revision.new(name: 'before', root: '/elsewhere') }
+
+      before do
+        stub_const('ENV', { 'WORKLOADS' => 'fairylake' })
+        allow(File).to receive(:file?).and_return(true)
+        allow(FrameBenchmark::MeasuringProcess).to receive(:new).and_return(process)
+        allow(process).to receive(:measure) do |workload, configuration, revision|
+          FrameBenchmark::Measurement.new(
+            workload: workload.name,
+            configuration:,
+            revision: revision.name,
+            frame_seconds: [{ 'before' => 0.02, 'now' => 0.01 }.fetch(revision.name)],
+            digest: 'ab'
+          )
+        end
+      end
+
+      context 'and no commit is given' do
+        before { allow(FrameBenchmark::Revision).to receive(:checked_out).with('HEAD').and_yield(before_revision) }
+
+        it 'compares with the last one, in five rounds with YJIT', :aggregate_failures do
+          expect { task.invoke }
+            .to output(/### Frames, compared with HEAD$.*fairylake \| yjit \| 50.0 → 100.0 .*\| \+100.0% \|/m).to_stdout
+          expect(process).to have_received(:measure).exactly(10).times
+        end
+      end
+
+      context 'and a commit is given' do
+        before { allow(FrameBenchmark::Revision).to receive(:checked_out).with('abc123').and_yield(before_revision) }
+
+        it 'compares with it' do
+          expect { task.invoke('abc123') }.to output(/### Frames, compared with abc123$/).to_stdout
         end
       end
     end

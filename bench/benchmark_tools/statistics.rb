@@ -14,6 +14,9 @@ module BenchmarkTools
       (sorted[middle - 1] + sorted[middle]) / 2.0
     end
 
+    # The value that this percentage of all of them does not pass.
+    def self.percentile(values, percentage) = values.sort[(values.size * percentage / PERCENT).ceil - 1]
+
     # How far from the median the farthest value is, as a percentage of the median.
     def self.spread(values)
       median = median(values)

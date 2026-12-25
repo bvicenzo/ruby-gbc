@@ -1,0 +1,26 @@
+# frozen_string_literal: true
+
+require_relative '../../../bench/frame_benchmark'
+
+FrameBenchmark.load_emulator(FrameBenchmark::Revision::REPOSITORY)
+
+RSpec.describe FrameBenchmark::TimedFrontend do
+  describe '#present' do
+    subject(:timed_frontend) { described_class.new(frontend, clock:) }
+
+    let(:frontend) { Ruby::Gbc::Frontends::Headless.new(frames: 2, script: Ruby::Gbc::Joypad::Script.new([])) }
+    # What each question to the clock gets: the start and the end of a frame, and then of another.
+    let(:clock) { [1.0, 1.5, 7.0, 7.25].each.method(:next).to_proc }
+
+    it 'takes the time from the question about the buttons, and leaves out what comes between two frames' do
+      2.times { [timed_frontend.buttons, timed_frontend.present([0])] }
+
+      expect(timed_frontend.frame_seconds).to eq([0.5, 0.25])
+    end
+
+    it 'hands the picture to the other frontend, which says when to stop' do
+      expect { 2.times { [timed_frontend.buttons, timed_frontend.present([0])] } }
+        .to change(timed_frontend, :closed?).from(false).to(true).and change(timed_frontend, :digest)
+    end
+  end
+end

@@ -24,7 +24,7 @@ RSpec.describe BenchmarkTools::RubyProcess do
       let(:program) do
         <<~RUBY
           puts 'something else that the program says'
-          puts [*ARGV, RubyVM::YJIT.enabled?].join(' ')
+          puts [*ARGV, RubyVM::YJIT.enabled?, defined?(Bundler).inspect].join(' ')
         RUBY
       end
 
@@ -36,8 +36,8 @@ RSpec.describe BenchmarkTools::RubyProcess do
         ENV['RUBYOPT'] = options
       end
 
-      it 'gives its last line, and the script got the arguments and no JIT of ours' do
-        expect(process.last_line('interpreter', 'baseline', '3')).to eq("interpreter baseline 3 false\n")
+      it 'gives its last line, and the script got the arguments, and neither our JIT nor Bundler' do
+        expect(process.last_line('interpreter', 'baseline', '3')).to eq("interpreter baseline 3 false nil\n")
       end
     end
   end

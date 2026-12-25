@@ -116,6 +116,7 @@ GEM
     unicode-display_width (3.3.0)
       unicode-emoji (~> 4.3)
     unicode-emoji (4.3.0)
+    vernier (1.13.1)
 
 PLATFORMS
   aarch64-linux-gnu
@@ -141,6 +142,7 @@ DEPENDENCIES
   ruby-gbc!
   rubyzip (~> 3.0)
   simplecov
+  vernier (~> 1.13)
 
 CHECKSUMS
   ast (2.4.3) sha256=954615157c1d6a382bc27d690d973195e79db7f55e9765ac7c481c60bdb4d383
@@ -204,6 +206,7 @@ CHECKSUMS
   tsort (0.2.0) sha256=9650a793f6859a43b6641671278f79cfead60ac714148aabe4e3f0060480089f
   unicode-display_width (3.3.0) sha256=4b7aa66a4b11db50f6f7e98411215cd0dd10eaecb665d36eec5bcacb3fa0b613
   unicode-emoji (4.3.0) sha256=11c02fa73290378c066bb0562cd4c87d8e1b706fbbe0059ca12746a4244de8ce
+  vernier (1.13.1) sha256=6a27c51452fa4639923a578ed3f5d737ea5a9867c5d8b74d15b653ee5f01c781
 
 BUNDLED WITH
   4.1.4

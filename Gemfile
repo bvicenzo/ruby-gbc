@@ -21,4 +21,5 @@ group :development, :test do
   gem 'rubocop-vicenzo', require: false
   gem 'rubyzip', '~> 3.0', require: false
   gem 'simplecov', require: false
+  gem 'vernier', '~> 1.13', require: false
 end
