@@ -179,44 +179,55 @@ RSpec.describe Ruby::Gbc::Ppu::ObjectSearch do
     end
   end
 
-  # The first line after the LCD goes on has no mode 2 (plan 10).
   # Whoever changes OAM says so first. The search may remember what was there.
   describe '#catch_up_before_change' do
-    subject(:search) { described_class.new(object_bytes) }
+    context 'when OAM changes while the objects of a line are searched' do
+      subject(:search) { described_class.new(object_bytes) }
 
-    let(:object_bytes) { ObjectMemoryImage.with([16, 80, 0, 0], [0, 80, 0, 0]) }
+      let(:object_bytes) { ObjectMemoryImage.with([16, 80, 0, 0], [0, 80, 0, 0]) }
 
-    before { search.start(0, 0) }
+      before do
+        search.start(0, 0)
+        search.catch_up_before_change(3)
+      end
 
-    it 'finds the objects whose dot is over as they were' do
-      search.catch_up_before_change(3)
-      object_bytes[0] = 0
-      search.catch_up(80)
+      it 'finds the objects whose dot is over as they were' do
+        object_bytes[0] = 0
+        search.catch_up(80)
 
-      expect(search).to have_attributes(size: 1, addresses: start_with(0))
+        expect(search).to have_attributes(size: 1, addresses: start_with(0))
+      end
+
+      it 'finds the others as they are after it' do
+        object_bytes[0] = 0
+        object_bytes[4] = 16
+        search.catch_up(80)
+
+        expect(search).to have_attributes(size: 2, addresses: start_with(0, 4))
+      end
     end
 
-    it 'finds the others as they are after it' do
-      search.catch_up_before_change(3)
-      object_bytes[0] = 0
-      object_bytes[4] = 16
-      search.catch_up(80)
+    context 'when a line in which nothing was found gets an object' do
+      subject(:search) { described_class.new(object_bytes) }
 
-      expect(search).to have_attributes(size: 2, addresses: start_with(0, 4))
-    end
+      let(:object_bytes) { ObjectMemoryImage.with([0, 80, 0, 0]) }
 
-    it 'finds an object in a line that had none', :aggregate_failures do
-      expect { search.start(100, 456) }.not_to change(search, :size).from(0)
-      search.catch_up(456 + 80)
-      expect(search.size).to eq(0)
+      before do
+        search.start(100, 0)
+        search.catch_up(80)
+        search.catch_up_before_change(80)
+      end
 
-      search.catch_up_before_change(456 + 80)
-      object_bytes[4] = 100 + 16
-      search.start(100, 2 * 456)
-      expect { search.catch_up((2 * 456) + 80) }.to change(search, :size).from(0).to(1)
+      it 'finds it in the next frame' do
+        object_bytes[0] = 100 + 16
+        search.start(100, 456)
+
+        expect { search.catch_up(456 + 80) }.to change(search, :size).from(0).to(1)
+      end
     end
   end
 
+  # The first line after the LCD goes on has no mode 2 (plan 10).
   describe '#skip_line' do
     subject(:search) { described_class.new(ObjectMemoryImage.with([16, 80, 0, 0])) }
 

@@ -13,11 +13,13 @@ module Ruby
 
         TILE_WIDTH = BackgroundFetcher::TILE_WIDTH
         PIXEL_MASK = BackgroundFetcher::PIXEL_MASK
-        # How far each of the 8 pixels is from the lowest bits, with 2 bits for each.
-        PIXEL_SHIFTS = [14, 12, 10, 8, 6, 4, 2, 0].freeze
-        FIRST_PIXEL_SHIFT = PIXEL_SHIFTS.first
-        DIFFERENT_TILE_ROWS = 1 << (TILE_WIDTH * BackgroundFetcher::BITS_PER_PIXEL)
-        TILE_ROW_MASK = DIFFERENT_TILE_ROWS - 1
+        FIRST_PIXEL_SHIFT = BackgroundFetcher::FIRST_PIXEL_SHIFT
+        TILE_ROW_MASK = BackgroundFetcher::ROW_MASK
+        # How far each of the 8 pixels is from the lowest bits.
+        PIXEL_SHIFTS = Array
+          .new(TILE_WIDTH) { |column| FIRST_PIXEL_SHIFT - (column * BackgroundFetcher::BITS_PER_PIXEL) }
+          .freeze
+        DIFFERENT_TILE_ROWS = TILE_ROW_MASK + 1
         # A palette is a byte.
         DIFFERENT_PALETTES = 256
 

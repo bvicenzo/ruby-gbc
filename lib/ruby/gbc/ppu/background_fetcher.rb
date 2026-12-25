@@ -30,6 +30,9 @@ module Ruby
         # In a row, each pixel has 2 bits for its colour number.
         BITS_PER_PIXEL = 2
         PIXEL_MASK = (1 << BITS_PER_PIXEL) - 1
+        # The first pixel of the row, the leftmost, is at the top.
+        FIRST_PIXEL_SHIFT = (TILE_WIDTH - 1) * BITS_PER_PIXEL
+        ROW_MASK = (1 << (TILE_WIDTH * BITS_PER_PIXEL)) - 1
 
         # https://gbdev.io/pandocs/LCDC.html
         MAP_SELECT = Bits::BIT_3

@@ -20,8 +20,8 @@ module Ruby
         # read goes into it as it is.
         TILE_WIDTH = BackgroundFetcher::TILE_WIDTH
         BITS_PER_PIXEL = BackgroundFetcher::BITS_PER_PIXEL
-        FIRST_PIXEL_SHIFT = (TILE_WIDTH - 1) * BITS_PER_PIXEL
-        QUEUE_MASK = (1 << (TILE_WIDTH * BITS_PER_PIXEL)) - 1
+        FIRST_PIXEL_SHIFT = BackgroundFetcher::FIRST_PIXEL_SHIFT
+        QUEUE_MASK = BackgroundFetcher::ROW_MASK
         # Times one of these, the queue is shifted to the left by so many pixels. The JITs compile a multiplication
         # inline, and not a shift by an amount that varies.
         SHIFTS_BY_PIXELS = Array.new(TILE_WIDTH + 1) { |count| 1 << (count * BITS_PER_PIXEL) }.freeze

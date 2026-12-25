@@ -33,11 +33,11 @@ Plan 24, on 2026-12-25, whole games with their sound and no window:
 
 - **With YJIT the games run at 7.5 to 28 times the speed of the console**, 3.5 to 12 times with ZJIT, and at least 1.5
   times with no JIT. The slowest are both King of Fighters.
-- **Drawing up to the next event at once made them 31% to 85% faster** than before the plan
+- **The six changes of the plan made them 31% to 85% faster**. The largest is to draw up to the next event at once
   ([what was tried](#the-drawing-of-whole-games)).
-- **The picture is still the largest part**: 54% to 58% of the time in the three games of the user. The CPU, the bus and
+- **The picture is still the largest part**: 54% to 59% of the time in the three games of the user. The CPU, the bus and
   the cartridge are a quarter of it in The King of Fighters.
-- **YJIT stays the default**, at about twice the speed of ZJIT ([the numbers](#zjit-with-more-profiles)).
+- **YJIT stays the default**, at about twice the speed of ZJIT as it comes ([the numbers](#zjit-with-more-profiles)).
 
 Plan 09, on 2026-12-24, the CPU alone:
 
@@ -338,7 +338,8 @@ Plan 24 started from the profile of plan 19, in which the picture took 71% to 78
 compared in turns with the code before it, under YJIT, in 3 rounds or more. The digests of the picture and of the sound
 were always the same. An idea stays if it gives 3% or more in some game and makes none slower.
 
-These are the changes of the final code, one over the other:
+These are the changes of the final code, one over the other, but for the first line, which was measured with the
+prototypes, over the third one:
 
 | What changed | fairylake | pokemon-red | king-of-fighters-95 | king-of-fighters-96 |
 |---|---:|---:|---:|---:|
@@ -349,8 +350,8 @@ These are the changes of the final code, one over the other:
 | `> 0` and `< 0` instead of `positive?` and `negative?`, which are calls | +1.0% | +7.2% | +0.7% | +0.2% |
 | Objects are searched only in the lines that have one | +3.2% | +5.5% | +0.4% | +0.2% |
 
-The first line was measured with the prototypes, over the third one. An event is a dot in which something may change: a
-write to a register, the start of an object or of the window, or the end of the line.
+An event is a dot in which something may change: a write to a register, the start of an object or of the window, or the
+end of the line.
 
 These were discarded:
 
@@ -358,17 +359,33 @@ These were discarded:
 |---|---:|---:|---:|---:|
 | Whole tiles under an object go with the others | -0.1% | -3.9% | +0.3% | +1.8% |
 | The pixels under an object are mixed in one loop, with no call for each, in 5 rounds | +2.3% | +0.7% | +0.7% | +2.3% |
-| The CPU runs up to the next deadline, and only then asks if the frame is over | +7.5% | +0.1% | -0.4% | +1.2% |
+| The CPU runs up to the next deadline, and only then asks if the frame is over, in 5 rounds | -1.7% | -2.6% | +0.2% | +1.1% |
 | The ROM is read through distances, with one operation less, in 5 rounds | -0.7% | +0.6% | +3.6% | +1.9% |
 | The three reads of a tile are written out in one method | +3.7% | +1.8% | +1.8% | -2.8% |
 
-The +7.5% of the third is the middle of rounds of +1.0%, +7.5% and +34.5%, too far apart to say anything. The +3.6% of
-the fourth has rounds from +0.7% to +15.4%. The last three ideas in a row gave less than 3%, and the search stopped, as
-the plan says.
+- The third was measured twice. In the first time, fairylake had rounds of +1.0%, +7.5% and +34.5%, too far apart to say
+  anything. The table has the second time.
+- The +3.6% of the fourth is the middle of rounds from +0.7% to +15.4%, also too far apart, and it makes the reading of
+  the ROM harder to understand.
+- The fifth has +3.7% in fairylake, and makes a King of Fighters slower.
+
+So the last three in a row did not stay, and the search stopped, as the plan says.
 
 **A gain found an error.** The ways of drawing were compared in 80 000 scenes with random writes, and not only in the
 1500 of the specs. One was different: WX changed while an object was read over the first pixel of the window. It has a
 spec of its own now.
+
+Where the time goes now, under YJIT, by `rake profile:frames`:
+
+| Component | `pokemon-red` | `king-of-fighters-95` | `king-of-fighters-96` |
+|---|---:|---:|---:|
+| ppu | 54.0% | 55.6% | 59.0% |
+| cpu | 14.1% | 15.0% | 13.9% |
+| console | 10.5% | 11.9% | 11.5% |
+| apu | 11.9% | 6.7% | 5.2% |
+| bus | 5.7% | 5.6% | 5.7% |
+| mappers | 3.4% | 4.7% | 4.3% |
+| all the others | 0.4% | 0.5% | 0.4% |
 
 ### ZJIT with more profiles
 

@@ -327,9 +327,13 @@ ROM, the command line, frontends (once per frame) and specs are not.
 
 Rules on hot paths, all from [`inherited-findings.md`](inherited-findings.md):
 
-- Integers only, wrapped with named masks. Preallocated arrays; no allocation per cycle or per instruction.
+- Integers only, wrapped with named masks. Preallocated arrays; no allocation per cycle or per instruction. One
+  exception: `Ppu::PixelMixer` keeps, for each palette that the background had, the colours of the rows of a tile that
+  came with it. In 100 seconds of the three games of the user that was 6 to 11 palettes, of 512 KiB each. A program that
+  goes through all the 256 would take 128 MiB.
 - Flag tests are inline operators, `(value & FLAG) != 0`, not `anybits?`.
-- Comparisons with 0 are `> 0` and `< 0`, not `positive?` and `negative?`.
+- In the drawing of the picture, comparisons with 0 are `> 0` and `< 0`, not `positive?` and `negative?`. It was
+  measured only there.
 - No `define_method`, `method_missing`, `send`, `instance_variable_get`, and no exceptions for control flow.
 - No shift by a varying amount: multiply by a power of two from a table, then shift by a constant.
 - A long catch-up loop calls a method per step instead of holding the body.

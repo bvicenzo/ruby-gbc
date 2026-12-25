@@ -34,8 +34,9 @@ Style/BitwisePredicate:
     - 'lib/ruby/gbc/serial.rb'
     - 'lib/ruby/gbc/timer.rb'
 
-# The same for comparisons with 0: `positive?` and `negative?` are calls, and took 6% of a frame (docs/benchmarks.md, The
-# drawing of whole games). Without the cop, `zero?` stays the usual way: the JITs compile it inline.
+# The same for comparisons with 0 in the drawing of the picture: `positive?` and `negative?` are calls, and without them
+# Pokémon Red got 7% faster (docs/benchmarks.md, The drawing of whole games). `zero?` stays the usual way: the JITs
+# compile it inline.
 Style/NumericPredicate:
   Exclude:
     - 'lib/ruby/gbc/ppu/**/*'
