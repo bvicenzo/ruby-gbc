@@ -66,6 +66,7 @@ After that, the highest multiple of real time. ZJIT and the interpreter are meas
 | `Timer` | TIMA, its overflow and its interrupt | 07 |
 | `Ppu` | modes, STAT, the picture | 10-14 |
 | `OamDma` | the copy of the 160 bytes of OAM, and its conflicts with the CPU | 13 |
+| `Dmg`, `Cgb`, `Cgb::NonCgbMode`, `Models` | what each console is made of and how it starts; which one plays a cartridge | 25 |
 | `Joypad`, `Joypad::Script` | the button matrix and its interrupt; the buttons of a whole run, written down before it | 15 |
 | `Apu` | the sound: the clock of the notes, the channels, their mixture in samples, and the filter of the output | 21-22 |
 | `Debug` | looking at a run from outside: `Debug::Tracer` writes the CPU's state before each instruction, and `Debug::Stepper` tells what the next step will do | 05 |
@@ -86,14 +87,23 @@ at accesses to its registers, at writes to DIV (which can advance its sequencer,
 
 ### Models
 
-`Dmg` and `Cgb` are the hardware models, chosen once, when `Console` is built. The parts that differ are different
-objects or different tables: the pixel composer, the bank windows, the set of I/O registers, the post-boot state, which
-`Dmg.registers_after_boot` gives for the DMG. **No hot path asks which model it runs on** (decision 9). A CGB running a
-DMG game is in *Non-CGB mode*, which [Pan Docs](https://gbdev.io/pandocs/CGB_Registers.html) distinguishes from both; it
-is a composition of its own (plan 27).
+`Dmg` and `Cgb` are the hardware models. A CGB running a DMG game is in *Non-CGB mode*, which
+[Pan Docs](https://gbdev.io/pandocs/CGB_Registers.html) distinguishes from both, so `Cgb::NonCgbMode` is the third.
 
-A cartridge whose header has bit 7 of `$0143` set runs on `Cgb`; any other runs on `Dmg` unless the user asks for `Cgb`
-([CGB flag](https://gbdev.io/pandocs/The_Cartridge_Header.html#0143--cgb-flag); decision 1).
+Each is a module, and all three answer the same names (decision 41): what the console is made of, such as
+`WORK_RAM_BANKS` and the wires of each memory; what its boot ROM leaves, such as `registers_after_boot`; and
+`own_registers`, the I/O registers that only it has. `Console` takes one as its `model`, and its parts read those names
+when they are built: numbers, tables and devices. After that nothing knows the model, so **no hot path asks which one it
+runs on** (decision 9).
+
+`Models.choose` gives the model of a cartridge. One whose header has bit 7 of `$0143` set runs on `Cgb`; any other runs
+on `Dmg` unless the user asks for `Cgb` ([CGB flag](https://gbdev.io/pandocs/The_Cartridge_Header.html#0143--cgb-flag);
+decision 1).
+
+`Cgb::Register` is a device for the registers that only keep what is written: which bits a program can change, and which
+read 1. Those that choose a bank also tell the memory. A bank that changes costs nothing in the next reads: the bus
+keeps a table with the start of each window of work RAM, and `Ppu::VideoMemory` the distance from an address to its
+byte.
 
 ## Bus
 
@@ -291,7 +301,9 @@ than the two chunks last ([benchmarks](benchmarks.md#the-pace-of-the-sound-card)
 
 The console starts in the state the boot ROM leaves, at `$0100`
 ([Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html#console-state-after-boot-rom-hand-off); decision
-11). The models are DMG-CPU C and CPU CGB E (decision 12). RAM, random on the hardware, starts with zeros, so runs are
+11). A model has that state in its module. Where no document gives a value, such as where the picture is, or where the
+documents and the consoles disagree, a test ROM decides, and the constant cites it. The models are DMG-CPU C and CPU CGB
+E (decision 12). RAM, random on the hardware, starts with zeros, so runs are
 reproducible.
 
 ## Layout and loading
@@ -393,6 +405,10 @@ advance.
 | The clock of the noise starts again with each note, and its first step comes a whole period later. A write to the period can only bring the next step nearer. On the hardware the clock goes on between notes, and the DMG has odd cases of some dots. No test ROM that we found judges it | [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c), prepare_noise_start | not planned (plan 22, decision 4) |
 | When a new note damages the wave of the third channel, ours copies the bytes as Pan Docs says. SameBoy also changes the first byte of a block before the copy, from what it measured in some consoles; Blargg's ROM passes both ways. And after a note ends by its length, SameBoy goes on changing the byte that the channel holds | [Audio details](https://gbdev.io/pandocs/Audio_details.html#obscure-behavior), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c), GB_IO_NR34 | not planned |
 | The DMG's OAM corruption bug | [OAM Corruption Bug](https://gbdev.io/pandocs/OAM_Corruption_Bug.html) | backlog |
+| The OAM DMA of the Color has rules that no document has. A copy from `$E000` on gets `$FF`, and ours gets work RAM, as on the DMG; and what happens in some conflicts differs. 205 of Gambatte's 400 `oamdma` ROMs for the Color fail, 131 of them with such a source | [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/oamdma), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/memory.c), GB_dma_run | plan 28 |
+| On the Color, a request that comes while the CPU answers another is discarded one machine cycle sooner. Gambatte's `tc00_irq_late_retrigger_2` and `start_wait_trigger_int8_read_if_2` see it | [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/tima) | plan 28 |
+| The screen of the Color has moments of its own for LY, LYC, STAT, the window and mode 3, and ours has those of the DMG: the table of [the test ROMs](test-roms.md#how-many-pass) counts them | [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests), the older Mooneye | plan 26 |
+| Video RAM is empty when the Color starts; its boot ROM leaves tiles of the logo there | [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html) | plan 33 |
 | Super Game Boy commands, link cable, infrared | [Pan Docs](https://gbdev.io/pandocs/) | backlog |
 
 ## Concurrency
@@ -446,3 +462,4 @@ the plan in the last column.
 | 38 | The driver hands each frontend the sound of a frame, and then its picture | The headless one makes a digest of it, and the window plays it | settled, 22 |
 | 39 | The samples go to the sound card in chunks of 804, and two of them wait at most | A frame fits in one, so the picture never waits twice, and what is heard is some 50 thousandths of a second late | settled, 23 |
 | 40 | Everything up to the next event of a line is drawn at once, in `LineDrawer::Leaps`, and the hardware is described only in `LineDrawer` | The games run 31% to 85% faster with this and the other changes of the plan, and who wants to learn the hardware does not have to read them | settled, 24 |
+| 41 | A model is a module with the same names as the others, and the parts read it when they are built | A class of each part for each model would repeat what is equal, and a value or a table is enough for what differs | settled, 25 |

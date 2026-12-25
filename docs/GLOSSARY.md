@@ -62,6 +62,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | Object (OBJ) | a movable image, what most people call a sprite | [OAM](https://gbdev.io/pandocs/OAM.html) |
 | Opcode | the byte that says which instruction to run; `$CB` opens a second table of 256 | [CPU Instruction Set](https://gbdev.io/pandocs/CPU_Instruction_Set.html) |
 | Open bus, undriven | a read that nothing answers; on the Game Boy it gives `$FF`, or nearly always | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 3.1 |
+| OPRI | the CGB's register that chooses which object goes on top: the first in OAM, or the leftmost as on the DMG | [CGB Registers](https://gbdev.io/pandocs/CGB_Registers.html#ff6c--opri-cgb-mode-only-object-priority-mode) |
 | Overflow, reload | the timer going past `$FF` to `$00`, and taking the value of TMA one machine cycle later | [Timer obscure behaviour](https://gbdev.io/pandocs/Timer_Obscure_Behaviour.html) |
 | Panning | which channels are heard on the left, and which on the right | [Audio Registers](https://gbdev.io/pandocs/Audio_Registers.html#ff25--audterm-sound-panning) |
 | PC, program counter | the CPU's register with the address of the next byte to run | [CPU registers](https://gbdev.io/pandocs/CPU_Registers_and_Flags.html) |
@@ -74,11 +75,13 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | Relative jump | `JR`, a jump that says how far to go, up to 128 bytes back or 127 ahead, and not where to | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 7.7 |
 | Rising edge | the moment a signal goes from low to high, or a bit from 0 to 1 | [Interrupt Sources](https://gbdev.io/pandocs/Interrupt_Sources.html#int-48--stat-interrupt) |
 | Rotate, shift | the instructions that move every bit of a byte one place to a side; the one that falls out goes to the carry flag, and a rotate brings that bit or the old carry in at the other end, while a shift does not | [RGBDS gbz80(7)](https://rgbds.gbdev.io/docs/gbz80.7) |
+| RP | the CGB's register of the infrared port | [CGB Registers](https://gbdev.io/pandocs/CGB_Registers.html#ff56--rp-cgb-mode-only-infrared-communications-port) |
 | RTC | real-time clock, `TIMER` in the cartridge type table, in some MBC3 cartridges | [MBC3](https://gbdev.io/pandocs/MBC3.html) |
 | SCX, SCY | the background's horizontal and vertical scroll | [Scrolling](https://gbdev.io/pandocs/Scrolling.html) |
 | Shade | one of the four greys of the DMG's screen, from white to black; a palette says which one each of a tile's 4 colour numbers gets | [Palettes](https://gbdev.io/pandocs/Palettes.html) |
 | SM83 | the CPU core, a relative of the 8080 and the Z80 | [Specifications](https://gbdev.io/pandocs/Specifications.html) |
 | SP, stack pointer; stack | the CPU's register with the address of the top of the stack, a pile in memory that grows towards the lower addresses: `PUSH` puts two bytes on it, and `POP` takes them back | [CPU registers](https://gbdev.io/pandocs/CPU_Registers_and_Flags.html) |
+| SPD, KEY1 | the CGB's register of the speed of the CPU; KEY1 is an older name | [CGB Registers](https://gbdev.io/pandocs/CGB_Registers.html#ff4d--spd-cgb-mode-only-prepare-speed-switch) |
 | STAT | the LCD status register, and the interrupt it can raise | [STAT](https://gbdev.io/pandocs/STAT.html) |
 | STAT blocking | a STAT source that rises while another holds the line high raises no interrupt | [Interrupt Sources](https://gbdev.io/pandocs/Interrupt_Sources.html) |
 | STAT line, or wire | the one signal that the four sources of the STAT interrupt share; the interrupt is requested when it goes from low to high | [Interrupt Sources](https://gbdev.io/pandocs/Interrupt_Sources.html#int-48--stat-interrupt) |
@@ -93,6 +96,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | Trigger | the write that starts a note | [Audio details](https://gbdev.io/pandocs/Audio.html#triggering) |
 | Undefined opcode | one of the 11 opcodes with no instruction, which lock the CPU up until the console is turned off | [CPU Instruction Set](https://gbdev.io/pandocs/CPU_Instruction_Set.html) |
 | VBlank | the 10 lines after the picture; mode 1 | [Rendering](https://gbdev.io/pandocs/Rendering.html#ppu-modes) |
+| VBK, WBK | the CGB's registers that choose a bank: of video RAM, and of work RAM. SVBK is an older name of WBK | [CGB Registers](https://gbdev.io/pandocs/CGB_Registers.html) |
 | VRAM | video RAM: tiles and tile maps | [Memory Map](https://gbdev.io/pandocs/Memory_Map.html#vram-memory-map) |
 | Wave RAM | the 16 bytes, `$FF30-$FF3F`, where a program draws the wave of the third channel: 32 samples of 4 bits | [Audio Registers](https://gbdev.io/pandocs/Audio_Registers.html#ff30ff3f--wave-pattern-ram) |
 | Window, of a bank | the fixed range of addresses where the CPU sees whichever bank is chosen | [MBCs](https://gbdev.io/pandocs/MBCs.html) |

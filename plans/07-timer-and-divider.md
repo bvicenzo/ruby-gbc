@@ -65,6 +65,7 @@ speed (plan 28).
 2. **The CGB's rule for writes to TAC waits for the CGB (plan 25).** The sources disagree about it. Pan Docs and TCAGBD
    5.5 say that disabling the timer never ticks it on the CGB; Mooneye's `rapid_toggle`, which needs that tick, is
    recorded as passing there too. There is no CGB to test yet, so a rule object now would have a single use.
+   Settled there: the CGB has no rule of its own (plan 25, decision 5).
 3. **DIV during `STOP` waits for the button that ends it (plan 15).** Nothing runs during `STOP`, so until a button
    wakes the console nobody can see whether DIV stopped.
 4. **A write to TMA in the cycle of the reload also reaches TIMA.** Pan Docs says both things: "the old value is

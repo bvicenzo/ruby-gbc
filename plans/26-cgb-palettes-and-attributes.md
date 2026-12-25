@@ -30,6 +30,14 @@ Out: DMG games on the Color (plan 27).
 - Palette memory keeps the 15-bit colours the frame buffer needs, computed on write.
 - The composer is the CGB's own object. The DMG's stays untouched.
 - Colour correction is the frontend's business and off in tests.
+- **The moments of the Color's picture are not those of the DMG.** Plan 25 runs the test ROMs on the Color with the
+  timing of the DMG, and [the table](../docs/test-roms.md#how-many-pass) counts what fails: about LY, LYC and STAT, the
+  window, and all the ROMs of the older Mooneye whose names end in `-C`. Known so far: the write to STAT that requests
+  an interrupt by mistake exists only on the DMG
+  ([Pan Docs](https://gbdev.io/pandocs/STAT.html#spurious-stat-interrupts)), and the mode 2 of the line 144 requests
+  one a machine cycle before VBlank (Mooneye's `misc/ppu/vblank_stat_intr-C`).
+- Mooneye's `boot_hwio-C` only lacks the registers of this plan: in Non-CGB mode `$FF68` reads `$C8` and `$FF6A` reads
+  `$D0`, and `$FF69` and `$FF6B` read `$FF`.
 
 ## Tasks
 
@@ -37,6 +45,7 @@ Out: DMG games on the Color (plan 27).
 - [ ] Attributes in both drawing paths
 - [ ] Priorities, a row of the table per example
 - [ ] Mealybug's CGB pictures: match, or a gap that names the revision
+- [ ] The moments of LY, LYC, STAT and the window on the Color: the ROMs pass, or a gap
 
 ## Acceptance criteria
 
