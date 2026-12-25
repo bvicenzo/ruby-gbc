@@ -62,6 +62,12 @@ module Ruby
         # An object is read when the tile is, and never with the queue empty.
         def object_allowed? = @fetch_dot >= HIGH_READ && @size.positive?
 
+        # With the queue empty, the row goes there after these dots.
+        def dots_until_row = ROW_READY - @fetch_dot
+
+        # With pixels in the queue, an object that starts here can be read after these dots.
+        def dots_until_object_allowed = @fetch_dot < HIGH_READ ? HIGH_READ - @fetch_dot : 0
+
         # One dot of the fetcher. `position` is that of the next pixel to come out.
         def advance(line, position)
           case @fetch_dot

@@ -129,6 +129,37 @@ RSpec.describe Ruby::Gbc::Ppu::PixelQueue do
     end
   end
 
+  describe '#dots_until_row' do
+    subject(:queue) { described_class.new(Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.stripes)) }
+
+    it 'is how many dots the fetcher still takes', :aggregate_failures do
+      queue.restart
+
+      expect(queue.dots_until_row).to eq(6)
+      expect { 5.times { queue.advance(0, 1) } }.to change(queue, :dots_until_row).to(1)
+    end
+  end
+
+  # The queue has pixels, and an object is allowed from the dot 5 of the tile on.
+  describe '#dots_until_object_allowed' do
+    subject(:queue) { described_class.new(Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.stripes)) }
+
+    it 'is how many dots the object still waits', :aggregate_failures do
+      queue.start_line
+
+      expect(queue.dots_until_object_allowed).to eq(5)
+      expect { 4.times { queue.advance(0, 1) } }.to change(queue, :dots_until_object_allowed).to(1)
+    end
+
+    it 'is none when it is allowed', :aggregate_failures do
+      queue.start_line
+      5.times { queue.advance(0, 1) }
+      expect(queue.dots_until_object_allowed).to eq(0)
+
+      expect { 5.times { queue.advance(0, 1) } }.not_to change(queue, :dots_until_object_allowed)
+    end
+  end
+
   # An object can only be read when the tile is.
   describe '#object_allowed?' do
     context 'when the queue is empty' do

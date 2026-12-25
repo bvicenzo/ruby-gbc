@@ -51,6 +51,33 @@ RSpec.describe Ruby::Gbc::Ppu::ObjectReader do
     end
   end
 
+  # The low byte of the object has the pixels, and the high one comes in `finish`.
+  describe '#read_rest' do
+    subject(:reader) { described_class.new(video_bytes:, object_bytes:, line:) }
+
+    let(:line) { Ruby::Gbc::Ppu::ObjectLine.new }
+    let(:video_bytes) { VideoMemoryImage.with(0x8010 => [0b1111_0000, 0b0000_0000]) }
+    let(:object_bytes) { ObjectMemoryImage.with([16, 28, 1, 0]) }
+
+    before do
+      reader.start_line(ObjectSearchResult.of(object_bytes))
+      reader.look_at(28)
+    end
+
+    it 'reads the whole object when nothing was read', :aggregate_failures do
+      expect { reader.read_rest }.to change(reader, :dots_left).from(6).to(0)
+      expect(reader).not_to be_reading
+      expect { reader.finish }.to change { line.pixels[28, 8] }.from([0] * 8).to([1, 1, 1, 1, 0, 0, 0, 0])
+    end
+
+    it 'goes on from the dots that are over', :aggregate_failures do
+      3.times { reader.advance }
+
+      expect { reader.read_rest }.to change(reader, :dots_left).from(3).to(0)
+      expect { reader.finish }.to change { line.pixels[28, 8] }.from([0] * 8).to([1, 1, 1, 1, 0, 0, 0, 0])
+    end
+  end
+
   describe '#advance' do
     subject(:reader) { described_class.new(video_bytes:, object_bytes:, line:) }
 

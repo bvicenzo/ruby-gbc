@@ -23,11 +23,11 @@ module Ruby
           def draw(dot)
             last_position = last_tile_position(dot)
             return draw_tiles(dot, last_position) if @position <= last_position
-            return draw_dot if @object_reader.reading?
+            return finish_object(dot) if @object_reader.reading?
 
             @object_reader.finish
             count = free_pixels(dot)
-            count < FEWEST_PIXELS ? draw_dot : draw_pixels(count)
+            count < FEWEST_PIXELS ? draw_delay(dot) : draw_pixels(count)
           end
 
           # The last position, from this one on, in which a whole tile can go with nothing in its way: the end of the
@@ -87,6 +87,51 @@ module Ruby
             # In the dot of the last pixel of a line, the fetcher does nothing.
             @queue.advance_by(@finished ? count - 1 : count, @line, second_position)
             fill_queue if @queue.fill_due? && !@finished
+          end
+
+          # No pixel can come out, or only one. While an object is read, or the first tile of the window, none does.
+          def draw_delay(dot)
+            object_position = @object_reader.next_column - COLUMNS_BEFORE_SCREEN
+            return read_object_at_once(dot) if object_position == @position
+            return read_window_tile(dot) if @window_starting && @queue.empty? && object_position > @position
+
+            draw_dot
+          end
+
+          # An object that starts here waits for the tile, and then takes its dots.
+          def read_object_at_once(dot)
+            dots = @queue.dots_until_object_allowed + ObjectReader::DOTS
+            window_far = @window.last_position_before(@position) + TILE_WIDTH > @position
+            return draw_dot if @queue.empty? || @next_dot + dots > dot || !window_far
+
+            @object_reader.look_at(@position + COLUMNS_BEFORE_SCREEN)
+            return draw_dot unless @object_reader.reading?
+
+            @object_reader.read_rest
+            advance_fetcher(dots)
+          end
+
+          # An object whose reading a dot has already started.
+          def finish_object(dot)
+            dots = @object_reader.dots_left
+            return draw_dot if !@object_reader.started? || @next_dot + dots > dot
+
+            @object_reader.read_rest
+            advance_fetcher(dots)
+          end
+
+          def read_window_tile(dot)
+            dots = @queue.dots_until_row
+            return draw_dot if @next_dot + dots > dot
+
+            advance_fetcher(dots)
+            fill_queue
+          end
+
+          # Dots in which no pixel comes out.
+          def advance_fetcher(dots)
+            @queue.advance_by(dots, @line, @position)
+            @next_dot += dots
           end
 
           # The 8 pixels that come from no tile, at the start of a line. Those of the fine scroll go with them.

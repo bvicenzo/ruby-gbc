@@ -18,6 +18,7 @@ module Ruby
         ATTRIBUTES_READ = 1
         LOW_READ = 4
         LAST_DOT = 5
+        DOTS = LAST_DOT + 1
 
         TILE_SHIFT = 4
         BYTES_PER_ROW = 2
@@ -85,6 +86,14 @@ module Ruby
             @finishing = true
           end
           @dot += 1
+        end
+
+        # How many dots the object still takes.
+        def dots_left = DOTS - @dot
+
+        # All of them at once.
+        def read_rest
+          advance while @reading
         end
 
         # Reads the last byte of the object whose dots are over, if there is one, and lays its pixels.
