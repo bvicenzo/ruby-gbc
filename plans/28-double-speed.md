@@ -72,12 +72,15 @@ They were taken with a prototype of the whole plan, run against the 1194 ROMs of
 2. **The clock goes on in dots.** The system counter is still the clock seen from the last time that it was 0, but in
    double speed it goes up twice in each dot. The timer and the serial port count in values of that counter, so they
    double with no change. The sequencer of the sound watches the bit above the usual one, and so keeps its rate.
-3. **The pause has 32 768 machine cycles, and DIV counts in it.** Pan Docs says 2050, with DIV stopped. SameBoy
-   (`stop`, in `sm83_cpu.c`) and Gambatte (`Memory::stop`) wait for 32 768 and a few more, at the new speed, and the 43
-   ROMs of Gambatte that read DIV and TIMA after the pause pass only like that. DIV goes back to 0 after the second byte
-   of `STOP` is read.
-4. **A pending interrupt means no pause**, and one that comes ends it, as it ends a HALT. The chart of Pan Docs has the
-   first. For the second it only has a question, and SameBoy does it.
+3. **The pause is a HALT of 32 768 machine cycles, and DIV counts in it.** Pan Docs disagrees with itself. The page of
+   the registers says 2050 machine cycles, with DIV stopped. The [chart of
+   `STOP`](https://gbdev.io/pandocs/Reducing_Power_Consumption.html) says that DIV goes back to 0, and that the CPU
+   enters HALT, which ends by itself after about `$20000` T-cycles. SameBoy (`stop`, in `sm83_cpu.c`) and Gambatte
+   (`Memory::stop`) do what the chart says, and the 43 ROMs of Gambatte that read DIV and TIMA after the pause pass only
+   like that. DIV goes back to 0 after the second byte of `STOP` is read.
+4. **An interrupt that is already pending means no pause**, and `STOP` has then only 1 byte. One that comes later ends
+   the pause, as it ends a HALT. Both are in the chart. It also says that the CPU "glitches" if it takes interrupts and
+   one is pending: ours changes the speed and answers it.
 5. **The CPU and the PPU end up out of step by an odd number of dots**: 4 dots pass in a change to double speed, and 1 in
    the change back. No document says so; AGE's `spsw-mode0`, verified on real consoles, and Gambatte's `lcd_offset` do.
    So a game that went back to the normal speed looks at the PPU in dots that no game of the original sees, and the
