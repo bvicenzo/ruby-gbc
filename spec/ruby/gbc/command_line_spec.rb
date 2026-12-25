@@ -567,7 +567,51 @@ RSpec.describe Ruby::Gbc::CommandLine do
       it 'plays it on that, as the Color plays the games of the original' do
         command_line.call
 
-        expect(Ruby::Gbc::Console).to have_received(:new).with(cartridge: anything, model: Ruby::Gbc::Cgb::NonCgbMode)
+        expect(Ruby::Gbc::Console)
+          .to have_received(:new).with(cartridge: anything, model: Ruby::Gbc::Cgb::NonCgbMode, colours: nil)
+      end
+    end
+
+    # The buttons that Pan Docs calls a way to override the palette:
+    # https://gbdev.io/pandocs/Power_Up_Sequence.html#compatibility-palettes
+    context 'when somebody chooses a palette' do
+      let(:arguments) { ['run', 'game.gb', '--frames', '1', '--palette', palette, '--model', model] }
+
+      before do
+        File.binwrite('game.gb', RomImage.build)
+        allow(Ruby::Gbc::Console).to receive(:new).and_call_original
+      end
+
+      context 'but it does not exist' do
+        let(:palette) { 'start' }
+        let(:model) { 'cgb' }
+
+        it 'fails, and names it' do
+          expect { command_line.call }
+            .to change(errors, :string).to("ruby-gbc: invalid argument: --palette start\n#{usage}")
+        end
+      end
+
+      context 'but the console is the original' do
+        let(:palette) { 'left' }
+        let(:model) { 'dmg' }
+
+        it 'fails, and says what to do' do
+          expect { command_line.call }.to change(errors, :string)
+            .to("ruby-gbc: only a game of the original has palettes to choose, and only with --model cgb\n")
+        end
+      end
+
+      context 'and the console is the Color' do
+        let(:palette) { 'left' }
+        let(:model) { 'cgb' }
+
+        it 'gives it to the console' do
+          command_line.call
+
+          expect(Ruby::Gbc::Console)
+            .to have_received(:new).with(hash_including(colours: Ruby::Gbc::Cgb::CompatibilityPalettes.named('left')))
+        end
       end
     end
 
@@ -584,7 +628,8 @@ RSpec.describe Ruby::Gbc::CommandLine do
         it 'plays it on the Color' do
           command_line.call
 
-          expect(Ruby::Gbc::Console).to have_received(:new).with(cartridge: anything, model: Ruby::Gbc::Cgb)
+          expect(Ruby::Gbc::Console)
+            .to have_received(:new).with(cartridge: anything, model: Ruby::Gbc::Cgb, colours: nil)
         end
       end
 
@@ -594,7 +639,8 @@ RSpec.describe Ruby::Gbc::CommandLine do
         it 'plays it on that' do
           command_line.call
 
-          expect(Ruby::Gbc::Console).to have_received(:new).with(cartridge: anything, model: Ruby::Gbc::Dmg)
+          expect(Ruby::Gbc::Console)
+            .to have_received(:new).with(cartridge: anything, model: Ruby::Gbc::Dmg, colours: nil)
         end
       end
     end

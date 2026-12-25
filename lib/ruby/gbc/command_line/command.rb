@@ -15,10 +15,19 @@ module Ruby
           "#{Models::DMG}, the original Game Boy, or #{Models::CGB}, the Color;",
           'the one that the game was made for if nobody says'
         ].freeze
+        PALETTE_HELP = [
+          'the colours of a game of the original on the Color: which',
+          'buttons to hold when the console is turned on.',
+          *Cgb::CompatibilityPalettes.names.each_slice(6).map { |names| "  #{names.join(', ')}" },
+          'If nobody says, those of the console for that game'
+        ].freeze
         JIT_HELP = [
           "the compiler that makes Ruby faster: #{Frontends::Jit::NAMES.join(', ')};",
           "#{Frontends::Jit::PREFERRED} if nobody says"
         ].freeze
+
+        # The game has its own colours, or the console has none.
+        class NoPaletteToChoose < Gbc::Error; end
 
         # Raises InvalidUsage.
         def initialize(arguments, output:, errors:)
@@ -53,6 +62,7 @@ module Ruby
 
         def define_common_options(options)
           options.on('--model MODEL', Models::NAMES, *MODEL_HELP) { |name| @model_name = name }
+          options.on('--palette BUTTONS', Cgb::CompatibilityPalettes.names, *PALETTE_HELP) { |name| @palette_name = name }
           options.on('--jit JIT', Frontends::Jit::NAMES, *JIT_HELP) { |name| @jit_name = name }
           options.on('-h', '--help', 'show this help') { @answer = options.help }
           options.on('-v', '--version', 'show the version') { @answer = VERSION_TEXT }
@@ -60,8 +70,16 @@ module Ruby
 
         def console
           cartridge = Cartridge::Loader.from_file(@rom_path)
+          model = Models.choose(cartridge.header, @model_name)
 
-          Console.new(cartridge:, model: Models.choose(cartridge.header, @model_name))
+          Console.new(cartridge:, model:, colours: palettes_for(model))
+        end
+
+        def palettes_for(model)
+          return unless @palette_name
+          return Cgb::CompatibilityPalettes.named(@palette_name) if model == Cgb::NonCgbMode
+
+          raise NoPaletteToChoose, 'only a game of the original has palettes to choose, and only with --model cgb'
         end
 
         # Plays until the frontend closes. The RAM of the cartridge goes to its file however the game ends.
