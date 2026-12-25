@@ -67,6 +67,7 @@ After that, the highest multiple of real time. ZJIT and the interpreter are meas
 | `Ppu` | modes, STAT, the picture | 10-14 |
 | `OamDma` | the copy of the 160 bytes of OAM, and its conflicts with the CPU | 13 |
 | `Cgb::SpeedSwitch`, `Cgb::PausedPicture`, `Cgb::OamDma` | the two speeds of the CPU, what the PPU draws while it changes, and the conflicts of the OAM DMA on the Color | 28 |
+| `Cgb::VideoDma`, `Cgb::BlockCopier` | when the Color copies to video RAM by itself, and the copy | 29 |
 | `Cgb::Renderer` and the other parts of the Color's picture, `Cgb::PaletteMemory` | what the Color draws in another way, or at another moment, and the memory of its colours | 26 |
 | `Dmg`, `Cgb`, `Cgb::NonCgbMode`, `Models` | what each console is made of and how it starts; which one plays a cartridge | 25 |
 | `Joypad`, `Joypad::Script` | the button matrix and its interrupt; the buttons of a whole run, written down before it | 15 |
@@ -188,6 +189,12 @@ Sources: [CPU Registers and Flags](https://gbdev.io/pandocs/CPU_Registers_and_Fl
 - A pending interrupt ends `HALT`, in no time of its own, even when the CPU does not take interrupts. If it is pending
   already when `HALT` runs, the CPU does not rest, and the next byte is read twice: a
   [defect](https://gbdev.io/pandocs/halt.html#halt-bug) that the tests check.
+- The CPU may **hold an opcode**: one that it has read, and has not run (decision 45). It does after that defect, and
+  when it makes way for a copy to video RAM. The next step runs it, after the machine cycle in which it goes on. If an
+  interrupt comes first, the opcode is given up, and the handler comes back to the byte before the program counter.
+- On the Color, `Console#step` calls `Cpu#make_way_for_copy` when the DMA to video RAM asks for it. The CPU reads the
+  next opcode, and the clock goes on for the whole copy. While the CPU rests nothing is copied. It tells its
+  `video_dma` when it goes to rest and when it wakes up, which on the original does nothing.
 
 ## Clock model
 
@@ -247,6 +254,7 @@ speed and 2 in double speed ([Rendering](https://gbdev.io/pandocs/Rendering.html
    | `Timer` | the reload comes a machine cycle after the overflow, so 2 dots |
    | `Cpu` | the request of the interrupt that it answers is discarded sooner |
    | `OamDma` | a byte in each machine cycle, so every 2 dots |
+   | `Cgb::VideoDma` | nothing, but a block that waits for the CPU is copied in the pause |
    | `Cgb::FrameTiming`, `Cgb::Renderer`, `Cgb::StatInterrupt` | the CPU looks at the picture in other dots, and its writes count sooner |
 
    The picture and the sound go on in dots, and never know. The change itself takes 4 dots, or 1 on the way back
@@ -450,12 +458,14 @@ advance.
 | On the Color, 24 of Gambatte's 400 `oamdma` ROMs read the addresses after OAM, or `$FF01`, as the CPU CGB C gives them; ours are those of the E | [Pan Docs](https://gbdev.io/pandocs/Memory_Map.html#fea0feff-range), [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/oamdma) | not planned |
 | TIMA goes on for 4 values of the system counter before a change of speed takes it back to 0, as in the CPU CGB C. AGE's `spsw-tima-cgbE` says that the E, which is our console, does something else | [AGE](https://github.com/c-sp/age-test-roms), [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/speedchange) | not planned: the 43 ROMs of Gambatte and `spsw-tima-cgbBC` judge the C |
 | On the Color, a request that comes while the CPU answers another is discarded one machine cycle sooner. Gambatte's `tc00_irq_late_retrigger_2` and `start_wait_trigger_int8_read_if_2` see it | [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/tima) | not planned |
-| The picture of the Color is that of the CPU CGB C, and not of the E. SameBoy changes LY, compares it with LYC and reads the bytes of a tile at other moments from the revision D on. 9 of the ROMs of the older Mooneye for the Color, and 10 of Mealybug's 20 pictures of the revision D, see it | [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/display.c), [Mealybug](https://github.com/mattcurrie/mealybug-tearoom-tests), the older Mooneye | not planned (plan 26, decision 2) |
-| On the Color, a window turned off, or a WX or WY written, in the very dots in which the window starts: 31 of Gambatte's 255 `window` ROMs differ, half of them at double speed | [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/window) | not planned |
+| The picture of the Color is that of the CPU CGB C, and not of the E. SameBoy changes LY, compares it with LYC and reads the bytes of a tile at other moments from the revision D on. 6 of the ROMs of the older Mooneye for the Color, and 10 of Mealybug's 20 pictures of the revision D, see it | [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/display.c), [Mealybug](https://github.com/mattcurrie/mealybug-tearoom-tests), the older Mooneye | not planned (plan 26, decision 2) |
+| On the Color, a window turned off, or a WX or WY written, in the very dots in which the window starts: 30 of Gambatte's 255 `window` ROMs differ, half of them at double speed | [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/window) | not planned |
 | On the Color, with WX = 166, the interrupt of mode 0 comes as soon as the window starts in the last column, and ours when the line ends, some dots later: 3 of Gambatte's `window` ROMs, 2 of `m0enable` and 1 of `sprites` differ. 4 of them passed before the window started there, and the pictures say that it does | [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/display.c), wx_166_interrupt_glitch, [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests) | not planned |
 | In Non-CGB mode, what a program writes to BGPD and OBPD is lost, as in SameBoy. Pan Docs says that it counts, but that the index does not move on. No test ROM tells who is right | [Pan Docs](https://gbdev.io/pandocs/Palettes.html), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/memory.c) | not planned (plan 27, decision 5) |
-| On the Color, a write to LYC or to STAT in the machine cycle in which its source starts or ends: 7 of Gambatte's ROMs in `lycEnable`, `m1`, `m2enable` and `miscmstatirq` differ. So do some 60 more there and in `m0enable` and `lcd_offset`, at double speed or after a change of speed, when the CPU looks in dots that are not multiples of 4 | [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests) | not planned |
+| On the Color, a write to LYC or to STAT in the machine cycle in which its source starts or ends: 6 of Gambatte's ROMs in `lycEnable`, `m1`, `m2enable` and `miscmstatirq` differ. So do some 30 more there and in `m0enable` and `lcd_offset`, at double speed or after a change of speed, when the CPU looks in dots that are not multiples of 4. 7 of them all passed before the interrupt of LYC came a dot later, which made 41 others pass | [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests) | not planned |
 | On the Color, a change of the size of the objects, of the tiles, of the scroll or of the window right while an object is read: 3 of Mealybug's 27 pictures of the revision C differ by 8 to 15 pixels, and 4 of Gambatte's `bgtiledata`, 2 of `sprites` and 1 of `scx_during_m3` | [Mealybug](https://github.com/mattcurrie/mealybug-tearoom-tests), [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests) | not planned |
+| When an OAM DMA runs during a copy to video RAM, the place in OAM whose turn it was should keep what it had, and gets its byte. No test ROM that we found sees it. After a change of speed too, the byte that the OAM DMA is at is two away from the console's, as Gambatte's `hdma_transition_speedchange_oamdma` shows | [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/dma) | not planned (plan 29, decision 6) |
+| After a program gives an HDMA up, `VDMA_LEN` says the length that the program wrote, as in SameBoy and Gambatte. Pan Docs says that it is how many blocks were left. No test ROM that we found judges it | [Pan Docs](https://gbdev.io/pandocs/VDMA.html), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/memory.c), GB_IO_HDMA5 | not planned (plan 29, decision 8) |
 | Video RAM is empty when a game of the Color starts; the boot ROM leaves tiles of the logo there. In Non-CGB mode the tiles are there | [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html) | plan 33 |
 | Super Game Boy commands, link cable, infrared | [Pan Docs](https://gbdev.io/pandocs/) | backlog |
 
@@ -514,3 +524,4 @@ the plan in the last column.
 | 42 | What the picture of the Color does in another way is a class that inherits from the DMG's, and the model builds the parts | The DMG's parts stay as they were and as fast, no part asks which console it is in, and each class of the Color reads as the list of its differences | settled, 26 |
 | 43 | The moments of the picture of the Color are those of the CPU CGB C, though the console is a CPU CGB E | The judges are of that revision: Gambatte's ROMs for the Color and most of Mealybug's pictures | settled, 26 |
 | 44 | A change of speed is told once to each part that follows the CPU, which keeps its own numbers for each speed; no part asks for the speed at an access | The parts that both consoles share cost the same as before, and the numbers of a speed are together in a table | settled, 28 |
+| 45 | The CPU can hold an opcode that it has read and not run, and only a copy to video RAM and the defect of `HALT` make it do so | Elsewhere an instruction still starts by reading its opcode, so the hot path is the same, and the two odd cases became one | settled, 29 |

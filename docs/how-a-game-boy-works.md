@@ -124,6 +124,21 @@ console then rests for some 16 thousandths of a second, about a frame, or twice 
 speed, and wakes up at the other one. What lives by the clock of the processor changes with it: the timer, the link
 cable, and the copy of the table of objects.
 
+### Copying pictures fast
+
+A game has to put its tiles in video RAM, and the processor is slow at it: it moves one byte at a time, and can only do
+so while the screen is not being drawn. The Color has a circuit that copies by itself, a **DMA**, 16 bytes at a time,
+which is one tile ([VDMA](https://gbdev.io/pandocs/VDMA.html)). The processor stops meanwhile.
+
+A game may ask for the whole copy at once, or for one tile at the end of each line, in the short pause before the next
+one is drawn. The second way takes longer, but the game goes on in between. Pokémon Crystal writes its text this way:
+before this emulator had it, the boxes of the dialogues were empty.
+
+The odd part is what happens when the copy meets something else. The processor has already read its next instruction
+when it stops, even if the copy then writes over it. If the processor was asleep, the copy waits for it to wake up. No
+manual tells these things: people found them by writing small programs and looking at what a real console did, and
+those programs are our judges ([plan 29](../plans/29-vram-dma.md)).
+
 ### Old games in colour
 
 The Color also plays the games of the original, which know only 4 shades. It gives them colours: 4 for the background

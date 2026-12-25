@@ -15,6 +15,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | BCD | binary-coded decimal: a byte that holds two decimal digits, one in each half, so `$42` stands for 42; scores are often kept this way | [RGBDS gbz80(7)](https://rgbds.gbdev.io/docs/gbz80.7) |
 | BGP, OBP0, OBP1 | the DMG's background palette and its two object palettes | [Palettes](https://gbdev.io/pandocs/Palettes.html) |
 | BGPI, BGPD, OBPI, OBPD | the CGB's registers of the palette memories: the place where to write, and the byte there, for the background and for the objects. BCPS, BCPD, OCPS and OCPD are older names of them | [Palettes](https://gbdev.io/pandocs/Palettes.html#lcd-color-palettes-cgb-only) |
+| Block, of a VRAM DMA | the 16 bytes that are copied together, which are one tile | [VDMA](https://gbdev.io/pandocs/VDMA.html) |
 | Boot ROM | the program inside the console that runs before the cartridge | [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html) |
 | Call, return | a jump that leaves on the stack the address to come back to, and the jump back to it: `CALL` and `RET`. `RST`, restart, is a call to one of 8 fixed addresses, in a single byte, and `RETI` is a return that also enables the interrupts | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 7.7 |
 | `Cgb` (CGB) | the Game Boy Color, by its hardware name | [Specifications](https://gbdev.io/pandocs/Specifications.html) |
@@ -140,6 +141,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | Gap, of the sound | a moment when the sound card has no samples to play, which is heard as a crackle; also called an underrun |
 | Headless | with no window: the emulator runs, and leaves pictures and digests |
 | Hot path | code that runs per instruction, access, dot or sound step, where every call costs |
+| Held opcode | one that the CPU has read and not run yet, because a copy to video RAM came in between |
 | Judge | a test ROM or a data set, made by others, that says whether the emulation is right |
 | Latency | the delay between producing a sound and hearing it |
 | Leap | many dots of a line drawn at once, up to the next one in which something may change; the result is that of drawing them one by one |

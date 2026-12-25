@@ -5,8 +5,7 @@ A Game Boy and Game Boy Color emulator written in pure Ruby.
 **Status: under construction.** It reads cartridges and tells what is in them, and its CPU passes the community's tests
 of instructions and interrupts. It plays games of the original Game Boy in a window, with the keyboard. It keeps what
 you save inside a game, and plays the sound. The Game Boy Color is under way: its games play in colour, and can double
-the speed of the processor. Those that use its fast copy to video RAM still miss parts of the picture; the ones that
-also run on the original can be played with `--model dmg`.
+the speed of the processor and copy to video RAM fast. Their sound still has some details of the original.
 
 It is a study project. It explores how the Game Boy works, and how fast an accurate emulator in modern Ruby can get,
 while the code stays readable for people who do not know the hardware. On a laptop with an i7-1185G7, the games tried

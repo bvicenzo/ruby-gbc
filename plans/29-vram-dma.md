@@ -75,6 +75,9 @@ passed 253 of the 254.
    the 1230 ROMs of Gambatte about STAT and LYC on the Color, 1142 passed before and 1176 pass now: 41 more pass, and 7
    that passed do not. Those 7 are a known gap. Two of them stay at normal speed, and write to LYC in the last dots
    before the line that LYC asks for.
+8. **After a program gives an HDMA up, `VDMA_LEN` says the length that the program wrote.** Pan Docs says that it is how
+   many blocks were left. SameBoy and Gambatte agree with each other, and not with it. No test ROM that we found judges
+   it, so this is a known gap until one does.
 
 ## References
 
