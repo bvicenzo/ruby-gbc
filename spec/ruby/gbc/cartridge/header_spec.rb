@@ -89,6 +89,45 @@ RSpec.describe Ruby::Gbc::Cartridge::Header do
     end
   end
 
+  # https://gbdev.io/pandocs/Power_Up_Sequence.html#compatibility-palettes
+  describe '#title_checksum' do
+    # The last byte is the CGB flag too, and counts all the same.
+    it 'adds the 16 bytes of the title as they are, and keeps the low 8 bits' do
+      image = RomImage.build(title: "AB\x00\xFF", cgb_flag: 0x80)
+
+      expect(described_class.parse(image).title_checksum).to eq((0x41 + 0x42 + 0xFF + 0x80) % 256)
+    end
+  end
+
+  # https://gbdev.io/pandocs/The_Cartridge_Header.html#014b--old-licensee-code
+  describe '#by_nintendo?' do
+    context 'when the old licensee is another' do
+      let(:image) { RomImage.build(replaced_bytes: { 0x014B => 0x08, 0x0144 => 0x30, 0x0145 => 0x31 }) }
+
+      it('is false, whatever the new one is') { expect(described_class.parse(image)).not_to be_by_nintendo }
+    end
+
+    context 'when the old licensee is Nintendo' do
+      let(:image) { RomImage.build(replaced_bytes: { 0x014B => 0x01 }) }
+
+      it { expect(described_class.parse(image)).to be_by_nintendo }
+    end
+
+    context 'when the old licensee says to look at the new one' do
+      context 'and that is another' do
+        let(:image) { RomImage.build(replaced_bytes: { 0x014B => 0x33, 0x0144 => 0x30, 0x0145 => 0x38 }) }
+
+        it { expect(described_class.parse(image)).not_to be_by_nintendo }
+      end
+
+      context 'and that is Nintendo' do
+        let(:image) { RomImage.build(replaced_bytes: { 0x014B => 0x33, 0x0144 => 0x30, 0x0145 => 0x31 }) }
+
+        it { expect(described_class.parse(image)).to be_by_nintendo }
+      end
+    end
+  end
+
   describe '#title' do
     context 'when the header has no title' do
       it { expect(described_class.parse(RomImage.build(title: '')).title).to eq('') }

@@ -3,14 +3,25 @@
 module Ruby
   module Gbc
     class Cartridge
-      Header = Data.define(:title, :cgb_support, :type, :rom_size, :ram_size, :checksum, :checksum_valid)
+      Header = Data.define(
+        :title,
+        :title_bytes,
+        :by_nintendo,
+        :cgb_support,
+        :type,
+        :rom_size,
+        :ram_size,
+        :checksum,
+        :checksum_valid
+      )
 
       # The cartridge's identity card, $0100-$014F of the ROM, decoded. Every address and code comes from
       # https://gbdev.io/pandocs/The_Cartridge_Header.html. The sizes are in bytes and are what the header declares, even
       # when it contradicts itself or the file.
       #
       # `cgb_support` says whether the game uses the Color: `:none`, `:optional`, or `:required` for the ones made for
-      # the Color alone. `checksum` is the byte in the ROM, right or wrong.
+      # the Color alone. `title_bytes` are the 16 of the title as they are, whatever they became later. `checksum` is the
+      # byte in the ROM, right or wrong.
       class Header
         SIZE = 0x0150
 
@@ -31,6 +42,14 @@ module Ruby
         CGB_FLAG_ADDRESS = 0x0143
         SUPPORTS_CGB = 0b1000_0000
         REQUIRES_CGB = 0b1100_0000
+
+        # Who published the game: a byte in the old cartridges, and two characters in those where that byte is $33.
+        OLD_LICENSEE_ADDRESS = 0x014B
+        USES_NEW_LICENSEE = 0x33
+        OLD_NINTENDO = 0x01
+        NEW_LICENSEE_ADDRESS = 0x0144
+        NEW_LICENSEE_LENGTH = 2
+        NEW_NINTENDO = '01'
 
         TYPE_ADDRESS = 0x0147
 
@@ -55,6 +74,8 @@ module Ruby
 
           new(
             title: title(image, cgb_flag),
+            title_bytes: image.byteslice(TITLE_ADDRESS, TITLE_LENGTH).b.freeze,
+            by_nintendo: nintendo?(image),
             cgb_support: cgb_support(cgb_flag),
             type: Type.from_code(image.getbyte(TYPE_ADDRESS)),
             rom_size: size('ROM', ROM_SIZES, image.getbyte(ROM_SIZE_ADDRESS)),
@@ -82,6 +103,14 @@ module Ruby
         end
         private_class_method :title
 
+        def self.nintendo?(image)
+          old_licensee = image.getbyte(OLD_LICENSEE_ADDRESS)
+          return old_licensee == OLD_NINTENDO unless old_licensee == USES_NEW_LICENSEE
+
+          image.byteslice(NEW_LICENSEE_ADDRESS, NEW_LICENSEE_LENGTH).b == NEW_NINTENDO
+        end
+        private_class_method :nintendo?
+
         def self.cgb_support(cgb_flag)
           return :none if cgb_flag.nobits?(SUPPORTS_CGB)
 
@@ -106,6 +135,12 @@ module Ruby
         # Whether the stored checksum is the one that the boot ROM computes. The console does not start a game with a wrong
         # one; we do.
         def checksum_valid? = checksum_valid
+
+        def by_nintendo? = by_nintendo
+
+        # The sum with which the boot ROM of the Color knows a game
+        # (https://gbdev.io/pandocs/Power_Up_Sequence.html#compatibility-palettes).
+        def title_checksum = Bits.wrap_to_byte(title_bytes.sum)
       end
     end
   end
