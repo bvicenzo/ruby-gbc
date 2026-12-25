@@ -68,12 +68,14 @@ After that, the highest multiple of real time. ZJIT and the interpreter are meas
 | `OamDma` | the copy of the 160 bytes of OAM, and its conflicts with the CPU | 13 |
 | `Joypad`, `Joypad::Script` | the button matrix and its interrupt; the buttons of a whole run, written down before it | 15 |
 | `Apu` | the sound: the clock of the notes, the channels, their mixture in samples, and the filter of the output | 21-22 |
-| `Audio` | the output of the samples to the sound card | 23 |
 | `Debug` | looking at a run from outside: `Debug::Tracer` writes the CPU's state before each instruction, and `Debug::Stepper` tells what the next step will do | 05 |
 | `Frontends::Driver` | runs the console frame by frame for a frontend: buttons in, picture and sound out; starts the JIT | 16 |
 | `Frontends::Headless`, `Frontends::Window` | the frontends: with no window, and with one; never loaded by the core | 16, 18 |
 | `Frontends::Window::Picture` | the frame on the graphics card, whose shader turns the colours into those of the monitor | 18 |
-| `Frontends::FramePacing` | waits, so that the game has the pace of the console | 18 |
+| `Frontends::FramePacing` | waits, so that the game has the pace of the console, by the clock | 18 |
+| `Frontends::SoundPacing` | the same, by the sound card: hands it the samples, and waits until it has room | 23 |
+| `Frontends::Window::SoundStream` | the way of the samples to the sound card | 23 |
+| `Frontends::WavFile` | the sound of a run in a file | 23 |
 | `Saves` | the RAM that the battery of a cartridge keeps, in a file: where it is, how it is written, and when | 20 |
 | `CommandLine` | what `ruby-gbc` does with its arguments; every failure ends in one sentence | 16 |
 
@@ -272,6 +274,16 @@ With no power in any converter the output is 0, and the filter waits.
 The channels share code by inheritance: `Apu::Channel` has the notes and their length, `Apu::ChannelWithEnvelope` the
 volume of the pulses and of the noise, and each kind adds how its wave goes.
 
+In the window, the sound card is the clock of the game (decision 16). `Frontends::SoundPacing` gives it chunks of 804
+samples, the first whole number where a frame fits, and waits when it has two. If the card runs out of samples, which is
+heard as a crackle, the gap is counted and F shows it. The card has to ask for less than a chunk at a time, or else
+raylib fills what is missing with silence and the game is slow: on Linux, `Frontends::SoundLatency` asks PipeWire and
+PulseAudio for 15 thousandths of a second. Whoever has another value in `PULSE_LATENCY_MSEC` keeps it. With no sound
+card, the clock of the computer gives the pace.
+
+The first second has one gap, when the JIT starts: compiling the emulator takes some 60 thousandths of a second, more
+than the two chunks last.
+
 ## Boot and revisions
 
 The console starts in the state the boot ROM leaves, at `$0100`
@@ -401,7 +413,7 @@ the plan in the last column.
 | 13 | The frame buffer holds 15-bit colours for both models | One contract, one frontend path | settled |
 | 14 | Pixels are drawn a tile at a time, with a dot-by-dot path for the rest | -15% and then -27% per frame in ruby-nes; here -33% of the time of drawing, under YJIT | settled, 11 |
 | 15 | The APU advances over quiet stretches; muted channels never cut them | -18% per frame in ruby-nes | inherited, 21 |
-| 16 | raylib is the window, paced by the audio, with colours converted on the GPU | Installs with the bundle; 3.2 to 0.8 ms per presented frame | settled, 18; the sound in 23 |
+| 16 | raylib is the window, paced by the audio, with colours converted on the GPU | Installs with the bundle; 3.2 to 0.8 ms per presented frame | settled, 18 and 23 |
 | 17 | The exact model is the default; a shortcut exists only as an optional fast mode the user approves | The study is about the hardware | settled |
 | 18 | Digests cover every frame and every sample of a run | ruby-nes hashed only the last frame, which hides an error in between | settled; frames since 16 |
 | 19 | The test tooling reads ZIP with `rubyzip` and PNG with `chunky_png`, both development dependencies only | Two mature gems, with no dependencies of their own, instead of two readers to write and maintain; the shipped gem does not need them | settled, 00 and 11 |
@@ -423,4 +435,5 @@ the plan in the last column.
 | 35 | The console gives out a copy of the RAM with a battery, and takes one back; it knows nothing of files | The core stays without the disk, and a run with no window is always the same | settled, 20 |
 | 36 | A sample is the average of the sound during its time, computed from the changes of level | The work is done per change and not per sample, and notes too high for the samples do not turn into false low ones | settled, 21 |
 | 37 | The filter of the output works on the samples, with floating-point numbers, and not on the changes of level | It is the code of the documentation, and needs two multiplications per sample | settled, 22 |
-| 38 | The driver hands each frontend the sound of a frame, and then its picture | The headless one makes a digest of it, and the window plays it | settled, 22; the window in 23 |
+| 38 | The driver hands each frontend the sound of a frame, and then its picture | The headless one makes a digest of it, and the window plays it | settled, 22 |
+| 39 | The samples go to the sound card in chunks of 804, and two of them wait at most | A frame fits in one, so the picture never waits twice, and what is heard is some 50 thousandths of a second late | settled, 23 |

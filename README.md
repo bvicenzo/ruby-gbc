@@ -4,7 +4,7 @@ A Game Boy and Game Boy Color emulator written in pure Ruby.
 
 **Status: under construction.** It reads cartridges and tells what is in them, and its CPU passes the community's tests
 of instructions and interrupts. It plays games of the original Game Boy in a window, with the keyboard. It keeps what
-you save inside a game. It computes the sound, but does not play it yet, and there is no Game Boy Color.
+you save inside a game, and plays the sound. There is no Game Boy Color yet.
 
 It is a study project. It explores how the Game Boy works, and how fast an accurate emulator in modern Ruby can get,
 while the code stays readable for people who do not know the hardware. It follows
@@ -28,9 +28,9 @@ while the code stays readable for people who do not know the hardware. It follow
 bundle exec exe/ruby-gbc roms/game.gb
 ```
 
-The arrows are the directions, X is A, Z is B, Enter is Start and the Right Shift is Select. P stops the game, S saves
-the picture, F shows the frames per second and Escape quits. `bundle exec exe/ruby-gbc --help` lists them, and the
-options.
+The arrows are the directions, X is A, Z is B, Enter is Start and the Right Shift is Select. P stops the game, M takes
+the sound away or gives it back, S saves the picture, F shows the frames per second and Escape quits. With `--help`
+instead of a ROM, the program lists them and the options.
 
 What you save inside a game is kept in `~/.local/share/ruby-gbc/saves`, or in `ruby-gbc/saves` of the folder in
 `$XDG_DATA_HOME`, in a file with the name of the ROM and the ending `.sav`. It is written a second or two after the game
@@ -41,6 +41,10 @@ whose files have the time too. Two ROMs whose names differ only in the folder or
 The window uses [raylib](https://www.raylib.com), which comes with `bundle install`. On Linux it needs OpenGL; if the
 program says that the library cannot be opened, install the package that has `libOpenGL.so.0` (`libopengl0` on Debian
 and Ubuntu, `libglvnd` on Arch). It draws through X11, so a Wayland desktop needs XWayland, which most of them bring.
+
+The game follows the pace of the sound card. On Linux it asks PipeWire or PulseAudio to be only 15 thousandths of a
+second late, unless the variable `PULSE_LATENCY_MSEC` has another number. When the computer is late the sound crackles,
+and F tells how many gaps it had. With no sound card the game plays all the same, in silence.
 
 ## Development
 
@@ -63,7 +67,7 @@ bundle exec exe/ruby-gbc run roms/game.gb --frames 300 --screenshot tmp/picture.
 
 It prints two digests, the fingerprints of all the pictures and of all the sound: the same ROM and the same buttons
 always give the same ones. The buttons come from a file, with `--input`, and no save is read or written unless `--save`
-names one. `bundle exec exe/ruby-gbc run --help` explains the options.
+names one. `--wav tmp/sound.wav` saves the sound. `bundle exec exe/ruby-gbc run --help` explains the options.
 
 To see what a ROM says about itself (title, mapper, sizes, Color support):
 

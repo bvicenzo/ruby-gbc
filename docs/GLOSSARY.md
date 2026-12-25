@@ -121,13 +121,16 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 |---|---|
 | A/B comparison | two versions measured alternately in one session, so the machine's drift affects both |
 | Catch-up | running a component from where it stopped to the current time, only when someone looks at it |
+| Chunk, of sound | the samples that the sound card gets at a time: 804, a little more than a frame has |
 | Deadline | the time of a component's next event that the CPU must not run past |
 | Digest | a fingerprint (SHA-256) of all the pictures of a run, or of all its samples; equal digests mean equal output |
 | Dump | a copy of a cartridge's contents in a file |
 | Frontend | what shows the picture and plays the sound; never part of the core |
+| Gap, of the sound | a moment when the sound card has no samples to play, which is heard as a crackle; also called an underrun |
 | Headless | with no window: the emulator runs, and leaves pictures and digests |
 | Hot path | code that runs per instruction, access, dot or sound step, where every call costs |
 | Judge | a test ROM or a data set, made by others, that says whether the emulation is right |
+| Latency | the delay between producing a sound and hearing it |
 | Mealybug Tearoom | a suite of free test programs, not a game, that change the picture in the middle of a line; `rake test_roms:fetch` downloads it |
 | Pending interrupt | requested by a device and enabled by the program, waiting for its turn |
 | PCMEM | in a trace, the four bytes from the program counter on: the instruction about to run, and what follows it |
@@ -139,6 +142,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | Save, `.sav` | the file with the RAM that the battery of a cartridge keeps |
 | Sync point | an access that forces a component to catch up |
 | Trace | a log with the state of the CPU before each instruction; comparing it with a right one shows the first instruction that went wrong |
+| WAV | a sound file with the samples as they are, with no compression |
 
 ## Computing terms
 
