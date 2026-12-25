@@ -76,7 +76,7 @@ module Ruby
       # signal (docs/architecture.md, Known gaps).
       INFRARED = 0xFF56
       INFRARED_CONTROL_BITS = 0b1100_0001
-      # The registers of the palettes, by the names of Pan Docs BCPS, BCPD, OCPS and OCPD
+      # The registers of the palettes: BGPI, BGPD, OBPI and OBPD
       # (https://gbdev.io/pandocs/Palettes.html#lcd-color-palettes-cgb-only).
       BACKGROUND_COLOUR_INDEX = 0xFF68
       BACKGROUND_COLOUR = 0xFF69
