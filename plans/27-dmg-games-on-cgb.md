@@ -1,6 +1,6 @@
 # 27 — DMG games on the Color
 
-**Status:** in progress (base 0101c1a)
+**Status:** done (2026-12-25)
 **Depends on:** [26](26-cgb-palettes-and-attributes.md)
 **Loop:** plan loop, correctness loop
 
@@ -44,15 +44,15 @@ The title's checksum adds the 16 raw bytes of the ROM, not `header.title`, which
 
 ## Tasks
 
-- [ ] The registers B, H and L after boot, which depend on the title
-- [ ] The palette tables and the choice
-- [ ] The option, and its line in the README
+- [x] The registers B, H and L after boot, which depend on the title
+- [x] The palette tables and the choice
+- [x] The option, and its line in the README
 
 ## Acceptance criteria
 
-- [ ] The pictures for the CGB of dmg-acid2, of `palettely` and of `sprite_priority`, and the 24 of Mealybug that
+- [x] The pictures for the CGB of dmg-acid2, of `palettely` and of `sprite_priority`, and the 24 of Mealybug that
       matched in shades, match in colours (decision 7).
-- [ ] Pokémon Red runs in colour, with the palette that the tables give for its title.
+- [x] Pokémon Red runs in colour, with the palette that the tables give for its title.
 
 ## Decisions
 
@@ -85,6 +85,14 @@ The title's checksum adds the 16 raw bytes of the ROM, not `header.title`, which
 [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html),
 [CGB Registers](https://gbdev.io/pandocs/CGB_Registers.html),
 [SameBoy boot ROMs](https://github.com/LIJI32/SameBoy/tree/master/BootROMs)
+
+## What was done
+
+`Cgb::CompatibilityPalettes` chooses the colours from the header, with tables generated from SameBoy's boot ROM. The
+models build the picture, so `--model cgb` shows Pokémon Red in its reds, and `--palette` picks another choice. After
+boot, B, H and L follow the title. The pictures of the test ROMs for this mode are compared by their colours: all those
+that matched in shades match, and [two of other suites cannot](../docs/test-roms.md). What is left to know, about BGPD
+and OBPD, is a [known gap](../docs/architecture.md#known-gaps).
 
 ## Manual test
 
