@@ -1,6 +1,6 @@
 # 26 — CGB palettes and attributes
 
-**Status:** in progress (base ad72958)
+**Status:** done (2026-12-25)
 **Depends on:** [25](25-cgb-model-and-banks.md)
 **Loop:** plan loop, correctness loop
 
