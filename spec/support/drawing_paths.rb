@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
-# The renderer draws the same line in two ways: a tile at a time, and dot by dot. This draws the same lines both ways,
-# with one write in the middle of a line, and says where the pictures differ. To go dot by dot it is enough to ask the
-# renderer to catch up with each dot, because then no whole tile is ever due.
+# The renderer draws the same line in two ways: with leaps, and dot by dot. This draws the same lines both ways, with one
+# write in the middle of a line, and says where the pictures differ.
 class DrawingPaths
   # The line of the write, and how many are drawn: the last one shows what the write left behind.
   LINE = 2
@@ -64,16 +63,16 @@ class DrawingPaths
   private
 
   def same_picture?(registers, dot_of_write)
-    picture(registers, dot_of_write, step: LINES * DOTS_PER_LINE) == picture(registers, dot_of_write, step: 1)
+    picture(registers, dot_of_write) == picture(registers, dot_of_write, dot_by_dot: true)
   end
 
-  def picture(registers, dot_of_write, step:)
+  def picture(registers, dot_of_write, dot_by_dot: false)
     picture = Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3])
     renderer = renderer_for(picture, registers)
+    DotByDot.make(renderer) if dot_by_dot
 
-    catch_up(renderer, from: 0, to: dot_of_write - 1, step:)
     write(renderer, dot_of_write)
-    catch_up(renderer, from: dot_of_write + 1, to: LINES * DOTS_PER_LINE, step:)
+    renderer.catch_up(LINES * DOTS_PER_LINE)
 
     picture.drawn_frame
   end
@@ -92,10 +91,5 @@ class DrawingPaths
     return renderer.change_object_palette(dot, 0, @value) if @change == :change_object_palette
 
     renderer.public_send(@change, dot, @value)
-  end
-
-  def catch_up(renderer, from:, to:, step:)
-    from.step(to, step) { |dot| renderer.catch_up(dot) }
-    renderer.catch_up(to)
   end
 end

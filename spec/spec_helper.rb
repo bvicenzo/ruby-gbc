@@ -18,6 +18,7 @@ end
 
 require 'ruby/gbc'
 require_relative 'support/allocation_free_code'
+require_relative 'support/dot_by_dot'
 require_relative 'support/drawing_paths'
 require_relative 'support/drawn_pixels'
 require_relative 'support/fixed_line_ends'

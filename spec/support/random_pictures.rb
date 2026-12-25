@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
-# Draws the first lines of a frame while registers are written at random moments, both many dots at a time and dot by dot,
-# and says in which of many such pictures the two differ, or the end of the last line does. `DrawingPaths` tries every dot of one write, and this tries
-# what happens between many. The seeds are fixed, so a failure comes back.
+# Draws the first lines of a frame while registers are written at random moments, both with leaps and dot by dot, and
+# says in which of many such pictures the two differ, or the end of the last line does. `DrawingPaths` tries every dot of
+# one write, and this tries what happens between many. The seeds are fixed, so a failure comes back.
 class RandomPictures
   LINES = 4
   DOTS_PER_LINE = Ruby::Gbc::Ppu::FrameTiming::DOTS_PER_LINE
   WRITES = (2..14)
+  # Half of the writes have another right after them, in fewer dots than a tile takes.
+  DOTS_UNTIL_NEXT_WRITE = (1..7)
   # LCDC with the LCD on and any of the others, and columns near those of the tiles of the window.
   VALUES = {
     change_control: ->(random) { 0b1000_0000 | random.rand(0b1000_0000) },
@@ -24,21 +26,20 @@ class RandomPictures
   end
 
   # The seeds whose two pictures are not the same.
-  def differences = @seeds.reject { |seed| picture(seed, step: DOTS_PER_LINE) == picture(seed, step: 1) }
+  def differences = @seeds.reject { |seed| picture(seed) == picture(seed, dot_by_dot: true) }
 
   private
 
-  def picture(seed, step:)
+  def picture(seed, dot_by_dot: false)
     random = Random.new(seed)
     picture = Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3])
     renderer = renderer_for(random, picture)
+    DotByDot.make(renderer) if dot_by_dot
 
-    dot = 0
     random_writes(random).each do |dot_of_write, register|
-      dot = catch_up(renderer, from: dot, to: dot_of_write - 2, step:)
       renderer.public_send(register, dot_of_write, VALUES[register].call(random))
     end
-    catch_up(renderer, from: dot, to: LINES * DOTS_PER_LINE, step:)
+    renderer.catch_up(LINES * DOTS_PER_LINE)
 
     [picture.drawn_frame.first(LINES * Ruby::Gbc::Ppu::Picture::WIDTH), end_of_last_line(renderer)]
   end
@@ -51,9 +52,10 @@ class RandomPictures
 
   # When each comes, and to which register, in order.
   def random_writes(random)
-    Array
-      .new(random.rand(WRITES)) { [random.rand(1..(LINES * DOTS_PER_LINE)), VALUES.keys.sample(random:)] }
-      .sort
+    dots = Array.new(random.rand(WRITES)) { random.rand(1..(LINES * DOTS_PER_LINE)) }
+    dots += dots.select { random.rand(2).zero? }.map { |dot| dot + random.rand(DOTS_UNTIL_NEXT_WRITE) }
+
+    dots.sort.map { |dot| [dot, VALUES.keys.sample(random:)] }
   end
 
   def renderer_for(random, picture)
@@ -69,14 +71,5 @@ class RandomPictures
     renderer.start(0)
 
     renderer
-  end
-
-  def catch_up(renderer, from:, to:, step:)
-    return from if to <= from
-
-    from.step(to, step) { |dot| renderer.catch_up(dot) }
-    renderer.catch_up(to)
-
-    to
   end
 end

@@ -400,16 +400,15 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
     # `m3_wx_4_change` shows the pixel that enters where WX comes again.
     context 'when it draws many dots at once and WX comes again in a window that waited' do
       subject(:pictures) do
-        [456, 1].map do |step|
+        [:itself, DotByDot.method(:make)].map do |way|
           picture = Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3])
-          renderer = RendererBuilder.with_no_objects(fetcher:, picture:)
+          renderer = RendererBuilder.with_no_objects(fetcher:, picture:).then(&way)
           renderer.change_control(0, 0b1111_0001)
           renderer.change_window_x(0, 166)
           renderer.change_window_y(0, 143)
           renderer.start(0)
           renderer.catch_up(70_224 + 50)
           renderer.change_window_x(70_224 + 50, 7 + 40)
-          (70_224 + 50).step(70_224 + 456, step) { |dot| renderer.catch_up(dot) }
           renderer.catch_up(70_224 + 456)
           picture.drawn_frame.first(160)
         end
@@ -426,16 +425,15 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
     # The window starts in the column 33, and its first tile goes out whole, because WX is far by then.
     context 'when it draws many dots at once and WX comes again after the first tile of the window' do
       subject(:pictures) do
-        [456, 1].map do |step|
+        [:itself, DotByDot.method(:make)].map do |way|
           picture = Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3])
-          renderer = RendererBuilder.with_no_objects(fetcher:, picture:)
+          renderer = RendererBuilder.with_no_objects(fetcher:, picture:).then(&way)
           renderer.change_control(0, 0b1111_0001)
           renderer.change_window_x(0, 40)
           renderer.start(0)
-          { 128 => 160, 140 => 48, 456 => 48 }.each do |dot_of_write, window_x|
-            (0..dot_of_write).step(step) { |dot| renderer.catch_up(dot) }
-            renderer.change_window_x(dot_of_write, window_x)
-          end
+          renderer.change_window_x(128, 160)
+          renderer.change_window_x(140, 48)
+          renderer.catch_up(456)
           picture.drawn_frame.first(160)
         end
       end
@@ -445,6 +443,29 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
       it 'has a pixel of the colour number 0 there both ways', :aggregate_failures do
         expect(pictures.first).to eq(pictures.last)
         expect(pictures.last[40, 3]).to eq([1, 0, 2])
+      end
+    end
+
+    # The CPU cannot write twice to LCDC in 4 dots. But a leap promises the same as the dots, whatever happens. The first
+    # tile of the window is being read when the window goes off, and when it comes back it starts again.
+    context 'when it draws many dots at once and the window goes off and on while its first tile is read' do
+      subject(:renderers) do
+        [:itself, DotByDot.method(:make)].map do |way|
+          picture = Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3])
+          fetcher = Ruby::Gbc::Ppu::BackgroundFetcher.new(VideoMemoryImage.black_under_stripes)
+          renderer = RendererBuilder.with_no_objects(fetcher:, picture:).then(&way)
+          renderer.change_control(0, 0b1111_0001)
+          renderer.change_window_x(0, 7 + 40)
+          renderer.start(0)
+          renderer.change_control(135, 0b1101_0001)
+          renderer.change_control(139, 0b1111_0001)
+          renderer
+        end
+      end
+
+      it 'ends the line in the same dot both ways' do
+        expect(renderers.map { |renderer| [renderer.line_drawn?(0, 263), renderer.line_drawn?(0, 264)] })
+          .to all(eq([false, true]))
       end
     end
 

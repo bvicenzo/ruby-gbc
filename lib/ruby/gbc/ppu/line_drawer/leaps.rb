@@ -93,7 +93,7 @@ module Ruby
           def draw_delay(dot)
             object_position = @object_reader.next_column - COLUMNS_BEFORE_SCREEN
             return read_object_at_once(dot) if object_position == @position
-            return read_window_tile(dot) if @window_starting && @queue.empty? && object_position > @position
+            return read_window_tile(dot) if @window_starting && @queue.empty?
 
             draw_dot
           end
@@ -120,9 +120,10 @@ module Ruby
             advance_fetcher(dots)
           end
 
+          # If the window goes off now, the fetcher may leave it, and then the window can start again.
           def read_window_tile(dot)
             dots = @queue.dots_until_row
-            return draw_dot if @next_dot + dots > dot
+            return draw_dot if !@fetcher.window? || @next_dot + dots > dot
 
             advance_fetcher(dots)
             fill_queue
