@@ -103,7 +103,7 @@ module Ruby
           map_column = (column >> TILE_SHIFT) & MAP_COLUMN_MASK # glossary: bit-field
           map_row = ((line + @scroll_y) & MAP_PIXEL_MASK) >> TILE_SHIFT # glossary: bit-field
 
-          @tile = @video_bytes[@map + (map_row * TILES_PER_MAP_ROW) + map_column]
+          read_entry(@map + (map_row * TILES_PER_MAP_ROW) + map_column)
         end
 
         def fetch_low(line)
@@ -119,8 +119,13 @@ module Ruby
         def fetch_window_tile
           map_row = @window_row >> TILE_SHIFT # glossary: bit-field
 
-          @tile = @video_bytes[@window_map + (map_row * TILES_PER_MAP_ROW) + @window_column]
+          read_entry(@window_map + (map_row * TILES_PER_MAP_ROW) + @window_column)
           @window_column = (@window_column + 1) & MAP_COLUMN_MASK # glossary: low-bits
+        end
+
+        # What a map has for one tile: here only its number.
+        def read_entry(address)
+          @tile = @video_bytes[address]
         end
 
         def row_address(line)

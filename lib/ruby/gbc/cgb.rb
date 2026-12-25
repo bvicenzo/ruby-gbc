@@ -72,6 +72,12 @@ module Ruby
       # signal (docs/architecture.md, Known gaps).
       INFRARED = 0xFF56
       INFRARED_CONTROL_BITS = 0b1100_0001
+      # The registers of the palettes, by the names of Pan Docs BCPS, BCPD, OCPS and OCPD
+      # (https://gbdev.io/pandocs/Palettes.html#lcd-color-palettes-cgb-only).
+      BACKGROUND_COLOUR_INDEX = 0xFF68
+      BACKGROUND_COLOUR = 0xFF69
+      OBJECT_COLOUR_INDEX = 0xFF6A
+      OBJECT_COLOUR = 0xFF6B
       OBJECT_PRIORITY = 0xFF6C
       OBJECT_PRIORITY_BIT = Bits::BIT_0
       WORK_RAM_BANK = 0xFF70
@@ -98,9 +104,22 @@ module Ruby
       # 10).
       def self.video_memory_after_boot(_rom) = []
 
-      def self.renderer(...) = Dmg.renderer(...)
+      # Draws the picture that is in the two memories, in CGB mode.
+      def self.renderer(video_bytes:, object_bytes:, picture:)
+        fetcher = BackgroundFetcher.new(video_bytes)
+        object_line = ObjectLine.new
+        mixer = PixelMixer.new(picture:, object_line:)
 
-      def self.frame_timing(...) = Dmg.frame_timing(...)
+        Renderer.new(
+          queue: ColourPixelQueue.new(fetcher, mixer),
+          object_search: Ppu::ObjectSearch.new(object_bytes),
+          object_reader: ColourObjectReader.new(video_bytes:, object_bytes:, line: object_line, fetcher:),
+          window: WindowPosition.new,
+          mixer:
+        )
+      end
+
+      def self.frame_timing(**) = FrameTiming.new(**)
 
       def self.stat_interrupt(...) = Dmg.stat_interrupt(...)
 
@@ -109,10 +128,11 @@ module Ruby
 
       # The devices of the I/O registers that the original does not have, by address
       # (https://gbdev.io/pandocs/CGB_Registers.html). SYS, at $FF4C, is not among them: only the boot ROM can use it.
-      def self.own_registers(bus:, video_memory:)
+      def self.own_registers(bus:, ppu:)
         {
+          **palette_registers(bus, ppu),
           SPEED => Register.new(writable: SPEED_SWITCH_ARMED, unused: UNUSED_SPEED_BITS),
-          VIDEO_MEMORY_BANK => Register.new(writable: Bits::BIT_0) { |bank| video_memory.select_bank(bank) },
+          VIDEO_MEMORY_BANK => Register.new(writable: Bits::BIT_0) { |bank| ppu.video_memory.select_bank(bank) },
           INFRARED => Register.new(writable: INFRARED_CONTROL_BITS),
           OBJECT_PRIORITY => Register.new(writable: OBJECT_PRIORITY_BIT),
           WORK_RAM_BANK => Register.new(writable: WORK_RAM_BANK_BITS) { |bank| bus.select_work_ram_bank(bank) },
@@ -120,10 +140,41 @@ module Ruby
           **UndocumentedRegisters.in_cgb_mode
         }
       end
+
+      # The two palette memories, each with its index at an address and its bytes at the next.
+      def self.palette_registers(bus, ppu)
+        parts = { clock: bus, timing: ppu.timing }
+        renderer = ppu.renderer
+        background = PaletteMemory.new(**parts, index_address: BACKGROUND_COLOUR_INDEX, first_byte: 0xFF) do |*change|
+          renderer.change_background_colour(*change)
+        end
+        objects = PaletteMemory.new(**parts, index_address: OBJECT_COLOUR_INDEX, first_byte: 0x00) do |*change|
+          renderer.change_object_colour(*change)
+        end
+
+        {
+          BACKGROUND_COLOUR_INDEX => background,
+          BACKGROUND_COLOUR => background,
+          OBJECT_COLOUR_INDEX => objects,
+          OBJECT_COLOUR => objects
+        }
+      end
+      private_class_method :palette_registers
     end
   end
 end
 
+require_relative 'cgb/background_fetcher'
+require_relative 'cgb/frame_timing'
+require_relative 'cgb/object_line'
+require_relative 'cgb/object_reader'
+require_relative 'cgb/colour_object_reader'
+require_relative 'cgb/palette_memory'
+require_relative 'cgb/pixel_queue'
+require_relative 'cgb/colour_pixel_queue'
+require_relative 'cgb/pixel_mixer'
+require_relative 'cgb/window_position'
+require_relative 'cgb/renderer'
 require_relative 'cgb/register'
 require_relative 'cgb/undocumented_registers'
 require_relative 'cgb/non_cgb_mode'

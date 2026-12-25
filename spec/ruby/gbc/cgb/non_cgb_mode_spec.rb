@@ -24,18 +24,27 @@ RSpec.describe Ruby::Gbc::Cgb::NonCgbMode do
     end
   end
 
-  # Mooneye's `bits/unused_hwio-C`: https://github.com/Gekkio/mooneye-test-suite/blob/main/misc/bits/unused_hwio-C.s
+  # Mooneye's `bits/unused_hwio-C` and `boot_hwio-C`: https://github.com/Gekkio/mooneye-test-suite/tree/main/misc
   describe '.own_registers' do
-    let(:registers) { described_class.own_registers(bus:, video_memory:) }
+    let(:registers) { described_class.own_registers(bus:, ppu:) }
 
     let(:bus) { instance_double(Ruby::Gbc::Bus, select_work_ram_bank: nil) }
+    let(:ppu) { instance_double(Ruby::Gbc::Ppu, video_memory:) }
     let(:video_memory) { instance_double(Ruby::Gbc::Ppu::VideoMemory, select_bank: nil) }
 
     before { registers.each { |address, register| register.write(address, 0xFF) } }
 
     it 'has only the ones that this mode leaves' do
-      expect(registers.to_h { |address, register| [address, register.read(address)] })
-        .to eq(0xFF4F => 0xFE, 0xFF72 => 0xFF, 0xFF73 => 0xFF, 0xFF75 => 0xFF, 0xFF76 => 0x00, 0xFF77 => 0x00)
+      expect(registers.to_h { |address, register| [address, register.read(address)] }).to eq(
+        0xFF4F => 0xFE,
+        0xFF68 => 0xC8,
+        0xFF6A => 0xD0,
+        0xFF72 => 0xFF,
+        0xFF73 => 0xFF,
+        0xFF75 => 0xFF,
+        0xFF76 => 0x00,
+        0xFF77 => 0x00
+      )
     end
 
     it 'never changes the banks', :aggregate_failures do

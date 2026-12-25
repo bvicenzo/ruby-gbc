@@ -26,6 +26,7 @@ Style/BitwisePredicate:
     - 'lib/ruby/gbc/apu/**/*'
     - 'lib/ruby/gbc/bus.rb'
     - 'lib/ruby/gbc/bus/**/*'
+    - 'lib/ruby/gbc/cgb/**/*'
     - 'lib/ruby/gbc/cpu.rb'
     - 'lib/ruby/gbc/cpu/**/*'
     - 'lib/ruby/gbc/mappers/**/*'
@@ -39,6 +40,7 @@ Style/BitwisePredicate:
 # compile it inline.
 Style/NumericPredicate:
   Exclude:
+    - 'lib/ruby/gbc/cgb/**/*'
     - 'lib/ruby/gbc/ppu/**/*'
 
 # The opcode table has one line per opcode, as the published one does, and some instructions do the same as others: a

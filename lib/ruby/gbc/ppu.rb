@@ -57,6 +57,9 @@ module Ruby
 
       attr_reader :video_memory, :object_memory
 
+      # For the registers of the picture that not every model has.
+      attr_reader :renderer, :timing
+
       # `clock` answers `elapsed_dots`. `shades` has the colours of white, light grey, dark grey and black. `state` is
       # where the PPU is when the clock starts, and `model` builds the parts that are not the same in every
       # console.

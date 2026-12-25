@@ -100,13 +100,19 @@ module Ruby
         def finish
           return unless @finishing
 
-          colour_numbers = @low_bits + BackgroundFetcher::HIGH_BITS[@video_bytes[row_address + 1]]
-          @line.lay(@next_column, colour_numbers, @attributes)
+          lay(@video_bytes[row_address + 1])
           @finishing = false
           move_on
         end
 
         private
+
+        # Joins the last byte to the one that came before.
+        def lay(last_byte)
+          colour_numbers = @low_bits + BackgroundFetcher::HIGH_BITS[last_byte]
+
+          @line.lay(@next_column, colour_numbers, @attributes)
+        end
 
         def forget_line
           @place = 0

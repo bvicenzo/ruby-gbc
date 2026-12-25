@@ -27,10 +27,15 @@ RSpec.describe Ruby::Gbc::Cgb do
   # What each reads after $00 and after $FF are written, as in Mooneye's `bits/unused_hwio-C`
   # (https://github.com/Gekkio/mooneye-test-suite/blob/main/misc/bits/unused_hwio-C.s), but in CGB Mode.
   describe '.own_registers' do
-    let(:registers) { described_class.own_registers(bus:, video_memory:) }
+    let(:registers) { described_class.own_registers(bus:, ppu:) }
 
-    let(:bus) { instance_double(Ruby::Gbc::Bus, select_work_ram_bank: nil) }
+    let(:bus) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 1000, select_work_ram_bank: nil) }
+    let(:ppu) { instance_double(Ruby::Gbc::Ppu, video_memory:, renderer:, timing:) }
     let(:video_memory) { instance_double(Ruby::Gbc::Ppu::VideoMemory, select_bank: nil) }
+    let(:renderer) do
+      instance_double(described_class::Renderer, change_background_colour: nil, change_object_colour: nil)
+    end
+    let(:timing) { instance_double(described_class::FrameTiming, palettes_accessible?: true) }
 
     context 'when nothing was written' do
       # https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers, and the values of the undocumented ones.
@@ -39,6 +44,10 @@ RSpec.describe Ruby::Gbc::Cgb do
           0xFF4D => 0x7E,
           0xFF4F => 0xFE,
           0xFF56 => 0x3E,
+          0xFF68 => 0x40,
+          0xFF69 => 0xFF,
+          0xFF6A => 0x40,
+          0xFF6B => 0x00,
           0xFF6C => 0xFE,
           0xFF70 => 0xF8,
           0xFF72 => 0x00,
@@ -59,6 +68,10 @@ RSpec.describe Ruby::Gbc::Cgb do
           0xFF4D => 0x7F,
           0xFF4F => 0xFF,
           0xFF56 => 0xFF,
+          0xFF68 => 0xC0,
+          0xFF69 => 0xFF,
+          0xFF6A => 0xC0,
+          0xFF6B => 0x00,
           0xFF6C => 0xFF,
           0xFF70 => 0xFF,
           0xFF72 => 0xFF,
@@ -73,6 +86,12 @@ RSpec.describe Ruby::Gbc::Cgb do
       it 'changes the banks of both memories', :aggregate_failures do
         expect(video_memory).to have_received(:select_bank).with(1)
         expect(bus).to have_received(:select_work_ram_bank).with(7)
+      end
+
+      # The last byte of each palette memory, whose last bit has no use.
+      it 'changes the colours of the picture', :aggregate_failures do
+        expect(renderer).to have_received(:change_background_colour).with(1000, 31, 0x7FFF)
+        expect(renderer).to have_received(:change_object_colour).with(1000, 31, 0x7F00)
       end
     end
   end

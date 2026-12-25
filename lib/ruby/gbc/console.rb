@@ -98,7 +98,7 @@ module Ruby
       def connect_what_depends_on(model)
         @bus.connect(OamDma::ADDRESSES, OamDma.new(bus: @bus, object_memory: @ppu.object_memory, model:))
         model
-          .own_registers(bus: @bus, video_memory: @ppu.video_memory)
+          .own_registers(bus: @bus, ppu: @ppu)
           .each { |address, register| @bus.connect([address], register) }
       end
 

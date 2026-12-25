@@ -13,6 +13,9 @@ module VideoMemoryImage
     image
   end
 
+  # The two banks of the Color, one after the other.
+  def self.with_banks(first, second) = with(first) + with(second)
+
   # The 16 bytes of a tile with all its 8 rows alike. `low` has the low bit of the colour number of each pixel, and
   # `high` the other.
   def self.tile(low, high) = [low, high] * 8

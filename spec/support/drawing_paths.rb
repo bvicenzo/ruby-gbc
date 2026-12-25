@@ -24,7 +24,9 @@ class DrawingPaths
   REGISTERS = { change_control: 0b1001_0001, change_window_x: 0, change_window_y: 0 }.freeze
 
   # `change` is a method of the renderer that takes a dot and a value. `registers` has what differs from `REGISTERS`.
+  # A video RAM with two banks is that of the Color.
   def initialize(video_bytes, object_bytes: ObjectMemoryImage.with, change: :change_scroll_y, value: 0, registers: {})
+    @model = video_bytes.size > VideoMemoryImage::SIZE ? Ruby::Gbc::Cgb : Ruby::Gbc::Dmg
     @video_bytes = video_bytes
     @object_bytes = object_bytes
     @change = change
@@ -78,7 +80,8 @@ class DrawingPaths
   end
 
   def renderer_for(picture, registers)
-    renderer = RendererBuilder.with_objects(video_bytes: @video_bytes, object_bytes: @object_bytes, picture:)
+    renderer = RendererBuilder
+      .with_objects(video_bytes: @video_bytes, object_bytes: @object_bytes, picture:, model: @model)
     renderer.change_object_palette(0, 0, OBJECT_PALETTE)
     registers.each { |change, value| renderer.public_send(change, 0, value) }
     renderer.start(0)

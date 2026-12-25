@@ -63,9 +63,7 @@ module Ruby
         # Lays the 8 pixels of an object under those that are already there. They come with 2 bits for each colour
         # number, as `BackgroundFetcher#row` has them. `column` is the X, up to 167.
         def lay(column, colour_numbers, attributes)
-          @used_blocks[column >> BLOCK_SHIFT] = true # glossary: block-number
-          @used_blocks[(column + LAST_IN_BLOCK) >> BLOCK_SHIFT] = true # glossary: block-number
-          @empty = false
+          use_blocks(column)
 
           palette_and_priority = (attributes >> PALETTE_SHIFT) & PALETTE_MASK # glossary: bit-field
           palette_and_priority |= BEHIND if (attributes & BEHIND_BACKGROUND) != 0 # glossary: flag-set
@@ -74,6 +72,12 @@ module Ruby
         end
 
         private
+
+        def use_blocks(column)
+          @used_blocks[column >> BLOCK_SHIFT] = true # glossary: block-number
+          @used_blocks[(column + LAST_IN_BLOCK) >> BLOCK_SHIFT] = true # glossary: block-number
+          @empty = false
+        end
 
         # The last pixel of the tile is in the lowest bits.
         def lay_pixels(column, colour_numbers, flipped, palette_and_priority)

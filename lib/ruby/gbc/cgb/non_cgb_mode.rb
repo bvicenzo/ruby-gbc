@@ -20,6 +20,12 @@ module Ruby
           registers: PICTURE_REGISTERS_AFTER_BOOT
         )
 
+        # The indexes that the boot ROM leaves after it writes the palettes of the game. Mooneye's `boot_hwio-C` reads
+        # them (https://github.com/Gekkio/mooneye-test-suite/blob/main/misc/boot_hwio-C.s). The registers of the colours
+        # themselves read $FF.
+        BACKGROUND_COLOUR_INDEX_AFTER_BOOT = 0xC8
+        OBJECT_COLOUR_INDEX_AFTER_BOOT = 0xD0
+
         SERIAL_CONTROL_BITS = Dmg::SERIAL_CONTROL_BITS
         SERIAL_CONTROL_AFTER_BOOT = Dmg::SERIAL_CONTROL_AFTER_BOOT
 
@@ -41,9 +47,25 @@ module Ruby
           )
         end
 
-        def self.video_memory_after_boot(rom) = Cgb.video_memory_after_boot(rom)
+        # The logo and the ® are still there: Mealybug's pictures of these ROMs show the ®
+        # (https://github.com/mattcurrie/mealybug-tearoom-tests).
+        def self.video_memory_after_boot(rom) = Dmg.video_memory_after_boot(rom)
 
-        def self.renderer(...) = Cgb.renderer(...)
+        # The moments are those of the Color, and the rules and the shades those of the DMG
+        # (https://gbdev.io/pandocs/CGB_Registers.html#unlocking-enhancements--compatibility-mode). No tile has
+        # attributes, because no program reaches the second bank, which has only zeros.
+        def self.renderer(video_bytes:, object_bytes:, picture:)
+          fetcher = BackgroundFetcher.new(video_bytes)
+          object_line = Ppu::ObjectLine.new
+
+          Renderer.new(
+            queue: PixelQueue.new(fetcher),
+            object_search: Ppu::ObjectSearch.new(object_bytes),
+            object_reader: ObjectReader.new(video_bytes:, object_bytes:, line: object_line, fetcher:),
+            window: WindowPosition.new,
+            mixer: Ppu::PixelMixer.new(picture:, object_line:)
+          )
+        end
 
         def self.frame_timing(...) = Cgb.frame_timing(...)
 
@@ -56,6 +78,8 @@ module Ruby
         def self.own_registers(**)
           {
             VIDEO_MEMORY_BANK => Register.new(writable: 0, unused: 0xFE),
+            BACKGROUND_COLOUR_INDEX => Register.new(writable: 0, unused: BACKGROUND_COLOUR_INDEX_AFTER_BOOT),
+            OBJECT_COLOUR_INDEX => Register.new(writable: 0, unused: OBJECT_COLOUR_INDEX_AFTER_BOOT),
             **Hardware.sound_levels,
             **UndocumentedRegisters.in_non_cgb_mode
           }
