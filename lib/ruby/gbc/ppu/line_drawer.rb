@@ -137,7 +137,7 @@ module Ruby
         def late_window?
           return false if @next_dot - 1 == @window_x_changed_at
 
-          @mixer.fall_behind if @position.positive?
+          @mixer.fall_behind if @position > 0
           true
         end
 

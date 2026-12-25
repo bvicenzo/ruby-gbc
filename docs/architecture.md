@@ -326,6 +326,7 @@ Rules on hot paths, all from [`inherited-findings.md`](inherited-findings.md):
 
 - Integers only, wrapped with named masks. Preallocated arrays; no allocation per cycle or per instruction.
 - Flag tests are inline operators, `(value & FLAG) != 0`, not `anybits?`.
+- Comparisons with 0 are `> 0` and `< 0`, not `positive?` and `negative?`.
 - No `define_method`, `method_missing`, `send`, `instance_variable_get`, and no exceptions for control flow.
 - No shift by a varying amount: multiply by a power of two from a table, then shift by a constant.
 - A long catch-up loop calls a method per step instead of holding the body.

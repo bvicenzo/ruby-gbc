@@ -98,7 +98,7 @@ module Ruby
 
           while address < last_address
             row = scanned_y - object_bytes[address]
-            find(address, row) unless row >= height || row.negative?
+            find(address, row) unless row >= height || row < 0
             address += BYTES_PER_OBJECT
           end
         end
@@ -116,7 +116,7 @@ module Ruby
         # The ones that are more to the right move one place back, to make room for it.
         def keep(column, row, address)
           place = @size
-          while place.positive? && @columns[place - 1] > column
+          while place > 0 && @columns[place - 1] > column
             move_back(place)
             place -= 1
           end

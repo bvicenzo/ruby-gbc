@@ -60,7 +60,7 @@ module Ruby
         def fill_due? = @size.zero? && @fetch_dot >= ROW_READY
 
         # An object is read when the tile is, and never with the queue empty.
-        def object_allowed? = @fetch_dot >= HIGH_READ && @size.positive?
+        def object_allowed? = @fetch_dot >= HIGH_READ && @size > 0
 
         # With the queue empty, the row goes there after these dots.
         def dots_until_row = ROW_READY - @fetch_dot

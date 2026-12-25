@@ -90,7 +90,7 @@ module Ruby
 
           last_place = ((line + 1) * Picture::WIDTH) - 1
           last_colour = @picture.drawn_frame[last_place - @columns_behind]
-          while @columns_behind.positive?
+          while @columns_behind > 0
             @columns_behind -= 1
             @picture.drawn_frame[last_place - @columns_behind] = last_colour
           end

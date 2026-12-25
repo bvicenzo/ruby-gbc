@@ -74,7 +74,7 @@ module Ruby
         end
 
         # Whether at least one of its dots is over.
-        def started? = @dot.positive?
+        def started? = @dot > 0
 
         # One dot of the reading.
         def advance

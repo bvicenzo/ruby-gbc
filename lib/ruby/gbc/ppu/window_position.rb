@@ -83,7 +83,7 @@ module Ruby
         # screen whose pixel is about to come out.
 
         # Whether the window should have started one column before.
-        def late_at?(position) = position == @start_column + 1 && @window_x.positive?
+        def late_at?(position) = position == @start_column + 1 && @window_x > 0
 
         # Whether the pixel would be the first of the window, whatever the window is doing.
         def first_column_at?(position) = @window_x == position + COLUMNS_BEFORE_SCREEN
