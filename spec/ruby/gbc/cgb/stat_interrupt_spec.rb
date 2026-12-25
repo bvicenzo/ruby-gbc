@@ -12,8 +12,8 @@ RSpec.describe Ruby::Gbc::Cgb::StatInterrupt do
 
     before { stat.compare_with(0, 7) }
 
-    # "This bug doesn't affect the CGB": https://gbdev.io/pandocs/STAT.html#spurious-stat-interrupts, and the DMG would
-    # request it here.
+    # "Because the GBC in DMG mode does not have this quirk, two games that depend on this quirk (Ocean's Road Rash and
+    # Vic Tokai's Xerd no Densetsu) will not run on a GBC": https://gbdev.io/pandocs/STAT.html#spurious-stat-interrupts
     context 'when a source holds that the value does not select' do
       it 'requests nothing' do
         stat.write(300, 0)
@@ -132,6 +132,21 @@ RSpec.describe Ruby::Gbc::Cgb::StatInterrupt do
           expect(interrupts.read(0xFF0F)).to eq(0b1110_0000)
         end
       end
+
+      # The wire is low between the two modes. Gambatte's `m2enable/late_enable_after_lycint_2` judges it.
+      context 'and mode 0 kept the wire high until then' do
+        before do
+          stat.write(100, 0b0000_1000)
+          stat.catch_up(255)
+          interrupts.write(0xFF0F, 0)
+        end
+
+        it 'requests the interrupt' do
+          stat.write(456, 0b0010_1000)
+
+          expect(interrupts.read(0xFF0F)).to eq(0b1110_0010)
+        end
+      end
     end
 
     context 'when the value no longer selects mode 2' do
@@ -168,6 +183,7 @@ RSpec.describe Ruby::Gbc::Cgb::StatInterrupt do
 
       it 'requests nothing', :aggregate_failures do
         stat.compare_with(500, 7)
+        stat.catch_up(505)
 
         expect(interrupts.read(0xFF0F)).to eq(0b1110_0000)
         expect(stat.compared_line).to eq(7)
@@ -178,20 +194,31 @@ RSpec.describe Ruby::Gbc::Cgb::StatInterrupt do
       context 'and it was the old one too' do
         before do
           stat.compare_with(500, 1)
+          stat.catch_up(505)
           interrupts.write(0xFF0F, 0)
         end
 
         it 'requests nothing' do
           stat.compare_with(600, 1)
+          stat.catch_up(605)
 
           expect(interrupts.read(0xFF0F)).to eq(0b1110_0000)
         end
       end
 
       context 'and it was not the old one' do
-        it 'requests the interrupt' do
-          stat.compare_with(500, 1)
+        before do
+          stat.catch_up(400)
+          interrupts.write(0xFF0F, 0)
+        end
 
+        # A CPU looks 4 dots ahead, and has to see it only in the machine cycle in which it comes.
+        it 'requests the interrupt 5 dots later, and not before', :aggregate_failures do
+          stat.compare_with(500, 1)
+          stat.catch_up(504)
+          expect(interrupts.read(0xFF0F)).to eq(0b1110_0000)
+
+          stat.catch_up(505)
           expect(interrupts.read(0xFF0F)).to eq(0b1110_0010)
         end
       end
@@ -207,6 +234,7 @@ RSpec.describe Ruby::Gbc::Cgb::StatInterrupt do
       context 'and that is up to 5 dots later' do
         it 'still requests its interrupt' do
           stat.compare_with(452, 9)
+          stat.catch_up(457)
 
           expect(interrupts.read(0xFF0F)).to eq(0b1110_0010)
         end
@@ -222,12 +250,24 @@ RSpec.describe Ruby::Gbc::Cgb::StatInterrupt do
       end
     end
 
+    context 'when another source starts right when the value changes' do
+      it 'requests that interrupt in its dot, and not before', :aggregate_failures do
+        stat.compare_with(250, 200)
+        stat.catch_up(254)
+        expect(interrupts.read(0xFF0F)).to eq(0b1110_0000)
+
+        stat.catch_up(255)
+        expect(interrupts.read(0xFF0F)).to eq(0b1110_0010)
+      end
+    end
+
     # Mode 0 asks for its interrupt at the dot 456 + 255, which is 711. The wire has the new value only from the dot
     # after it changes on.
     context 'when mode 0 starts after the value changes to that of the line' do
       context 'and that is a dot later, when the wire still has the old one' do
         before do
           stat.compare_with(705, 1)
+          stat.catch_up(710)
           interrupts.write(0xFF0F, 0)
         end
 
@@ -241,6 +281,7 @@ RSpec.describe Ruby::Gbc::Cgb::StatInterrupt do
       context 'and that is some dots later' do
         before do
           stat.compare_with(700, 1)
+          stat.catch_up(705)
           interrupts.write(0xFF0F, 0)
         end
 

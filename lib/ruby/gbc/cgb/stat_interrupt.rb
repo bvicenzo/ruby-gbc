@@ -12,6 +12,12 @@ module Ruby
         DOTS_UNTIL_SOURCES_CHANGE = 2
         DOTS_UNTIL_LINE_CHANGES = 5
 
+        def initialize(timing:, interrupts:)
+          super
+          # The last dot in which a write to LYC was going to request the interrupt.
+          @known_start = NEVER
+        end
+
         # Here a write selects no source by mistake (https://gbdev.io/pandocs/STAT.html#spurious-stat-interrupts). The
         # source of mode 2 is not like the others: it goes off at once, and when it goes on, the mode 2 that starts
         # before the value counts still requests its interrupt.
@@ -28,20 +34,25 @@ module Ruby
           find_deadline(changes_at)
         end
 
-        # The new value is on the wire a dot after it changes.
+        # The new value is on the wire a dot after it changes. That comes after the next look of the CPU at the
+        # interrupts, so what starts right then is not requested here: it is the next deadline.
         def compare_with(dot, line)
           changes_at = dot + DOTS_UNTIL_LINE_CHANGES
-          catch_up(changes_at)
+          catch_up(changes_at - 1)
+          starts_anyway = changes_at == @deadline && source_starts?(changes_at)
           was_high = high?(changes_at - 1) || high?(changes_at)
           last_line = @compared_line
           @compared_line = line
-          request if !was_high && high?(changes_at)
+          starts = starts_anyway || (!was_high && high?(changes_at))
           @unnoticed_at = changes_at
           @line_still_compared = last_line
           find_deadline(changes_at)
+          @deadline = @known_start = changes_at if starts
         end
 
         private
+
+        def source_starts?(dot) = dot == @known_start || super
 
         def turn_object_scan_off(dot)
           @sources &= ~OBJECT_SCAN_SOURCE # glossary: bits-off
