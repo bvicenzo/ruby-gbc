@@ -67,7 +67,8 @@ Out: DMG games on the Color (plan 27).
 3. **When each write counts, in dots after the end of the machine cycle of the CPU that writes.** SCX counts at once for
    the fine scroll and 1 dot later for the tiles; SCY 1; WX and LCDC 0, but 1 for the choice of the tiles and of the
    maps, and for the size of the objects; WY 4, and it is compared a dot after that; the colours of the palette memory
-   0, and BGP, OBP0 and OBP1 1 dot *before*. The numbers started from SameBoy's (`cgb_conflict_map`), and Mealybug's and
+   0, and BGP, OBP0 and OBP1 1 dot *before*. For SCY, Mealybug's notes say so: 2 dots later than on the DMG. The other
+   numbers started from SameBoy's (`cgb_conflict_map`), and Mealybug's and
    Gambatte's pictures settled them.
 4. **STAT and LYC.** A write to STAT does not request an interrupt by mistake, as Pan Docs says. It counts 2 dots later,
    and one to LYC 5 dots later. The bit of mode 2 is the exception: turned off it counts at once, and turned on it still
@@ -81,8 +82,13 @@ Out: DMG games on the Color (plan 27).
 8. **In Non-CGB mode the picture has the Color's moments, and the DMG's rules and greys.** Its colours are of plan 27.
    Its video RAM starts with the logo, because Mealybug's pictures show the ® that the boot ROM leaves. This changes
    decision 10 of plan 25 for this mode.
-9. **OPRI is only read**, because Pan Docs says that a write after boot changes nothing: in CGB mode the first object in
+9. **OPRI keeps what is written, and that has no effect**, because Pan Docs says that a write after boot changes
+   nothing, though with a note that somebody has to verify it: in CGB mode the first object in
    OAM is in front, and in Non-CGB mode the one more to the left.
+
+10. **The sources do not agree on BGPI, BGPD, OBPI and OBPD in Non-CGB mode.** Pan Docs and SameBoy say different things
+    about writes, and no test ROM that we found judges them. What is written there is lost, and plan 27 comes back to it
+    ([known gaps](../docs/architecture.md#known-gaps)).
 
 ## What was done
 
@@ -90,8 +96,10 @@ Out: DMG games on the Color (plan 27).
   what differs ([architecture](../docs/architecture.md#rendering)). `cgb-acid2` and `cgb-acid-hell` are identical.
 - **What judges the picture, and what is left.** The [table](../docs/test-roms.md#how-many-pass) counts it, and the
   [known gaps](../docs/architecture.md#known-gaps) say why. Mealybug: 24 of 27 pictures of the revision C, and 10 of 20
-  of the D. Gambatte: 113 of 118 pictures for the Color; in its folders about LY, STAT and mode 3, 621 of 633 ROMs pass
+  of the D. Gambatte: 113 of 118 pictures for the Color; in its folders about LY, STAT and mode 3, 622 of 633 ROMs pass
   and were 554, and in `window` 166 of 184 and were 140.
+- **What the review found.** A write near the end of mode 3 could make the PPU lose the interrupt of that mode 0, on the
+  DMG too, since plan 14. And a write to LYC let the CPU see an interrupt one machine cycle early. Both are fixed.
 - The two ways of drawing were compared with 18 000 random pictures in each of the three models, and the suite has 1500
   for the two modes of the Color.
 - `rake test_roms:compare` runs the console that the header of the ROM asks for, or that of `MODEL`, and compares

@@ -35,7 +35,7 @@ module Ruby
 
         # Reading never moves the index.
         def read(address)
-          return UNUSED_INDEX_BIT | @increment | @index if address == @index_address
+          return UNUSED_INDEX_BIT | @increment | @index if address == @index_address # glossary: bits-on
 
           accessible? ? @bytes[@index] : Bits::BYTE_MASK
         end

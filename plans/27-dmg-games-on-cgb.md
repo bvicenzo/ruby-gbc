@@ -28,6 +28,9 @@ We do the same, as an option.
   and `OBJECT_COLOURS` of `TestRoms::PictureColours::Shades`, which today takes them for shades. Then it can compare
   colours.
 
+- What a program writes to BGPI, BGPD, OBPI and OBPD in this mode is lost today, and the sources do not agree on what
+  should happen ([known gaps](../docs/architecture.md#known-gaps)).
+
 ## Scope
 
 In: the palette choice, what the sum of the title changes in the CPU after boot, and `--palette` to pick another.

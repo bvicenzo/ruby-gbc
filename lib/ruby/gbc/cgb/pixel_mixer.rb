@@ -8,7 +8,8 @@ module Ruby
       class PixelMixer < Ppu::PixelMixer
         COLOURS_PER_PALETTE = PaletteMemory::COLOURS_PER_PALETTE
 
-        # The colours of `PaletteMemory` before anybody writes there.
+        # The colours of `PaletteMemory` before anybody writes there: the boot ROM leaves the background white, and those
+        # of the objects are of no use yet (https://gbdev.io/pandocs/Palettes.html#lcd-color-palettes-cgb-only).
         FIRST_BACKGROUND_COLOUR = 0x7FFF
         FIRST_OBJECT_COLOUR = 0x0000
 
@@ -50,8 +51,6 @@ module Ruby
         # The palettes of the DMG do nothing in this mode.
         def background_palette=(_value); end
         def change_object_palette(_number, _value); end
-        def join_background_palette(_value); end
-        def join_object_palette(_number, _value); end
 
         # Three bits say who is in front where both have a pixel. That of LCDC, which on the DMG turns the background
         # off, here gives the objects the front everywhere. With it on, the background is in front if its tile or the

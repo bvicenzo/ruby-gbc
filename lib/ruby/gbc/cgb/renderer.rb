@@ -4,7 +4,9 @@ module Ruby
   module Gbc
     module Cgb
       # Draws the frames of the Color, in both of its modes. What differs from the DMG is when each write to a register
-      # counts. No document has it: the numbers started from those of SameBoy (`cgb_conflict_map`,
+      # counts. For SCY, Mealybug's notes say 2 dots later than on the DMG
+      # (https://github.com/mattcurrie/mealybug-tearoom-tests/blob/master/the-comprehensive-game-boy-ppu-documentation.md).
+      # No document has the others: the numbers started from those of SameBoy (`cgb_conflict_map`,
       # https://github.com/LIJI32/SameBoy/blob/master/Core/sm83_cpu.c), and are the ones with which the pictures of
       # Mealybug for the CPU CGB C and the ROMs of Gambatte pass (plans/26-cgb-palettes-and-attributes.md, decision 3).
       class Renderer < Ppu::Renderer
@@ -62,6 +64,9 @@ module Ruby
           @mixer.change_object_colour(place, colour)
         end
 
+        # The objects are read even when LCDC hides them, so they take their time all the same. No document says so:
+        # Gambatte's `sprites` measure it
+        # (https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/sprites).
         def change_control(dot, value)
           catch_up(dot)
           reach_line(dot)

@@ -53,12 +53,44 @@ RSpec.describe Ruby::Gbc::Cgb::PixelMixer do
         end
       end
 
-      context 'and the bit of LCDC is off' do
+      context 'and the three are off' do
+        subject(:mixer) { ColourMixerBuilder.with(picture:, object_line:, control: 0b10) }
+
+        let(:object_line) { ColourObjectLineImage.with_one_object(column: 20, attributes: 0b0000_0110) }
+
+        it 'puts the object' do
+          expect { mixer.put_pixel(0, 20, 1) }.to change { picture.drawn_frame[20] }.to(object_colour)
+        end
+      end
+
+      context 'and only that of the background is on' do
+        subject(:mixer) { ColourMixerBuilder.with(picture:, object_line:, control: 0b10) }
+
+        let(:object_line) { ColourObjectLineImage.with_one_object(column: 20, attributes: 0b0000_0110) }
+
+        it 'puts the object' do
+          mixer.tile_attributes = 0b1000_0000
+
+          expect { mixer.put_pixel(0, 20, 1) }.to change { picture.drawn_frame[20] }.to(object_colour)
+        end
+      end
+
+      context 'and only that of the object is on' do
         subject(:mixer) { ColourMixerBuilder.with(picture:, object_line:, control: 0b10) }
 
         let(:object_line) { ColourObjectLineImage.with_one_object(column: 20, attributes: 0b1000_0110) }
 
-        it 'puts the object, whatever the other two' do
+        it 'puts the object' do
+          expect { mixer.put_pixel(0, 20, 1) }.to change { picture.drawn_frame[20] }.to(object_colour)
+        end
+      end
+
+      context 'and the bit of LCDC is off, and the other two are on' do
+        subject(:mixer) { ColourMixerBuilder.with(picture:, object_line:, control: 0b10) }
+
+        let(:object_line) { ColourObjectLineImage.with_one_object(column: 20, attributes: 0b1000_0110) }
+
+        it 'puts the object' do
           mixer.tile_attributes = 0b1000_0000
 
           expect { mixer.put_pixel(0, 20, 1) }.to change { picture.drawn_frame[20] }.to(object_colour)
@@ -145,9 +177,8 @@ RSpec.describe Ruby::Gbc::Cgb::PixelMixer do
 
     let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 0, 0, 0]) }
 
-    it 'changes no colour', :aggregate_failures do
+    it 'changes no colour' do
       mixer.background_palette = 0
-      mixer.join_background_palette(0)
 
       expect { mixer.put_pixel(0, 20, 3) }.to change { picture.drawn_frame[20] }.to(103)
     end
@@ -159,9 +190,8 @@ RSpec.describe Ruby::Gbc::Cgb::PixelMixer do
     let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 0, 0, 0]) }
     let(:object_line) { ColourObjectLineImage.with_one_object(column: 20) }
 
-    it 'changes no colour', :aggregate_failures do
+    it 'changes no colour' do
       mixer.change_object_palette(0, 0)
-      mixer.join_object_palette(0, 0)
 
       expect { mixer.put_pixel(0, 20, 0) }.to change { picture.drawn_frame[20] }.to(201)
     end

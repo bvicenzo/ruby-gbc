@@ -57,7 +57,8 @@ RSpec.describe Ruby::Gbc::Cgb::PaletteMemory do
         palettes.write(0xFF6B, 0x12)
       end
 
-      # "the index auto-increments even when the write fails".
+      # The index moves on "even if the write fails due to CRAM being inaccessible"
+      # (https://gbdev.io/pandocs/Palettes.html#ff69--bgpd-cgb-mode-only-background-palette-data).
       it 'loses the byte, and the index moves on', :aggregate_failures do
         expect(palettes.read(0xFF6A)).to eq(0b1100_0110)
         expect(renderer).not_to have_received(:change_object_colour)

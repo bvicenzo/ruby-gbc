@@ -22,7 +22,8 @@ module Ruby
 
         # The indexes that the boot ROM leaves after it writes the palettes of the game. Mooneye's `boot_hwio-C` reads
         # them (https://github.com/Gekkio/mooneye-test-suite/blob/main/misc/boot_hwio-C.s). The registers of the colours
-        # themselves read $FF.
+        # themselves read $FF. What a write does there, the sources do not agree on, and ours does nothing
+        # (docs/architecture.md, Known gaps).
         BACKGROUND_COLOUR_INDEX_AFTER_BOOT = 0xC8
         OBJECT_COLOUR_INDEX_AFTER_BOOT = 0xD0
 

@@ -2,30 +2,6 @@
 
 # What the Color does in both of its modes. The rest is as on the DMG.
 RSpec.describe Ruby::Gbc::Cgb::ObjectReader do
-  # On the DMG an object that is not shown takes no time. Here the objects of Gambatte's `sprites/*_cgb04c` with the
-  # objects off take the same as the others
-  # (https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/sprites).
-  describe '#enabled=' do
-    subject(:reader) do
-      described_class.new(
-        video_bytes: VideoMemoryImage.with({}),
-        object_bytes:,
-        line: Ruby::Gbc::Ppu::ObjectLine.new,
-        fetcher: instance_double(Ruby::Gbc::Cgb::BackgroundFetcher)
-      )
-    end
-
-    let(:object_bytes) { ObjectMemoryImage.with([16, 30, 1, 0]) }
-
-    before { reader.start_line(ObjectSearchResult.of(object_bytes)) }
-
-    it 'reads the objects even when they are off' do
-      reader.enabled = false
-
-      expect { reader.look_at(30) }.to change(reader, :reading?).from(false).to(true)
-    end
-  end
-
   describe '#finish' do
     subject(:reader) do
       described_class.new(

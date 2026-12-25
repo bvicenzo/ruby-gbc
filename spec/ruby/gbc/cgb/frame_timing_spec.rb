@@ -64,7 +64,7 @@ RSpec.describe Ruby::Gbc::Cgb::FrameTiming do
     end
   end
 
-  # https://gbdev.io/pandocs/Palettes.html#ff69--bcpdbgpd-cgb-mode-only-background-color-palette-data--background-palette-data
+  # https://gbdev.io/pandocs/Palettes.html#ff69--bgpd-cgb-mode-only-background-palette-data
   describe '#palettes_accessible?' do
     subject(:timing) { described_class.new(position: 0, renderer: FixedLineEnds.new) }
 
