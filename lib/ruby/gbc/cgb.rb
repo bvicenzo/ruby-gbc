@@ -121,7 +121,7 @@ module Ruby
 
       def self.frame_timing(**) = FrameTiming.new(**)
 
-      def self.stat_interrupt(...) = Dmg.stat_interrupt(...)
+      def self.stat_interrupt(**) = StatInterrupt.new(**)
 
       # The same as on the DMG, until plan 31.
       def self.sound_after_boot(...) = Dmg.sound_after_boot(...)
@@ -166,6 +166,7 @@ end
 
 require_relative 'cgb/background_fetcher'
 require_relative 'cgb/frame_timing'
+require_relative 'cgb/stat_interrupt'
 require_relative 'cgb/object_line'
 require_relative 'cgb/object_reader'
 require_relative 'cgb/colour_object_reader'
