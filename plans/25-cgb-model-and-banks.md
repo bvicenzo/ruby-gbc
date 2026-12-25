@@ -36,21 +36,20 @@ timing of the picture (plan 26), the colours of DMG games (plan 27), speed and t
 
 ## Tasks
 
-- [ ] The model as a composition, chosen by the header or by option
-- [ ] VRAM and WRAM banks
-- [ ] `$FEA0-$FEFF` as revision E answers it ([Memory Map](https://gbdev.io/pandocs/Memory_Map.html))
-- [ ] Registers and post-boot state
-- [ ] The CGB's rule for writes to TAC
-- [ ] The fast clock of the serial port, and the separate wires of work RAM
-- [ ] Gambatte's answers for the Color in the report of the test ROMs
+- [x] The model as a composition, chosen by the header or by option
+- [x] VRAM and WRAM banks
+- [x] `$FEA0-$FEFF` as revision E answers it ([Memory Map](https://gbdev.io/pandocs/Memory_Map.html))
+- [x] Registers and post-boot state
+- [x] The CGB's rule for writes to TAC: it has none of its own (decision 5)
+- [x] The fast clock of the serial port, and the separate wires of work RAM
+- [x] Gambatte's answers for the Color in the report of the test ROMs
 
 ## Acceptance criteria
 
-- [ ] Mooneye's `misc/boot_regs-cgb`, `misc/boot_hwio-C`, `misc/boot_div-cgbABCDE` and `misc/bits/unused_hwio-C` pass,
+- [x] Mooneye's `misc/boot_regs-cgb`, `misc/boot_hwio-C`, `misc/boot_div-cgbABCDE` and `misc/bits/unused_hwio-C` pass,
   or each has a recorded reason that names the plan that closes it.
-- [ ] The DMG digests are unchanged and its speed is within the noise.
-
-- [ ] Gambatte's `display_startstate`, `div` and `tima` pass for the Color, or each that does not has a recorded reason.
+- [x] The DMG digests are unchanged and its speed is within the noise.
+- [x] Gambatte's `display_startstate`, `div` and `tima` pass for the Color, or each that does not has a recorded reason.
 
 ## Decisions
 
@@ -79,6 +78,20 @@ timing of the picture (plan 26), the colours of DMG games (plan 27), speed and t
    in ways that no document describes, and that wait for plan 28, with the DMA at both speeds.
 10. **Video RAM starts empty.** The boot ROM of the Color leaves tiles of its logo there. No program that we know counts
     on them, and plan 33 can use a real boot ROM.
+
+## What was done
+
+- `Dmg`, `Cgb` and `Cgb::NonCgbMode` answer the same names, and `Console.new(cartridge:, model:)` takes one.
+  `Models.choose` picks it by the header, or by `--model`.
+- The banks, the registers of the Color, the area after OAM, the fast clock of the serial port, and the wires of work
+  RAM for the OAM DMA.
+- `RomRun`, `GambatteRun`, `RomFamily` and the report run a ROM on either console.
+- `boot_regs-cgb`, `boot_div-cgbABCDE` and `unused_hwio-C` pass. `boot_hwio-C` lacks only the indexes of the palettes,
+  and passes with them in a trial: plan 26.
+- All of `display_startstate` and `div` pass, and all of `tima` but `tc00_irq_late_retrigger_2`: plan 28.
+- The first run of the other ROMs on the Color shows what plans 26, 28 and 31 have to do. Their notes say it, and
+  [the table](../docs/test-roms.md#how-many-pass) counts it.
+- The DMG has the same digests, and from -1.2% to +0.4% of the speed ([5 rounds](../docs/benchmarks.md)).
 
 ## References
 

@@ -640,3 +640,14 @@ ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Int
 | king-of-fighters-96 | interpreter | 93.9 | 157% | 1.5% | 12.3 ms | `3dee93e9b51e` | `2deab8306c8b` |
 | king-of-fighters-96 | yjit | 453.9 | 760% | 0.8% | 2.9 ms | `3dee93e9b51e` | `2deab8306c8b` |
 | king-of-fighters-96 | zjit | 215.2 | 360% | 0.9% | 5.9 ms | `3dee93e9b51e` | `2deab8306c8b` |
+
+### Frames, the second model against plan 24
+
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 0.79 at the start; rounds: 5
+
+| Workload | Configuration | Frames a second | 99% of the frames within | Change | By round | Pictures | Sound |
+|---|---|---:|---:|---:|---|---|---|
+| fairylake | yjit | 1743.2 → 1733.6 | 0.6 → 0.7 ms | -1.2% | -5.1%, -1.6%, -1.2%, +1.0%, -0.1% | the same | the same |
+| pokemon-red | yjit | 1146.8 → 1151.3 | 1.5 → 1.5 ms | +0.4% | -1.3%, +0.4%, +1.0%, +7.7%, -2.8% | the same | the same |
+| king-of-fighters-95 | yjit | 474.1 → 472.4 | 2.7 → 2.7 ms | -0.6% | -0.6%, -0.7%, -0.3%, +1.0%, -0.8% | the same | the same |
+| king-of-fighters-96 | yjit | 464.6 → 463.9 | 2.8 → 2.8 ms | -1.0% | -1.2%, -1.0%, -0.4%, +1.9%, -1.9% | the same | the same |
