@@ -142,6 +142,21 @@ RSpec.describe TestRoms::PictureComparison do
       it('compares the picture after so many frames') { expect(comparison.difference).to be_nil }
     end
 
+    # LDH A, ($00); AND $01; LDH ($47), A; and back to the start. The bit is 0 while A is held, and then the palette makes
+    # everything white. Until then the background is light grey.
+    context 'when the ROM waits for a button' do
+      subject(:comparison) { described_class.new(rom_path:, picture_path:, frames: 4).pressing(script) }
+
+      let(:script) { Ruby::Gbc::Joypad::Script.parse('[{ frame: 2, held: [a] }]') }
+
+      before do
+        File.binwrite(rom_path, RomImage.with_program([[0xF0, 0x00], [0xE6, 0x01], [0xE0, 0x47], [0x18, 0xF8]]))
+        ChunkyPNG::Image.new(160, 144, ChunkyPNG::Color::WHITE).save(picture_path)
+      end
+
+      it('holds it from the frame of the script') { expect(comparison.difference).to be_nil }
+    end
+
     context 'when the ROM should end with LD B, B, and never does' do
       subject(:comparison) { described_class.new(rom_path:, picture_path:, limit_in_frames: 2) }
 

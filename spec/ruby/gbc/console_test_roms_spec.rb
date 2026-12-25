@@ -1190,6 +1190,29 @@ RSpec.describe Ruby::Gbc::Console do
       it { expect(comparison.difference).to be_nil }
     end
 
+    # The clock of the cartridge: https://github.com/aaaaaa123456789/rtc3test/blob/master/tests.md
+    context 'when it runs the ROM rtc3test', test_rom: 'rtc3test/rtc3test.gb' do
+      let(:rom_path) { test_rom_path('rtc3test/rtc3test.gb') }
+
+      context 'and its basic tests are chosen', :slow do
+        it 'has their picture on both consoles' do
+          expect(TestRoms::ClockTest.picture_differences(rom_path, part: 'basic-tests')).to eq({})
+        end
+      end
+
+      context 'and its range tests are chosen', :slow do
+        it 'has their picture on both consoles' do
+          expect(TestRoms::ClockTest.picture_differences(rom_path, part: 'range-tests')).to eq({})
+        end
+      end
+
+      context 'and its sub-second writes are chosen', :slow do
+        it 'has their picture on both consoles' do
+          expect(TestRoms::ClockTest.picture_differences(rom_path, part: 'sub-second-writes')).to eq({})
+        end
+      end
+    end
+
     context 'when it runs the ROM cgb-acid2', test_rom: 'cgb-acid2/cgb-acid2.gbc' do
       subject(:comparison) do
         TestRoms::PictureComparison

@@ -79,6 +79,13 @@ module TestRoms
       @picture_path = picture_path
       @frames = frames
       @limit_in_frames = limit_in_frames
+      @script = Ruby::Gbc::Joypad::Script.new([])
+    end
+
+    # Plays with these buttons, a `Joypad::Script`, for a ROM with a menu. Only for one that has its number of frames.
+    def pressing(script)
+      @script = script
+      self
     end
 
     # What is different, in one sentence, or nil.
@@ -126,7 +133,10 @@ module TestRoms
     end
 
     def run_frames(console)
-      @frames.times { console.run_frame }
+      @frames.times do |frame|
+        console.buttons = @script.buttons_at(frame)
+        console.run_frame
+      end
     end
 
     def run_to_the_end(console)
