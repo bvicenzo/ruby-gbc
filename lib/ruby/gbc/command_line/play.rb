@@ -16,8 +16,16 @@ module Ruby
           "#{Frontends::Window::Scale::DEFAULT} if nobody says, or what fits the monitor"
         ].freeze
 
+        # What happens when nobody says.
+        COLOUR_CORRECTION = false
+        COLOUR_CORRECTION_HELP = [
+          'show the colours as the screen of a Game Boy Color does;',
+          "#{'not ' unless COLOUR_CORRECTION}done if nobody says"
+        ].freeze
+
         def initialize(...)
           @scale = Frontends::Window::Scale::DEFAULT
+          @colour_correction = COLOUR_CORRECTION
           super
         end
 
@@ -25,6 +33,7 @@ module Ruby
 
         def define_options(options)
           options.on('--scale NUMBER', OptionParser::DecimalInteger, *SCALE_HELP) { |scale| @scale = scale }
+          options.on('--[no-]colour-correction', *COLOUR_CORRECTION_HELP) { |wanted| @colour_correction = wanted }
         end
 
         def define_common_options(options)
@@ -46,6 +55,7 @@ module Ruby
           screenshots = Frontends::Screenshots.new(name: File.basename(@rom_path, '.*'))
           sound = Frontends::Window::SoundStream.open
           window = Frontends::Window.new(screenshots:, messages: @output, scale: @scale, sound:)
+          window.correct_colours if @colour_correction
           drive(game, frontend: window, jit: chosen_jit, battery_keeper:)
         ensure
           window&.close

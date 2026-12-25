@@ -16,6 +16,25 @@ RSpec.describe Ruby::Gbc::Frontends::Window::Picture, :window do
     end
   end
 
+  # The numbers are those of SameBoy (`GB_convert_rgb15`, in its mode `MODERN_BALANCED`), with a curve for each channel
+  # and some of the blue in the green: https://github.com/LIJI32/SameBoy/blob/master/Core/display.c
+  describe '#correct_colours' do
+    subject(:picture) { described_class.new }
+
+    around { |example| HiddenWindow.open { example.run } }
+
+    after { picture.close }
+
+    it 'draws from then on what the screen of a Color would show' do
+      colours = [0x7FFF, 0x0000, 0x001F, 0x03E0, 0x7C00, 0x4210]
+      picture.correct_colours
+      rows = DrawnPixels.new(width: 160, height: 144).rows { picture.draw(colours + ([0] * 23_034), scale: 1) }
+
+      expect(rows.first.first(6))
+        .to eq([[255, 255, 255], [0, 0, 0], [255, 0, 0], [0, 213, 0], [0, 107, 255], [161, 161, 161]])
+    end
+  end
+
   describe '#draw' do
     subject(:picture) { described_class.new }
 

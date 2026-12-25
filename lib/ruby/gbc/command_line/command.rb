@@ -12,7 +12,7 @@ module Ruby
       # a BANNER, the first lines of its help, and adds its options in `define_options(options)`.
       class Command
         MODEL_HELP = [
-          "#{Models::DMG}, the original Game Boy, or #{Models::CGB}, the Color, still with no colours;",
+          "#{Models::DMG}, the original Game Boy, or #{Models::CGB}, the Color;",
           'the one that the game was made for if nobody says'
         ].freeze
         JIT_HELP = [

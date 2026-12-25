@@ -95,6 +95,20 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
     end
   end
 
+  describe '#correct_colours' do
+    subject(:window) { described_class.new(screenshots: nil, scale: 1, hidden: true) }
+
+    after { window.close }
+
+    # Blue, which is less pure on the screen of the Color.
+    it 'shows the pictures as the screen of the Color does' do
+      window.correct_colours
+      rows = DrawnPixels.new(width: 160, height: 144).rows { window.present([0x7C00] * 23_040) }
+
+      expect(rows).to eq([[[0, 107, 255]] * 160] * 144)
+    end
+  end
+
   describe '#closed?' do
     subject(:window) { described_class.new(screenshots: nil, hidden: true) }
 

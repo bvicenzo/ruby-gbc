@@ -39,6 +39,9 @@ module Ruby
           @frame_rate = FrameRate.new
         end
 
+        # From now on, the colours are as the screen of the Color shows them. Raises NotAvailable.
+        def correct_colours = @picture.correct_colours
+
         def closed? = @quit || ::Raylib.WindowShouldClose
 
         def paused? = @paused

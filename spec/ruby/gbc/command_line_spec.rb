@@ -31,8 +31,8 @@ RSpec.describe Ruby::Gbc::CommandLine do
 
       it 'explains itself, and does not fail', :aggregate_failures do
         expect(command_line.call).to eq(0)
-        expect(output.string)
-          .to include('Usage: ruby-gbc ROM [options]', 'ruby-gbc run', '--scale NUMBER', '--model', '--jit', 'Keys:')
+        expect(output.string).to include('Usage: ruby-gbc ROM [options]', 'ruby-gbc run', '--scale NUMBER')
+        expect(output.string).to include('--[no-]colour-correction', '--model', '--jit', 'Keys:')
       end
     end
 
@@ -381,6 +381,21 @@ RSpec.describe Ruby::Gbc::CommandLine do
           command_line.call
 
           expect(Ruby::Gbc::Frontends::Window).to have_received(:new).with(hash_including(scale: 2))
+        end
+      end
+
+      context 'and it is asked to correct the colours' do
+        let(:arguments) { %w[game.gb --colour-correction] }
+
+        before do
+          File.binwrite('game.gb', RomImage.build)
+          allow(window).to receive(:correct_colours)
+        end
+
+        it 'opens a window that does' do
+          command_line.call
+
+          expect(window).to have_received(:correct_colours).once
         end
       end
     end

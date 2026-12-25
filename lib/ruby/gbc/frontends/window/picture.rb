@@ -13,24 +13,48 @@ module Ruby
           # the low byte first.
           FORMAT = :PIXELFORMAT_UNCOMPRESSED_GRAY_ALPHA
 
-          # It does the same as Frontends::Png: from 5 bits to 8, the highest bits fill the new ones. Its inputs and its
-          # output have the names that raylib gives them.
-          SHADER = <<~GLSL
+          # The two halves of a shader. Between them goes `shown`, which turns the levels of red, green and blue, 0 to 31,
+          # into what the monitor shows, 0.0 to 1.0. The inputs and the output have the names that raylib gives them.
+          SHADER_START = <<~GLSL
             #version 330
             in vec2 fragTexCoord;
             uniform sampler2D texture0;
             out vec4 finalColor;
-
-            float channel(int colour, int position) {
-              int level = (colour >> position) & 31;
-              return float((level << 3) | (level >> 2)) / 255.0;
-            }
-
+          GLSL
+          SHADER_END = <<~GLSL
             void main() {
               ivec2 pixel = ivec2(fragTexCoord * vec2(textureSize(texture0, 0)));
               vec4 bytes = round(texelFetch(texture0, pixel, 0) * 255.0);
               int colour = int(bytes.r) | (int(bytes.a) << 8);
-              finalColor = vec4(channel(colour, 0), channel(colour, 5), channel(colour, 10), 1.0);
+              finalColor = vec4(shown(ivec3(colour, colour >> 5, colour >> 10) & 31), 1.0);
+            }
+          GLSL
+
+          # It does the same as Frontends::Png: from 5 bits to 8, the highest bits fill the new ones.
+          SHADER = [SHADER_START, <<~GLSL, SHADER_END].join
+            vec3 shown(ivec3 levels) {
+              return vec3((levels << 3) | (levels >> 2)) / 255.0;
+            }
+          GLSL
+
+          # The screen of the Color is not like a monitor: the levels from 16 on are all bright, and its colours mix
+          # (https://gbdev.io/pandocs/Palettes.html#rgb-translation-by-cgbs). The numbers are those of SameBoy: a curve
+          # for the levels, and a quarter of the green comes from the blue
+          # (https://github.com/LIJI32/SameBoy/blob/master/Core/display.c, `GB_convert_rgb15`). Like its usual mode, this
+          # leaves white as white, though on that screen, which has no light, it is a light grey.
+          SHADER_OF_THE_COLOR = [SHADER_START, <<~GLSL, SHADER_END].join
+            const int CURVE[32] = int[32](
+              0, 6, 12, 20, 28, 36, 45, 56, 66, 76, 88, 100, 113, 125, 137, 149,
+              161, 172, 182, 192, 202, 210, 218, 225, 232, 238, 243, 247, 250, 252, 254, 255
+            );
+            // Light adds up in proportion to a power of the numbers of a monitor. The true one, 2.2, would make the
+            // blues too pale.
+            const float GAMMA = 1.6;
+
+            vec3 shown(ivec3 levels) {
+              vec3 colour = vec3(CURVE[levels.r], CURVE[levels.g], CURVE[levels.b]) / 255.0;
+              float green = pow((pow(colour.g, GAMMA) * 3.0 + pow(colour.b, GAMMA)) / 4.0, 1.0 / GAMMA);
+              return vec3(colour.r, green, colour.b);
             }
           GLSL
 
@@ -39,12 +63,16 @@ module Ruby
 
           # It needs a window that is open. Raises NotAvailable.
           def initialize(shader: SHADER)
-            @shader = ::Raylib.LoadShaderFromMemory(nil, shader)
-            # When a shader does not work, raylib gives its own.
-            raise NotAvailable, 'the graphics card does not take the shader' if default?(@shader)
-
+            @shader = load_shader(shader)
             @memory = FFI::MemoryPointer.new(:uint16, Ppu::Picture::WIDTH * Ppu::Picture::HEIGHT)
             @texture = load_texture
+          end
+
+          # From now on, imitates the screen of the Color. Raises NotAvailable.
+          def correct_colours
+            plain = @shader
+            @shader = load_shader(SHADER_OF_THE_COLOR)
+            ::Raylib.UnloadShader(plain)
           end
 
           def draw(frame_buffer, scale:)
@@ -62,6 +90,14 @@ module Ruby
           end
 
           private
+
+          def load_shader(source)
+            shader = ::Raylib.LoadShaderFromMemory(nil, source)
+            # When a shader does not work, raylib gives its own.
+            raise NotAvailable, 'the graphics card does not take the shader' if default?(shader)
+
+            shader
+          end
 
           def default?(shader)
             !::Raylib.IsShaderValid(shader) || shader[:id] == ::Raylib.rlGetShaderIdDefault
