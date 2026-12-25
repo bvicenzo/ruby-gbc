@@ -3,6 +3,46 @@
 # https://gbdev.io/pandocs/MBC3.html#clock-counter-registers. What is not there is in the tests of rtc3test:
 # https://github.com/aaaaaa123456789/rtc3test/blob/master/tests.md
 RSpec.describe Ruby::Gbc::Mappers::RealTimeClock do
+  describe '#follow' do
+    subject(:clock) { described_class.new }
+
+    let(:console_clock) { instance_double(Ruby::Gbc::Bus) }
+
+    context 'when the console has run for some time' do
+      before { allow(console_clock).to receive(:elapsed_dots).and_return(9 * 4_194_304, 10 * 4_194_304) }
+
+      it 'counts from then on' do
+        clock.follow(console_clock)
+
+        expect(clock.registers).to eq([1, 0, 0, 0, 0])
+      end
+    end
+  end
+
+  describe '#times_set' do
+    subject(:clock) { described_class.new.tap { |new_clock| new_clock.follow(console_clock) } }
+
+    let(:console_clock) { instance_double(Ruby::Gbc::Bus) }
+
+    before { allow(console_clock).to receive(:elapsed_dots).and_return(0, 90 * 4_194_304) }
+
+    context 'when only time passes' do
+      it 'does not change' do
+        clock.registers
+
+        expect(clock.times_set).to eq(0)
+      end
+    end
+
+    context 'when the game writes to it' do
+      it 'grows, even if the value is the same' do
+        2.times { clock.write(1, 30) }
+
+        expect(clock.times_set).to eq(2)
+      end
+    end
+  end
+
   describe '#pass' do
     subject(:clock) { described_class.new.tap { |new_clock| new_clock.follow(console_clock) } }
 
@@ -243,13 +283,16 @@ RSpec.describe Ruby::Gbc::Mappers::RealTimeClock do
     end
 
     context 'when the register was latched' do
-      before { allow(console_clock).to receive(:elapsed_dots).and_return(0) }
+      before do
+        allow(console_clock).to receive(:elapsed_dots).and_return(0)
+        clock.restore(registers: [0, 20, 0, 0, 0], latched: [0, 20, 0, 0, 0])
+      end
 
       it 'changes the clock, and not the copy', :aggregate_failures do
         clock.write(1, 30)
 
         expect(clock.registers[1]).to eq(30)
-        expect(clock.read(1)).to eq(0)
+        expect(clock.read(1)).to eq(20)
       end
     end
 

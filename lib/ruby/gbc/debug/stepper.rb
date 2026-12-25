@@ -6,8 +6,8 @@ module Ruby
       # For whoever watches a console instruction by instruction. `Console#step` may also let a CPU at rest wait, or call
       # the handler of an interrupt; this tells what the next one will do.
       class Stepper
-        # How long to wait for an interrupt: a second of the console, in dots.
-        LONGEST_REST = 4_194_304
+        # How long to wait for an interrupt.
+        LONGEST_REST = Bus::DOTS_PER_SECOND
 
         def initialize(console)
           @console = console

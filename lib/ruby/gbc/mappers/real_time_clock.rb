@@ -9,11 +9,8 @@ module Ruby
       # when 10:59 becomes 11:00.
       #
       # It goes with the time of the game, and not with that of the computer, so that a run can be repeated. It counts
-      # what passed only when somebody asks for the time.
+      # what passed only when somebody asks for the time, which games do seldom: this is not a hot path.
       class RealTimeClock
-        # https://gbdev.io/pandocs/Specifications.html
-        DOTS_PER_SECOND = 4_194_304
-
         # The place of each register in the lists of this class, which is also the order in which the game chooses them.
         SECONDS = 0
         MINUTES = 1
@@ -33,9 +30,12 @@ module Ruby
         BITS = [0b0011_1111, 0b0011_1111, 0b0001_1111, 0b1111_1111, 0b1100_0001].freeze
         # At which number the seconds, the minutes and the hours start again.
         LIMITS = [60, 60, 24].freeze
-        DAYS_COUNTED = 512
-        # Of the 9 bits of the days, how many are in DAYS. The other is in CONTROL.
-        BITS_IN_DAYS = 8
+        DAYS_COUNTED = 2**9
+        # What DAYS can count. The ninth bit, in CONTROL, is worth as many days.
+        DAYS_IN_NINTH_BIT = 2**8
+
+        # How many times the game wrote to it.
+        attr_reader :times_set
 
         def initialize
           @registers = Array.new(REGISTERS, 0)
@@ -43,6 +43,7 @@ module Ruby
           @last_dot = 0
           @dots_of_this_second = 0
           @ready_to_latch = false
+          @times_set = 0
         end
 
         # Gives it the clock of the console, which answers `elapsed_dots`.
@@ -66,7 +67,8 @@ module Ruby
         # only then (rtc3test, Sub-second writes).
         def write(register, value)
           catch_up
-          @registers[register] = value & BITS[register]
+          @registers[register] = Bits.keep_bits(value, BITS[register])
+          @times_set += 1
           @dots_of_this_second = 0 if register == SECONDS
         end
 
@@ -99,7 +101,7 @@ module Ruby
           @last_dot = dot
           return if stopped?
 
-          seconds, @dots_of_this_second = (@dots_of_this_second + dots).divmod(DOTS_PER_SECOND)
+          seconds, @dots_of_this_second = (@dots_of_this_second + dots).divmod(Bus::DOTS_PER_SECOND)
           pass(seconds)
         end
 
@@ -109,7 +111,7 @@ module Ruby
           @latched = registers
         end
 
-        def existing_bits(numbers) = numbers.zip(BITS).map { |number, bits| number & bits }
+        def existing_bits(numbers) = numbers.zip(BITS).map { |number, mask| Bits.keep_bits(number, mask) }
 
         # Counts in a register, and gives how many times it started again, which is what the next one counts.
         #
@@ -127,11 +129,16 @@ module Ruby
         end
 
         def count_days(amount)
-          ninth_bit = @registers[CONTROL] & NINTH_BIT_OF_DAYS
-          times, days = ((ninth_bit << BITS_IN_DAYS) + @registers[DAYS] + amount).divmod(DAYS_COUNTED)
-          @registers[DAYS] = days & Bits::BYTE_MASK
-          @registers[CONTROL] ^= ninth_bit ^ (days >> BITS_IN_DAYS)
-          @registers[CONTROL] |= DAYS_STARTED_AGAIN if times.positive?
+          days_before = @registers[DAYS]
+          days_before += DAYS_IN_NINTH_BIT if @registers[CONTROL].anybits?(NINTH_BIT_OF_DAYS)
+          times, days = (days_before + amount).divmod(DAYS_COUNTED)
+          @registers[DAYS] = Bits.wrap_to_byte(days)
+          change_control(NINTH_BIT_OF_DAYS, days < DAYS_IN_NINTH_BIT ? 0 : NINTH_BIT_OF_DAYS)
+          change_control(DAYS_STARTED_AGAIN, DAYS_STARTED_AGAIN) if times.positive?
+        end
+
+        def change_control(mask, part)
+          @registers[CONTROL] = Bits.replace_bits(@registers[CONTROL], mask, part)
         end
       end
     end

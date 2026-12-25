@@ -10,7 +10,11 @@ module Ruby
 
         def self.sizes = SIZES
 
-        def self.always_changes? = false
+        def self.times_set = 0
+
+        def self.must_be_written_at_end? = false
+
+        def self.starts_now? = false
 
         def self.load(_bytes) = nil
 

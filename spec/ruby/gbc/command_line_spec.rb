@@ -426,7 +426,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
         it 'fails before it opens a window, and leaves the file as it was', :aggregate_failures do
           expect(command_line.call).to eq(1)
           expect(errors.string)
-            .to eq("ruby-gbc: #{save} is not a save of this game: it has 5 bytes, and the RAM of the cartridge 8192\n")
+            .to eq("ruby-gbc: #{save} is not a save of this game: it has 5 bytes, and should have 8192\n")
           expect(Ruby::Gbc::Frontends::Window).not_to have_received(:new)
           expect(File.binread(save)).to eq('short')
         end
@@ -485,9 +485,14 @@ RSpec.describe Ruby::Gbc::CommandLine do
       let(:window) do
         instance_double(Ruby::Gbc::Frontends::Window, buttons: 0, paused?: false, play: nil, present: nil, close: nil)
       end
+      # It starts the clock, so its save is written each time: LD A, $0A; LD ($0000), A; LD A, $0C; LD ($4000), A;
+      # XOR A; LD ($A000), A; JR to itself.
+      let(:program) do
+        [[0x3E, 0x0A], [0xEA, 0x00, 0x00], [0x3E, 0x0C], [0xEA, 0x00, 0x40], [0xAF], [0xEA, 0x00, 0xA0], [0x18, 0xFE]]
+      end
 
       before do
-        File.binwrite('game.gb', RomImage.with_program([[0x18, 0xFE]], type: 0x0F))
+        File.binwrite('game.gb', RomImage.with_program(program, type: 0x0F))
         stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data')))
         allow(window).to receive(:closed?).and_return(false, true, false, true)
         allow(Ruby::Gbc::Frontends::Window).to receive(:new).and_return(window)

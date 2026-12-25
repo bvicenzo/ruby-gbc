@@ -10,10 +10,8 @@ module Ruby
       # The times at which the frames are due are a period apart from each other, and do not depend on when a wait ended.
       # A system always sleeps a little more than it is asked to, and that would add up.
       class FramePacing
-        # The console draws a dot at each tick of a clock of 4.194304 MHz
-        # (https://gbdev.io/pandocs/Specifications.html), which gives 59.73 frames per second.
-        DOTS_PER_SECOND = 4_194_304
-        PERIOD = Ppu::FrameTiming::DOTS_PER_FRAME / DOTS_PER_SECOND.to_f
+        # How long a frame takes, in seconds: there are 59.73 of them in each.
+        PERIOD = Ppu::FrameTiming::DOTS_PER_FRAME / Bus::DOTS_PER_SECOND.to_f
 
         # `clock` gives the time in seconds, and `sleeper` sleeps for the seconds that it is given.
         def initialize(clock: MonotonicClock, sleeper: Kernel.method(:sleep))

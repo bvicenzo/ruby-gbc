@@ -81,7 +81,7 @@ After that, the highest multiple of real time. ZJIT and the interpreter are meas
 | `Frontends::SoundPacing` | the same, by the sound card: hands it the samples, and waits until it has room | 23 |
 | `Frontends::Window::SoundStream` | the way of the samples to the sound card | 23 |
 | `Frontends::WavFile` | the sound of a run in a file | 23 |
-| `Saves` | the RAM that the battery of a cartridge keeps, in a file: where it is, how it is written, and when | 20 |
+| `Saves` | the RAM and the clock that the battery of a cartridge keeps, in a file: where it is, how it is written, and when | 20, 30 |
 | `CommandLine` | what `ruby-gbc` does with its arguments; every failure ends in one sentence | 16 |
 
 **The APU raises no interrupt.** The five sources are VBlank, STAT, timer, serial and joypad
@@ -435,7 +435,8 @@ advance.
 | Mealybug's pictures are labelled DMG-blob, DMG-CPU B, CPU CGB C and CPU CGB D, none of them our revisions | [Mealybug](https://github.com/mattcurrie/mealybug-tearoom-tests/tree/master/expected) | plans 14 and 26 |
 | A ROM with a wrong header checksum, or with the bottom half of the logo wrong on `Dmg`, is loaded; the console locks up | [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html) | not planned (plan 01, decisions 1 and 4) |
 | MMM01 cartridges, collections of games, have their real header in the last 32 KiB of the ROM; we read the first game's, at `$0100` | [MMM01](https://gbdev.io/pandocs/MMM01.html) | backlog |
-| The copy that a game reads from the clock of the MBC3 changes when it writes `$00` and then `$01`, as the documentation says; SameBoy and Gambatte change it at any write, and no test ROM tells which is right | [MBC3](https://gbdev.io/pandocs/MBC3.html#6000-7fff---latch-clock-data-write-only) | not planned (plan 30, decision 6) |
+| The clock of the MBC3 counts the time of the game, so it is slow after the window was paused, or while the emulator is slower than the console | [MBC3](https://gbdev.io/pandocs/MBC3.html#clock-counter-registers) | the user decides (plan 30, decision 10) |
+| The copy that a game reads from the clock of the MBC3 changes when it writes `$00` and then `$01`, as the documentation says; SameBoy and a newer Gambatte change it at any write, and no test ROM tells which is right | [MBC3](https://gbdev.io/pandocs/MBC3.html#6000-7fff---latch-clock-data-write-only) | not planned (plan 30, decision 6) |
 | The motor that some MBC5 cartridges have does nothing | [MBC5](https://gbdev.io/pandocs/MBC5.html#rumble) | not planned |
 | Cartridges with RAM and no mapper (types `$08` and `$09`) get 8 KiB of it; how they really behave is unknown, and no licensed game uses them | [Cartridge type](https://gbdev.io/pandocs/The_Cartridge_Header.html#0147--cartridge-type) | not planned (plan 02, decision 3) |
 | A read that nothing answers in the cartridge gives `$FF`; on the hardware, bits that were 0 just before may still be read as 0 | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 3.1 | not planned (plan 02) |

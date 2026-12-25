@@ -63,7 +63,8 @@ module Ruby
       # to 32 767. Their count changes from frame to frame.
       def samples = @apu.samples
 
-      # A copy of the RAM that the battery of the cartridge keeps, or nil when there is none.
+      # A copy of the RAM that the battery of the cartridge keeps, or nil when there is no battery. When it keeps only a
+      # clock, the copy is empty.
       def battery_ram = @mapper.battery_ram
 
       # Gives the cartridge the RAM that its battery kept. Raises ArgumentError when it has another size. Only for a

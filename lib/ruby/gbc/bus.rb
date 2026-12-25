@@ -11,6 +11,10 @@ module Ruby
     # the cycle and writes in its second half (https://gekkio.fi/files/gb-docs/gbctr.pdf, figures C.9 and C.10). We
     # assume the same for the registers, which the figures do not show.
     class Bus
+      # The console draws a dot at each tick of a clock of 4.194304 MHz
+      # (https://gbdev.io/pandocs/Specifications.html).
+      DOTS_PER_SECOND = 4_194_304
+
       # In normal speed (https://gbdev.io/pandocs/Rendering.html).
       DOTS_PER_MACHINE_CYCLE = 4
       # https://gbdev.io/pandocs/CGB_Registers.html#ff4d--spd-cgb-mode-only-prepare-speed-switch

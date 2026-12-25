@@ -25,6 +25,16 @@ RSpec.describe Ruby::Gbc::Bits do
     end
   end
 
+  describe '.keep_bits' do
+    it('takes the others off') { expect(described_class.keep_bits(0b1011_0110, 0b1100_0011)).to eq(0b1000_0010) }
+  end
+
+  describe '.replace_bits' do
+    it 'changes those of the mask, and no other' do
+      expect(described_class.replace_bits(0b1011_0110, 0b1111_0000, 0b0100_0000)).to eq(0b0100_0110)
+    end
+  end
+
   describe '.wrap_to_word' do
     context 'when the value is below zero' do
       it { expect(described_class.wrap_to_word(-1)).to eq(0xFFFF) }

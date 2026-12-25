@@ -31,7 +31,7 @@ RSpec.describe Ruby::Gbc::Saves::BatteryFile do
       it 'raises InvalidSave, with both sizes' do
         expect { file.read(size: 4) }.to raise_error(
           Ruby::Gbc::Saves::InvalidSave,
-          'game.sav is not a save of this game: it has 3 bytes, and the RAM of the cartridge 4'
+          'game.sav is not a save of this game: it has 3 bytes, and should have 4'
         )
       end
     end

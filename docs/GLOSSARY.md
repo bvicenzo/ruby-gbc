@@ -143,7 +143,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | Held opcode | one that the CPU has read and not run yet, because a copy to video RAM came in between, or because of the defect of `HALT` |
 | Hot path | code that runs per instruction, access, dot or sound step, where every call costs |
 | Judge | a test ROM or a data set, made by others, that says whether the emulation is right |
-| Latch, of a clock | a copy of its registers, which stands still until the game asks for another, so that they can be read one by one | [MBC3](https://gbdev.io/pandocs/MBC3.html#6000-7fff---latch-clock-data-write-only) |
+| Latch, of a clock | a copy of its registers, which stands still until the game asks for another, so that they can be read one by one ([MBC3](https://gbdev.io/pandocs/MBC3.html#6000-7fff---latch-clock-data-write-only)) |
 | Latency | the delay between producing a sound and hearing it |
 | Leap | many dots of a line drawn at once, up to the next one in which something may change; the result is that of drawing them one by one |
 | Mealybug Tearoom | a suite of free test programs, not a game, that change the picture in the middle of a line; `rake test_roms:fetch` downloads it |
@@ -158,7 +158,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | RIFF | Resource Interchange File Format: a file made of pieces, each with a name and a size; a WAV file is one |
 | Run | a stretch over which a sound channel's output does not change, advanced at once |
 | Sample | the level of the sound in a moment, as a number; 48 000 of them a second make what the sound card plays |
-| Save, `.sav` | the file with the RAM that the battery of a cartridge keeps |
+| Save, `.sav` | the file with what the battery of a cartridge keeps: its RAM and, in some, its clock |
 | Sync point | an access that forces a component to catch up |
 | Trace | a log with the state of the CPU before each instruction; comparing it with a right one shows the first instruction that went wrong |
 | WAV | Waveform Audio File Format: a sound file with the samples as they are, with no compression |
@@ -303,12 +303,12 @@ each helper with its first use.
 
 ### replace-bits
 
-- Inline: `(value & ~MASK) | part`, with the part already in its place. Nothing off the hot paths needs it so far.
+- Inline: `(value & ~MASK) | part`, with the part already in its place. Helper: `Bits.replace_bits(value, MASK, part)`.
 - The bits of the mask become those of the part, and the others stay.
 
 ### keep-bits
 
-- Inline: `value & MASK`, with a mask of any shape. Nothing off the hot paths needs it so far.
+- Inline: `value & MASK`, with a mask of any shape. Helper: `Bits.keep_bits(value, MASK)`.
 - The bits of the mask stay, and the others go off. When the mask starts at bit 0, it is `low-bits`.
 
 ### flag-set, flag-clear

@@ -25,12 +25,13 @@ module Ruby
         # The bytes, or nil when there is no file yet. `size` is that of the RAM, and `clock_sizes` are those that what
         # comes after it may have. Raises InvalidSave when the file has another size, and when it is a link to nowhere:
         # the save may be on a disk that is not connected.
-        def read(size:, clock_sizes: [0])
+        def read(size:, clock_sizes: NoClockRecord::SIZES)
           contents = File.binread(@path)
           return contents.bytes if clock_sizes.include?(contents.bytesize - size)
 
-          wrong_size = "#{@path} is not a save of this game: it has #{contents.bytesize} bytes, " \
-                       "and the RAM of the cartridge #{size}"
+          good_sizes = clock_sizes.map { |clock_size| size + clock_size }.join(' or ')
+          wrong_size = "#{@path} is not a save of this game: it has #{contents.bytesize} bytes, and should have " \
+                       "#{good_sizes}"
           raise InvalidSave, wrong_size
         rescue Errno::ENOENT
           return unless File.symlink?(@path)

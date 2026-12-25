@@ -31,11 +31,17 @@ module Ruby
       # What an 8-bit register holds after the value is put in it: $100 becomes $00, and -1 becomes $FF.
       def self.wrap_to_byte(value) = value & BYTE_MASK
 
+      # The same for a 16-bit register or an address: $10000 becomes $0000, and -1 becomes $FFFF.
+      def self.wrap_to_word(value) = value & WORD_MASK
+
       # The number that is kept in some bits in the middle of another: `width` bits, from the bit `position` on.
       def self.bit_field(value, position:, width:) = (value >> position) & ((1 << width) - 1)
 
-      # The same for a 16-bit register or an address: $10000 becomes $0000, and -1 becomes $FFFF.
-      def self.wrap_to_word(value) = value & WORD_MASK
+      # The bits of the mask stay, and the others go off.
+      def self.keep_bits(value, mask) = value & mask
+
+      # The bits of the mask become those of the part, which is already in its place, and the others stay.
+      def self.replace_bits(value, mask, part) = (value & ~mask) | part
     end
   end
 end

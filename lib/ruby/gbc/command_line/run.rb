@@ -32,10 +32,11 @@ module Ruby
         SAVE_HELP = [
           'the file that keeps the RAM and the clock of the',
           'cartridge: read before the game, and written after',
-          'it. The clock stands still while no game is played'
+          'it. The clock stands still between two runs, and',
+          'forgets when the game was last played in a window'
         ].freeze
 
-        # There is no RAM to keep in a file.
+        # The cartridge has no battery.
         class NothingToSave < Gbc::Error; end
 
         def initialize(...)

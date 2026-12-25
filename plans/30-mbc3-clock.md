@@ -49,27 +49,36 @@ Out: other cartridges with clocks (backlog).
    64, the lowest byte first. They are the five registers, the five latched ones, and the seconds from 1970 to when the
    file was written ([the page of BGB](https://bgb.bircd.org/rtcsave.html), which describes it). We also read the older
    form, of 44 bytes, whose time has 32 bits, and we never write it, as that page asks. A file with the RAM alone is
-   still good: its clock starts from 0, as in a new cartridge. SameBoy reads and writes the same
-   ([gb.c](https://github.com/LIJI32/SameBoy/blob/master/Core/gb.c)).
-2. **A time in the future does not move the clock**, as the page of BGB says. A clock that the game stopped does not move
-   either.
+   still good: its clock starts from 0, as in a new cartridge. SameBoy reads and writes the same form
+   ([gb.c](https://github.com/LIJI32/SameBoy/blob/master/Core/gb.c)); see decision 3 for a time in the future.
+2. **A time in the future does not move the clock**, as the page of BGB says. A clock that the game stopped does not
+   move either.
 3. **A run with no window never looks at the calendar.** With `--save`, no time passes while the game is closed, and the
    file gets `$7FFFFFFF7FFFFFFF` as its time, which is what the page of BGB gives to who does not know the time. Whoever
-   opens it later finds a time in the future, and does not move the clock. So `run` needs no option for the time.
-4. **The file is written when the RAM changes, as before, and always at the end.** The clock changes every second, and
-   writing for that would wear the disk for nothing. The time that a program lost in a crash is not lost: the next game
-   counts from the time in the file.
+   opens it later finds a time in the future, and does not move the clock; SameBoy also turns on the mark that says
+   that the days started again, so that the game asks for the time. So `run` needs no option for the time. The price:
+   after a `run` on the save of a real game, nobody knows any more how long ago it was played, and the help says so.
+4. **The file is written when the RAM changes, as before, or when the game sets the clock**, and not because time
+   passed: the computer counts that too, and an old file gives the right time when it is opened again. So a window where
+   nobody played does not write over a save that is newer than it, and a crash loses no time. There are two exceptions.
+   A clock that no file had is written once, to say when it started; and a run with no window always writes at the end,
+   because no calendar counted what it played.
 5. **What a game writes reaches the clock, and not the latched copy.** Pan Docs says that the copy does not change until
-   the next latch. SameBoy and Gambatte do the same.
-6. **Only $00 and then $01 latch**, as Pan Docs says. SameBoy and Gambatte latch at any write, and no test ROM tells
+   the next latch. SameBoy does the same.
+6. **Only $00 and then $01 latch**, as Pan Docs says, and as [an older
+   Gambatte](https://github.com/libretro/gambatte-libretro/blob/master/libgambatte/src/mem/rtc.h) does. SameBoy and [a
+   newer Gambatte](https://github.com/pokemon-speedrunning/gambatte-core) latch at any write, and no test ROM tells
    which is right: rtc3test always writes both. A game that writes both sees no difference. It is a known gap.
 7. **A register keeps only the bits that it has, and a value that no clock shows is kept and counted from**: 63 seconds
    become 0, and the minute does not change. rtc3test says so ([its
    tests](https://github.com/aaaaaa123456789/rtc3test/blob/master/tests.md), Range tests); Pan Docs says only which
    values are right.
-8. **A write to the seconds starts the second again, and no other write does.** rtc3test measures it (Sub-second writes).
-   A clock that stops keeps the part of the second that had passed.
+8. **A write to the seconds starts the second again, and no other write does.** rtc3test measures it (Sub-second
+   writes). A clock that stops keeps the part of the second that had passed.
 9. **A cartridge with a clock and no RAM, type `$0F`, has a save too**: the 48 bytes alone.
+10. **While the window is paused, or slower than the console, the clock is slow with it**, because it counts the time of
+    the game. When the game sets the clock or saves, that time is lost for good. A real cartridge would not lose it. To
+    recover it, the file could say how much the clock is behind; it is a known gap, for the user to decide.
 
 ## References
 
@@ -78,8 +87,16 @@ Out: other cartridges with clocks (backlog).
 
 ## Manual test
 
-1. Open Pokémon Crystal, set the time, save and close. Open it ten minutes later. Expected: the clock moved ten minutes.
+1. Run `bundle exec exe/ruby-gbc roms/<Pokémon Crystal>`, start a new game, and set the time when Professor Oak asks for
+   it. Play until you can walk, save in the menu, and close the window.
+2. Ten minutes later, run it again and continue. Expected: the day and the time at the bottom of the first menu are ten
+   minutes ahead. Do not pause the window meanwhile, nor use `run --save` on this save:
+   both make the clock lose time (decisions 3 and 10).
 
 ## Jargon
 
 - **Latch**: freezing a copy of a value to read it calmly.
+- **Halt flag**: the bit with which a game stops the clock, to set it.
+- **Carry of the days**: the bit that says that the days passed 511, the last that the cartridge can count, and started
+  again from 0.
+- **Digest**: a fingerprint of all the pictures or of all the sound of a run. Two runs with equal digests were equal.

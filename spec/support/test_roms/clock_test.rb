@@ -4,7 +4,6 @@ module TestRoms
   # The three parts of rtc3test, the ROM of the clock of the MBC3. A menu chooses the part, and there is a picture for
   # each. Its `game-boy-test-roms-howto.md` says which buttons to press and how many seconds of the game to wait.
   module ClockTest
-    ROM = 'rtc3test/rtc3test.gb'
     PARTS = {
       'basic-tests' => { times_down: 0, seconds: 13 },
       'range-tests' => { times_down: 1, seconds: 8 },

@@ -12,6 +12,8 @@ module Ruby
 
         def self.timestamp = UNKNOWN
 
+        def self.goes_on_alone? = false
+
         def self.seconds_since(_timestamp) = 0
       end
     end

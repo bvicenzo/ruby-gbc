@@ -6,7 +6,6 @@ module Ruby
       # The clock of a cartridge as the file of a save has it, after the RAM: the registers, their latched copy, and when
       # the file was written. It has the form that BGB and VBA-M share (https://bgb.bircd.org/rtcsave.html).
       class ClockRecord
-        UNSIGNED_BYTES = 'C*'
         # A number for each register and each copy, of 32 bits, and the time, of 64. The lowest byte comes first.
         FORM = 'L<10 Q<'
         SIZE = 48
@@ -17,23 +16,31 @@ module Ruby
         # A save with the RAM alone is good too. Its clock starts from 0.
         SIZES = [0, OLD_SIZE, SIZE].freeze
 
-        # `time` answers `timestamp` and `seconds_since`, as `TimeOfDay` does.
+        # `time` answers `timestamp`, `seconds_since` and `goes_on_alone?`, as `TimeOfDay` does.
         def initialize(clock:, time:)
           @clock = clock
           @time = time
+          @starts_now = true
         end
 
         # How many bytes of a file may be of the clock.
         def sizes = SIZES
 
-        # The time never stands still, so a file always has an old one.
-        def always_changes? = true
+        # A number that changes when the game sets the clock, and not when time passes.
+        def times_set = @clock.times_set
+
+        # Whether the time that was played is in no other place. An old file is good when the computer counted it too.
+        def must_be_written_at_end? = !@time.goes_on_alone?
+
+        # Whether no file had this clock.
+        def starts_now? = @starts_now
 
         # Puts the clock at the time that it would show now.
         def load(bytes)
-          return if bytes.empty?
+          @starts_now = bytes.empty?
+          return if @starts_now
 
-          *numbers, written_at = bytes.pack(UNSIGNED_BYTES).unpack(FORMS.fetch(bytes.size))
+          *numbers, written_at = bytes.pack(BatteryFile::UNSIGNED_BYTES).unpack(FORMS.fetch(bytes.size))
           registers, latched = numbers.each_slice(Mappers::RealTimeClock::REGISTERS).to_a
           @clock.restore(registers:, latched:)
           @clock.pass(@time.seconds_since(written_at))

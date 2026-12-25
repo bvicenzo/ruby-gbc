@@ -611,13 +611,31 @@ RSpec.describe Ruby::Gbc::Console do
     end
 
     context 'when the cartridge has a clock' do
-      # JR to itself.
-      let(:image) { RomImage.with_program([[0x18, 0xFE]], type: 0x0F) }
+      context 'and the CPU goes at its normal speed' do
+        # JR to itself.
+        let(:image) { RomImage.with_program([[0x18, 0xFE]], type: 0x0F) }
 
-      it 'goes with the time of the game' do
-        60.times { console.run_frame }
+        it 'goes with the time of the game' do
+          60.times { console.run_frame }
 
-        expect(console.real_time_clock.registers).to eq([1, 0, 0, 0, 0])
+          expect(console.real_time_clock.registers).to eq([1, 0, 0, 0, 0])
+        end
+      end
+
+      context 'and the CPU goes at double speed' do
+        # XOR A; LDH ($FF), A; LD A, 1; LDH ($4D), A; STOP; JR to itself.
+        let(:image) do
+          program = [[0xAF], [0xE0, 0xFF], [0x3E, 0x01], [0xE0, 0x4D], [0x10, 0x00], [0x18, 0xFE]]
+
+          RomImage.with_program(program, type: 0x0F, cgb_flag: 0x80)
+        end
+
+        it 'goes with the time of the game, and no faster' do
+          color = described_class.new(cartridge: Ruby::Gbc::Cartridge::Loader.from_bytes(image), model: Ruby::Gbc::Cgb)
+          60.times { color.run_frame }
+
+          expect(color.real_time_clock.registers).to eq([1, 0, 0, 0, 0])
+        end
       end
     end
   end

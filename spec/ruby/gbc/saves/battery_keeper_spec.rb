@@ -36,6 +36,22 @@ RSpec.describe Ruby::Gbc::Saves::BatteryKeeper do
       end
     end
 
+    context 'when the game set the clock, and the RAM is as it was loaded' do
+      let(:clock_record) { instance_double(Ruby::Gbc::Saves::ClockRecord, bytes: [7, 8]) }
+
+      before do
+        allow(console).to receive(:battery_ram).and_return([0])
+        allow(clock_record).to receive(:times_set).and_return(0, 5, 5)
+      end
+
+      it 'writes both' do
+        keeper_of_both = described_class.new(console:, file:, messages:, clock_record:)
+        120.times { keeper_of_both.frame_ended }
+
+        expect(file).to have_received(:write).with([0, 7, 8])
+      end
+    end
+
     context 'when the RAM changed' do
       context 'but it is still changing a second later' do
         before { allow(console).to receive(:battery_ram).and_return([0], [1], [2]) }
@@ -71,7 +87,7 @@ RSpec.describe Ruby::Gbc::Saves::BatteryKeeper do
       end
 
       context 'and the cartridge has a clock' do
-        let(:clock_record) { instance_double(Ruby::Gbc::Saves::ClockRecord, bytes: [7, 8]) }
+        let(:clock_record) { instance_double(Ruby::Gbc::Saves::ClockRecord, bytes: [7, 8], times_set: 0) }
 
         before { allow(console).to receive(:battery_ram).and_return([0], [1], [1]) }
 
@@ -133,15 +149,54 @@ RSpec.describe Ruby::Gbc::Saves::BatteryKeeper do
       end
     end
 
-    context 'when only the clock changed' do
-      let(:clock_record) { instance_double(Ruby::Gbc::Saves::ClockRecord, bytes: [7, 8], always_changes?: true) }
+    context 'when time passed, and nothing else changed' do
+      let(:keeper_of_both) { described_class.new(console:, file:, messages: StringIO.new, clock_record:) }
+      let(:clock_record) do
+        instance_double(Ruby::Gbc::Saves::ClockRecord, bytes: [7, 8], times_set: 0, sizes: [0, 2], load: nil)
+      end
 
       before { allow(console).to receive(:battery_ram).and_return([0]) }
 
-      it 'writes both' do
-        described_class.new(console:, file:, messages: StringIO.new, clock_record:).finish
+      context 'and no file had the clock' do
+        before do
+          allow(clock_record).to receive_messages(starts_now?: true, must_be_written_at_end?: false)
+          keeper_of_both.load
+        end
 
-        expect(file).to have_received(:write).with([0, 7, 8])
+        it 'writes the RAM and the clock, so that the file says when it started' do
+          keeper_of_both.finish
+
+          expect(file).to have_received(:write).with([0, 7, 8])
+        end
+      end
+
+      context 'and the file had the clock' do
+        context 'and the computer counts the time too' do
+          before do
+            allow(clock_record).to receive_messages(starts_now?: false, must_be_written_at_end?: false)
+            keeper_of_both.load
+          end
+
+          # Somebody may have played the same game in another window, or put an older save back.
+          it 'leaves the file as it is now' do
+            keeper_of_both.finish
+
+            expect(file).not_to have_received(:write)
+          end
+        end
+
+        context 'and nobody else counts the time' do
+          before do
+            allow(clock_record).to receive_messages(starts_now?: false, must_be_written_at_end?: true)
+            keeper_of_both.load
+          end
+
+          it 'writes the RAM and the clock' do
+            keeper_of_both.finish
+
+            expect(file).to have_received(:write).with([0, 7, 8])
+          end
+        end
       end
     end
 
@@ -212,7 +267,7 @@ RSpec.describe Ruby::Gbc::Saves::BatteryKeeper do
       end
 
       context 'and the cartridge has a clock' do
-        let(:clock_record) { instance_double(Ruby::Gbc::Saves::ClockRecord, sizes: [0, 3], load: nil) }
+        let(:clock_record) { instance_double(Ruby::Gbc::Saves::ClockRecord, sizes: [0, 3], load: nil, times_set: 0, starts_now?: false) }
 
         before { allow(file).to receive(:read).with(size: 2, clock_sizes: [0, 3]).and_return([1, 2, 7, 8, 9]) }
 

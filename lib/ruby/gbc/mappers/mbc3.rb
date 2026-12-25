@@ -39,7 +39,8 @@ module Ruby
           @real_time_clock = RealTimeClock.new if cartridge.header.type.features.include?(:clock)
           @enabled = false
           @selection = 0
-          @clock_register = nil
+          @clock_answers = false
+          @clock_register = 0
         end
 
         def write_rom(address, value)
@@ -53,11 +54,11 @@ module Ruby
         end
 
         def read_ram(address)
-          @clock_register ? @real_time_clock.read(@clock_register) : super
+          @clock_answers ? @real_time_clock.read(@clock_register) : super
         end
 
         def write_ram(address, value)
-          @clock_register ? @real_time_clock.write(@clock_register, value) : super
+          @clock_answers ? @real_time_clock.write(@clock_register, value) : super
         end
 
         # A battery may keep the clock and nothing else. Then there is a save, with no RAM in it.
@@ -80,8 +81,8 @@ module Ruby
         def choose_ram(selection, enabled:)
           @selection = selection
           @enabled = enabled
-          clock_answers = enabled && @real_time_clock && CLOCK_SELECTIONS.cover?(selection)
-          @clock_register = clock_answers ? selection - CLOCK_SELECTIONS.begin : nil
+          @clock_answers = enabled && !@real_time_clock.nil? && CLOCK_SELECTIONS.cover?(selection)
+          @clock_register = selection - CLOCK_SELECTIONS.begin if @clock_answers
 
           show_ram_bank(selection)
           enabled && ram_bank?(selection) ? enable_ram : disable_ram

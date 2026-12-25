@@ -10,6 +10,8 @@ module Ruby
         FRAMES_BETWEEN_LOOKS = 60
         # For how long the RAM may change without being written: 10 seconds.
         LOOKS_WITHOUT_WRITING = 10
+        # Of a clock that starts now: the file has to say when, even if the game never sets it.
+        NOTHING_KEPT = nil
 
         # `messages` answers `puts`. `clock_record` is a `ClockRecord` when the cartridge has a clock.
         def initialize(console:, file:, messages:, clock_record: NoClockRecord)
@@ -17,7 +19,7 @@ module Ruby
           @file = file
           @messages = messages
           @clock_record = clock_record
-          @last_seen = @last_kept = console.battery_ram
+          @last_seen = @last_kept = state
           @frames = 0
           @looks_waiting = 0
           @failing = false
@@ -25,16 +27,16 @@ module Ruby
 
         # Before the game starts. Raises InvalidSave, or Ruby's own SystemCallError when the save could not be written.
         def load
-          size = @last_kept.size
+          size = @console.battery_ram.size
           kept = @file.read(size:, clock_sizes: @clock_record.sizes)
           @file.ensure_writable
-          return unless kept
+          put_back(kept, size) if kept
 
-          @console.battery_ram = @last_seen = @last_kept = kept.first(size)
-          @clock_record.load(kept.drop(size))
+          @last_seen = state
+          @last_kept = @clock_record.starts_now? ? NOTHING_KEPT : @last_seen
         end
 
-        # A game takes several frames to save. So the RAM is written when it has not changed since the last look. Some
+        # A game takes several frames to save. So the save is written when nothing has changed since the last look. Some
         # games use this RAM all the time for other things too, and it never rests: then it is written now and then.
         def frame_ended
           @frames += 1
@@ -43,34 +45,45 @@ module Ruby
 
         # When the game ends, whatever the RAM has, as when somebody turns the console off. Raises Ruby's own
         # SystemCallError when it cannot be written.
+        #
+        # A game that changed nothing does not write its save again: somebody may have played with the same file
+        # meanwhile, and this would take that away.
         def finish
-          ram = @console.battery_ram
+          last_state = state
 
-          keep(ram) if ram != @last_kept || @clock_record.always_changes?
+          keep(last_state) if last_state != @last_kept || @clock_record.must_be_written_at_end?
         end
 
         private
 
-        def look
-          ram = @console.battery_ram
-          at_rest = ram == @last_seen
-          @last_seen = ram
-          return @looks_waiting = 0 if ram == @last_kept
-
-          @looks_waiting += 1
-          try_to_keep(ram) if at_rest || @looks_waiting >= LOOKS_WITHOUT_WRITING
+        def put_back(kept, size)
+          @console.battery_ram = kept.first(size)
+          @clock_record.load(kept.drop(size))
         end
 
-        def keep(ram)
-          @file.write(ram + @clock_record.bytes)
-          @last_kept = ram
+        # What the game may have changed. The time that passes is not in it: the clock of the computer knows it too.
+        def state = [@console.battery_ram, @clock_record.times_set]
+
+        def look
+          state_now = state
+          at_rest = state_now == @last_seen
+          @last_seen = state_now
+          return @looks_waiting = 0 if state_now == @last_kept
+
+          @looks_waiting += 1
+          try_to_keep(state_now) if at_rest || @looks_waiting >= LOOKS_WITHOUT_WRITING
+        end
+
+        def keep(state_now)
+          @file.write(state_now.first + @clock_record.bytes)
+          @last_kept = state_now
           @looks_waiting = 0
           @failing = false
         end
 
         # A disk that is full does not end the game. The next look tries again, and says nothing more until it works.
-        def try_to_keep(ram)
-          keep(ram)
+        def try_to_keep(state_now)
+          keep(state_now)
         rescue SystemCallError => error
           @messages.puts "the game could not be saved in #{@file.path}: #{error.class.new.message}" unless @failing
           @failing = true

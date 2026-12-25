@@ -15,7 +15,10 @@ RSpec.describe Ruby::Gbc::Saves::ClockRecord do
     context 'when the save has the RAM alone' do
       before { record.load([]) }
 
-      it('starts from 0') { expect(clock.registers).to eq([0, 0, 0, 0, 0]) }
+      it 'starts from 0, and now', :aggregate_failures do
+        expect(clock.registers).to eq([0, 0, 0, 0, 0])
+        expect(record).to be_starts_now
+      end
     end
 
     context 'when the save has the older form, whose time has 32 bits' do
@@ -34,6 +37,7 @@ RSpec.describe Ruby::Gbc::Saves::ClockRecord do
         it 'has the time of the save and ten minutes more, and its copy as it was', :aggregate_failures do
           expect(clock.registers).to eq([1, 12, 3, 4, 0])
           expect(clock.latched).to eq([5, 6, 7, 8, 1])
+          expect(record).not_to be_starts_now
         end
       end
 
@@ -48,6 +52,30 @@ RSpec.describe Ruby::Gbc::Saves::ClockRecord do
 
         it('has the time of the save') { expect(clock.registers).to eq([1, 2, 3, 4, 0x40]) }
       end
+    end
+  end
+
+  describe '#times_set' do
+    subject(:record) { described_class.new(clock:, time: Ruby::Gbc::Saves::TimeOfDay) }
+
+    let(:clock) { instance_double(Ruby::Gbc::Mappers::RealTimeClock, times_set: 3) }
+
+    it('is that of the clock') { expect(record.times_set).to eq(3) }
+  end
+
+  describe '#must_be_written_at_end?' do
+    subject(:record) { described_class.new(clock: Ruby::Gbc::Mappers::RealTimeClock.new, time:) }
+
+    context 'when the computer counts the time too' do
+      let(:time) { Ruby::Gbc::Saves::TimeOfDay }
+
+      it { is_expected.not_to be_must_be_written_at_end }
+    end
+
+    context 'when the run does not look at the time' do
+      let(:time) { Ruby::Gbc::Saves::NoTimeOfDay }
+
+      it { is_expected.to be_must_be_written_at_end }
     end
   end
 
