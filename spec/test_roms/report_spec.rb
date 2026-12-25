@@ -126,7 +126,9 @@ RSpec.describe TestRoms::Report do
 
       before do
         allow(TestRoms::GambatteRun)
-          .to receive(:new).with(path, console: 'cgb').and_return(instance_double(TestRoms::GambatteRun, passed?: true))
+          .to receive(:new)
+          .with(path, model_name: 'cgb')
+          .and_return(instance_double(TestRoms::GambatteRun, passed?: true))
       end
 
       it('is true if it passed') { expect(described_class::COLOR_GAMBATTE.call(path)).to be(true) }

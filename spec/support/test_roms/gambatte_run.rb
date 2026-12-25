@@ -2,8 +2,8 @@
 
 module TestRoms
   # Runs a ROM of Gambatte, and says whether a console shows what the name of its file has: digits on the screen, or
-  # whether there is any sound. In `late_1_dmg08_out3_cgb04c_outaudio1`, the DMG draws a 3, and the Color sounds. A
-  # console has one of the names of `Ruby::Gbc::Models`, and is the DMG if nobody says.
+  # whether there is any sound. In `late_1_dmg08_out3_cgb04c_outaudio1`, the DMG draws a 3, and the Color sounds.
+  # `model_name` is one of the names of `Ruby::Gbc::Models`, and the DMG if nobody says.
   class GambatteRun
     # Gambatte looks at the screen, and listens, after these (`game-boy-test-roms-howto.md` in its folder).
     FRAMES = 15
@@ -15,14 +15,14 @@ module TestRoms
     }.freeze
 
     # The answer in a name, or nil when there is none for the console.
-    def self.answer_in(path, console: Ruby::Gbc::Models::DMG)
-      File.basename(path)[ANSWERS.fetch(console), :answer]&.downcase
+    def self.answer_in(path, model_name: Ruby::Gbc::Models::DMG)
+      File.basename(path)[ANSWERS.fetch(model_name), :answer]&.downcase
     end
 
-    def initialize(path, console: Ruby::Gbc::Models::DMG)
+    def initialize(path, model_name: Ruby::Gbc::Models::DMG)
       @path = path
-      @console_name = console
-      @expected = self.class.answer_in(path, console:)
+      @model_name = model_name
+      @expected = self.class.answer_in(path, model_name:)
     end
 
     def passed? = shown == @expected
@@ -45,7 +45,7 @@ module TestRoms
     def build_console
       cartridge = Ruby::Gbc::Cartridge::Loader.from_file(@path)
 
-      Ruby::Gbc::Console.new(cartridge:, model: Ruby::Gbc::Models.choose(cartridge.header, @console_name))
+      Ruby::Gbc::Console.new(cartridge:, model: Ruby::Gbc::Models.choose(cartridge.header, @model_name))
     end
   end
 end

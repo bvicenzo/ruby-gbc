@@ -57,7 +57,7 @@ RSpec.describe TestRoms::RomFamily do
     end
 
     context 'when the console is the Color' do
-      subject(:family) { described_class.new('nothing_*.gb', directory:, console: 'cgb') }
+      subject(:family) { described_class.new('nothing_*.gb', directory:, model_name: 'cgb') }
 
       let(:directory) { Dir.mktmpdir }
 

@@ -52,7 +52,9 @@ RSpec.describe Ruby::Gbc::Console do
       'when it runs the ROM boot_div-cgbABCDE of Mooneye on the Color',
       test_rom: 'mooneye-test-suite/misc/boot_div-cgbABCDE.gb'
     ) do
-      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/misc/boot_div-cgbABCDE.gb'), console: 'cgb') }
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/misc/boot_div-cgbABCDE.gb'), model_name: 'cgb')
+      end
 
       it { expect(run.result).to be_passed }
     end
@@ -61,7 +63,9 @@ RSpec.describe Ruby::Gbc::Console do
       'when it runs the ROM boot_regs-cgb of Mooneye on the Color',
       test_rom: 'mooneye-test-suite/misc/boot_regs-cgb.gb'
     ) do
-      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/misc/boot_regs-cgb.gb'), console: 'cgb') }
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/misc/boot_regs-cgb.gb'), model_name: 'cgb')
+      end
 
       it { expect(run.result).to be_passed }
     end
@@ -70,7 +74,9 @@ RSpec.describe Ruby::Gbc::Console do
       'when it runs the ROM bits/unused_hwio-C of Mooneye on the Color',
       test_rom: 'mooneye-test-suite/misc/bits/unused_hwio-C.gb'
     ) do
-      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/misc/bits/unused_hwio-C.gb'), console: 'cgb') }
+      subject(:run) do
+        TestRoms::RomRun.from_file(test_rom_path('mooneye-test-suite/misc/bits/unused_hwio-C.gb'), model_name: 'cgb')
+      end
 
       it { expect(run.result).to be_passed }
     end
@@ -1385,7 +1391,7 @@ RSpec.describe Ruby::Gbc::Console do
       :slow,
       test_rom: 'gambatte/display_startstate/ly_dmg08_out00_cgb04c_out90.gbc'
     ) do
-      subject(:family) { TestRoms::RomFamily.new('gambatte/display_startstate/*cgb04c_out*.gbc', console: 'cgb') }
+      subject(:family) { TestRoms::RomFamily.new('gambatte/display_startstate/*cgb04c_out*.gbc', model_name: 'cgb') }
 
       it { expect(family).to have_attributes(size: 10, wrong_answers: {}) }
     end
@@ -1401,7 +1407,7 @@ RSpec.describe Ruby::Gbc::Console do
           'gambatte/div/*cgb04c_out*.gbc',
           'gambatte/tima/{tc01,tc00_[^i]}*cgb04c_out*.gbc',
           'gambatte/tima/tc00_irq_{[1-9],ifw_[1-9],late_retrigger_[13]}_*cgb04c_out*.gbc',
-          console: 'cgb'
+          model_name: 'cgb'
         )
       end
 
@@ -1419,7 +1425,7 @@ RSpec.describe Ruby::Gbc::Console do
           'gambatte/serial/{div,nopx,start83,start_late}*cgb04c_out*.gbc',
           'gambatte/serial/start_wait_{c,r,s}*[^s]_[1-9]_*cgb04c_out*.gbc',
           'gambatte/serial/start_wait_trigger_int8_read_if_[13]_*cgb04c_out*.gbc',
-          console: 'cgb'
+          model_name: 'cgb'
         )
       end
 

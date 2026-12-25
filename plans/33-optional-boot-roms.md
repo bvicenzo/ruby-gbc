@@ -26,6 +26,9 @@ Out: shipping any boot ROM.
 
 ## Design notes
 
+The Color starts with video RAM empty, though its boot ROM leaves tiles of the logo there (plan 25, decision 10). A real
+boot ROM settles it.
+
 A useful check: after SameBoy's boot ROM, the state should equal our documented post-boot state.
 
 ## Tasks

@@ -81,6 +81,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | Shade | one of the four greys of the DMG's screen, from white to black; a palette says which one each of a tile's 4 colour numbers gets | [Palettes](https://gbdev.io/pandocs/Palettes.html) |
 | SM83 | the CPU core, a relative of the 8080 and the Z80 | [Specifications](https://gbdev.io/pandocs/Specifications.html) |
 | SP, stack pointer; stack | the CPU's register with the address of the top of the stack, a pile in memory that grows towards the lower addresses: `PUSH` puts two bytes on it, and `POP` takes them back | [CPU registers](https://gbdev.io/pandocs/CPU_Registers_and_Flags.html) |
+| SYS, KEY0 | the CGB's register that chooses its mode, which only the boot ROM can use; KEY0 is an older name | [CGB Registers](https://gbdev.io/pandocs/CGB_Registers.html#ff4c--sys-cgb-mode-only-cpu-mode-select) |
 | SPD, KEY1 | the CGB's register of the speed of the CPU; KEY1 is an older name | [CGB Registers](https://gbdev.io/pandocs/CGB_Registers.html#ff4d--spd-cgb-mode-only-prepare-speed-switch) |
 | STAT | the LCD status register, and the interrupt it can raise | [STAT](https://gbdev.io/pandocs/STAT.html) |
 | STAT blocking | a STAT source that rises while another holds the line high raises no interrupt | [Interrupt Sources](https://gbdev.io/pandocs/Interrupt_Sources.html) |
@@ -139,6 +140,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | Mealybug Tearoom | a suite of free test programs, not a game, that change the picture in the middle of a line; `rake test_roms:fetch` downloads it |
 | Pending interrupt | requested by a device and enabled by the program, waiting for its turn |
 | PCMEM | in a trace, the four bytes from the program counter on: the instruction about to run, and what follows it |
+| PCM12, PCM34 | the CGB's registers that tell the level of each sound channel, two in each |
 | PCM | pulse-code modulation: sound kept as its level at each moment, one number after the other |
 | PipeWire, PulseAudio | the programs of a Linux desktop that take the sound of every other program to the sound card |
 | Pacing | keeping the game at the speed of the console, by waiting after each frame |

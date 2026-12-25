@@ -17,8 +17,6 @@ module Ruby
       # The 3 high bits of an address say in which of the 8 blocks of 8 KiB it is.
       BLOCK_ADDRESS_WIDTH = 13
 
-      # The original console has two banks of work RAM, which never change places.
-      FEWEST_WORK_RAM_BANKS = 2
       WORK_RAM_BANK_SIZE = 4 * KIBIBYTE
       # Work RAM is seen through windows of the size of a bank.
       WINDOW_ADDRESS_WIDTH = 12
@@ -42,7 +40,7 @@ module Ruby
 
       # The RAM starts with zeros, so that runs are reproducible. On the hardware it is random
       # (https://gbdev.io/pandocs/Power_Up_Sequence.html).
-      def initialize(mapper:, work_ram_banks: FEWEST_WORK_RAM_BANKS)
+      def initialize(mapper:, work_ram_banks: Dmg::WORK_RAM_BANKS)
         @elapsed_dots = 0
         @dots_per_machine_cycle = DOTS_PER_MACHINE_CYCLE
         @mapper = mapper

@@ -303,8 +303,7 @@ The console starts in the state the boot ROM leaves, at `$0100`
 ([Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html#console-state-after-boot-rom-hand-off); decision
 11). A model has that state in its module. Where no document gives a value, such as where the picture is, or where the
 documents and the consoles disagree, a test ROM decides, and the constant cites it. The models are DMG-CPU C and CPU CGB
-E (decision 12). RAM, random on the hardware, starts with zeros, so runs are
-reproducible.
+E (decision 12). RAM, random on the hardware, starts with zeros, so runs are reproducible.
 
 ## Layout and loading
 
@@ -405,6 +404,8 @@ advance.
 | The clock of the noise starts again with each note, and its first step comes a whole period later. A write to the period can only bring the next step nearer. On the hardware the clock goes on between notes, and the DMG has odd cases of some dots. No test ROM that we found judges it | [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c), prepare_noise_start | not planned (plan 22, decision 4) |
 | When a new note damages the wave of the third channel, ours copies the bytes as Pan Docs says. SameBoy also changes the first byte of a block before the copy, from what it measured in some consoles; Blargg's ROM passes both ways. And after a note ends by its length, SameBoy goes on changing the byte that the channel holds | [Audio details](https://gbdev.io/pandocs/Audio_details.html#obscure-behavior), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c), GB_IO_NR34 | not planned |
 | The DMG's OAM corruption bug | [OAM Corruption Bug](https://gbdev.io/pandocs/OAM_Corruption_Bug.html) | backlog |
+| A game that changes the speed of the Color stops for good: its `STOP` is a real one, and with no buttons selected nothing wakes the console up. A game that also runs on the original can be played with `--model dmg` | [Double speed](https://gbdev.io/pandocs/CGB_Registers.html#ff4d--spd-cgb-mode-only-prepare-speed-switch) | plan 28 |
+| RP, the register of the infrared port, never says that a signal comes, not even our own. Its bit 4 reads 1, as Pan Docs says, though SameBoy reads 0 there in our revision | [Infrared port](https://gbdev.io/pandocs/CGB_Registers.html#ff56--rp-cgb-mode-only-infrared-communications-port), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/memory.c), GB_IO_RP | not planned |
 | The OAM DMA of the Color has rules that no document has. A copy from `$E000` on gets `$FF`, and ours gets work RAM, as on the DMG; and what happens in some conflicts differs. 205 of Gambatte's 400 `oamdma` ROMs for the Color fail, 131 of them with such a source | [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/oamdma), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/memory.c), GB_dma_run | plan 28 |
 | On the Color, a request that comes while the CPU answers another is discarded one machine cycle sooner. Gambatte's `tc00_irq_late_retrigger_2` and `start_wait_trigger_int8_read_if_2` see it | [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/tima) | plan 28 |
 | The screen of the Color has moments of its own for LY, LYC, STAT, the window and mode 3, and ours has those of the DMG: the table of [the test ROMs](test-roms.md#how-many-pass) counts them | [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests), the older Mooneye | plan 26 |

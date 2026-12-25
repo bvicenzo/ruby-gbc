@@ -14,8 +14,8 @@ class CpuTraceReport
     abort "COUNT is how many instructions to print, from 1 on: #{usage}"
   end
 
-  def initialize(cartridge:, count:)
-    @console = Ruby::Gbc::Console.new(cartridge:)
+  def initialize(cartridge:, count:, model: Ruby::Gbc::Dmg)
+    @console = Ruby::Gbc::Console.new(cartridge:, model:)
     @cpu = @console.cpu
     @tracer = Ruby::Gbc::Debug::Tracer.new(cpu: @cpu, bus: @console.bus)
     @stepper = Ruby::Gbc::Debug::Stepper.new(@console)

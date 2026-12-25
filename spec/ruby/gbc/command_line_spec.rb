@@ -541,6 +541,21 @@ RSpec.describe Ruby::Gbc::CommandLine do
       end
     end
 
+    context 'when the game does not know the Color, and the Color is chosen' do
+      let(:arguments) { %w[run game.gb --frames 1 --model cgb] }
+
+      before do
+        File.binwrite('game.gb', RomImage.build)
+        allow(Ruby::Gbc::Console).to receive(:new).and_call_original
+      end
+
+      it 'plays it on that, as the Color plays the games of the original' do
+        command_line.call
+
+        expect(Ruby::Gbc::Console).to have_received(:new).with(cartridge: anything, model: Ruby::Gbc::Cgb::NonCgbMode)
+      end
+    end
+
     # Plan 25: the header chooses, and `--model` insists.
     context 'when the game knows the Color' do
       before do

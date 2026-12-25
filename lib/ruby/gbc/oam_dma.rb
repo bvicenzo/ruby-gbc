@@ -2,8 +2,8 @@
 
 module Ruby
   module Gbc
-    # Fills the table of the objects, OAM, with 160 bytes of another memory, one in each machine cycle, with no help from
-    # the CPU (https://gbdev.io/pandocs/OAM_DMA_Transfer.html). A program starts it with a write to $FF46.
+    # Fills the table of the objects, OAM, with 160 bytes of another memory, one in each machine cycle, with no help
+    # from the CPU (https://gbdev.io/pandocs/OAM_DMA_Transfer.html). A program starts it with a write to $FF46.
     #
     # While it runs, it uses the wires of the memory that it reads. The CPU goes on, but an access to a memory on the
     # same wires is a conflict, and never gets there: a read gives the byte that is being copied, and a write spoils it.
@@ -22,8 +22,8 @@ module Ruby
       PAGE_SHIFT = 8
       WORK_RAM_START = 0xC000
 
-      # `object_memory` gets the bytes. `model` says what the register has when the console starts, and which memories are
-      # on the same wires.
+      # `object_memory` gets the bytes. `model` says what the register has when the console starts, and which memories
+      # are on the same wires.
       def initialize(bus:, object_memory:, model:)
         @bus = bus
         @object_memory = object_memory
@@ -98,12 +98,13 @@ module Ruby
         @wires[address >> Bus::BLOCK_ADDRESS_WIDTH] # glossary: block-number
       end
 
-      # The PPU may still need what was there until the end of the machine cycle that copies the first byte. The one after
-      # it does not: by then the CPU has used the bus, or been busy or at rest, and any of the three starts the copy. So
-      # the picture does not depend on when the PPU draws.
+      # The PPU may still need what was there until the end of the machine cycle that copies the first byte. The one
+      # after it does not: by then the CPU has used the bus, or been busy or at rest, and any of the three starts the
+      # copy. So the picture does not depend on when the PPU draws.
       #
-      # Nobody can see a byte before the others, because the CPU and the PPU do not reach OAM until the end, and nothing
-      # can change the source, because the writes to it are conflicts. So they are all copied now.
+      # Nobody can see a byte before the others, because the CPU and the PPU do not reach OAM until the end, and on the
+      # DMG nothing can change the source, because the writes to it are conflicts. So they are all copied now. On the
+      # Color, a game may choose another bank meanwhile, and we do not see it (docs/architecture.md, Known gaps).
       def start_copy
         @starting = false
         @start = @next_start

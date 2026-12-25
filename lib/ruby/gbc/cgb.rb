@@ -9,6 +9,7 @@ module Ruby
     module Cgb
       # What the console is, and what its boot ROM leaves, in either mode.
       module Hardware
+        # IF is $E1 (https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers).
         INTERRUPTS_REQUESTED_AFTER_BOOT = InterruptController::VBLANK
 
         # Work RAM has 8 banks and video RAM 2 (https://gbdev.io/pandocs/CGB_Registers.html).
@@ -23,6 +24,7 @@ module Ruby
 
         # Work RAM has wires of its own (https://gbdev.io/pandocs/OAM_DMA_Transfer.html#oam-dma-bus-conflicts).
         OAM_DMA_WIRES = %i[cartridge cartridge cartridge cartridge video cartridge work_ram work_ram].freeze
+        # https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers
         OAM_DMA_PAGE_AFTER_BOOT = 0x00
 
         # Mooneye's `boot_hwio-C` expects JOYP to be $FF, with no group of buttons selected
@@ -31,6 +33,14 @@ module Ruby
 
         # As on the DMG (https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers).
         PICTURE_REGISTERS_AFTER_BOOT = Dmg::PICTURE_AFTER_BOOT.registers
+
+        # PCM12 and PCM34, the levels of the channels of the sound. They stay at 0 until plan 31
+        # (https://gbdev.io/pandocs/Audio_details.html#audio-digital-outputs-cgb-only).
+        SOUND_LEVELS = [0xFF76, 0xFF77].freeze
+
+        def self.sound_levels
+          SOUND_LEVELS.to_h { |address| [address, Register.new(writable: 0, unused: 0)] }
+        end
       end
       include Hardware
 
@@ -58,7 +68,8 @@ module Ruby
       SPEED_SWITCH_ARMED = Bits::BIT_0
       UNUSED_SPEED_BITS = 0b0111_1110
       VIDEO_MEMORY_BANK = 0xFF4F
-      # RP. With nobody at the other end, its bit 1 says that no signal comes, with a 1.
+      # RP. Its bit 1 says that no signal comes, with a 1: there is nobody at the other end, and we do not see our own
+      # signal (docs/architecture.md, Known gaps).
       INFRARED = 0xFF56
       INFRARED_CONTROL_BITS = 0b1100_0001
       OBJECT_PRIORITY = 0xFF6C
@@ -91,7 +102,7 @@ module Ruby
       def self.sound_after_boot(...) = Dmg.sound_after_boot(...)
 
       # The devices of the I/O registers that the original does not have, by address
-      # (https://gbdev.io/pandocs/CGB_Registers.html).
+      # (https://gbdev.io/pandocs/CGB_Registers.html). SYS, at $FF4C, is not among them: only the boot ROM can use it.
       def self.own_registers(bus:, video_memory:)
         {
           SPEED => Register.new(writable: SPEED_SWITCH_ARMED, unused: UNUSED_SPEED_BITS),
@@ -99,6 +110,7 @@ module Ruby
           INFRARED => Register.new(writable: INFRARED_CONTROL_BITS),
           OBJECT_PRIORITY => Register.new(writable: OBJECT_PRIORITY_BIT),
           WORK_RAM_BANK => Register.new(writable: WORK_RAM_BANK_BITS) { |bank| bus.select_work_ram_bank(bank) },
+          **Hardware.sound_levels,
           **UndocumentedRegisters.in_cgb_mode
         }
       end

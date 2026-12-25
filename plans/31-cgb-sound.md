@@ -28,8 +28,9 @@ Out: revisions other than E.
 
 - SameSuite reads the channels' output through PCM12 and PCM34, so catching up must be exact at each read. Until this
   plan the two read 0 (plan 25).
-- `Cgb.sound_after_boot` is that of the DMG for now. Seventeen ROMs of Gambatte's `sound` fail on the Color because of
-  it and of the rules of the channels ([the table](../docs/test-roms.md#how-many-pass)).
+- `Cgb.sound_after_boot` is that of the DMG for now, with its wave RAM, which the boot ROM of the Color fills. Seventeen
+  ROMs of Gambatte's `sound` fail on the Color because of it and of the rules of the channels ([the
+  table](../docs/test-roms.md#how-many-pass)).
 
 ## Tasks
 

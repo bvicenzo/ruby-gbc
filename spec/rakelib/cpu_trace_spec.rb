@@ -82,6 +82,24 @@ RSpec.describe 'rake cpu:trace', type: :task do
         it('prints ten lines') { expect { task.invoke }.to output(/\A(A:.* PC:0100 .*\n){10}\z/).to_stdout }
       end
 
+      context 'and the game knows the Color' do
+        before do
+          File.binwrite(path, RomImage.build(cgb_flag: 0x80))
+          stub_const('ENV', { 'ROM' => path, 'COUNT' => '1' })
+        end
+
+        it('starts from the state of the Color') { expect { task.invoke }.to output(/\AA:11 F:80 /).to_stdout }
+      end
+
+      context 'and the original is chosen for a game that knows the Color' do
+        before do
+          File.binwrite(path, RomImage.build(cgb_flag: 0x80))
+          stub_const('ENV', { 'ROM' => path, 'COUNT' => '1', 'MODEL' => 'dmg' })
+        end
+
+        it('starts from the state of that') { expect { task.invoke }.to output(/\AA:01 F:B0 /).to_stdout }
+      end
+
       context 'and there is a count' do
         before do
           File.binwrite(path, RomImage.build)

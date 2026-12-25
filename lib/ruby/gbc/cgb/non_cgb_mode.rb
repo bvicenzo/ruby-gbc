@@ -48,7 +48,11 @@ module Ruby
         # VBK reads $FE, with no bank to choose, and the others that are missing read $FF, as any address with no
         # register (https://gbdev.io/pandocs/CGB_Registers.html#ff4f--vbk-cgb-mode-only-vram-bank).
         def self.own_registers(**)
-          { VIDEO_MEMORY_BANK => Register.new(writable: 0, unused: 0xFE), **UndocumentedRegisters.in_non_cgb_mode }
+          {
+            VIDEO_MEMORY_BANK => Register.new(writable: 0, unused: 0xFE),
+            **Hardware.sound_levels,
+            **UndocumentedRegisters.in_non_cgb_mode
+          }
         end
       end
     end

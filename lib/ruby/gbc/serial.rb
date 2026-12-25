@@ -20,7 +20,8 @@ module Ruby
       # The clock of the port changes when a bit of the system counter goes from 1 to 0, a falling edge: the bit 7,
       # every 256 dots. It takes two to move a bit, 512 dots, which makes the 8192 bits a second of the documentation.
       DOTS_PER_EDGE = 256
-      # The fast clock moves 262 144 bits a second, 32 times as many.
+      # The fast clock moves 262 144 bits a second, 32 times as many
+      # (https://gbdev.io/pandocs/Serial_Data_Transfer_(Link_Cable).html#internal-clock).
       DOTS_PER_FAST_EDGE = 8
       EDGES_PER_BIT = 2
       EDGES_PER_TRANSFER = BITS_PER_BYTE * EDGES_PER_BIT

@@ -151,9 +151,10 @@ Read by the global skill `/implement-plan [NN]`. Do not copy or edit the skill.
 - `bundle exec rake test_roms:fetch`: fetch what is missing or damaged of the test ROMs, CPU cases and logs; one group
   alone with `'test_roms:fetch[roms]'`, `[cpu_cases]` or `[cpu_logs]`. A spec declares a file with `test_rom: 'path'`
 - `bundle exec rake rom:header ROM='roms/<file>'`: what a ROM's header says; also for names with commas or brackets
-- `bundle exec rake cpu:trace ROM='roms/<file>' COUNT=10`: the CPU's state before each of the first instructions
-- `bundle exec rake test_roms:run ROM='<path>'`: runs a test ROM until it says whether it passed; the path starts from
-  `spec/fixtures/test_roms/`
+- `bundle exec rake cpu:trace ROM='roms/<file>' COUNT=10`: the CPU's state before each of the first instructions, on
+  the console that the header chooses, or on that of `MODEL=dmg` or `MODEL=cgb`
+- `bundle exec rake test_roms:run ROM='<path>'`: runs a test ROM until it says whether it passed, on the DMG or, with
+  `MODEL=cgb`, on the Color; the path starts from `spec/fixtures/test_roms/`
 - `bundle exec rake test_roms:compare ROM='<path>'`: compares the screen of a test ROM with the picture of its suite,
   and leaves both in `tmp/pictures/`; same start of the path
 - `RUBYOPT=--yjit bundle exec rake test_roms:report`: runs the ROMs about timing, interrupts and the picture, and writes

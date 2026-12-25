@@ -24,9 +24,9 @@ RSpec.describe TestRoms::GambatteRun do
 
     context 'when it is asked for that of the Color' do
       it 'is the one after its name', :aggregate_failures do
-        expect(described_class.answer_in('late_1_dmg08_outaudio0_cgb04c_outaudio1.gbc', console: 'cgb')).to eq('audio1')
-        expect(described_class.answer_in('late_1_dmg08_cgb04c_outF2.gbc', console: 'cgb')).to eq('f2')
-        expect(described_class.answer_in('late_1_dmg08_out3.gbc', console: 'cgb')).to be_nil
+        expect(described_class.answer_in('a_dmg08_outaudio0_cgb04c_outaudio1.gbc', model_name: 'cgb')).to eq('audio1')
+        expect(described_class.answer_in('late_1_dmg08_cgb04c_outF2.gbc', model_name: 'cgb')).to eq('f2')
+        expect(described_class.answer_in('late_1_dmg08_out3.gbc', model_name: 'cgb')).to be_nil
       end
     end
   end
@@ -75,7 +75,7 @@ RSpec.describe TestRoms::GambatteRun do
     end
 
     context 'when it is asked to run the Color' do
-      subject(:run) { described_class.new(path, console: 'cgb') }
+      subject(:run) { described_class.new(path, model_name: 'cgb') }
 
       let(:directory) { Dir.mktmpdir }
       let(:path) { File.join(directory, 'game_dmg08_outaudio0_cgb04c_outaudio1.gb') }

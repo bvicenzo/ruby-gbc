@@ -50,6 +50,31 @@ RSpec.describe 'rake test_roms:run', type: :task do
       end
     end
 
+    context 'when the variable MODEL has no name of a console' do
+      before do
+        File.binwrite(path, RomImage.build)
+        stub_const('ENV', { 'ROM' => path, 'MODEL' => 'gba' })
+      end
+
+      it 'fails, saying which there are' do
+        expect { task.invoke }.to fail_the_task.and output("MODEL is one of these: dmg, cgb\n").to_stderr
+      end
+    end
+
+    # The boot ROM of the Color leaves $11 in A, and the program passes only with that: XOR $11 gives 0, and then
+    # ADD A, 3 and LD B, A put there the first value of a success.
+    context 'when the Color is chosen' do
+      before do
+        program = [
+          [0xEE, 0x11], [0xC6, 3], [0x47], [0x0E, 5], [0x16, 8], [0x1E, 13], [0x26, 21], [0x2E, 34], [0x40]
+        ]
+        File.binwrite(path, RomImage.with_program(program, length: 9))
+        stub_const('ENV', { 'ROM' => path, 'MODEL' => 'cgb' })
+      end
+
+      it('runs the ROM on it') { expect { task.invoke }.to output(/The ROM passed/).to_stdout }
+    end
+
     context 'when the ROM gives no answer' do
       let(:run) { instance_double(TestRoms::RomRun, result:) }
       let(:result) { TestRoms::RomResult.new(outcome: :no_answer, details: '') }

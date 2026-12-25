@@ -15,11 +15,10 @@ RSpec.describe Ruby::Gbc::Console do
   describe '#initialize' do
     subject(:console) { described_class.new(cartridge:, model:) }
 
-    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(cgb_flag: 0x80)) }
-
     # Pan Docs has these registers in https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers; those that it
     # does not have, and JOYP, are in the decisions 6 to 8 of plans/25-cgb-model-and-banks.md.
     context 'when the model is the Color' do
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(cgb_flag: 0x80)) }
       let(:model) { Ruby::Gbc::Cgb }
 
       it 'starts as its boot ROM leaves it', :aggregate_failures do
@@ -28,6 +27,11 @@ RSpec.describe Ruby::Gbc::Console do
         expect(console.bus.read(0xFF44)).to eq(144)
         expect([0xFF00, 0xFF02, 0xFF0F, 0xFF40, 0xFF46, 0xFF4D].map { |address| console.bus.read(address) })
           .to eq([0xFF, 0x7F, 0xE1, 0x91, 0x00, 0x7E])
+      end
+
+      # Plan 25, decision 10. On the DMG the first tile of the logo is at $8010.
+      it 'has nothing in video RAM' do
+        expect(console.bus.read(0x8010)).to eq(0x00)
       end
 
       it 'has two banks of video RAM' do
@@ -50,6 +54,7 @@ RSpec.describe Ruby::Gbc::Console do
     end
 
     context 'when the model is the Color with a game of the original' do
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
       let(:model) { Ruby::Gbc::Cgb::NonCgbMode }
 
       it 'starts as its boot ROM leaves it, with no registers of the Color', :aggregate_failures do

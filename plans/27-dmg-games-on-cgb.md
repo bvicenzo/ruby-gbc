@@ -17,13 +17,16 @@ We do the same, as an option.
 
 - The choice of palettes from the licensee, the title's checksum and its fourth letter:
   [Compatibility palettes](https://gbdev.io/pandocs/Power_Up_Sequence.html). The page points to the tables themselves.
+- Plan 25 made the mode, its registers, its state after boot, and `--model cgb`. In the games of Nintendo B has the sum
+  of the title after boot, and H and L may depend on it ([CPU
+  registers](https://gbdev.io/pandocs/Power_Up_Sequence.html)): that waits here.
 - In this mode BGP, OBP0 and OBP1 index the Color's palettes, and objects follow the DMG's order.
 - The suites' pictures for this mode use one fixed set of colours
   ([notes](https://github.com/c-sp/game-boy-test-roms/blob/master/src/howto/blargg.md)).
 
 ## Scope
 
-In: the composition of Non-CGB mode, the palette choice, `--model cgb` for DMG games, `--palette` to pick another.
+In: the palette choice, what the sum of the title changes in the CPU after boot, and `--palette` to pick another.
 Out: changing palettes with the buttons during the boot animation (plan 33 may).
 
 ## Design notes
@@ -35,7 +38,7 @@ The title's checksum adds the 16 raw bytes of the ROM, not `header.title`, which
 
 ## Tasks
 
-- [ ] The mode and its registers
+- [ ] The registers B, H and L after boot, which depend on the title
 - [ ] The palette tables and the choice
 - [ ] The option, and its line in the README
 

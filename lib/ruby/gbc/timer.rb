@@ -93,7 +93,8 @@ module Ruby
       end
 
       # What the timer watches is the bit and the switch together, so turning it off, or choosing a bit that is off, may
-      # be a falling edge. This is the circuit of the DMG
+      # be a falling edge. This is the circuit of the DMG, and the Color has
+      # the same: Pan Docs says that it is another, but Gambatte's `tima` ROMs do not agree (plan 25, decision 5)
       # (https://gbdev.io/pandocs/Timer_Obscure_Behaviour.html#relation-between-timer-and-divider-register).
       def write_control(value)
         counter_value = @system_counter.value

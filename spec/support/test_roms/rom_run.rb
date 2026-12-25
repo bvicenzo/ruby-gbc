@@ -16,14 +16,14 @@ module TestRoms
 
     def self.from_file(path, **) = new(Ruby::Gbc::Cartridge::Loader.from_file(path), **)
 
-    # `console` is one of the names of `Ruby::Gbc::Models`.
+    # `model_name` is one of the names of `Ruby::Gbc::Models`.
     def initialize(
       cartridge,
       cable: SerialText.new,
       limit_in_frames: LIMIT_IN_FRAMES,
-      console: Ruby::Gbc::Models::DMG
+      model_name: Ruby::Gbc::Models::DMG
     )
-      model = Ruby::Gbc::Models.choose(cartridge.header, console)
+      model = Ruby::Gbc::Models.choose(cartridge.header, model_name)
       @console = Ruby::Gbc::Console.new(cartridge:, model:, link: cable)
       @reports = [cable, CartridgeRamText.new(@console.bus), HighRamValue.new(@console, title: cartridge.header.title)]
       @registers = RegisterValues.new(@console)

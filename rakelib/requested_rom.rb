@@ -19,6 +19,14 @@ module RequestedRom
     # Who was reading the output, such as `head`, has read enough.
   end
 
+  # The name of the console that the variable MODEL asks for, or `default`.
+  def self.model_name(default: nil)
+    name = ENV.fetch('MODEL', default)
+    return name if name.nil? || Ruby::Gbc::Models::NAMES.include?(name)
+
+    abort "MODEL is one of these: #{Ruby::Gbc::Models::NAMES.join(', ')}"
+  end
+
   def self.path_of_rom(usage, directory)
     rom = ENV.fetch('ROM', '')
     abort "Which ROM? #{usage}" if rom.empty?

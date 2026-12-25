@@ -65,7 +65,8 @@ timing of the picture (plan 26), the colours of DMG games (plan 27), speed and t
 4. **One class for the simple registers.** `Cgb::Register` keeps the bits that a program may write, and gives the
    others as 1. The two banks are registers that also tell somebody when they change.
 5. **The timer has no rule of its own on the Color.** Pan Docs and TCAGBD say that turning it off never counts there.
-   With that rule 15 ROMs of Gambatte for the CPU CGB C fail; with that of the DMG they pass, and SameBoy uses it too.
+   With that rule 14 more ROMs of Gambatte for the CPU CGB C fail; with that of the DMG they pass, and SameBoy uses it
+   too.
 6. **JOYP is `$FF` after boot**, as Mooneye's `boot_hwio-C` expects. Pan Docs has `$C7 or $CF`.
 7. **The system counter starts at `$1E9C`, and at `$2674` in Non-CGB mode.** TCAGBD 5.1 gives `$1EA0` and `$267C`. As on
    the DMG, we count from after the fetch of the first instruction; Gambatte's `div` ROMs agree with the first. In the
@@ -78,6 +79,11 @@ timing of the picture (plan 26), the colours of DMG games (plan 27), speed and t
    in ways that no document describes, and that wait for plan 28, with the DMA at both speeds.
 10. **Video RAM starts empty.** The boot ROM of the Color leaves tiles of its logo there. No program that we know counts
     on them, and plan 33 can use a real boot ROM.
+
+11. **RP reads `$3E` with nothing at the other end**, as Pan Docs says. SameBoy reads `$2E` in the revision E. No test
+    ROM that we have judges it.
+12. **SYS reads `$FF`**, as an address with no register does. Only the boot ROM can use it, and Pan Docs does not say
+    what it reads later.
 
 ## What was done
 

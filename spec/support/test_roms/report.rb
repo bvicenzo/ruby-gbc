@@ -22,9 +22,9 @@ module TestRoms
 
     COLOR = Ruby::Gbc::Models::CGB
     COLOR_ANSWERS = ->(path) {
-      RomRun.from_file(path, limit_in_frames: LIMIT_IN_FRAMES, console: COLOR).result.passed?
+      RomRun.from_file(path, limit_in_frames: LIMIT_IN_FRAMES, model_name: COLOR).result.passed?
     }
-    COLOR_GAMBATTE = ->(path) { GambatteRun.new(path, console: COLOR).passed? }
+    COLOR_GAMBATTE = ->(path) { GambatteRun.new(path, model_name: COLOR).passed? }
 
     # Only the ROMs whose names or pictures say that they are for the DMG.
     WITH_DMG_ANSWER = ->(path) { !GambatteRun.answer_in(path).nil? }
@@ -33,7 +33,7 @@ module TestRoms
     # What the names of the ROMs that change the speed of the Color have. They wait for plan 28.
     CHANGE_OF_SPEED = /_ds_|speedchange|lcdoffset/
     WITH_COLOR_ANSWER = ->(path) {
-      !GambatteRun.answer_in(path, console: COLOR).nil? && !File.basename(path).match?(CHANGE_OF_SPEED)
+      !GambatteRun.answer_in(path, model_name: COLOR).nil? && !File.basename(path).match?(CHANGE_OF_SPEED)
     }
 
     MOONEYE = 'mooneye-test-suite/acceptance'
