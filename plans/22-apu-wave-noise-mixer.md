@@ -1,6 +1,6 @@
 # 22 — APU: wave, noise and mixer
 
-**Status:** pending
+**Status:** in progress (base BASE)
 **Depends on:** [19](19-frame-benchmark.md), [21](21-apu-pulses.md)
 **Loop:** plan loop, correctness loop
 
@@ -21,30 +21,43 @@ factor for the DMG, wave RAM read while playing, and the corruption caused by a 
 
 ## Scope
 
-In: `Apu::Wave`, `Apu::Noise`, `Apu::Converter`, `Apu::Mixer`, the filter.
-Out: the CGB's differences (plan 31).
+In: `Apu::Channel` and `Apu::ChannelWithEnvelope`, with what the channels share; `Apu::Wave`, `Apu::Noise`,
+`Apu::HighPassFilter`, the digest of the samples.
+Out: the CGB's differences (plan 31), the sound card (plan 23).
 
 ## Design notes
 
-- The noise at its shortest periods changes too often for runs of its own; it advances many steps per run from a table,
-  as ruby-nes does ([inherited findings](../docs/inherited-findings.md)).
 - The filter runs per output sample, with its factor raised to the length of a sample once.
 
 ## Tasks
 
 - [ ] The wave channel, its RAM and the DMG's oddities
 - [ ] The noise channel
-- [ ] Converters, mixer and filter
+- [ ] The filter, and the level of the mixer
+- [ ] The digest of the samples, in the headless frontend, the command line and the frame benchmark
 
 ## Acceptance criteria
 
 - [ ] `dmg_sound.gb` passes, all 12 parts.
 - [ ] Mooneye's `boot_hwio-dmgABCmgb` and `bits/unused_hwio-GS` pass, now that every register exists.
+- [ ] The ROMs of Gambatte's `sound` folder about the third and the fourth channels pass.
 - [ ] Digests of samples are part of the frame benchmark.
 
-## Open decisions
+## Decisions
 
-None.
+1. **There is no class for the converters.** Plan 21 already has them in `Apu::Mixer`: a formula and a constant.
+2. **The samples have half the level of plan 21.** The filter moves the wave up or down around the middle, and in the
+   worst case that doubles its highest number, which has to fit in 16 bits. SameBoy gives each channel the same share.
+3. **The filter works on the samples, with floating-point numbers**, as in the code of
+   [Audio details](https://gbdev.io/pandocs/Audio_details.html#obscure-behavior). When no converter has power the output
+   is 0 at once, and the filter stays as it was.
+4. **The noise starts its period with the note, or with a write to its period.** In SameBoy the clock of the noise goes
+   on between notes, so the first step comes at another time, and the DMG has odd cases of some dots. No test ROM that
+   we have judges it, and nobody hears it. It goes to the known gaps.
+5. **The noise takes its steps one by one.** A table for the shortest periods, as in ruby-nes
+   ([inherited findings](../docs/inherited-findings.md)), only comes if a measurement asks for it, in plan 24.
+6. **The driver hands the samples of each frame to the frontend.** The headless one makes a digest of them, and plan 23
+   plays them.
 
 ## References
 
