@@ -36,22 +36,42 @@ RSpec.describe TestRoms::RomFamily do
     end
   end
 
+  # JR -2 makes no sound and draws no digits.
   describe '#wrong_answers' do
-    subject(:family) { described_class.new('nothing_*.gb', directory:) }
+    context 'when nobody says the console' do
+      subject(:family) { described_class.new('nothing_*.gb', directory:) }
 
-    let(:directory) { Dir.mktmpdir }
+      let(:directory) { Dir.mktmpdir }
 
-    # JR -2: no digits and no sound.
-    before do
-      %w[nothing_1_dmg08_outaudio0 nothing_2_dmg08_outaudio1].each do |name|
-        File.binwrite(File.join(directory, "#{name}.gb"), RomImage.with_program([[0x18, 0xFE]], length: 1))
+      before do
+        %w[nothing_1_dmg08_outaudio0 nothing_2_dmg08_outaudio1].each do |name|
+          File.binwrite(File.join(directory, "#{name}.gb"), RomImage.with_program([[0x18, 0xFE]], length: 1))
+        end
+      end
+
+      after { FileUtils.remove_entry(directory) }
+
+      it 'has the ROMs whose DMG does not show what their names say, and what it shows' do
+        expect(family.wrong_answers).to eq('nothing_2_dmg08_outaudio1' => 'audio0')
       end
     end
 
-    after { FileUtils.remove_entry(directory) }
+    context 'when the console is the Color' do
+      subject(:family) { described_class.new('nothing_*.gb', directory:, console: 'cgb') }
 
-    it 'has the ROMs that do not show what their names say, and what they show' do
-      expect(family.wrong_answers).to eq('nothing_2_dmg08_outaudio1' => 'audio0')
+      let(:directory) { Dir.mktmpdir }
+
+      before do
+        %w[nothing_1_dmg08_outaudio1_cgb04c_outaudio0 nothing_2_dmg08_outaudio0_cgb04c_outaudio1].each do |name|
+          File.binwrite(File.join(directory, "#{name}.gb"), RomImage.with_program([[0x18, 0xFE]], length: 1))
+        end
+      end
+
+      after { FileUtils.remove_entry(directory) }
+
+      it 'has the ROMs whose Color does not' do
+        expect(family.wrong_answers).to eq('nothing_2_dmg08_outaudio0_cgb04c_outaudio1' => 'audio0')
+      end
     end
   end
 

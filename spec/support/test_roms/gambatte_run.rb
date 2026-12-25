@@ -1,20 +1,28 @@
 # frozen_string_literal: true
 
 module TestRoms
-  # Runs a ROM of Gambatte, and says whether the DMG shows what the name of its file has: digits on the screen, or
-  # whether there is any sound. In `late_1_dmg08_out3_cgb04c_outaudio1`, the DMG draws a 3, and the Color sounds.
+  # Runs a ROM of Gambatte, and says whether a console shows what the name of its file has: digits on the screen, or
+  # whether there is any sound. In `late_1_dmg08_out3_cgb04c_outaudio1`, the DMG draws a 3, and the Color sounds. A
+  # console has one of the names of `Ruby::Gbc::Models`, and is the DMG if nobody says.
   class GambatteRun
     # Gambatte looks at the screen, and listens, after these (`game-boy-test-roms-howto.md` in its folder).
     FRAMES = 15
-    # What follows `out` in the first answer that is for the DMG. `xout` is something that a console should not do.
-    DMG_ANSWER = /dmg08(?!_x)[^.]*?_out(?<answer>audio[01]|\h+)/
+    # What follows `out` in the first answer that is for the console: the DMG-CPU 08, or the CPU CGB 04, revision C.
+    # `xout` is something that a console should not do.
+    ANSWERS = {
+      Ruby::Gbc::Models::DMG => /dmg08(?!_x)[^.]*?_out(?<answer>audio[01]|\h+)/,
+      Ruby::Gbc::Models::CGB => /cgb04c(?!_x)[^.]*?_out(?<answer>audio[01]|\h+)/
+    }.freeze
 
-    # The answer in a name, or nil when there is none for the DMG.
-    def self.answer_in(path) = File.basename(path)[DMG_ANSWER, :answer]&.downcase
+    # The answer in a name, or nil when there is none for the console.
+    def self.answer_in(path, console: Ruby::Gbc::Models::DMG)
+      File.basename(path)[ANSWERS.fetch(console), :answer]&.downcase
+    end
 
-    def initialize(path)
+    def initialize(path, console: Ruby::Gbc::Models::DMG)
       @path = path
-      @expected = self.class.answer_in(path)
+      @console_name = console
+      @expected = self.class.answer_in(path, console:)
     end
 
     def passed? = shown == @expected
@@ -31,9 +39,13 @@ module TestRoms
     def sound = console.samples.each_slice(2).uniq.one? ? 'audio0' : 'audio1'
 
     def console
-      @console ||= Ruby::Gbc::Console
-        .new(cartridge: Ruby::Gbc::Cartridge::Loader.from_file(@path))
-        .tap { |console| FRAMES.times { console.run_frame } }
+      @console ||= build_console.tap { |console| FRAMES.times { console.run_frame } }
+    end
+
+    def build_console
+      cartridge = Ruby::Gbc::Cartridge::Loader.from_file(@path)
+
+      Ruby::Gbc::Console.new(cartridge:, model: Ruby::Gbc::Models.choose(cartridge.header, @console_name))
     end
   end
 end

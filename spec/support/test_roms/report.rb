@@ -20,22 +20,34 @@ module TestRoms
     PICTURE = ->(path) { PictureComparison.of(path).difference.nil? }
     GAMBATTE = ->(path) { GambatteRun.new(path).passed? }
 
+    COLOR = Ruby::Gbc::Models::CGB
+    COLOR_ANSWERS = ->(path) {
+      RomRun.from_file(path, limit_in_frames: LIMIT_IN_FRAMES, console: COLOR).result.passed?
+    }
+    COLOR_GAMBATTE = ->(path) { GambatteRun.new(path, console: COLOR).passed? }
+
     # Only the ROMs whose names or pictures say that they are for the DMG.
     WITH_DMG_ANSWER = ->(path) { !GambatteRun.answer_in(path).nil? }
     WITH_DMG_PICTURE = ->(path) { Dir.glob("#{path.delete_suffix(File.extname(path)).tr('-', '?')}{-,_}dmg*.png").any? }
 
+    # What the names of the ROMs that change the speed of the Color have. They wait for plan 28.
+    CHANGE_OF_SPEED = /_ds_|speedchange|lcdoffset/
+    WITH_COLOR_ANSWER = ->(path) {
+      !GambatteRun.answer_in(path, console: COLOR).nil? && !File.basename(path).match?(CHANGE_OF_SPEED)
+    }
+
     MOONEYE = 'mooneye-test-suite/acceptance'
 
     # Those of Gambatte, whose names start alike and which are judged alike.
-    def self.gambatte(title, folders)
-      Group.new(
-        title: "Gambatte, #{title}",
-        patterns: ["gambatte/{#{folders}}/**/*.gb{,c}"],
-        judge: GAMBATTE,
-        filter: WITH_DMG_ANSWER
-      )
+    def self.gambatte(title, folders, judge: GAMBATTE, filter: WITH_DMG_ANSWER)
+      Group.new(title: "Gambatte, #{title}", patterns: ["gambatte/{#{folders}}/**/*.gb{,c}"], judge:, filter:)
     end
     private_class_method :gambatte
+
+    def self.color_gambatte(title, folders)
+      gambatte("#{title}, on the Color", folders, judge: COLOR_GAMBATTE, filter: WITH_COLOR_ANSWER)
+    end
+    private_class_method :color_gambatte
 
     # In the names of the older Mooneye, `C` is the Color, and `GS` the DMG and the Super Game Boy.
     GROUPS = [
@@ -86,7 +98,26 @@ module TestRoms
       gambatte('`halt` and `irq_precedence`', 'halt,irq_precedence'),
       gambatte('STAT, LY and mode 3', 'enable_display,ly*,lcdirq_precedence,m0*,m1,m2*,miscmstatirq,vram*'),
       gambatte('`sound`', 'sound'),
-      Group.new(title: 'Blargg, `dmg_sound`', patterns: ['blargg/dmg_sound/rom_singles/*.gb'], judge: SLOW_ANSWERS)
+      Group.new(title: 'Blargg, `dmg_sound`', patterns: ['blargg/dmg_sound/rom_singles/*.gb'], judge: SLOW_ANSWERS),
+      # Not those for the first Color, `cgb0`, and for the Game Boy Advance, `A`.
+      Group.new(
+        title: 'Mooneye, `misc`, on the Color',
+        patterns: ['mooneye-test-suite/misc/**/{*C,*-cgb,*-cgbABCDE}.gb'],
+        judge: COLOR_ANSWERS
+      ),
+      Group.new(
+        title: 'The older Mooneye, `acceptance/gpu`, on the Color',
+        patterns: ['mooneye-test-suite-wilbertpol/acceptance/gpu/*C.gb'],
+        judge: COLOR_ANSWERS
+      ),
+      color_gambatte('`display_startstate`', 'display_startstate'),
+      color_gambatte('`tima`, `div` and `serial`', 'tima,div,serial'),
+      color_gambatte('`window`', 'window'),
+      color_gambatte('`sprites`', 'sprites'),
+      color_gambatte('`oamdma` and `oam_access`', 'oamdma,oam_access'),
+      color_gambatte('`halt` and `irq_precedence`', 'halt,irq_precedence'),
+      color_gambatte('STAT, LY and mode 3', 'enable_display,ly*,lcdirq_precedence,m0*,m1,m2*,miscmstatirq,vram*'),
+      color_gambatte('`sound`', 'sound')
     ].freeze
 
     HEADER = "| ROMs | Pass | Fail | Not run | Those that fail |\n|---|---:|---:|---:|---|\n"

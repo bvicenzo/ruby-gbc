@@ -21,6 +21,14 @@ RSpec.describe TestRoms::GambatteRun do
         expect(described_class.answer_in('late_1_dmg08_outaudio0_cgb04c_outaudio1.gbc')).to eq('audio0')
       end
     end
+
+    context 'when it is asked for that of the Color' do
+      it 'is the one after its name', :aggregate_failures do
+        expect(described_class.answer_in('late_1_dmg08_outaudio0_cgb04c_outaudio1.gbc', console: 'cgb')).to eq('audio1')
+        expect(described_class.answer_in('late_1_dmg08_cgb04c_outF2.gbc', console: 'cgb')).to eq('f2')
+        expect(described_class.answer_in('late_1_dmg08_out3.gbc', console: 'cgb')).to be_nil
+      end
+    end
   end
 
   describe '#passed?' do
@@ -64,6 +72,25 @@ RSpec.describe TestRoms::GambatteRun do
 
         it { expect(run).to be_passed }
       end
+    end
+
+    context 'when it is asked to run the Color' do
+      subject(:run) { described_class.new(path, console: 'cgb') }
+
+      let(:directory) { Dir.mktmpdir }
+      let(:path) { File.join(directory, 'game_dmg08_outaudio0_cgb04c_outaudio1.gb') }
+
+      # LD A, $EF; LDH ($72), A; LDH A, ($72); INC A; LDH ($17), A; LD A, $87; LDH ($19), A; JR -2. Only the Color has the
+      # register $FF72. On the DMG it reads $FF, and the volume is 0.
+      before do
+        volume = [[0x3E, 0xEF], [0xE0, 0x72], [0xF0, 0x72], [0x3C], [0xE0, 0x17]]
+        trigger = [[0x3E, 0x87], [0xE0, 0x19], [0x18, 0xFE]]
+        File.binwrite(path, RomImage.with_program(volume + trigger))
+      end
+
+      after { FileUtils.remove_entry(directory) }
+
+      it { expect(run).to be_passed }
     end
 
     # JR -2, with the note of the boot ROM already faded.

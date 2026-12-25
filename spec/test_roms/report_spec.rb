@@ -91,6 +91,18 @@ RSpec.describe TestRoms::Report do
       end
     end
 
+    context(
+      'when a ROM for the Color says its answer',
+      test_rom: %w[mooneye-test-suite/misc/boot_regs-cgb.gb mooneye-test-suite/acceptance/boot_regs-dmgABC.gb]
+    ) do
+      it 'runs it on that', :aggregate_failures do
+        expect(described_class::COLOR_ANSWERS.call(test_rom_path('mooneye-test-suite/misc/boot_regs-cgb.gb')))
+          .to be(true)
+        expect(described_class::COLOR_ANSWERS.call(test_rom_path('mooneye-test-suite/acceptance/boot_regs-dmgABC.gb')))
+          .to be(false)
+      end
+    end
+
     context 'when a ROM draws a picture', test_rom: %w[dmg-acid2/dmg-acid2.gb bully/bully.gb] do
       it 'is true if it is that of the suite, and false if not', :aggregate_failures do
         expect(described_class::PICTURE.call(test_rom_path('dmg-acid2/dmg-acid2.gb'))).to be(true)
@@ -109,12 +121,29 @@ RSpec.describe TestRoms::Report do
       it('is true if it passed') { expect(described_class::GAMBATTE.call(path)).to be(true) }
     end
 
+    context 'when a ROM of Gambatte has the answer of the Color in its name' do
+      let(:path) { 'late_1_dmg08_cgb04c_out3.gbc' }
+
+      before do
+        allow(TestRoms::GambatteRun)
+          .to receive(:new).with(path, console: 'cgb').and_return(instance_double(TestRoms::GambatteRun, passed?: true))
+      end
+
+      it('is true if it passed') { expect(described_class::COLOR_GAMBATTE.call(path)).to be(true) }
+    end
+
     context 'when the name of a ROM has the answer of a console' do
       it 'takes only those with one for the DMG', :aggregate_failures do
         expect(described_class::WITH_DMG_ANSWER.call('a/late_1_dmg08_cgb04c_out3.gbc')).to be(true)
         expect(described_class::WITH_DMG_ANSWER.call('a/late_1_dmg08_out3_cgb04c_out0.gbc')).to be(true)
         expect(described_class::WITH_DMG_ANSWER.call('a/late_1_cgb04c_out3.gbc')).to be(false)
         expect(described_class::WITH_DMG_ANSWER.call('a/late_1.gbc')).to be(false)
+      end
+
+      it 'takes only those with one for the Color, and at its normal speed', :aggregate_failures do
+        expect(described_class::WITH_COLOR_ANSWER.call('a/late_1_dmg08_cgb04c_out3.gbc')).to be(true)
+        expect(described_class::WITH_COLOR_ANSWER.call('a/late_1_dmg08_out3.gbc')).to be(false)
+        expect(described_class::WITH_COLOR_ANSWER.call('a/late_ds_1_cgb04c_out3.gbc')).to be(false)
       end
     end
 
