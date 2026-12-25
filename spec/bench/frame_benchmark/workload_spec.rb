@@ -28,7 +28,8 @@ RSpec.describe FrameBenchmark::Workload do
         it 'raises UnknownWorkload, with the names that there are' do
           expect { described_class.chosen('fairylake,tetris') }.to raise_error(
             FrameBenchmark::UnknownWorkload,
-            'there is no workload "tetris"; there are fairylake, pokemon-red, king-of-fighters-95, king-of-fighters-96'
+            'there is no workload "tetris"; there are fairylake, pokemon-red, king-of-fighters-95, ' \
+            'king-of-fighters-96, pokemon-crystal, cpu-instructions'
           )
         end
       end
@@ -48,6 +49,39 @@ RSpec.describe FrameBenchmark::Workload do
         it 'has them, in the order of the names' do
           expect(described_class.chosen('pokemon-red,fairylake').map(&:name)).to eq(%w[pokemon-red fairylake])
         end
+      end
+    end
+  end
+
+  describe '#play' do
+    subject(:workload) { described_class.new(name: 'a-game', rom: 'a.gb', warm_up_frames: 1, measured_frames: 1) }
+
+    let(:frontend) { instance_double(FrameBenchmark::TimedFrontend) }
+    let(:driver) { instance_double(Ruby::Gbc::Frontends::Driver, run: nil) }
+
+    before do
+      allow(Ruby::Gbc::Cartridge::Loader).to receive(:from_file).with('a.gb').and_return(cartridge)
+      allow(Ruby::Gbc::Console).to receive(:new).and_call_original
+      allow(Ruby::Gbc::Frontends::Driver).to receive(:new).and_return(driver)
+    end
+
+    context 'when the game does not know the Color' do
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(cgb_flag: 0x00)) }
+
+      it 'plays it on the DMG' do
+        workload.play(frontend, 'yjit')
+
+        expect(Ruby::Gbc::Console).to have_received(:new).with(cartridge:, model: Ruby::Gbc::Dmg)
+      end
+    end
+
+    context 'when the game is made for the Color' do
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(cgb_flag: 0xC0)) }
+
+      it 'plays it there' do
+        workload.play(frontend, 'yjit')
+
+        expect(Ruby::Gbc::Console).to have_received(:new).with(cartridge:, model: Ruby::Gbc::Cgb)
       end
     end
   end

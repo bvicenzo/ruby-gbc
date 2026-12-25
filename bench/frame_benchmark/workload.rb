@@ -22,7 +22,16 @@ module FrameBenchmark
       { name: 'pokemon-red', rom: 'roms/pokemon-red.gb', warm_up_frames: 3720, measured_frames: 1200 },
       # The first fight.
       { name: 'king-of-fighters-95', rom: 'roms/king-of-fighters-95.gb', warm_up_frames: 1200, measured_frames: 1200 },
-      { name: 'king-of-fighters-96', rom: 'roms/king-of-fighters-96.gb', warm_up_frames: 1200, measured_frames: 1200 }
+      { name: 'king-of-fighters-96', rom: 'roms/king-of-fighters-96.gb', warm_up_frames: 1200, measured_frames: 1200 },
+      # A walk around the first town, on the Color.
+      { name: 'pokemon-crystal', rom: 'roms/pokemon-crystal.gbc', warm_up_frames: 7740, measured_frames: 1200 },
+      # Blargg's test of the CPU, which doubles the speed of the Color and never rests. No game that we have does either.
+      {
+        name: 'cpu-instructions',
+        rom: 'spec/fixtures/test_roms/blargg/cpu_instrs/cpu_instrs.gb',
+        warm_up_frames: 300,
+        measured_frames: 1000
+      }
     ].map { |workload| new(**workload, rom: File.join(Revision::REPOSITORY, workload[:rom])) }.freeze
 
     # Those of a list of names with commas between them; or, with no list, those whose ROM is here.
@@ -49,9 +58,11 @@ module FrameBenchmark
 
     def frames = warm_up_frames + measured_frames
 
-    # Plays it on a new console until the frontend closes. The emulator must be loaded.
+    # Plays it until the frontend closes, on a new console, the one that the game was made for. The emulator must be
+    # loaded.
     def play(frontend, configuration)
-      console = Ruby::Gbc::Console.new(cartridge: Ruby::Gbc::Cartridge::Loader.from_file(rom))
+      cartridge = Ruby::Gbc::Cartridge::Loader.from_file(rom)
+      console = Ruby::Gbc::Console.new(cartridge:, model: Ruby::Gbc::Models.choose(cartridge.header))
 
       Ruby::Gbc::Frontends::Driver.new(console:, frontend:, jit: LateJit.new(configuration:)).run
     end

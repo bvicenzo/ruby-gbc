@@ -121,7 +121,7 @@ RSpec.describe 'rake bench', type: :task do
 
         it 'measures every workload with the three configurations, once', :aggregate_failures do
           expect { task.invoke }.to output(/rounds: 1$.*fairylake \| interpreter \| 100.0 .*96 \| zjit \|/m).to_stdout
-          expect(process).to have_received(:measure).exactly(12).times
+          expect(process).to have_received(:measure).exactly(18).times
         end
       end
 
