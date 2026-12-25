@@ -5,8 +5,9 @@
 # of plans/10-ppu-registers-and-timing.md.
 RSpec.describe Ruby::Gbc::Ppu do
   describe '#read' do
-    subject(:ppu) { described_class.new(clock:, interrupts:, picture: Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3])) }
+    subject(:ppu) { described_class.new(clock:, interrupts:, picture:) }
 
+    let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
     let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: (2 * 456) + 100) }
     let(:interrupts) { Ruby::Gbc::InterruptController.new }
 
@@ -55,8 +56,9 @@ RSpec.describe Ruby::Gbc::Ppu do
   end
 
   describe '#write' do
-    subject(:ppu) { described_class.new(clock:, interrupts:, picture: Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3])) }
+    subject(:ppu) { described_class.new(clock:, interrupts:, picture:) }
 
+    let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
     let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 1000) }
     let(:interrupts) { Ruby::Gbc::InterruptController.new }
 
@@ -133,8 +135,9 @@ RSpec.describe Ruby::Gbc::Ppu do
   end
 
   describe '#catch_up' do
-    subject(:ppu) { described_class.new(clock:, interrupts:, picture: Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3])) }
+    subject(:ppu) { described_class.new(clock:, interrupts:, picture:) }
 
+    let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
     let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 0) }
     let(:interrupts) { Ruby::Gbc::InterruptController.new }
 
@@ -198,8 +201,9 @@ RSpec.describe Ruby::Gbc::Ppu do
   # A frame ends when VBlank starts, 2 dots after the line 144 does. The background is all of the tile 0, which here
   # goes from the colour number 0 to the 3.
   describe '#frame_buffer' do
-    subject!(:ppu) { described_class.new(clock:, interrupts:, state:, picture: Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3])) }
+    subject!(:ppu) { described_class.new(clock:, interrupts:, picture:, state:) }
 
+    let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
     let(:state) { described_class::State.new(position:, registers:) }
     let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 0) }
     let(:interrupts) { Ruby::Gbc::InterruptController.new }

@@ -602,6 +602,18 @@ RSpec.describe Ruby::Gbc::CommandLine do
         end
       end
 
+      context 'but the game has colours of its own' do
+        let(:palette) { 'left' }
+        let(:model) { 'cgb' }
+
+        before { File.binwrite('game.gb', RomImage.build(cgb_flag: 0x80)) }
+
+        it 'fails, and says which games have palettes to choose' do
+          expect { command_line.call }.to change(errors, :string)
+            .to("ruby-gbc: only a game of the original has palettes to choose, and only with --model cgb\n")
+        end
+      end
+
       context 'and the console is the Color' do
         let(:palette) { 'left' }
         let(:model) { 'cgb' }

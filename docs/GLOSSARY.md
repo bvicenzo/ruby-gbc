@@ -21,9 +21,9 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | CGB Mode, Non-CGB Mode | the Color with its extras on, or behaving like the original for a game that does not declare support | [CGB Registers](https://gbdev.io/pandocs/CGB_Registers.html) |
 | Channel | one of the four instruments of the sound; also one of the three parts of a colour: red, green or blue | [Audio](https://gbdev.io/pandocs/Audio.html) |
 | Colour correction | changing the colours of a game so that a monitor shows them as the screen of the Color would | [Palettes](https://gbdev.io/pandocs/Palettes.html#rgb-translation-by-cgbs) |
+| Compatibility palettes | the colours that the boot ROM of the Color gives to a game of the original, chosen by its title or by the buttons held when the console is turned on | [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html#compatibility-palettes) |
 | Conflict, of the OAM DMA | an access of the CPU to the wires that the DMA is using; it never gets to the memory | [OAM DMA](https://gbdev.io/pandocs/OAM_DMA_Transfer.html#oam-dma-bus-conflicts) |
 | Contact bounce | the metal of a button that touches and lets go some times when it is pressed; we do not imitate it | [Joypad Input](https://gbdev.io/pandocs/Joypad_Input.html) |
-| Compatibility palettes | the colours that the boot ROM of the Color gives to a game of the original, chosen by its title or by the buttons held when the console is turned on | [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html#compatibility-palettes) |
 | CRAM | the CGB's palette memory | [Palettes](https://gbdev.io/pandocs/Palettes.html#lcd-color-palettes-cgb-only) |
 | DAA | decimal adjust accumulator: the instruction that corrects a sum or a difference of two BCD numbers, so that the result is BCD too | [RGBDS gbz80(7)](https://rgbds.gbdev.io/docs/gbz80.7) |
 | DAC | digital-to-analogue converter; each sound channel has one, and switching it off switches the channel off | [DACs](https://gbdev.io/pandocs/Audio_details.html#dacs) |

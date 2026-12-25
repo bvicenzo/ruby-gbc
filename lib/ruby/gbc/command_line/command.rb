@@ -15,10 +15,11 @@ module Ruby
           "#{Models::DMG}, the original Game Boy, or #{Models::CGB}, the Color;",
           'the one that the game was made for if nobody says'
         ].freeze
+        PALETTE_NAMES = Cgb::CompatibilityPalettes.names
         PALETTE_HELP = [
           'the colours of a game of the original on the Color: which',
           'buttons to hold when the console is turned on.',
-          *Cgb::CompatibilityPalettes.names.each_slice(6).map { |names| "  #{names.join(', ')}" },
+          *PALETTE_NAMES.each_slice(6).map { |names| "  #{names.join(', ')}" },
           'If nobody says, those of the console for that game'
         ].freeze
         JIT_HELP = [
@@ -62,7 +63,7 @@ module Ruby
 
         def define_common_options(options)
           options.on('--model MODEL', Models::NAMES, *MODEL_HELP) { |name| @model_name = name }
-          options.on('--palette BUTTONS', Cgb::CompatibilityPalettes.names, *PALETTE_HELP) { |name| @palette_name = name }
+          options.on('--palette BUTTONS', PALETTE_NAMES, *PALETTE_HELP) { |name| @palette_name = name }
           options.on('--jit JIT', Frontends::Jit::NAMES, *JIT_HELP) { |name| @jit_name = name }
           options.on('-h', '--help', 'show this help') { @answer = options.help }
           options.on('-v', '--version', 'show the version') { @answer = VERSION_TEXT }

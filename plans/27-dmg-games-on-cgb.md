@@ -61,16 +61,17 @@ The title's checksum adds the 16 raw bytes of the ROM, not `header.title`, which
 2. **`--palette` takes the name of the buttons** that who plays holds on the real console while the logo is on the
    screen: `up`, `up+a`, `up+b`, and so on, 12 in all. It is an error on any other console than the Color with a game of
    the original, because there it would do nothing.
-3. **The palettes come from the open boot ROM of SameBoy** (Expat licence, credited in the file), turned into Ruby by a
-   script and not by hand. Four of its sets start in the middle of a palette, to save room in the ROM. Here those are
+3. **The palettes come from the open boot ROM of SameBoy** (Expat licence, credited in the file), turned into Ruby by a script and not by hand, and compared again by another. Four of its sets start in the middle of a palette, to save room in the ROM. Here those are
    three more rows of the table.
 4. **A model builds its own picture** (`picture`), as it builds its renderer (decision 42 of the architecture).
    `Console` takes `colours`, and only the model knows what they are: four shades on the DMG, a `CompatibilityPalettes`
    in Non-CGB mode, nothing in CGB mode. `Ppu::Picture` gets one list of shades for the background and one for each
    palette of the objects, so the code of each dot stays as it was.
 5. **BGPI and OBPI can be written in Non-CGB mode, and BGPD and OBPD do nothing**, as in SameBoy. Pan Docs says that the
-   indexes always read `$FF`, but Mooneye's `boot_hwio-C`, verified on the console, reads `$C8` and `$D0`. For the
-   colours SameBoy cites a real game, Game & Watch Gallery 2, that writes there and keeps its palette.
+   indexes always read `$FF`, but Mooneye's `boot_hwio-C`, verified on the console, reads `$C8` and `$D0`. On the colours
+   the sources still disagree: Pan Docs says that BGPD works as always, but for the index, which does not move on.
+   SameBoy ignores the writes, because of what a damaged ROM of Game & Watch Gallery 2 does on a real Color, and says
+   itself that a test ROM is missing. We follow SameBoy, and it is a known gap.
 6. **The logo stays in the tile map only for the titles with the sums `$43` and `$58`**, of Nintendo, as Pan Docs says.
    The tiles are there for every game: Mealybug's pictures show one of them. Plan 26 (decision 8) had left both.
 7. **Two pictures of the first list of criteria cannot match here.** `cpu_instrs` doubles the speed of the Color, so it
@@ -88,7 +89,12 @@ The title's checksum adds the 16 raw bytes of the ROM, not `header.title`, which
 
 1. Run `bundle exec exe/ruby-gbc roms/<Pokémon Red> --model cgb`. Expected: the game in colour.
 2. Run it without the option. Expected: greys, as before.
+3. Run it with `--model cgb --palette left`. Expected: blues, with red and green objects.
+4. Run it with `--palette left` alone. Expected: an error that says to use `--model cgb`.
 
 ## Jargon
 
 - **Non-CGB mode**: the Color behaving like the original.
+- **Compatibility palettes**: the colours that the Color gives to a game that has none.
+- **Checksum of the title**: the sum of its 16 bytes, by which the Color knows a game.
+- **Licensee**: who published the game, a code in the header. Only the games of Nintendo get colours of their own.

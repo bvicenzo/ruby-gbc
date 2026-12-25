@@ -68,7 +68,7 @@ RSpec.describe Ruby::Gbc::Cgb::CompatibilityPalettes do
         end
       end
 
-      # MARIOLAND2 and SUPER MARIOLAND are not alike: the ROM takes the objects of the second from between two rows.
+      # The ROM takes the objects of this game from the middle of a row.
       context 'and its palettes are between two rows of the table' do
         let(:image) { RomImage.build(title: 'SUPER MARIOLAND', replaced_bytes: { 0x014B => 0x01 }) }
 
@@ -88,10 +88,21 @@ RSpec.describe Ruby::Gbc::Cgb::CompatibilityPalettes do
       )
     end
 
-    it 'has different ones for each of the 12 choices' do
-      choices = described_class.names.map { |name| described_class.named(name) }
-
-      expect(choices.uniq.size).to eq(12)
+    it 'has the background of each of the 12 choices' do
+      expect(described_class.names.to_h { |name| [name, described_class.named(name).background] }).to eq(
+        'right' => [0x7FFF, 0x03EA, 0x011F, 0x0000],
+        'right+a' => [0x7FFF, 0x1BEF, 0x6180, 0x0000],
+        'right+b' => [0x0000, 0x4200, 0x037F, 0x7FFF],
+        'left' => [0x7FFF, 0x7E8C, 0x7C00, 0x0000],
+        'left+a' => [0x7FFF, 0x6E31, 0x454A, 0x0000],
+        'left+b' => [0x7FFF, 0x5294, 0x294A, 0x0000],
+        'up' => [0x7FFF, 0x32BF, 0x00D0, 0x0000],
+        'up+a' => [0x7FFF, 0x421F, 0x1CF2, 0x0000],
+        'up+b' => [0x639F, 0x4279, 0x15B0, 0x04CB],
+        'down' => [0x53FF, 0x4A5F, 0x7E52, 0x0000],
+        'down+a' => [0x7FFF, 0x03FF, 0x001F, 0x0000],
+        'down+b' => [0x7FFF, 0x03FF, 0x012F, 0x0000]
+      )
     end
   end
 end

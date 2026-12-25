@@ -121,11 +121,18 @@ RSpec.describe Ruby::Gbc::Cgb::NonCgbMode do
           .new(first_objects: [1, 2, 3, 4], second_objects: [5, 6, 7, 8], background: [9, 10, 11, 12])
       end
 
-      it 'has those, and is white when the screen is off', :aggregate_failures do
+      it 'has those', :aggregate_failures do
         picture = described_class.picture(header, palettes)
 
         expect(picture.background_colours).to eq([9, 10, 11, 12])
         expect(picture.object_colours).to eq([1, 2, 3, 4, 5, 6, 7, 8])
+      end
+
+      # GB_display_vblank in https://github.com/LIJI32/SameBoy/blob/master/Core/display.c
+      it 'is white when the screen is off, whatever they are' do
+        picture = described_class.picture(header, palettes)
+        picture.complete_blank
+
         expect(picture.frame_buffer).to all(eq(0x7FFF))
       end
     end

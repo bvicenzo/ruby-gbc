@@ -60,9 +60,8 @@ module Ruby
       # For the registers of the picture that not every model has.
       attr_reader :renderer, :timing
 
-      # `clock` answers `elapsed_dots`. `picture` is what it draws in. `state` is
-      # where the PPU is when the clock starts, and `model` builds the parts that are not the same in every
-      # console.
+      # `clock` answers `elapsed_dots`. `picture` is what it draws in. `state` is where the PPU is when the clock starts,
+      # and `model` builds the parts that are not the same in every console.
       def initialize(clock:, interrupts:, picture:, state: START_OF_FRAME, model: Dmg)
         @clock = clock
         @interrupts = interrupts

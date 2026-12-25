@@ -1,13 +1,34 @@
 # frozen_string_literal: true
 
+# The data of this file comes from SameBoy, under the Expat License:
+#
+# Copyright (c) 2015-2026 Lior Halphon
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
 module Ruby
   module Gbc
     module Cgb
       class CompatibilityPalettes
         # The palettes that the boot ROM of the Color has for the games of the original, and which game gets which. They
         # come from the open boot ROM of SameBoy, which has those of the real one
-        # (https://github.com/LIJI32/SameBoy/blob/master/BootROMs/cgb_boot.asm, Copyright (c) 2015-2026 Lior Halphon,
-        # under the Expat License: https://github.com/LIJI32/SameBoy/blob/master/LICENSE).
+        # (https://github.com/LIJI32/SameBoy/blob/master/BootROMs/cgb_boot.asm). The notice at the top is its licence.
         module Tables
           # Each row has 4 colours, from the one of the colour number 0. The real ROM overlaps some of its palettes to save
           # room, and here those are the last three rows.
@@ -174,20 +195,63 @@ module Ruby
 
           # The same for the checksums that more than one game has. Their fourth letter tells one from the other.
           BY_CHECKSUM_AND_LETTER = {
-            0xB3 => { 'B' => 36, 'U' => 17, 'R' => 29 },
-            0x46 => { 'E' => 22, 'R' => 46 },
-            0x28 => { 'F' => 25, 'A' => 6 },
-            0xA5 => { 'A' => 6, 'R' => 27 },
-            0xC6 => { 'A' => 32, ' ' => 0 },
-            0xD3 => { 'R' => 12, 'I' => 47 },
-            0x27 => { 'B' => 36, 'N' => 41 },
-            0x61 => { 'E' => 11, 'A' => 41 },
-            0x18 => { 'K' => 39, 'I' => 0 },
-            0x66 => { 'E' => 18, 'L' => 0 },
-            0x6A => { 'K' => 39, 'I' => 19 },
-            0xBF => { ' ' => 24, 'C' => 34 },
-            0x0D => { 'R' => 31, 'E' => 23 },
-            0xF4 => { '-' => 50, ' ' => 18 }
+            0xB3 => {
+              'B' => 36,
+              'U' => 17, # MOGURANYA
+              'R' => 29 # TETRIS ATTACK
+            },
+            0x46 => {
+              'E' => 22, # SUPER MARIOLAND
+              'R' => 46
+            },
+            0x28 => {
+              'F' => 25, # GOLF
+              'A' => 6 # GALAGA&GALAXIAN
+            },
+            0xA5 => {
+              'A' => 6, # SOLARSTRIKER
+              'R' => 27 # BT2RAGNAROKWORLD
+            },
+            0xC6 => {
+              'A' => 32, # GBWARS
+              ' ' => 0 # KEN GRIFFEY JR
+            },
+            0xD3 => {
+              'R' => 12, # KAERUNOTAMENI
+              'I' => 47
+            },
+            0x27 => {
+              'B' => 36,
+              'N' => 41 # MAGNETIC SOCCER
+            },
+            0x61 => {
+              'E' => 11, # POKEMON BLUE
+              'A' => 41 # VEGAS STAKES
+            },
+            0x18 => {
+              'K' => 39, # DONKEYKONGLAND
+              'I' => 0
+            },
+            0x66 => {
+              'E' => 18, # GAMEBOY GALLERY2
+              'L' => 0 # MILLI/CENTI/PEDE
+            },
+            0x6A => {
+              'K' => 39, # DONKEYKONGLAND 2
+              'I' => 19 # MARIO & YOSHI
+            },
+            0xBF => {
+              ' ' => 24, # KID ICARUS
+              'C' => 34 # SOCCER
+            },
+            0x0D => {
+              'R' => 31, # TETRIS2
+              'E' => 23 # POKEBOM
+            },
+            0xF4 => {
+              '-' => 50,
+              ' ' => 18 # G&W GALLERY
+            }
           }.freeze
 
           # The number of a set, by the buttons that who plays holds while the logo is on the screen.
