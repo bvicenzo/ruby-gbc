@@ -4,7 +4,7 @@ module Ruby
   module Gbc
     class Apu
       # The volume of a channel, and how it goes up or down by itself
-      # (https://gbdev.io/pandocs/Audio_Registers.html#ff12--nr12-channel-1-volume--envelope).
+      # (https://gbdev.io/pandocs/Audio_Registers.html#ff12--aud1env-channel-1-volume--envelope).
       class Envelope
         # The bits of the register: the initial volume, the direction, and how many ticks there are in a step.
         INITIAL_VOLUME_SHIFT = 4
@@ -36,9 +36,9 @@ module Ruby
           @converter_on = (value & CONVERTER_BITS) != 0 # glossary: flag-set
         end
 
-        # A write while the channel sounds changes the volume at once, and does not start the envelope again. Programs use
-        # it to set the volume by hand (https://gbdev.io/pandocs/Audio_details.html#obscure-behavior, "Zombie" mode). The
-        # DMG differs from unit to unit, but for a write of $x8 over $x8, which always adds 1.
+        # A write while the channel sounds changes the volume at once, and does not start the envelope again. Programs
+        # use it to set the volume by hand (https://gbdev.io/pandocs/Audio_details.html#obscure-behavior, "Zombie"
+        # mode). The DMG differs from unit to unit, but for a write of $x8 over $x8, which always adds 1.
         def rewrite(value)
           upwards_before = @upwards
           volume = @volume + volume_added_by_hand

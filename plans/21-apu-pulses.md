@@ -57,6 +57,8 @@ Out: wave and noise (plan 22), the sound card (plan 23), the CGB's differences (
 4. **The sound starts where the boot ROM leaves it**, and not from the beginning: Gambatte has ROMs that depend on it.
 5. **Writing a volume during a note follows the rules of [Audio details](https://gbdev.io/pandocs/Audio_details.html)**
    ("zombie mode"), which are right for every console only when the volume goes up by 1.
+6. **The wave of a channel goes on after its note ends**, until its converter loses its power. Pan Docs does not say it;
+   SameBoy does, from the measurement of one DMG. No test ROM that we have judges it, and it costs nothing.
 
 ## What was done
 

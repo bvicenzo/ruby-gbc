@@ -54,17 +54,17 @@ RSpec.describe Ruby::Gbc::Apu::SampleBuffer do
     before { buffer.change(0, 64, 64) }
 
     context 'when the samples up to a time fit' do
-      before { buffer.make_room(described_class::CAPACITY * 1024) }
+      before { buffer.make_room(1024, described_class::CAPACITY * 1024) }
 
       it('keeps them') { expect(buffer.finish(1024)).to eq([64, 64]) }
     end
 
     # Such as when a test takes the console step by step, and listens to nothing.
     context 'when they do not fit' do
-      before { buffer.make_room((described_class::CAPACITY + 1) * 1024) }
+      before { buffer.make_room(2048, (described_class::CAPACITY + 1) * 1024) }
 
       it 'forgets those that nobody took, but not the level' do
-        expect(buffer.finish((described_class::CAPACITY + 2) * 1024)).to eq([64, 64])
+        expect(buffer.finish(4 * 1024)).to eq([64, 64, 64, 64])
       end
     end
   end

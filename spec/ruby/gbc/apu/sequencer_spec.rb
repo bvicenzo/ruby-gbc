@@ -51,6 +51,17 @@ RSpec.describe Ruby::Gbc::Apu::Sequencer do
         expect(Array.new(3) { sequencer.advance }).to eq([described_class::EMPTY_STEP, 0, 1])
       end
     end
+
+    # The step that comes in those 4 dots does not count for a sound that was not heard yet.
+    context 'when the bit 4 of DIV goes off within 4 dots of the start' do
+      let(:system_counter) { Ruby::Gbc::SystemCounter.new(clock:, start: 0x1FFC) }
+
+      before { sequencer.restart(0) }
+
+      it('has one step more before the first, in which nothing happens') do
+        expect(Array.new(3) { sequencer.advance }).to eq([described_class::EMPTY_STEP, 0, 1])
+      end
+    end
   end
 
   describe '#between_length_ticks?' do

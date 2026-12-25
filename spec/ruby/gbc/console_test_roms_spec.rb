@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-# The test ROMs that the console passes. docs/test-roms.md has what each suite checks, and the ROMs that wait for a plan.
+# The test ROMs that the console passes. docs/test-roms.md has what each suite checks, and the ROMs that wait for a
+# plan.
 RSpec.describe Ruby::Gbc::Console do
   describe '#step' do
     context 'when it runs the ROM bits/reg_f of Mooneye', test_rom: 'mooneye-test-suite/acceptance/bits/reg_f.gb' do
@@ -932,8 +933,8 @@ RSpec.describe Ruby::Gbc::Console do
     end
   end
 
-  # Whether there is a sound, or what the registers of the sound say, as the names of the files have it.
-  describe '#samples' do
+  # What the screen shows, or whether there is a sound, after some frames, as the names of the files have it.
+  describe '#run_frame' do
     context(
       'when it runs the ROMs of Gambatte about the first channel',
       :slow,

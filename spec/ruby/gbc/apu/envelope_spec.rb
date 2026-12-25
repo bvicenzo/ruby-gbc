@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The facts are in https://gbdev.io/pandocs/Audio_Registers.html#ff12--nr12-channel-1-volume--envelope and
+# The facts are in https://gbdev.io/pandocs/Audio_Registers.html#ff12--aud1env-channel-1-volume--envelope and
 # https://gbdev.io/pandocs/Audio_details.html#obscure-behavior.
 RSpec.describe Ruby::Gbc::Apu::Envelope do
   describe '#converter_on?' do
@@ -108,6 +108,19 @@ RSpec.describe Ruby::Gbc::Apu::Envelope do
       end
 
       it('starts again from 0') { expect { envelope.rewrite(0x08) }.to change(envelope, :volume).from(15).to(0) }
+    end
+
+    context 'when the pace was 0' do
+      context 'and the volume had gone all the way' do
+        before do
+          envelope.write(0xE9)
+          envelope.trigger(before_tick: false)
+          2.times { envelope.tick }
+          envelope.write(0x08)
+        end
+
+        it('leaves the volume') { expect { envelope.rewrite(0x08) }.not_to change(envelope, :volume).from(15) }
+      end
     end
 
     context 'when the pace was not 0' do

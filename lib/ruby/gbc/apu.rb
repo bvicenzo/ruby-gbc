@@ -21,6 +21,12 @@ module Ruby
       MASTER = 0xFF26
       ADDRESSES = (FIRST_REGISTER..MASTER)
 
+      # Those of the first channel after its sweep.
+      FIRST_LENGTH = 0xFF11
+      FIRST_ENVELOPE = 0xFF12
+      FIRST_PERIOD_LOW = 0xFF13
+      FIRST_CONTROL = 0xFF14
+
       POWER = Bits::BIT_7
       # Each channel has 5 registers, one channel after the other, and the second of each is the length
       # (https://gbdev.io/pandocs/Audio_Registers.html).
@@ -39,6 +45,10 @@ module Ruby
 
       # Enough for the envelope of any note to end.
       TICKS_OF_LONGEST_ENVELOPE = Envelope::VOLUMES * Envelope::TICKS_WITHOUT_PACE
+
+      # What half of the buffer holds, so that the samples of a run always fit. The sequencer cuts a run much sooner,
+      # unless a console in STOP holds its counter.
+      LONGEST_RUN_IN_DOTS = SampleBuffer::CAPACITY / 2 * SampleBuffer::DOTS_PER_SECOND / SampleBuffer::RATE
 
       # The samples of the last frame that ended: 16-bit numbers, the left and the right of each sample in turns.
       attr_reader :samples
@@ -59,8 +69,8 @@ module Ruby
         registers.each { |address, value| write(address, value) }
       end
 
-      # Goes to a moment long after the last write, when every note has faded: to a step of the sequencer that is about to
-      # come, and to a step of the wave of the first channel, with the dots that are left of it.
+      # Goes to a moment long after the last write, when every note has faded: to a step of the sequencer that is about
+      # to come, and to a step of the wave of the first channel, with the dots that are left of it.
       def go_on_from(sequencer_step:, wave_step:, dots_to_wave_step:)
         TICKS_OF_LONGEST_ENVELOPE.times { tick_envelopes }
         @sequencer.skip_to(sequencer_step)
@@ -90,8 +100,9 @@ module Ruby
         end
       end
 
-      # Runs until some dot, step by step of the sequencer.
-      def catch_up(dot = @clock.elapsed_dots)
+      # Runs until now, step by step of the sequencer.
+      def catch_up
+        dot = @clock.elapsed_dots
         while @next_step_dot <= dot
           run_channels(@next_step_dot)
           take_step
@@ -123,9 +134,12 @@ module Ruby
       end
 
       def run_channels(dot)
-        @buffer.make_room(dot)
-        @channels.each { |channel| channel.run(dot) }
-        @played_until = dot
+        while @played_until < dot
+          stop = [dot, @played_until + LONGEST_RUN_IN_DOTS].min
+          @buffer.make_room(@played_until, stop)
+          @channels.each { |channel| channel.run(stop) }
+          @played_until = stop
+        end
       end
 
       def take_step

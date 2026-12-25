@@ -20,15 +20,16 @@ module Ruby
         ENVELOPE_STEP = 7
         SWEEP_STEPS = [2, 6].freeze
         # It comes before the step 0 when the sound was turned on with the watched bit on
-        # (https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c, skip_div_event). It is odd, as the steps that do not
-        # count lengths are.
+        # (https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c, skip_div_event). It is odd, as the steps that do
+        # not count lengths are.
         EMPTY_STEP = -1
 
-        # A program that turns the sound on, or starts a note, is only heard here a machine cycle later. So a step that comes
-        # meanwhile was already taken. The names of these ROMs of Gambatte have what a DMG does:
-        # sound/ch2_late_reset_nr52_2b, ch2_init_reset_env_counter_timing_10 and _11, and
-        # ch1_init_reset_sweep_counter_timing_3 and _4.
-        DELAY_IN_DOTS = 4
+        # A program that turns the sound on, or that starts the envelope and the sweep of a note, is only heard here a
+        # machine cycle later. So a step that comes meanwhile was already taken. The length does not wait. The names of
+        # these ROMs of Gambatte have what a DMG does: sound/ch2_late_reset_nr52_2b,
+        # ch2_init_reset_env_counter_timing_10 and _11, ch1_init_reset_sweep_counter_timing_3 and _4, and, for the
+        # length, ch2_init_reset_length_counter_timing_1 to _3.
+        DELAY_IN_DOTS = Bus::DOTS_PER_MACHINE_CYCLE
 
         def self.length_step?(step) = step.even?
         def self.sweep_step?(step) = SWEEP_STEPS.include?(step)
@@ -39,9 +40,11 @@ module Ruby
           @next_step = 0
         end
 
-        # The sound was turned on, at a dot.
+        # The sound was turned on, at a dot. A step that comes before it is heard does nothing either.
         def restart(dot)
-          @next_step = watched_bit_on?(@system_counter.value_at(dot + DELAY_IN_DOTS)) ? EMPTY_STEP : 0
+          bit_on = watched_bit_on?(@system_counter.value_at(dot + DELAY_IN_DOTS))
+
+          @next_step = bit_on || step_is_due?(dot) ? EMPTY_STEP : 0
         end
 
         def skip_to(step)

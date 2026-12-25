@@ -162,46 +162,35 @@ RSpec.describe Ruby::Gbc::Apu do
     end
   end
 
-  describe '#counter_reset' do
-    subject(:apu) { described_class.new(clock:, system_counter:, registers:) }
-
-    let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 0) }
-    let(:system_counter) { Ruby::Gbc::SystemCounter.new(clock:) }
-    # The shortest note, in the second channel.
-    let(:registers) { { 0xFF26 => 0x80, 0xFF16 => 0x3F, 0xFF17 => 0xF0, 0xFF19 => 0xC0 } }
-
-    before { system_counter.attach(apu) }
-
-    # https://gbdev.io/pandocs/Audio_details.html#div-apu
-    context 'when the bit 4 of DIV was on' do
-      before do
-        allow(clock).to receive(:elapsed_dots).and_return(4096)
-        system_counter.write(0xFF04, 0)
-      end
-
-      it('takes a step at once') { expect(apu.read(0xFF26)).to eq(0xF0) }
-    end
-
-    context 'when the bit 4 of DIV was off' do
-      before do
-        allow(clock).to receive(:elapsed_dots).and_return(4095)
-        system_counter.write(0xFF04, 0)
-      end
-
-      it 'waits for a whole period from there', :aggregate_failures do
-        allow(clock).to receive(:elapsed_dots).and_return(4095 + 8191)
-        expect(apu.read(0xFF26)).to eq(0xF2)
-        allow(clock).to receive(:elapsed_dots).and_return(4095 + 8192)
-        expect(apu.read(0xFF26)).to eq(0xF0)
-      end
-    end
-  end
-
   describe '#catch_up' do
     subject(:apu) { described_class.new(clock:, system_counter:, registers:) }
 
     let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 0) }
     let(:system_counter) { Ruby::Gbc::SystemCounter.new(clock:) }
+
+    # Such as when a test takes the console step by step, and listens to nothing. A period of 0 lasts 65 536 dots.
+    context 'when nobody took the samples of a long time' do
+      let(:registers) { { 0xFF26 => 0x80, 0xFF25 => 0xFF, 0xFF16 => 0x80, 0xFF17 => 0xF0, 0xFF19 => 0x80 } }
+      let(:levels) { [-15, 15].map { |level| level * described_class::Mixer::LOUDNESS } }
+
+      it 'still has the right levels in those that come next' do
+        apu.catch_up
+        allow(clock).to receive(:elapsed_dots).and_return(250_000)
+        apu.finish_frame
+
+        expect(apu.samples.minmax).to eq(levels)
+      end
+
+      # A console in STOP holds the counter, and with it the sequencer.
+      it 'does so also when the sequencer takes no steps' do
+        system_counter.hold
+        apu.counter_reset(0)
+        allow(clock).to receive(:elapsed_dots).and_return(1_000_000)
+        apu.finish_frame
+
+        expect(apu.samples.minmax).to eq(levels)
+      end
+    end
 
     # The tick of the envelopes is in the last of the 8 steps.
     context 'when the volume of a note goes down' do
@@ -233,6 +222,41 @@ RSpec.describe Ruby::Gbc::Apu do
         allow(clock).to receive(:elapsed_dots).and_return((3 * 8192) - 1)
         expect(apu.read(0xFF26)).to eq(0xF1)
         allow(clock).to receive(:elapsed_dots).and_return(3 * 8192)
+        expect(apu.read(0xFF26)).to eq(0xF0)
+      end
+    end
+  end
+
+  describe '#counter_reset' do
+    subject(:apu) { described_class.new(clock:, system_counter:, registers:) }
+
+    let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 0) }
+    let(:system_counter) { Ruby::Gbc::SystemCounter.new(clock:) }
+    # The shortest note, in the second channel.
+    let(:registers) { { 0xFF26 => 0x80, 0xFF16 => 0x3F, 0xFF17 => 0xF0, 0xFF19 => 0xC0 } }
+
+    before { system_counter.attach(apu) }
+
+    # https://gbdev.io/pandocs/Audio_details.html#div-apu
+    context 'when the bit 4 of DIV was on' do
+      before do
+        allow(clock).to receive(:elapsed_dots).and_return(4096)
+        system_counter.write(0xFF04, 0)
+      end
+
+      it('takes a step at once') { expect(apu.read(0xFF26)).to eq(0xF0) }
+    end
+
+    context 'when the bit 4 of DIV was off' do
+      before do
+        allow(clock).to receive(:elapsed_dots).and_return(4095)
+        system_counter.write(0xFF04, 0)
+      end
+
+      it 'waits for a whole period from there', :aggregate_failures do
+        allow(clock).to receive(:elapsed_dots).and_return(4095 + 8191)
+        expect(apu.read(0xFF26)).to eq(0xF2)
+        allow(clock).to receive(:elapsed_dots).and_return(4095 + 8192)
         expect(apu.read(0xFF26)).to eq(0xF0)
       end
     end

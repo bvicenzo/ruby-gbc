@@ -5,8 +5,8 @@ module Ruby
     class Apu
       # Adds the channels up into the two sides of the sound, left and right.
       #
-      # Each channel has a converter from its number, 0 to 15, to an analog level from 1 to -1: the larger the number, the
-      # lower the level (https://gbdev.io/pandocs/Audio_details.html#dacs). With no power, it gives 0. We count in
+      # Each channel has a converter from its number, 0 to 15, to an analog level from 1 to -1: the larger the number,
+      # the lower the level (https://gbdev.io/pandocs/Audio_details.html#dacs). With no power, it gives 0. We count in
       # fifteenths, so that every level is a whole number.
       class Mixer
         CHANNELS = 4
@@ -60,7 +60,7 @@ module Ruby
         end
 
         def change_gains(dot)
-          left_volume = volume_of(@volume >> LEFT_SHIFT)
+          left_volume = volume_of(@volume >> LEFT_SHIFT) # glossary: high-nibble
           right_volume = volume_of(@volume)
 
           CHANNELS.times do |channel|
@@ -77,7 +77,9 @@ module Ruby
           end
         end
 
-        def volume_of(bits) = ((bits & VOLUME_MASK) + 1) * LOUDNESS
+        def volume_of(bits)
+          ((bits & VOLUME_MASK) + 1) * LOUDNESS # glossary: low-bits
+        end
 
         def heard?(bit) = @panning.anybits?(1 << bit)
       end

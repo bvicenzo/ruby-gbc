@@ -19,7 +19,7 @@ module Ruby
 
         LONGEST_NOTE = 64
         # The steps in which each wave is high, for the 4 duties: 12.5%, 25%, 50% and 75%
-        # (https://gbdev.io/pandocs/Audio_Registers.html#ff11--nr11-channel-1-length-timer--duty-cycle).
+        # (https://gbdev.io/pandocs/Audio_Registers.html#ff11--aud1len-channel-1-length-timer--duty-cycle).
         WAVES = [
           [0, 0, 0, 0, 0, 0, 0, 1],
           [1, 0, 0, 0, 0, 0, 0, 1],
@@ -65,8 +65,8 @@ module Ruby
 
         # Plays until a dot.
         def run(dot)
-          return if !@on || dot < @next_step_dot
-          return skip_steps(dot) if @envelope.volume.zero?
+          return if !@running || dot < @next_step_dot
+          return skip_steps(dot) if !@on || @envelope.volume.zero?
 
           while @next_step_dot <= dot
             @step = (@step + 1) & STEP_MASK # glossary: low-bits
@@ -109,6 +109,9 @@ module Ruby
           @next_step_dot = 0
           @high = false
           @on = false
+          # Whether the wave goes on. In the DMG it does so after a note ends, until the converter loses its power
+          # (https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c, square_clock_active).
+          @running = false
         end
 
         def write_length(value)
@@ -121,6 +124,7 @@ module Ruby
           return play(dot) if @envelope.converter_on?
 
           @on = false
+          @running = false
           @mixer.disconnect(@number, dot)
         end
 
@@ -142,6 +146,7 @@ module Ruby
           @next_step_dot = dot + dots_per_step + (@on ? DELAY_AFTER_NOTE_IN_DOTS : DELAY_AFTER_SILENCE_IN_DOTS)
           @high = false unless @on
           @on = true
+          @running = true
           play(dot)
         end
 

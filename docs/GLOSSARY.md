@@ -28,9 +28,9 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | `Dmg` (DMG) | the original Game Boy; the letters stand for Dot Matrix Game | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf) |
 | Dot | the unit of time of this emulator, 1 / 4 194 304 of a second; the PPU outputs at most one pixel per dot | [Rendering](https://gbdev.io/pandocs/Rendering.html) |
 | Double speed | the CGB's CPU at twice the clock; the PPU and the sound keep their pace | [SPD](https://gbdev.io/pandocs/CGB_Registers.html) |
-| Duty | the part of a pulse wave that is high: 12.5%, 25%, 50% or 75%; it changes the timbre and not the pitch | [Audio Registers](https://gbdev.io/pandocs/Audio_Registers.html#ff11--nr11-channel-1-length-timer--duty-cycle) |
+| Duty | the part of a pulse wave that is high: 12.5%, 25%, 50% or 75%; it changes the timbre and not the pitch | [Audio Registers](https://gbdev.io/pandocs/Audio_Registers.html#ff11--aud1len-channel-1-length-timer--duty-cycle) |
 | Echo RAM | `$E000-$FDFF`, which reads and writes `$C000-$DDFF` | [Memory Map](https://gbdev.io/pandocs/Memory_Map.html#echo-ram) |
-| Envelope | the change by itself of the volume of a note, up or down, 64 times a second at most | [Audio Registers](https://gbdev.io/pandocs/Audio_Registers.html#ff12--nr12-channel-1-volume--envelope) |
+| Envelope | the change by itself of the volume of a note, up or down, 64 times a second at most | [Audio Registers](https://gbdev.io/pandocs/Audio_Registers.html#ff12--aud1env-channel-1-volume--envelope) |
 | Falling edge | the moment a bit goes from 1 to 0; the timer goes up at each falling edge of one bit of the system counter | [Timer obscure behaviour](https://gbdev.io/pandocs/Timer_Obscure_Behaviour.html) |
 | Fetcher | the part of the PPU that reads tiles from video RAM ahead of the pixels, and fills the pixel queue | [Pixel FIFO](https://gbdev.io/pandocs/pixel_fifo.html) |
 | FIFO | first in, first out: the queue of pixels waiting to go to the screen | [Pixel FIFO](https://gbdev.io/pandocs/pixel_fifo.html) |
@@ -62,7 +62,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | Opcode | the byte that says which instruction to run; `$CB` opens a second table of 256 | [CPU Instruction Set](https://gbdev.io/pandocs/CPU_Instruction_Set.html) |
 | Open bus, undriven | a read that nothing answers; on the Game Boy it gives `$FF`, or nearly always | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 3.1 |
 | Overflow, reload | the timer going past `$FF` to `$00`, and taking the value of TMA one machine cycle later | [Timer obscure behaviour](https://gbdev.io/pandocs/Timer_Obscure_Behaviour.html) |
-| Panning | which channels are heard on the left, and which on the right | [Audio Registers](https://gbdev.io/pandocs/Audio_Registers.html#ff25--nr51-sound-panning) |
+| Panning | which channels are heard on the left, and which on the right | [Audio Registers](https://gbdev.io/pandocs/Audio_Registers.html#ff25--audterm-sound-panning) |
 | PC, program counter | the CPU's register with the address of the next byte to run | [CPU registers](https://gbdev.io/pandocs/CPU_Registers_and_Flags.html) |
 | Penalty, of mode 3 | dots of a line in which no pixel comes out, because of the scroll, the window or an object | [Mode 3 length](https://gbdev.io/pandocs/Rendering.html#mode-3-length) |
 | Prefix | the opcode `$CB`, which says that the next byte is an opcode of a second table | [CPU Instruction Set](https://gbdev.io/pandocs/CPU_Instruction_Set.html) |
@@ -82,14 +82,14 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | STAT blocking | a STAT source that rises while another holds the line high raises no interrupt | [Interrupt Sources](https://gbdev.io/pandocs/Interrupt_Sources.html) |
 | STAT line, or wire | the one signal that the four sources of the STAT interrupt share; the interrupt is requested when it goes from low to high | [Interrupt Sources](https://gbdev.io/pandocs/Interrupt_Sources.html#int-48--stat-interrupt) |
 | STOP | the instruction that puts the whole console to rest until a button is pressed; on the Color, it also switches the speed | [Using the STOP Instruction](https://gbdev.io/pandocs/Reducing_Power_Consumption.html) |
-| Sweep | the slide by itself of the pitch of the first channel | [Audio Registers](https://gbdev.io/pandocs/Audio_Registers.html#ff10--nr10-channel-1-sweep) |
+| Sweep | the slide by itself of the pitch of the first channel | [Audio Registers](https://gbdev.io/pandocs/Audio_Registers.html#ff10--aud1sweep-channel-1-sweep) |
 | System counter | a 16-bit number that goes up by one every dot since the console is turned on; the timer, the serial port and the sound take their pace from its bits | [TCAGBD](https://github.com/AntonioND/giibiiadvance/blob/master/docs/TCAGBD.pdf), 5.1 |
 | T-cycle | a tick of the CPU's clock: 4 in a machine cycle, in both speeds | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 2.2 |
 | Tile | an 8 × 8 image of 16 bytes | [Tile Data](https://gbdev.io/pandocs/Tile_Data.html) |
 | Tile map | a table of 32 × 32 bytes that says which tile goes in each place of a layer | [Tile Maps](https://gbdev.io/pandocs/Tile_Maps.html) |
 | TIMA, TMA, TAC | the timer's counter, the value it reloads and its control | [Timer](https://gbdev.io/pandocs/Timer_and_Divider_Registers.html) |
 | Transparent pixel | one of the colour number 0 in an object: what is under it shows | [Palettes](https://gbdev.io/pandocs/Palettes.html) |
-| Trigger | the write that starts a note | [Audio details](https://gbdev.io/pandocs/Audio_details.html#triggering) |
+| Trigger | the write that starts a note | [Audio details](https://gbdev.io/pandocs/Audio.html#triggering) |
 | Undefined opcode | one of the 11 opcodes with no instruction, which lock the CPU up until the console is turned off | [CPU Instruction Set](https://gbdev.io/pandocs/CPU_Instruction_Set.html) |
 | VBlank | the 10 lines after the picture; mode 1 | [Rendering](https://gbdev.io/pandocs/Rendering.html#ppu-modes) |
 | VRAM | video RAM: tiles and tile maps | [Memory Map](https://gbdev.io/pandocs/Memory_Map.html#vram-memory-map) |

@@ -30,8 +30,9 @@ module Ruby
       GREY_SHADES = [31, 21, 10, 0].map { |level| level * 0b00001_00001_00001 }.freeze
 
       # The registers of the PPU that are not 0 then
-      # (https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers). The boot ROM does not write the palettes of
-      # the objects, which have no fixed value there; GBMicrotest's `poweron_obp0_000` and `poweron_obp1_000` expect $FF.
+      # (https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers). The boot ROM does not write the palettes
+      # of the objects, which have no fixed value there; GBMicrotest's `poweron_obp0_000` and `poweron_obp1_000` expect
+      # $FF.
       PICTURE_REGISTERS_AFTER_BOOT = {
         Ppu::LCD_CONTROL => 0x91,
         Ppu::BACKGROUND_PALETTE => 0xFC,
@@ -44,19 +45,20 @@ module Ruby
       # https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers.
       SOUND_REGISTERS_AFTER_BOOT = {
         Apu::MASTER => 0x80,
-        0xFF11 => 0x80,
-        0xFF12 => 0xF3,
+        Apu::FIRST_LENGTH => 0x80,
+        Apu::FIRST_ENVELOPE => 0xF3,
         Apu::PANNING => 0xF3,
         Apu::VOLUME => 0x77,
-        0xFF13 => 0xC1,
-        0xFF14 => 0x87
+        Apu::FIRST_PERIOD_LOW => 0xC1,
+        Apu::FIRST_CONTROL => 0x87
       }.freeze
 
       # Where the sound is then. No document says it.
       #
-      # - The sequencer: the boot ROM turns the sound on right after it clears the 8192 bytes of video RAM, with 28 dots for
-      #   each. A step lasts 8192 dots, so that is after 28 of them. The system counter says that the steps up to the end
-      #   are 5 more than a multiple of 8. So the sound took 1 more than a multiple of 8, and the next is the step 1.
+      # - The sequencer: the boot ROM turns the sound on right after it clears the 8192 bytes of video RAM, with 28 dots
+      #   for each. A step lasts 8192 dots, so that is after 28 of them. The system counter says that the steps up to
+      #   the end are 5 more than a multiple of 8. So the sound took 1 more than a multiple of 8, and the next is the
+      #   step 1.
       # - The wave: these are the only numbers with which the ROMs `ch1_init_pos_1` to `_8` of Gambatte all pass.
       SOUND_POSITION_AFTER_BOOT = { sequencer_step: 1, wave_step: 2, dots_to_wave_step: 28 }.freeze
 

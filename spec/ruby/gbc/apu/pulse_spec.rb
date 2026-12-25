@@ -238,6 +238,50 @@ RSpec.describe Ruby::Gbc::Apu::Pulse do
         expect(mixer).to have_received(:play).with(0, 0, 18 + (6 * 4))
       end
     end
+
+    # On the DMG only the end of the converter's power stops the wave
+    # (https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c, square_clock_active). The last step of the wave, the
+    # only high one, starts at the dot 36.
+    context 'when a second note starts after the first' do
+      let(:mixer) { instance_double(Ruby::Gbc::Apu::Mixer, play: nil, disconnect: nil) }
+
+      before do
+        channel.write(described_class::LENGTH, 0b0011_1111, 0)
+        channel.write(described_class::ENVELOPE, 0xF0, 0)
+        channel.write(described_class::PERIOD_LOW, 0xFF, 0)
+        channel.write(described_class::CONTROL, 0xC7, 0)
+        channel.run(12)
+        channel.tick_length(12)
+      end
+
+      context 'and the converter was on all the time' do
+        before do
+          channel.run(28)
+          channel.write(described_class::CONTROL, 0x87, 28)
+        end
+
+        it 'goes on in the wave from where it would be', :aggregate_failures do
+          expect(mixer).not_to have_received(:play).with(0, 15, anything)
+          channel.run(28 + 12 + 4)
+          expect(mixer).to have_received(:play).with(0, 15, 28 + 12 + 4)
+        end
+      end
+
+      context 'and the converter was off for a while' do
+        before do
+          channel.write(described_class::ENVELOPE, 0x00, 12)
+          channel.run(28)
+          channel.write(described_class::ENVELOPE, 0xF0, 28)
+          channel.write(described_class::CONTROL, 0x87, 28)
+        end
+
+        it 'goes on in the wave from where it was' do
+          channel.run(28 + 12 + (5 * 4))
+
+          expect(mixer).to have_received(:play).with(0, 15, 28 + 12 + (5 * 4))
+        end
+      end
+    end
   end
 
   describe '#go_on_from' do
@@ -352,7 +396,7 @@ RSpec.describe Ruby::Gbc::Apu::Pulse do
       expect(mixer).to have_received(:disconnect).with(0, 50)
     end
 
-    # The DMG only (https://gbdev.io/pandocs/Audio_Registers.html#ff26--nr52-sound-onoff, the note about it).
+    # The DMG only (https://gbdev.io/pandocs/Audio_Registers.html#ff26--audena-audio-master-control, the note about it).
     it 'keeps the length' do
       channel.write(described_class::ENVELOPE, 0xF0, 60)
       channel.write(described_class::CONTROL, 0xC0, 60)

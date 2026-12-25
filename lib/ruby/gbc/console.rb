@@ -53,8 +53,8 @@ module Ruby
         @system_counter.release if @cpu.wakes_up?
       end
 
-      # Runs until a frame ends, which is when VBlank starts, and to the end of the instruction that was running. With the
-      # LCD off there is no VBlank, and a frame ends when the time of one has passed.
+      # Runs until a frame ends, which is when VBlank starts, and to the end of the instruction that was running. With
+      # the LCD off there is no VBlank, and a frame ends when the time of one has passed.
       def run_frame
         frames = @ppu.frames
         step_or_rest while @ppu.frames == frames
@@ -65,8 +65,8 @@ module Ruby
       # frame ends (docs/architecture.md, Frame buffer contract).
       def frame_buffer = @ppu.frame_buffer
 
-      # The sound of the last frame that ended: 48 000 samples a second, each with its left and its right, from -32 768 to
-      # 32 767. Their count changes from frame to frame.
+      # The sound of the last frame that ended: 48 000 samples a second, each with its left and its right, from -32 768
+      # to 32 767. Their count changes from frame to frame.
       def samples = @apu.samples
 
       # A copy of the RAM that the battery of the cartridge keeps, or nil when there is none.

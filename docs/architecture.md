@@ -6,8 +6,8 @@ decision, it updates this document and its [Decisions log](#decisions-log). New 
 [`how-a-game-boy-works.md`](how-a-game-boy-works.md) first. Terms are in [`GLOSSARY.md`](GLOSSARY.md).
 
 The emulator is being built plan by plan ([index](../plans/README.md)); so far it reads cartridges, and has the bus with
-its clock, the CPU with its interrupts, the timer, the serial port, the joypad and the PPU, joined in a `Console`. The
-PPU draws the whole picture, and the OAM DMA fills the table of the objects.
+its clock, the CPU with its interrupts, the timer, the serial port, the joypad, the PPU and the first two channels of
+the sound, joined in a `Console`. The PPU draws the whole picture, and the OAM DMA fills the table of the objects.
 Everything marked **(hypothesis)** is a design to be confirmed or replaced by the plan named beside it; the rest is
 settled.
 
@@ -362,6 +362,7 @@ advance.
 | A halted CPU stops the OAM DMA, and what the PPU finds in OAM meanwhile differs from unit to unit; ours finds nothing | [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/display.c), add_object_from_index | not planned |
 | A volume written during a note ("zombie mode") follows the common rules; DMG units differ among themselves | [Audio details](https://gbdev.io/pandocs/Audio_details.html#obscure-behavior) | not planned |
 | A sweep that takes the pitch too high ends the note at once, and on the hardware some machine cycles later; Gambatte's `ch1_init_reset_sweep_counter_timing_nr52_1` sees one | [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c), square_sweep_calculate_countdown | not planned |
+| After a sweep pace of 0, a new one waits for the end of the count of 8 ticks that the 0 stands for ([Audio details](https://gbdev.io/pandocs/Audio_details.html#obscure-behavior)). Another page says that the count starts again as soon as the pace is written. No test ROM that we found judges it | [Audio Registers](https://gbdev.io/pandocs/Audio_Registers.html#ff10--aud1sweep-channel-1-sweep) | not planned |
 | The DMG's OAM corruption bug | [OAM Corruption Bug](https://gbdev.io/pandocs/OAM_Corruption_Bug.html) | backlog |
 | Super Game Boy commands, link cable, infrared | [Pan Docs](https://gbdev.io/pandocs/) | backlog |
 

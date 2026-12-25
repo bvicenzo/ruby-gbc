@@ -273,9 +273,10 @@ RSpec.describe Ruby::Gbc::Console do
       end
     end
 
-    # LD A, value; LDH (register), A for the volume and the period of the second channel, and then JR -2. The period $700
-    # is 131 072 / (2048 - 1792) = 512 Hz (https://gbdev.io/pandocs/Audio_Registers.html#ff13--nr13-channel-1-period-low-write-only),
-    # and 60 frames are 1.0046 seconds.
+    # LD A, value; LDH (register), A for the volume and the period of the second channel, and then JR -2. The period
+    # $700 is 131 072 / (2048 - 1792) = 512 Hz
+    # (https://gbdev.io/pandocs/Audio_Registers.html#ff13--aud1low-channel-1-period-low-write-only), and 60 frames are
+    # 1.0046 seconds.
     context 'when a program plays a note' do
       let(:image) { RomImage.with_program([[0x3E, 0xF0], [0xE0, 0x17], [0x3E, 0x87], [0xE0, 0x19], [0x18, 0xFE]]) }
 
