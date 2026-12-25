@@ -3,6 +3,7 @@
 require 'ruby/gbc/frontends/driver'
 require 'ruby/gbc/frontends/headless'
 require 'ruby/gbc/frontends/jit'
+require 'ruby/gbc/saves'
 
 RSpec.describe Ruby::Gbc::Frontends::Driver do
   describe '#run' do
@@ -63,6 +64,25 @@ RSpec.describe Ruby::Gbc::Frontends::Driver do
 
         expect(console).not_to have_received(:run_frame)
         expect(frontend).to have_received(:present).with(:the_picture).twice
+      end
+    end
+
+    context 'when somebody follows the run' do
+      subject(:followed_driver) { described_class.new(console:, frontend:, jit:, follower:) }
+
+      let(:frontend) { instance_double(Ruby::Gbc::Frontends::Headless, buttons: 0, present: nil) }
+      let(:follower) { instance_double(Ruby::Gbc::Saves::BatteryKeeper, frame_ended: nil) }
+
+      before do
+        allow(frontend).to receive(:closed?).and_return(false, false, false, true)
+        allow(frontend).to receive(:paused?).and_return(false, true, false)
+      end
+
+      it 'tells them of each frame that it runs, and of none while it is paused', :aggregate_failures do
+        followed_driver.run
+
+        expect(console).to have_received(:run_frame).twice
+        expect(follower).to have_received(:frame_ended).twice
       end
     end
 

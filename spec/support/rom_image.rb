@@ -52,6 +52,16 @@ module RomImage
     with_program([*transfers, [0x18, 0xFE]], length: transfers.size + 1)
   end
 
+  # An image of a game with a battery, that adds 1 to the first byte of its RAM when it starts, and then jumps to where it
+  # is for ever.
+  def self.counting_in_its_ram
+    # LD A, $0A; LD ($0000), A, which enables the RAM; LD HL, $A000; INC (HL); JR to itself
+    program = [[0x3E, 0x0A], [0xEA, 0x00, 0x00], [0x21, 0x00, 0xA0], [0x34], [0x18, 0xFE]].flatten
+    program_bytes = program.each_with_index.to_h { |byte, position| [PROGRAM_ADDRESS + position, byte] }
+
+    build(type: 0x03, ram_size: 0x02, replaced_bytes: JUMP_TO_PROGRAM.merge(program_bytes))
+  end
+
   # Each of the bytes subtracts itself and 1 from a checksum that starts at zero, so all of them at once subtract their
   # sum and their count.
   def self.checksum_of(image)

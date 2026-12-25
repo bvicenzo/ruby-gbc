@@ -4,7 +4,8 @@ A Game Boy and Game Boy Color emulator written in pure Ruby.
 
 **Status: under construction.** It reads cartridges and tells what is in them, and its CPU passes the
 community's tests of instructions and interrupts. It plays games of the original Game Boy in a window, with the
-keyboard. There is no sound yet, no saves, and no Game Boy Color.
+keyboard. It keeps what you save inside a game. There is no sound yet, and no Game Boy
+Color.
 
 It is a study project. It explores how the Game Boy works, and how fast an accurate emulator in modern Ruby can get,
 while the code stays readable for people who do not know the hardware. It follows
@@ -32,6 +33,11 @@ The arrows are the directions, X is A, Z is B, Enter is Start and the Right Shif
 the picture, F shows the frames per second and Escape quits. `bundle exec exe/ruby-gbc --help` lists them, and the
 options.
 
+What you save inside a game is kept in `~/.local/share/ruby-gbc/saves`, or in `ruby-gbc/saves` of the folder in
+`$XDG_DATA_HOME`, in a file with the name of the ROM and the ending `.sav`. It is written a second or two after the game
+saves, and when the window closes. The file is the memory of the cartridge and nothing more, so those of other emulators
+work here, and ours there. Two ROMs with the same name in different folders share a save.
+
 The window uses [raylib](https://www.raylib.com), which comes with `bundle install`. On Linux it needs OpenGL; if the
 program says that the library cannot be opened, install the package that has `libOpenGL.so.0` (`libopengl0` on Debian
 and Ubuntu, `libglvnd` on Arch). It draws through X11, so a Wayland desktop needs XWayland, which most of them bring.
@@ -56,7 +62,8 @@ bundle exec exe/ruby-gbc run roms/game.gb --frames 300 --screenshot tmp/picture.
 ```
 
 It prints a digest, a fingerprint of all the pictures: the same ROM and the same buttons always give the same one. The
-buttons come from a file, with `--input`; `bundle exec exe/ruby-gbc run --help` explains the options.
+buttons come from a file, with `--input`, and no save is read or written unless `--save` names one.
+`bundle exec exe/ruby-gbc run --help` explains the options.
 
 To see what a ROM says about itself (title, mapper, sizes, Color support):
 

@@ -73,6 +73,7 @@ After that, the highest multiple of real time. ZJIT and the interpreter are meas
 | `Frontends::Headless`, `Frontends::Window` | the frontends: with no window, and with one; never loaded by the core | 16, 18 |
 | `Frontends::Window::Picture` | the frame on the graphics card, whose shader turns the colours into those of the monitor | 18 |
 | `Frontends::FramePacing` | waits, so that the game has the pace of the console | 18 |
+| `Saves` | the RAM that the battery of a cartridge keeps, in a file: where it is, how it is written, and when | 20 |
 | `CommandLine` | what `ruby-gbc` does with its arguments; every failure ends in one sentence | 16 |
 
 **The APU raises no interrupt.** The five sources are VBlank, STAT, timer, serial and joypad
@@ -271,6 +272,7 @@ reproducible.
 | `lib/ruby/gbc.rb` | `Ruby::Gbc`: requires every core file, in dependency order |
 | `lib/ruby/gbc/<component>.rb`, `<component>/` | the component and what is nested in it |
 | `lib/ruby/gbc/frontends/` | frontends; never required by `lib/ruby/gbc.rb` |
+| `lib/ruby/gbc/saves.rb`, `saves/` | what stays on the disk between two games; never required by `lib/ruby/gbc.rb` either |
 | `lib/ruby/gbc/command_line.rb`, `exe/ruby-gbc` | the command line, which loads the core and the frontends; the program only calls it |
 | `bench/`, `rakelib/` | benchmarks, and rake tasks with the classes that only they use (plan 00 on) |
 | `bench/cpu_benchmark/`, `bench/frame_benchmark/` | `CpuBenchmark` measures the CPU alone, and `FrameBenchmark` whole frames of games, compares two commits and profiles; `BenchmarkTools` is what they share ([benchmarks](benchmarks.md)) |
@@ -399,3 +401,4 @@ the plan in the last column.
 | 32 | YJIT is turned on by the program, after some interpreted frames | With the JIT on from the start the CPU alone is about three times slower | settled for benchmarks (09) and frontends (16), after 60 frames; a fight needs 30 (19) |
 | 33 | The wire of the STAT interrupt is computed from the position and the registers, and looked at only when a selected source starts to hold | Nothing has to run at each dot, and a frame with no source selected costs one event | settled (10) |
 | 34 | The renderer says when mode 3 ends, and no formula does | A formula would repeat all that delays a pixel, and every write in the middle of a line would change it | settled, 14 |
+| 35 | The console gives out a copy of the RAM with a battery, and takes one back; it knows nothing of files | The core stays without the disk, and a run with no window is always the same | settled, 20 |

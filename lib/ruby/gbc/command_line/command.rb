@@ -3,6 +3,7 @@
 require 'optparse'
 require_relative '../frontends/driver'
 require_relative '../frontends/jit'
+require_relative '../saves'
 
 module Ruby
   module Gbc
@@ -62,6 +63,25 @@ module Ruby
         end
 
         def console = Console.new(cartridge: Cartridge::Loader.from_file(@rom_path))
+
+        # Plays until the frontend closes. With a file, the RAM of the cartridge comes from it, and goes to it however the
+        # game ends.
+        def drive(console, frontend:, battery: nil)
+          return Frontends::Driver.new(console:, frontend:, jit:).run unless battery
+
+          begin
+            Frontends::Driver.new(console:, frontend:, jit:, follower: battery).run
+          ensure
+            battery.finish
+          end
+        end
+
+        # What keeps the RAM of the cartridge in a file, with what the file already had. Raises Saves::InvalidSave.
+        def battery_for(console, path)
+          file = Saves::BatteryFile.new(path)
+
+          Saves::BatteryKeeper.new(console:, file:, messages: @output).tap(&:load)
+        end
 
         def jit
           @jit_name ? Frontends::Jit.new(@jit_name) : Frontends::Jit.default

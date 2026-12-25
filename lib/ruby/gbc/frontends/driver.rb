@@ -16,11 +16,17 @@ module Ruby
         # How long the emulator runs before the JIT starts: a second of the game.
         INTERPRETED_FRAMES = 60
 
-        # `jit` answers `start`.
-        def initialize(console:, frontend:, jit:)
+        # Follows a run and does nothing.
+        class NobodyFollows
+          def frame_ended = nil
+        end
+
+        # `jit` answers `start`, and `follower` answers `frame_ended`, which it is told after each frame that runs.
+        def initialize(console:, frontend:, jit:, follower: NobodyFollows.new)
           @console = console
           @frontend = frontend
           @jit = jit
+          @follower = follower
         end
 
         # Until the frontend closes.
@@ -41,6 +47,7 @@ module Ruby
         def run_frame
           @console.buttons = @frontend.buttons
           @console.run_frame
+          @follower.frame_ended
         end
       end
     end

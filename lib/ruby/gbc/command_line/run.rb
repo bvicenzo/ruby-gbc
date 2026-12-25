@@ -27,6 +27,14 @@ module Ruby
           '  - { frame: 125, held: [] }'
         ].freeze
 
+        SAVE_HELP = [
+          'the file that keeps the RAM of the cartridge: read',
+          'before the game, and written after it'
+        ].freeze
+
+        # There is no RAM to keep in a file.
+        class NothingToSave < Gbc::Error; end
+
         def initialize(...)
           @frames = DEFAULT_FRAMES
           super
@@ -37,6 +45,7 @@ module Ruby
         def define_options(options)
           options.on('--frames NUMBER', OptionParser::DecimalInteger, *FRAMES_HELP) { |frames| @frames = frames }
           options.on('--input FILE', *INPUT_HELP) { |path| @script_path = path }
+          options.on('--save FILE', *SAVE_HELP) { |path| @save_path = path }
           options.on('--screenshot FILE', 'save the last picture as a PNG file') { |path| @picture_path = path }
         end
 
@@ -46,11 +55,18 @@ module Ruby
 
         def play
           frontend = Frontends::Headless.new(frames: @frames, script:)
-          parts = { console:, frontend:, jit: }
+          game = console
+          battery = battery_of(game) if @save_path
           make_room_for_picture if @picture_path
-          Frontends::Driver.new(**parts).run
+          drive(game, frontend:, battery:)
           @output.puts "frames: #{@frames}, digest: #{frontend.digest}"
           save_picture(frontend.last_frame) if @picture_path
+        end
+
+        def battery_of(game)
+          return battery_for(game, @save_path) if game.battery_ram
+
+          raise NothingToSave, 'this cartridge has no battery, so there is nothing to save'
         end
 
         def script

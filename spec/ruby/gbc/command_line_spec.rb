@@ -47,8 +47,8 @@ RSpec.describe Ruby::Gbc::CommandLine do
 
       it 'explains the options, and does not fail', :aggregate_failures do
         expect(command_line.call).to eq(0)
-        expect(output.string)
-          .to include('--frames NUMBER', '--input FILE', '--model MODEL', '--jit JIT', '--screenshot FILE')
+        expect(output.string).to include('--frames NUMBER', '--input FILE', '--save FILE', '--screenshot FILE')
+        expect(output.string).to include('--model MODEL', '--jit JIT')
       end
 
       it 'has an example of the buttons, in lines of their own' do
@@ -366,6 +366,105 @@ RSpec.describe Ruby::Gbc::CommandLine do
 
           expect(Ruby::Gbc::Frontends::Window).to have_received(:new).with(hash_including(scale: 2))
         end
+      end
+    end
+
+    # What the program writes in the cartridge: LD A, $0A; LD ($0000), A enables the RAM, and INC ($A000) counts the
+    # times that the game was played.
+    context 'when it plays a game with a battery in a window' do
+      let(:arguments) { %w[game.gb] }
+      let(:window) { instance_double(Ruby::Gbc::Frontends::Window, buttons: 0, paused?: false, close: nil, present: nil) }
+      let(:save) { File.expand_path('data/ruby-gbc/saves/game.sav') }
+
+      before do
+        File.binwrite('game.gb', RomImage.counting_in_its_ram)
+        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data')))
+        allow(window).to receive(:closed?).and_return(false, true)
+        allow(Ruby::Gbc::Frontends::Window).to receive(:new).and_return(window)
+      end
+
+      context 'but its save has the wrong size' do
+        before do
+          FileUtils.mkdir_p(File.dirname(save))
+          File.binwrite(save, 'short')
+        end
+
+        it 'fails before it opens a window, and leaves the file as it was', :aggregate_failures do
+          expect(command_line.call).to eq(1)
+          expect(errors.string)
+            .to eq("ruby-gbc: #{save} is not a save of this game: it has 5 bytes, and the RAM of the cartridge 8192\n")
+          expect(Ruby::Gbc::Frontends::Window).not_to have_received(:new)
+          expect(File.binread(save)).to eq('short')
+        end
+      end
+
+      context 'but the save cannot be written' do
+        before do
+          Dir.mkdir('data')
+          File.chmod(0o500, 'data')
+        end
+
+        it 'closes the window, and fails with a sentence', :aggregate_failures do
+          expect(command_line.call).to eq(1)
+          expect(errors.string).to match(%r{\Aruby-gbc: .*data/ruby-gbc.*\n\z})
+          expect(window).to have_received(:close).once
+        end
+      end
+
+      context 'and it is played twice' do
+        before { allow(window).to receive(:closed?).and_return(false, true, false, true) }
+
+        it 'goes on from where it was the first time' do
+          2.times { described_class.new(arguments, output:, errors:).call }
+
+          expect(File.binread(save).bytes).to eq([2, *Array.new(8191, 0)])
+        end
+      end
+
+      context 'and something else ends it' do
+        before { allow(window).to receive(:present).and_raise(Interrupt) }
+
+        it 'saves all the same', :aggregate_failures do
+          expect(command_line.call).to eq(130)
+          expect(File.binread(save).getbyte(0)).to eq(1)
+        end
+      end
+    end
+
+    context 'when `run` plays a game with a battery' do
+      before do
+        File.binwrite('game.gb', RomImage.counting_in_its_ram)
+        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data')))
+      end
+
+      context 'and nobody names a save' do
+        let(:arguments) { %w[run game.gb --frames 1] }
+
+        it 'keeps nothing, so that every run is the same', :aggregate_failures do
+          expect(command_line.call).to eq(0)
+          expect(Dir.children('.')).to eq(['game.gb'])
+        end
+      end
+
+      context 'and a save is named' do
+        let(:arguments) { %w[run game.gb --frames 1 --save folder/mine.sav] }
+
+        before { 2.times { described_class.new(arguments, output:, errors:).call } }
+
+        it 'goes on from it, and writes it at the end' do
+          expect(File.binread('folder/mine.sav').getbyte(0)).to eq(2)
+        end
+      end
+    end
+
+    context 'when `run` names a save for a game with no battery' do
+      let(:arguments) { %w[run game.gb --frames 1 --save mine.sav] }
+
+      before { File.binwrite('game.gb', RomImage.build) }
+
+      it 'says that there is nothing to keep', :aggregate_failures do
+        expect(command_line.call).to eq(1)
+        expect(errors.string).to eq("ruby-gbc: this cartridge has no battery, so there is nothing to save\n")
       end
     end
 

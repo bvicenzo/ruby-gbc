@@ -125,6 +125,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | Post-boot state | the registers as the boot ROM leaves them, where this emulator starts |
 | Real time | 59.73 frames per second, the console's own pace |
 | Run | a stretch over which a sound channel's output does not change, advanced at once |
+| Save, `.sav` | the file with the RAM that the battery of a cartridge keeps |
 | Sync point | an access that forces a component to catch up |
 | Trace | a log with the state of the CPU before each instruction; comparing it with a right one shows the first instruction that went wrong |
 
@@ -132,6 +133,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 
 | Term | Meaning |
 |---|---|
+| Atomic write | one that happens whole or not at all, whatever interrupts it |
 | Baseline | the code as it is, to which a variant is compared |
 | Checksum | a number computed from some bytes, which shows whether they changed. The header's is a small sum, which two different headers can share; that of a file is a SHA-256, which in practice no two files share |
 | CI | continuous integration: the checks GitHub runs on every push |
