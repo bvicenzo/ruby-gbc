@@ -1,6 +1,6 @@
 # 21 — APU: pulse channels
 
-**Status:** pending
+**Status:** in progress (base BASE)
 **Depends on:** [13](13-sprites-and-oam-dma.md)
 **Loop:** plan loop, correctness loop
 
@@ -48,9 +48,15 @@ Out: wave and noise (plan 22), the sound card (plan 23), the CGB's differences (
 - [ ] A test tone has the documented frequency.
 - [ ] The cost per frame is measured and recorded.
 
-## Open decisions
+## Decisions
 
-1. Whether samples are averages or points. Recommendation: averages, which cost little with runs and reduce aliasing.
+1. **A sample is the average of the sound during its time**, and not the level at one point. It costs little, because the
+   work is done when a level changes and not once for each sample, and very high notes do not turn into false low ones.
+2. **There are 48 000 samples a second**, which is what every sound card takes.
+3. **A channel at volume 0 does not play its steps**: its place in the wave is computed when it is needed.
+4. **The sound starts where the boot ROM leaves it**, and not from the beginning: Gambatte has ROMs that depend on it.
+5. **Writing a volume during a note follows the rules of [Audio details](https://gbdev.io/pandocs/Audio_details.html)**
+   ("zombie mode"), which are right for every console only when the volume goes up by 1.
 
 ## References
 
