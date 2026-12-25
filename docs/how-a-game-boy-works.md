@@ -112,6 +112,18 @@ would show the difference by a pixel or two, so the picture of the Color has its
 The screen of the Color was no monitor: it had no light of its own, and its colours mixed a little. We show the colours
 as the game has them, and the option `--colour-correction` imitates that screen.
 
+### A processor with two speeds
+
+The Color can run its processor twice as fast. The picture and the sound keep their pace: a line of the screen takes
+the same time, and the processor does twice as much in it. The clock of this emulator counts the dots of the screen, so
+at double speed an access to the memory costs 2 of them instead of 4
+([SPD](https://gbdev.io/pandocs/CGB_Registers.html)).
+
+A game asks for the change in a register, and makes it with `STOP`, the instruction that puts the original to sleep. The
+console then rests for some 16 thousandths of a second, about a frame, or twice as much on the way back to the normal
+speed, and wakes up at the other one. What lives by
+the clock of the processor changes with it: the timer, the link cable, and the copy of the table of objects.
+
 ### Old games in colour
 
 The Color also plays the games of the original, which know only 4 shades. It gives them colours: 4 for the background

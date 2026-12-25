@@ -49,16 +49,16 @@ Out: VRAM DMA (plan 29).
 
 ## Tasks
 
-- [ ] The method of the bus that changes the dots per machine cycle
-- [ ] SPD and the switch
-- [ ] Timer, serial, OAM DMA and DIV-APU at both speeds
-- [ ] The video locks during the pause, as documented
+- [x] The method of the bus that changes the dots per machine cycle
+- [x] SPD and the switch
+- [x] Timer, serial, OAM DMA and DIV-APU at both speeds
+- [x] The video locks during the pause, as documented
 
 ## Acceptance criteria
 
-- [ ] Blargg's `interrupt_time` matches its CGB picture.
-- [ ] `cpu_instrs` and `mem_timing` pass on `Cgb`.
-- [ ] The cost of double speed per frame is measured.
+- [x] Blargg's `interrupt_time` matches its CGB picture.
+- [x] `cpu_instrs` and `mem_timing` pass on `Cgb`.
+- [x] The cost of double speed per frame is measured.
 
 ## Decisions
 
