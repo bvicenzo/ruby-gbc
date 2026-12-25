@@ -88,6 +88,23 @@ RSpec.describe Ruby::Gbc::Ppu::PixelMixer do
 
       expect(picture.drawn_frame[160 + 40, 8]).to all(eq(0))
     end
+
+    it 'has the shades of the palette of that moment', :aggregate_failures do
+      mixer.background_palette = 0b00_01_10_11
+      mixer.put_tile(1, 40, 0b00_01_10_11_11_10_01_00)
+      expect(picture.drawn_frame[160 + 40, 8]).to eq([3, 2, 1, 0, 0, 1, 2, 3])
+
+      mixer.join_background_palette(0b10_10_10_10)
+      mixer.put_tile(1, 40, 0b00_01_10_11_11_10_01_00)
+      expect(picture.drawn_frame[160 + 40, 8]).to eq([3, 2, 3, 2, 2, 3, 2, 3])
+    end
+
+    # The first time, it makes the 8 shades of these pixels.
+    it 'creates no object for the pixels that it has already put' do
+      mixer.put_tile(1, 40, 0b00_01_10_11_11_10_01_00)
+
+      expect { mixer.put_tile(1, 48, 0b00_01_10_11_11_10_01_00) }.to allocate_nothing
+    end
   end
 
   # In the dot before a new value counts, the screen has the bits of both (plan 11, decision 4).
