@@ -1,6 +1,6 @@
 # 28 — Double speed
 
-**Status:** pending
+**Status:** in progress (base 5dd9e9c)
 **Depends on:** [25](25-cgb-model-and-banks.md)
 **Loop:** plan loop, correctness loop
 
@@ -60,9 +60,39 @@ Out: VRAM DMA (plan 29).
 - [ ] `cpu_instrs` and `mem_timing` pass on `Cgb`.
 - [ ] The cost of double speed per frame is measured.
 
-## Open decisions
+## Decisions
 
-None yet.
+They were taken with a prototype of the whole plan, run against the 1194 ROMs of Gambatte whose names have `ds`,
+`speedchange` or `lcdoffset`, and against AGE's.
+
+1. **What follows the CPU is told once, when the speed changes.** `Cgb::SpeedSwitch` is the register SPD, and does the
+   change: it tells the bus, the OAM DMA, the system counter with those that watch it, and the parts of the PPU that say
+   when an access counts. Each keeps its own numbers for the speed that it has, so nobody asks for the speed at an
+   access. The original, and the Color in Non-CGB mode, have a `Cpu::NoSpeedSwitch`.
+2. **The clock goes on in dots.** The system counter is still the clock seen from the last time that it was 0, but in
+   double speed it goes up twice in each dot. The timer and the serial port count in values of that counter, so they
+   double with no change. The sequencer of the sound watches the bit above the usual one, and so keeps its rate.
+3. **The pause has 32 768 machine cycles, and DIV counts in it.** Pan Docs says 2050, with DIV stopped. SameBoy
+   (`stop`, in `sm83_cpu.c`) and Gambatte (`Memory::stop`) wait for 32 768 and a few more, at the new speed, and the 43
+   ROMs of Gambatte that read DIV and TIMA after the pause pass only like that. DIV goes back to 0 after the second byte
+   of `STOP` is read.
+4. **A pending interrupt means no pause**, and one that comes ends it, as it ends a HALT. The chart of Pan Docs has the
+   first. For the second it only has a question, and SameBoy does it.
+5. **The CPU and the PPU end up out of step by an odd number of dots**: 4 dots pass in a change to double speed, and 1 in
+   the change back. No document says so; AGE's `spsw-mode0`, verified on real consoles, and Gambatte's `lcd_offset` do.
+   So a game that went back to the normal speed looks at the PPU in dots that no game of the original sees, and the
+   moments of `Cgb::FrameTiming` cannot be multiples of 4 any more.
+6. **The moments of both speeds come from Gambatte's formulas** (`video.cpp` and `video.h`), turned into dots of our
+   line, and were then moved one by one: any other value loses ROMs. They are tables, one for each speed.
+7. **The OAM DMA of the Color is a class of its own**, with the rules of SameBoy and Gambatte that no document has. 372
+   of the 400 ROMs of `oamdma` pass, and 196 did. Of the others, 24 read the addresses after OAM or `$FF01` as the CPU
+   CGB C does, and our console gives there what Pan Docs says of the E.
+8. **During the pause the PPU cannot reach what it had let go**, as Pan Docs says: the picture is black if the change
+   came in mode 0 or 1, and has no objects if it came in mode 2. The registers of the Color for the palettes are written
+   only by a CPU that runs, so it is enough to change the colours when the pause starts and when it ends.
+9. **What is left goes to where it belongs.** The sound after a change of speed is a dot or two away in 24 ROMs, and
+   waits for the sound of the Color, in plan 31. About 80 more, on writes in the very dots in which something starts,
+   are known gaps, like those of plan 26. ROMs that use the DMA to video RAM wait for plan 29.
 
 ## References
 
