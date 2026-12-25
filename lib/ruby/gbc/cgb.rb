@@ -131,11 +131,20 @@ module Ruby
 
       # What `STOP` may do besides stopping the console. The parts of the PPU follow the speed because it changes the
       # dots in which the CPU looks at them.
-      def self.speed_switch(cpu:, ppu:, oam_dma:, **)
-        followers = [cpu, oam_dma, ppu.timing, ppu.renderer, ppu.stat]
+      def self.speed_switch(cpu:, ppu:, oam_dma:, video_dma:, **)
+        followers = [cpu, oam_dma, video_dma, ppu.timing, ppu.renderer, ppu.stat]
         picture = PausedPicture.new(timing: ppu.timing, renderer: ppu.renderer)
 
         SpeedSwitch.new(followers:, picture:, **)
+      end
+
+      # The DMA that copies to video RAM. The PPU's clock tells it when the LCD goes on and off.
+      def self.video_dma(bus:, interrupts:, ppu:, oam_dma:)
+        copier = BlockCopier.new(bus:, video_memory: ppu.video_memory, oam_dma:)
+        video_dma = VideoDma.new(bus:, interrupts:, timing: ppu.timing, copier:)
+        ppu.timing.video_dma = video_dma
+
+        video_dma
       end
 
       def self.oam_dma(**) = OamDma.new(page: OAM_DMA_PAGE_AFTER_BOOT, **)
@@ -145,10 +154,11 @@ module Ruby
 
       # The devices of the I/O registers that the original does not have, by address
       # (https://gbdev.io/pandocs/CGB_Registers.html). SYS, at $FF4C, is not among them: only the boot ROM can use it.
-      def self.own_registers(bus:, ppu:, speed_switch:)
+      def self.own_registers(bus:, ppu:, speed_switch:, video_dma:)
         {
           **palette_registers(bus, ppu),
           SPEED => speed_switch,
+          **VideoDma::ADDRESSES.to_h { |address| [address, video_dma] },
           VIDEO_MEMORY_BANK => video_memory_bank_register(bus, ppu),
           INFRARED => Register.new(writable: INFRARED_CONTROL_BITS),
           OBJECT_PRIORITY => Register.new(writable: OBJECT_PRIORITY_BIT),

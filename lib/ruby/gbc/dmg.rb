@@ -110,6 +110,9 @@ module Ruby
       # Its CPU has only one speed.
       def self.speed_switch(**) = Cpu::NoSpeedSwitch.new
 
+      # Nobody copies to video RAM for its CPU.
+      def self.video_dma(**) = Cpu::NoVideoDma.new
+
       def self.oam_dma(**) = OamDma.new(page: OAM_DMA_PAGE_AFTER_BOOT, **)
 
       # The devices of the I/O registers that only this model has, by address: none.

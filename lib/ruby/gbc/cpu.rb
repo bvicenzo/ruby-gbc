@@ -2,6 +2,7 @@
 
 require_relative 'cpu/flags'
 require_relative 'cpu/no_speed_switch'
+require_relative 'cpu/no_video_dma'
 require_relative 'cpu/registers'
 require_relative 'cpu/loads'
 require_relative 'cpu/arithmetic'
@@ -42,6 +43,10 @@ module Ruby
       # What else STOP may do. A CPU has only one speed until somebody gives it another of these.
       attr_writer :speed_switch
 
+      # Who copies to video RAM while the CPU waits, and is told when the CPU rests and wakes up. There is nobody until
+      # somebody gives it another of these.
+      attr_writer :video_dma
+
       # `interrupts` is where the devices request theirs, and `joypad` says when a button takes the console out of STOP.
       # `interrupts_enabled` is the switch IME, which is off when a game starts
       # (https://gbdev.io/pandocs/Interrupts.html).
@@ -56,11 +61,13 @@ module Ruby
         @interrupts = interrupts
         @joypad = joypad
         @speed_switch = NoSpeedSwitch.new
+        @video_dma = NoVideoDma.new
         @dots_until_request_is_discarded = DOTS_UNTIL_REQUEST_IS_DISCARDED
         load_registers(registers)
         @interrupts_enabled = interrupts_enabled
         @enabling_interrupts = false
-        @repeating_byte = false
+        @opcode_held = false
+        @held_opcode = 0
         @running = true
         @halted = false
         @stopped = false
@@ -73,10 +80,17 @@ module Ruby
       def step
         return step_at_rest unless @running
         return call_interrupt_handler if @interrupts_enabled && @interrupts.pending != 0
-        return repeat_byte if @repeating_byte
+        return run_held_opcode if @opcode_held
 
         finish_enabling_interrupts if @enabling_interrupts
         execute(fetch_byte)
+      end
+
+      # The CPU stops for a copy to video RAM. The hardware reads an opcode while the instruction before it ends, so the
+      # CPU has the next one already, whatever the copy does to it (plans/29-vram-dma.md, decision 2).
+      def make_way_for_copy
+        @opcode_held ? @bus.idle : hold_opcode(fetch_byte)
+        @video_dma.run
       end
 
       # A copy of the registers. It creates an object, so it is not for hot paths.
@@ -172,19 +186,43 @@ module Ruby
         @halted = false
         @stopped = false
         @running = true
+        resume_copies
         step
+      end
+
+      # A block that was about to be copied when the CPU went to rest is copied now. The CPU holds an opcode since then,
+      # and runs it before it takes an interrupt.
+      def resume_copies
+        waited = @video_dma.waiting?
+        @video_dma.cpu_wakes(@bus.next_access_dot)
+        return unless @video_dma.requested?
+        return make_way_for_copy unless waited
+
+        if @interrupts_enabled
+          @interrupts_enabled = false
+          start_enabling_interrupts
+        end
+        @video_dma.run
       end
 
       # Takes 5 machine cycles. The interrupt is chosen between the two pushes, so the first may still change what is
       # pending, and the second may not (plans/06-interrupts-halt-and-serial.md, decision 3).
       def call_interrupt_handler
         @interrupts_enabled = false
+        give_up_held_opcode if @opcode_held
         3.times { @bus.idle }
         push_byte(@program_counter >> 8) # glossary: high-byte
         source = @interrupts.highest_priority
         push_byte(@program_counter & Bits::BYTE_MASK) # glossary: low-byte
 
         @program_counter = @interrupts.acknowledge(source, @bus.elapsed_dots + @dots_until_request_is_discarded)
+      end
+
+      # The handler comes back to the byte before the program counter: the address of the opcode, or, after a HALT that
+      # did not rest, HALT itself.
+      def give_up_held_opcode
+        @opcode_held = false
+        @program_counter = (@program_counter - 1) & Bits::WORD_MASK # glossary: wrap-to-word
       end
 
       # EI. The next step does the rest.
@@ -206,21 +244,34 @@ module Ruby
       # With an interrupt already pending, there is nothing to wait for. If the CPU takes interrupts, which here means
       # that EI ran just before, the handler comes back to HALT itself. If it does not, HALT has a defect: the program
       # counter fails to move past the next byte, which is read twice (https://gbdev.io/pandocs/halt.html#halt-bug).
+      #
+      # Both are the same here: HALT reads the next opcode ahead, and the program counter stays on it.
       def halt
-        if @interrupts.pending.zero?
-          @running = false
-          @halted = true
-        elsif @interrupts_enabled
-          @program_counter = (@program_counter - 1) & Bits::WORD_MASK # glossary: wrap-to-word
-        else
-          @repeating_byte = true
-        end
+        next_opcode = @bus.peek_next(@program_counter)
+        return hold_opcode(next_opcode) unless @interrupts.pending.zero?
+
+        @halted = true
+        rest(@bus.next_access_dot, next_opcode)
       end
 
-      # The step after a HALT with the defect: the opcode is read, and the program counter stays on it.
-      def repeat_byte
-        @repeating_byte = false
-        execute(@bus.read(@program_counter))
+      def hold_opcode(opcode)
+        @opcode_held = true
+        @held_opcode = opcode
+      end
+
+      # The opcode was read ahead, but its machine cycle still passes.
+      def run_held_opcode
+        @opcode_held = false
+        finish_enabling_interrupts if @enabling_interrupts
+        @bus.idle
+        execute(@held_opcode)
+      end
+
+      # The CPU stops running at this dot. If a copy was about to start, the CPU has read the next opcode for it.
+      def rest(dot, next_opcode)
+        @running = false
+        @video_dma.cpu_rests(dot)
+        hold_opcode(next_opcode) if @video_dma.waiting?
       end
 
       # The byte after STOP is part of it, and has no effect. With an interrupt pending, STOP has only 1 byte, and that
@@ -229,19 +280,19 @@ module Ruby
       # not stop (https://gbdev.io/pandocs/Reducing_Power_Consumption.html, the chart).
       def stop
         interrupt_pending = @interrupts.pending != 0
-        fetch_byte unless interrupt_pending
-        return change_speed(pause: !interrupt_pending) if @speed_switch.armed? && !@joypad.wire_low?
+        second_byte = interrupt_pending ? @bus.peek_next(@program_counter) : fetch_byte
+        return change_speed(second_byte, pause: !interrupt_pending) if @speed_switch.armed? && !@joypad.wire_low?
         return if @joypad.wire_low? && interrupt_pending
 
-        @running = false
         @joypad.wire_low? ? @halted = true : @stopped = true
+        rest(@bus.elapsed_dots, second_byte)
       end
 
       # What STOP does when a program prepared a change of speed. The CPU is at rest in the pause, as after HALT.
-      def change_speed(pause:)
-        @speed_switch.change(pause:)
-        @running = !pause
+      def change_speed(second_byte, pause:)
         @halted = pause
+        rest(@bus.elapsed_dots, second_byte) if pause
+        @speed_switch.change(pause:)
       end
 
       def lock_up(opcode)

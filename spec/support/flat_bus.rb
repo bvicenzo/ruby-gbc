@@ -37,5 +37,10 @@ class FlatBus
   # On the wires, a CPU at rest looks like one that is busy inside.
   def rest = idle
 
+  # What the CPU sees without a machine cycle, and so with no trace in the cycles.
+  def peek_next(address) = @bytes.fetch(address, 0)
+
+  def next_access_dot = elapsed_dots + Ruby::Gbc::Bus::DOTS_PER_MACHINE_CYCLE
+
   def elapsed_dots = @cycles.size * Ruby::Gbc::Bus::DOTS_PER_MACHINE_CYCLE
 end

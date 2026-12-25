@@ -200,6 +200,22 @@ RSpec.describe Ruby::Gbc::Console do
       end
     end
 
+    # LD A, 1; LDH ($51), A; XOR A; LDH ($40), A; LDH ($55), A. After the jump over the header, where the source is too.
+    context 'when a program asks for a copy to video RAM' do
+      let(:model) { Ruby::Gbc::Cgb }
+      let(:image) do
+        RomImage.with_program([[0x3E, 0x01], [0xE0, 0x51], [0xAF], [0xE0, 0x40], [0xE0, 0x55]], cgb_flag: 0xC0)
+      end
+
+      before { 5.times { console.step } }
+
+      # The instruction takes 12 dots, the read of the next opcode 4 and the copy 32.
+      it 'makes it right after that instruction, and the CPU waits', :aggregate_failures do
+        expect { console.step }.to change { console.bus.elapsed_dots }.by(12 + 4 + 32)
+        expect((0x8000..0x8002).map { |address| console.bus.peek(address) }).to eq([0xC3, 0x50, 0x01])
+      end
+    end
+
     # LD A, 5; LDH ($07), A; STOP; LDH A, ($04). After the jump over the header.
     context 'when the console is stopped, and a button is pressed' do
       let(:model) { Ruby::Gbc::Dmg }

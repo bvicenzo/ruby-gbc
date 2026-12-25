@@ -34,7 +34,10 @@ module Ruby
         return look_at_rest unless @cpu.running?
 
         dot = @bus.next_access_dot
-        @interrupts.catch_up_devices(dot) if dot >= @interrupts.next_deadline
+        return if dot < @interrupts.next_deadline
+
+        @interrupts.catch_up_devices(dot)
+        @cpu.make_way_for_copy if @video_dma.requested?
       end
 
       # The buttons that are held from now on, as one number: the sum of those of `Joypad`. Whoever plays gives them
@@ -103,10 +106,12 @@ module Ruby
         oam_dma = model.oam_dma(bus: @bus, object_memory: @ppu.object_memory)
         @bus.connect(OamDma::ADDRESSES, oam_dma)
         clocks = { system_counter: @system_counter, interrupts: @interrupts }
-        speed_switch = model.speed_switch(bus: @bus, cpu: @cpu, ppu: @ppu, oam_dma:, **clocks)
+        @video_dma = model.video_dma(bus: @bus, interrupts: @interrupts, ppu: @ppu, oam_dma:)
+        speed_switch = model.speed_switch(bus: @bus, cpu: @cpu, ppu: @ppu, oam_dma:, video_dma: @video_dma, **clocks)
         @cpu.speed_switch = speed_switch
+        @cpu.video_dma = @video_dma
         model
-          .own_registers(bus: @bus, ppu: @ppu, speed_switch:)
+          .own_registers(bus: @bus, ppu: @ppu, speed_switch:, video_dma: @video_dma)
           .each { |address, register| @bus.connect([address], register) }
       end
 

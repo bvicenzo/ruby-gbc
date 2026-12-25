@@ -27,10 +27,11 @@ RSpec.describe Ruby::Gbc::Cgb do
   # What each reads after $00 and after $FF are written, as in Mooneye's `bits/unused_hwio-C`
   # (https://github.com/Gekkio/mooneye-test-suite/blob/main/misc/bits/unused_hwio-C.s), but in CGB Mode.
   describe '.own_registers' do
-    let(:registers) { described_class.own_registers(bus:, ppu:, speed_switch:) }
+    let(:registers) { described_class.own_registers(bus:, ppu:, speed_switch:, video_dma:) }
 
     let(:bus) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 1000, select_work_ram_bank: nil, bank_changed: nil) }
     let(:speed_switch) { instance_double(described_class::SpeedSwitch, read: 0x7E, write: nil) }
+    let(:video_dma) { instance_double(described_class::VideoDma, read: 0xFF, write: nil) }
     let(:ppu) { instance_double(Ruby::Gbc::Ppu, video_memory:, renderer:, timing:) }
     let(:video_memory) { instance_double(Ruby::Gbc::Ppu::VideoMemory, select_bank: nil) }
     let(:renderer) do
@@ -44,6 +45,11 @@ RSpec.describe Ruby::Gbc::Cgb do
         expect(registers.to_h { |address, register| [address, register.read(address)] }).to eq(
           0xFF4D => 0x7E,
           0xFF4F => 0xFE,
+          0xFF51 => 0xFF,
+          0xFF52 => 0xFF,
+          0xFF53 => 0xFF,
+          0xFF54 => 0xFF,
+          0xFF55 => 0xFF,
           0xFF56 => 0x3E,
           0xFF68 => 0x40,
           0xFF69 => 0xFF,
@@ -68,6 +74,11 @@ RSpec.describe Ruby::Gbc::Cgb do
         expect(registers.to_h { |address, register| [address, register.read(address)] }).to eq(
           0xFF4D => 0x7E,
           0xFF4F => 0xFF,
+          0xFF51 => 0xFF,
+          0xFF52 => 0xFF,
+          0xFF53 => 0xFF,
+          0xFF54 => 0xFF,
+          0xFF55 => 0xFF,
           0xFF56 => 0xFF,
           0xFF68 => 0xC0,
           0xFF69 => 0xFF,
@@ -94,6 +105,8 @@ RSpec.describe Ruby::Gbc::Cgb do
 
       it('prepares a change of speed') { expect(speed_switch).to have_received(:write).with(0xFF4D, 0xFF) }
 
+      it('starts a DMA to video RAM') { expect(video_dma).to have_received(:write).with(0xFF55, 0xFF) }
+
       # The last byte of each palette memory, whose last bit has no use.
       it 'changes the colours of the picture', :aggregate_failures do
         expect(renderer).to have_received(:change_background_colour).with(1000, 31, 0x7FFF)
@@ -118,17 +131,36 @@ RSpec.describe Ruby::Gbc::Cgb do
     let(:interrupts) { Ruby::Gbc::InterruptController.new }
     let(:cpu) { instance_double(Ruby::Gbc::Cpu, speed_changed: nil) }
     let(:oam_dma) { instance_double(described_class::OamDma, speed_changed: nil) }
+    let(:video_dma) { instance_double(described_class::VideoDma, speed_changed: nil) }
     let(:ppu) { instance_double(Ruby::Gbc::Ppu, timing:, renderer:, stat:) }
     let(:timing) { instance_double(described_class::FrameTiming, speed_changed: nil) }
     let(:renderer) { instance_double(described_class::Renderer, speed_changed: nil) }
     let(:stat) { instance_double(described_class::StatInterrupt, speed_changed: nil) }
 
-    it 'tells the CPU, the DMA and the parts of the PPU when the speed changes' do
+    it 'tells the CPU, both DMAs and the parts of the PPU when the speed changes' do
       described_class
-        .speed_switch(cpu:, ppu:, oam_dma:, bus:, system_counter:, interrupts:)
+        .speed_switch(cpu:, ppu:, oam_dma:, video_dma:, bus:, system_counter:, interrupts:)
         .change(pause: false)
 
-      expect([cpu, oam_dma, timing, renderer, stat]).to all(have_received(:speed_changed).with(double: true))
+      expect([cpu, oam_dma, video_dma, timing, renderer, stat])
+        .to all(have_received(:speed_changed).with(double: true))
+    end
+  end
+
+  describe '.video_dma' do
+    let(:bus) { Ruby::Gbc::Bus.new(mapper: instance_double(Ruby::Gbc::Mappers::RomAndRam)) }
+    let(:interrupts) { Ruby::Gbc::InterruptController.new }
+    let(:oam_dma) { instance_double(described_class::OamDma) }
+    let(:ppu) { instance_double(Ruby::Gbc::Ppu, timing:, video_memory:) }
+    let(:timing) { described_class::FrameTiming.new(position: 0, renderer: FixedLineEnds.new) }
+    let(:video_memory) { instance_double(Ruby::Gbc::Ppu::VideoMemory) }
+
+    # An HDMA that waits copies a block when the LCD goes off.
+    it 'follows the LCD' do
+      dma = described_class.video_dma(bus:, interrupts:, ppu:, oam_dma:)
+      dma.write(0xFF55, 0x81)
+
+      expect { timing.stop }.to change(dma, :requested?).from(false).to(true)
     end
   end
 end

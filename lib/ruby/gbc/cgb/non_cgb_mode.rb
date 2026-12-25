@@ -100,6 +100,9 @@ module Ruby
         # SPD is out of reach, so the speed is always the normal one.
         def self.speed_switch(**) = Cpu::NoSpeedSwitch.new
 
+        # The registers of this DMA are out of reach too.
+        def self.video_dma(**) = Cpu::NoVideoDma.new
+
         def self.oam_dma(...) = Cgb.oam_dma(...)
 
         def self.sound_after_boot(...) = Cgb.sound_after_boot(...)

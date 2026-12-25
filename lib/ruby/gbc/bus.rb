@@ -156,6 +156,15 @@ module Ruby
         byte
       end
 
+      # The same for the next access: the byte that `read` would give if the CPU used it now.
+      def peek_next(address)
+        @elapsed_dots += @dots_per_machine_cycle
+        byte = peek(address)
+        @elapsed_dots -= @dots_per_machine_cycle
+
+        byte
+      end
+
       # Puts a byte, from $00 to $FF, at an address, from $0000 to $FFFF. Takes one machine cycle.
       def write(address, value)
         @elapsed_dots += @dots_per_machine_cycle
