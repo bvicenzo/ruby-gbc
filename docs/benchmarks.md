@@ -32,6 +32,7 @@ Plan 19, on 2026-12-25, whole games with no window and no sound:
 
 - **With YJIT the games run at 6 to 13 times the speed of the console**, 3 to 7 times with ZJIT, and at least 1.2 times
   with no JIT. The slowest are both King of Fighters.
+- **The first two channels of the sound take 1% to 4% of the speed** (plan 21), close to what the measure can tell.
 - **The picture takes 71% to 78% of the time of a game**, and the CPU about 10%. Making the emulator faster is making
   the PPU faster.
 
@@ -473,3 +474,18 @@ ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Int
 | pokemon-red | yjit | 795.6 → 796.7 | 1.8 → 1.8 ms | -0.4% | -0.4%, -2.5%, -1.3%, +1.2%, +0.5% | the same |
 | king-of-fighters-95 | yjit | 383.5 → 387.6 | 3.0 → 2.9 ms | +1.3% | +1.3%, +1.1%, +2.0%, +2.0%, -2.6% | the same |
 | king-of-fighters-96 | yjit | 365.4 → 367.8 | 3.5 → 3.2 ms | +0.6% | +0.6%, +1.7%, -1.2%, +0.9%, -0.9% | the same |
+
+### The first two channels of the sound, plan 21
+
+Before, the sound registers did nothing. The pictures of Pokémon Red changed: it reads those registers, which used to read
+`$FF`, so its code takes other paths. The first difference is in the frame 3038, when the first room appears: the screen
+goes on some lines earlier. What happens in the game is the same.
+
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 1.06 at the start; rounds: 5
+
+| Workload | Configuration | Frames a second | 99% of the frames within | Change | By round | Pictures |
+|---|---|---:|---:|---:|---|---|
+| fairylake | yjit | 1048.9 → 1027.0 | 1.1 → 1.1 ms | -1.4% | -5.3%, -1.2%, -1.4%, -0.4%, -4.6% | the same |
+| pokemon-red | yjit | 799.2 → 768.3 | 1.9 → 1.8 ms | -3.9% | -4.0%, +28.0%, -3.9%, -5.7%, -3.5% | **others** |
+| king-of-fighters-95 | yjit | 384.6 → 377.5 | 3.0 → 3.0 ms | -1.0% | -1.0%, -4.0%, -0.7%, -7.2%, +0.4% | the same |
+| king-of-fighters-96 | yjit | 373.5 → 368.7 | 3.2 → 3.3 ms | -1.4% | -4.2%, -1.3%, -1.5%, +0.3%, -1.4% | the same |

@@ -67,7 +67,8 @@ After that, the highest multiple of real time. ZJIT and the interpreter are meas
 | `Ppu` | modes, STAT, the picture | 10-14 |
 | `OamDma` | the copy of the 160 bytes of OAM, and its conflicts with the CPU | 13 |
 | `Joypad`, `Joypad::Script` | the button matrix and its interrupt; the buttons of a whole run, written down before it | 15 |
-| `Apu`, `Audio` | the four channels; resampling and output filter | 21-23 |
+| `Apu` | the sound: the clock of the notes, the channels, and their mixture in samples | 21-22 |
+| `Audio` | the output of the samples to the sound card | 23 |
 | `Debug` | looking at a run from outside: `Debug::Tracer` writes the CPU's state before each instruction, and `Debug::Stepper` tells what the next step will do | 05 |
 | `Frontends::Driver` | runs the console frame by frame for a frontend: buttons in, picture out; starts the JIT | 16 |
 | `Frontends::Headless`, `Frontends::Window` | the frontends: with no window, and with one; never loaded by the core | 16, 18 |
@@ -255,8 +256,14 @@ catch-up agrees with the Game Boy; the shortcut does not, so it stays behind.
 
 ## Audio
 
-Every channel says how long its output stays still, and the APU advances over that stretch at once (decision 15).
-Samples are stereo and 16-bit. At 48 000 Hz a frame is about 803.6 samples, so the count varies from frame to frame.
+Nothing happens in the sound at each dot. A channel goes from one step of its wave to the next, tells `Apu::Mixer` the new
+level, and leaves out the steps that nobody hears, those at volume 0 (decision 15). `Apu::Sequencer` knows when the next
+step of the slow changes comes: the length, the volume and the pitch of a note.
+
+Samples are stereo and 16-bit, the left and the right in turns, 48 000 a second. A frame has about 803.6 of them, so the
+count varies from frame to frame. Each one is the average of the level during its time (decision 36): `Apu::SampleBuffer`
+is told by how much the level changes at a dot, shares the change between the sample where it happens and the next by the
+part of the sample that is left, and adds everything up once, at the end of the frame.
 
 ## Boot and revisions
 
@@ -280,7 +287,7 @@ reproducible.
 | `spec/support/test_roms/` | `TestRoms`: fetching the test ROMs, CPU cases and logs of `spec/fixtures/test_roms.yml` ([test ROMs](test-roms.md)) |
 | `spec/support/test_roms/rom_run.rb`, `log_comparison.rb` | `TestRoms::RomRun` runs a ROM until it says whether it passed; `TestRoms::LogComparison` compares the CPU with a reference log ([test ROMs](test-roms.md)) |
 | `spec/support/test_roms/picture_comparison.rb`, `rom_family.rb` | `TestRoms::PictureComparison` compares the screen with the picture that a suite expects; `TestRoms::RomFamily` runs many ROMs with names that start alike ([test ROMs](test-roms.md)) |
-| `spec/support/test_roms/report.rb`, `screen_text.rb` | `TestRoms::Report` counts how many ROMs of each group pass; `TestRoms::ScreenText` reads the digits that Gambatte's ROMs draw ([test ROMs](test-roms.md)) |
+| `spec/support/test_roms/report.rb`, `gambatte_run.rb`, `screen_text.rb` | `TestRoms::Report` counts how many ROMs of each group pass; `TestRoms::GambatteRun` compares what a ROM of Gambatte shows, digits or a sound, with the name of its file; `TestRoms::ScreenText` reads the digits ([test ROMs](test-roms.md)) |
 | `spec/support/video_memory_image.rb`, `drawing_paths.rb`, `random_pictures.rb` | `VideoMemoryImage` builds a video RAM from a few tiles; `DrawingPaths` and `RandomPictures` draw the same lines by the two paths and give the differences |
 | `spec/support/sm83_cases.rb` | `Sm83Cases`: the sm83 cases run on the CPU, over `FlatBus`, a memory with no ranges ([test ROMs](test-roms.md)) |
 | `spec/support/required_files.rb` | `RequiredFiles`: the tags `test_rom:` and `local_rom:`, which make an example pending when its files are missing |
@@ -353,6 +360,8 @@ advance.
 | A write to IF, or a HALT, in the very machine cycle in which mode 0 starts: some of Gambatte's `halt` and `irq_precedence` ROMs differ by one machine cycle | [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/sm83_cpu.c) | not planned (plan 14, decision 5) |
 | Three pixels of Mealybug's `m3_lcdc_win_en_change_multiple_wx`, which moves the window and turns it on and off in each line | [Mealybug](https://github.com/mattcurrie/mealybug-tearoom-tests) | not planned |
 | A halted CPU stops the OAM DMA, and what the PPU finds in OAM meanwhile differs from unit to unit; ours finds nothing | [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/display.c), add_object_from_index | not planned |
+| A volume written during a note ("zombie mode") follows the common rules; DMG units differ among themselves | [Audio details](https://gbdev.io/pandocs/Audio_details.html#obscure-behavior) | not planned |
+| A sweep that takes the pitch too high ends the note at once, and on the hardware some machine cycles later; Gambatte's `ch1_init_reset_sweep_counter_timing_nr52_1` sees one | [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c), square_sweep_calculate_countdown | not planned |
 | The DMG's OAM corruption bug | [OAM Corruption Bug](https://gbdev.io/pandocs/OAM_Corruption_Bug.html) | backlog |
 | Super Game Boy commands, link cable, infrared | [Pan Docs](https://gbdev.io/pandocs/) | backlog |
 
@@ -402,3 +411,4 @@ the plan in the last column.
 | 33 | The wire of the STAT interrupt is computed from the position and the registers, and looked at only when a selected source starts to hold | Nothing has to run at each dot, and a frame with no source selected costs one event | settled (10) |
 | 34 | The renderer says when mode 3 ends, and no formula does | A formula would repeat all that delays a pixel, and every write in the middle of a line would change it | settled, 14 |
 | 35 | The console gives out a copy of the RAM with a battery, and takes one back; it knows nothing of files | The core stays without the disk, and a run with no window is always the same | settled, 20 |
+| 36 | A sample is the average of the sound during its time, computed from the changes of level | The work is done per change and not per sample, and notes too high for the samples do not turn into false low ones | settled, 21 |

@@ -122,8 +122,8 @@ and the comparison follows it there, not our console:
 
 `RUBYOPT=--yjit bundle exec rake test_roms:report` runs the ROMs about the timing, the interrupts and the picture for the
 DMG, and writes this table. The next one says why the others fail. "Not run" are those whose cartridge has a chip that
-the emulator does not know yet. Gambatte has more folders, which wait for their plans: `sound`, `speedchange`
-and others.
+the emulator does not know yet. Gambatte has more folders, which wait for their plans: `speedchange` and others. Of the
+ROMs of the sound that fail, 14 of Gambatte and the 8 of Blargg need the third or the fourth channel, of plan 22.
 
 <!-- report -->
 | ROMs | Pass | Fail | Not run | Those that fail |
@@ -151,6 +151,8 @@ and others.
 
 | ROM | Model | Result | Plan | Notes |
 |---|---|---|---|---|
+| `blargg/dmg_sound/rom_singles`: 04 to 07 | DMG | passes | 21 | |
+| `gambatte/sound`: 112 of the 113 about the first two channels | DMG | passes | 21 | the other is a known gap: a sweep that ends a note some machine cycles late |
 | `blargg/cpu_instrs/individual`, 01 to 11 | DMG | passes | 06 | 02 since plan 07 |
 | `mooneye-test-suite/acceptance`: `boot_regs-dmgABC`, `ei_sequence`, `ei_timing`, `if_ie_registers`, `rapid_di_ei`, `reti_intr_timing`, `bits/reg_f`, `bits/unused_hwio-GS`, `instr/daa`, `interrupts/ie_push` | DMG | passes | 06 | |
 | `mooneye-test-suite/acceptance`: the 13 of `timer`, `div_timing`, `boot_div-dmgABCmgb`, `serial/boot_sclk_align-dmgABCmgb`, `intr_timing`, `pop_timing`, `halt_ime1_timing` | DMG | passes | 07 | |
