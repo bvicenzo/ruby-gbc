@@ -13,22 +13,13 @@ module TestRoms
 
     # The longest of these ROMs of Mooneye needs 6 seconds of the console.
     LIMIT_IN_FRAMES = 400
-    # The frames after which Gambatte looks at the screen.
-    GAMBATTE_FRAMES = 15
-    # What the name of a ROM of Gambatte says that a DMG shows.
-    GAMBATTE_ANSWER = /dmg08[^.]*?_out(\h+)/
 
     ANSWERS = ->(path) { RomRun.from_file(path, limit_in_frames: LIMIT_IN_FRAMES).result.passed? }
     PICTURE = ->(path) { PictureComparison.of(path).difference.nil? }
-    DIGITS = ->(path) {
-      console = Ruby::Gbc::Console.new(cartridge: Ruby::Gbc::Cartridge::Loader.from_file(path))
-      GAMBATTE_FRAMES.times { console.run_frame }
-
-      ScreenText.new(console.frame_buffer).to_s.start_with?(path[GAMBATTE_ANSWER, 1].upcase)
-    }
+    GAMBATTE = ->(path) { GambatteRun.new(path).passed? }
 
     # Only the ROMs whose names or pictures say that they are for the DMG.
-    WITH_DMG_ANSWER = ->(path) { path.match?(GAMBATTE_ANSWER) }
+    WITH_DMG_ANSWER = ->(path) { !GambatteRun.answer_in(path).nil? }
     WITH_DMG_PICTURE = ->(path) { Dir.glob("#{path.delete_suffix(File.extname(path)).tr('-', '?')}{-,_}dmg*.png").any? }
 
     MOONEYE = 'mooneye-test-suite/acceptance'
@@ -38,7 +29,7 @@ module TestRoms
       Group.new(
         title: "Gambatte, #{title}",
         patterns: ["gambatte/{#{folders}}/**/*.gb{,c}"],
-        judge: DIGITS,
+        judge: GAMBATTE,
         filter: WITH_DMG_ANSWER
       )
     end
@@ -91,7 +82,9 @@ module TestRoms
       gambatte('`sprites`', 'sprites'),
       gambatte('`oamdma` and `oam_access`', 'oamdma,oam_access'),
       gambatte('`halt` and `irq_precedence`', 'halt,irq_precedence'),
-      gambatte('STAT, LY and mode 3', 'enable_display,ly*,lcdirq_precedence,m0*,m1,m2*,miscmstatirq,vram*')
+      gambatte('STAT, LY and mode 3', 'enable_display,ly*,lcdirq_precedence,m0*,m1,m2*,miscmstatirq,vram*'),
+      gambatte('`sound`', 'sound'),
+      Group.new(title: 'Blargg, `dmg_sound`', patterns: ['blargg/dmg_sound/rom_singles/*.gb'], judge: ANSWERS)
     ].freeze
 
     HEADER = "| ROMs | Pass | Fail | Not run | Those that fail |\n|---|---:|---:|---:|---|\n"

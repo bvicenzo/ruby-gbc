@@ -36,6 +36,25 @@ RSpec.describe TestRoms::RomFamily do
     end
   end
 
+  describe '#wrong_answers' do
+    subject(:family) { described_class.new('nothing_*.gb', directory:) }
+
+    let(:directory) { Dir.mktmpdir }
+
+    # JR -2: no digits and no sound.
+    before do
+      %w[nothing_1_dmg08_outaudio0 nothing_2_dmg08_outaudio1].each do |name|
+        File.binwrite(File.join(directory, "#{name}.gb"), RomImage.with_program([[0x18, 0xFE]], length: 1))
+      end
+    end
+
+    after { FileUtils.remove_entry(directory) }
+
+    it 'has the ROMs that do not show what their names say, and what they show' do
+      expect(family.wrong_answers).to eq('nothing_2_dmg08_outaudio1' => 'audio0')
+    end
+  end
+
   describe '#failures' do
     subject(:family) { described_class.new('line_*.gb', directory:, limit_in_frames: 1) }
 

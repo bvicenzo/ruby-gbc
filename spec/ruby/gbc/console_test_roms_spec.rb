@@ -894,6 +894,70 @@ RSpec.describe Ruby::Gbc::Console do
 
       it { expect(run.result).to be_passed }
     end
+
+    context(
+      'when it runs the ROM dmg_sound 04-sweep of Blargg',
+      test_rom: 'blargg/dmg_sound/rom_singles/04-sweep.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('blargg/dmg_sound/rom_singles/04-sweep.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM dmg_sound 05-sweep details of Blargg',
+      test_rom: 'blargg/dmg_sound/rom_singles/05-sweep details.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('blargg/dmg_sound/rom_singles/05-sweep details.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM dmg_sound 06-overflow on trigger of Blargg',
+      test_rom: 'blargg/dmg_sound/rom_singles/06-overflow on trigger.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('blargg/dmg_sound/rom_singles/06-overflow on trigger.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+
+    context(
+      'when it runs the ROM dmg_sound 07-len sweep period sync of Blargg',
+      test_rom: 'blargg/dmg_sound/rom_singles/07-len sweep period sync.gb'
+    ) do
+      subject(:run) { TestRoms::RomRun.from_file(test_rom_path('blargg/dmg_sound/rom_singles/07-len sweep period sync.gb')) }
+
+      it { expect(run.result).to be_passed }
+    end
+  end
+
+  # Whether there is a sound, or what the registers of the sound say, as the names of the files have it.
+  describe '#samples' do
+    context(
+      'when it runs the ROMs of Gambatte about the first channel',
+      :slow,
+      test_rom: 'gambatte/sound/ch1_init_pos_1_dmg08_outaudio0_cgb04c_outaudio1.gbc'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new(
+          'gambatte/sound/ch1_{div_write,duty,init_pos,late_div}*_dmg08_{cgb04c_out,out}*.gbc',
+          'gambatte/sound/ch1_init_reset_sweep_counter_timing_{?,??,nr52_[2-4]}_dmg08_{cgb04c_out,out}*.gbc'
+        )
+      end
+
+      it { expect(family).to have_attributes(size: 68, wrong_answers: {}) }
+    end
+
+    context(
+      'when it runs the ROMs of Gambatte about the second channel',
+      :slow,
+      test_rom: 'gambatte/sound/ch2_init_env_counter_timing_1_dmg08_cgb04c_outaudio0.gbc'
+    ) do
+      subject(:family) { TestRoms::RomFamily.new('gambatte/sound/ch2_*_dmg08_{cgb04c_out,out}*.gbc') }
+
+      it { expect(family).to have_attributes(size: 44, wrong_answers: {}) }
+    end
   end
 
   # The screen, compared with the picture that the suite expects.

@@ -27,6 +27,13 @@ module TestRoms
       @paths.transform_values { |path| PictureComparison.of(path).difference }.compact
     end
 
+    # What the DMG shows in the ROMs of Gambatte that do not show what their names say, by the paths of the ROMs.
+    def wrong_answers
+      runs = @paths.transform_values { |path| GambatteRun.new(path) }
+
+      runs.reject { |_name, run| run.passed? }.transform_values(&:shown)
+    end
+
     private
 
     def result_of(path) = RomRun.from_file(path, limit_in_frames: @limit_in_frames).result

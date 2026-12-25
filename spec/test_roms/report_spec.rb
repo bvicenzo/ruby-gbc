@@ -98,21 +98,15 @@ RSpec.describe TestRoms::Report do
       end
     end
 
-    # The second is one of the known gaps.
-    context(
-      'when a ROM draws digits',
-      test_rom: %w[
-        gambatte/window/m2int_wxA6_m0irq_2_dmg08_cgb04c_out2.gbc
-        gambatte/window/m2int_wxA6_spxA7_m0irq_2_dmg08_cgb04c_out2.gbc
-      ]
-    ) do
-      it 'is true if they are those of its name, and false if not', :aggregate_failures do
-        expect(described_class::DIGITS.call(test_rom_path('gambatte/window/m2int_wxA6_m0irq_2_dmg08_cgb04c_out2.gbc')))
-          .to be(true)
-        expect(
-          described_class::DIGITS.call(test_rom_path('gambatte/window/m2int_wxA6_spxA7_m0irq_2_dmg08_cgb04c_out2.gbc'))
-        ).to be(false)
+    context 'when a ROM of Gambatte has its answer in its name' do
+      let(:path) { 'late_1_dmg08_cgb04c_out3.gbc' }
+
+      before do
+        allow(TestRoms::GambatteRun)
+          .to receive(:new).with(path).and_return(instance_double(TestRoms::GambatteRun, passed?: true))
       end
+
+      it('is true if it passed') { expect(described_class::GAMBATTE.call(path)).to be(true) }
     end
 
     context 'when the name of a ROM has the answer of a console' do
