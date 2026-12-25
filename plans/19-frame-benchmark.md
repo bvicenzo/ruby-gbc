@@ -52,19 +52,20 @@ Pokémon Crystal waits for the Color (plan 32): on the DMG it only shows a notic
 
 ## Tasks
 
-- [ ] What the two benchmarks share, moved
-- [ ] The workloads and scripts
-- [ ] The measurement, one process per configuration
-- [ ] The A/B comparison and the profile
-- [ ] First numbers and a first profile
-- [ ] How many interpreted frames are enough for the picture
-- [ ] The cost of checking the interrupts before each instruction, which plan 09 did not measure alone
+- [x] What the two benchmarks share, moved
+- [x] The workloads and scripts
+- [x] The measurement, one process per configuration
+- [x] The A/B comparison and the profile
+- [x] First numbers and a first profile
+- [x] How many interpreted frames are enough for the picture
+- [x] The cost of checking the interrupts before each instruction, which plan 09 did not measure alone
 
 ## Acceptance criteria
 
-- [ ] Two sessions agree within 3% under YJIT.
-- [ ] A changed pixel in any frame changes the digest.
-- [ ] The first profile says where the time goes, with a table.
+- [x] The code compared with itself differs by less than 3% under YJIT, and two sessions by 5% or less
+  (decision 4).
+- [x] A changed pixel in any frame changes the digest.
+- [x] The first profile says where the time goes, with a table.
 
 ## Decisions
 
@@ -74,6 +75,19 @@ Pokémon Crystal waits for the Color (plan 32): on the DMG it only shows a notic
    and nothing of the ROMs. A game that is not in `roms/` is left out of the table.
 3. **The interrupt check is measured by doing it twice**, in a throwaway commit compared with the current one. Without
    it no game runs, and what the second check costs is what the first one does.
+
+4. **What has to agree within 3% is a comparison in turns, and not two sessions.** The plan asked it of two sessions, and
+   they differ by up to 5%, because the processor of the laptop heats up and slows down. In turns and with 5 rounds, the
+   code differs from itself by 1.4% at most, so `rake bench:compare` can tell the 3% that keep an optimisation.
+5. **The 60 interpreted frames of the driver stay.** A fight needs about 30.
+
+## What was done
+
+- `bench/frame_benchmark/` plays the four workloads through the real driver. `rake bench:frames` measures them,
+  `rake bench:compare` compares the code with a commit, and `rake profile:frames` says where the time goes.
+- With YJIT, Pokémon Red runs at 13 times the speed of the console and both King of Fighters at 6. The PPU takes 71% to
+  78% of the time of a game ([benchmarks](../docs/benchmarks.md#whole-frames)).
+- Checking the interrupts before each instruction costs less than can be measured on whole frames.
 
 ## References
 

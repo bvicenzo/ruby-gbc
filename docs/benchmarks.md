@@ -16,12 +16,24 @@ what its conditions say, so each table has them. For what ruby-nes had already f
   variant is the same code written another way ([plan 09](../plans/09-cpu-benchmark.md)).
 - **Configuration**: Ruby with no JIT (`interpreter`), or with one of its two JITs, the compilers that turn code into
   machine code while it runs. `at start` means that the JIT was on from the first instruction; see below.
+- **Workload**: the piece of work that is always repeated. In the tables of frames, a ROM, the buttons that are pressed
+  in it, and which frames are measured ([plan 19](../plans/19-frame-benchmark.md#design-notes)).
+- **99% of the frames within**: the time that all the frames take at most, but for the slowest one in a hundred. The
+  sound needs every frame ready in 16.7 ms, however fast the mean is.
+- **Pictures** and **Digest**: whether two versions drew the same, by the fingerprint of every picture of the run.
 
-This is the CPU, the bus, the cartridge, the timer and the serial port, with no sound. Since plan 10 the PPU is there
-too, and since plan 11 it draws the background, so numbers from before and after those plans do not compare. A whole
-game will be slower.
+The tables of the CPU measure the CPU, the bus, the cartridge, the timer and the serial port, with no sound. Since plan
+10 the PPU is there too, and since plan 11 it draws the background, so numbers from before and after those plans do not
+compare. A whole game is slower, and has tables of its own.
 
 ## Summary
+
+Plan 19, on 2026-12-25, whole games with no window and no sound:
+
+- **With YJIT the games run at 6 to 13 times the speed of the console**, 3 to 7 times with ZJIT, and at least 1.2 times
+  with no JIT. The slowest are both King of Fighters.
+- **The picture takes 71% to 78% of the time of a game**, and the CPU about 10%. Making the emulator faster is making
+  the PPU faster.
 
 Plan 09, on 2026-12-24, the CPU alone:
 
@@ -202,6 +214,81 @@ The computer was not quiet, and some runs varied by 20%. What follows is larger 
   To ask it once, for all the tiles up to the first thing in the way, took 14% off a frame of `halt_bug` and 8% off one
   of `dmg-acid2`, in turns with a question for each tile. It stays, and pays for the rest of the plan.
 - **A line with objects costs more**, because the dots in which one is read are drawn one by one.
+
+### Whole frames
+
+Plan 19 measures games, and not test programs of the CPU. The first numbers, one run of each:
+
+| Workload | YJIT | ZJIT | No JIT |
+|---|---:|---:|---:|
+| `fairylake` | 1074 | 489 | 171 |
+| `pokemon-red` | 755 | 426 | 146 |
+| `king-of-fighters-95` | 379 | 186 | 75 |
+| `king-of-fighters-96` | 379 | 179 | 74 |
+
+In frames a second; the console makes 59.73. The digests are equal in the three.
+
+**How far to trust a number.** The computer is a laptop whose processor reaches 97 °C under this load, and then slows
+itself down. A single run moves by 4%, and now and then one is 20% off. Four sessions under YJIT, the first two of 3
+rounds and the others of 5, in frames a second:
+
+| Workload | Session 1 | Session 2 | Session 3 | Session 4 |
+|---|---:|---:|---:|---:|
+| `fairylake` | 1104 | 1065 | 1047 | 1058 |
+| `pokemon-red` | 802 | 808 | 784 | 794 |
+| `king-of-fighters-95` | 388 | 389 | 374 | 386 |
+| `king-of-fighters-96` | 378 | 374 | 368 | 374 |
+
+So two sessions may differ by 5%, and only a comparison in turns decides anything. The code compared with itself by
+`rake 'bench:compare[HEAD]'`, in 5 rounds, gave -0.8%, +1.4%, +0.4% and +0.4%: a change of 3% is told from noise by the
+median of 5 rounds, and not by any single one.
+
+**Where the time goes**, under YJIT, by `rake profile:frames`. "-" is a method that is not among the 25 that take the
+most in that workload:
+
+| Component | `fairylake` | `pokemon-red` | `king-of-fighters-95` | `king-of-fighters-96` |
+|---|---:|---:|---:|---:|
+| ppu | 96.1% | 78.0% | 71.3% | 71.5% |
+| cpu | 1.4% | 9.6% | 10.7% | 10.7% |
+| console | 0.7% | 6.7% | 9.0% | 9.2% |
+| bus | 0.7% | 3.4% | 4.8% | 4.3% |
+| mappers | 0.2% | 2.2% | 3.9% | 4.0% |
+| all the others | 0.8% | 0.1% | 0.2% | 0.2% |
+
+| Method | `fairylake` | `pokemon-red` | `king-of-fighters-95` | `king-of-fighters-96` |
+|---|---:|---:|---:|---:|
+| `Ppu::PixelMixer#put_tile` | 23.2% | 15.9% | 6.9% | 6.8% |
+| `Ppu::LineDrawer#draw_dot` | 8.8% | 5.6% | 8.5% | 8.3% |
+| `Ppu::LineDrawer#draw_until` | 1.7% | 3.2% | 7.1% | 6.7% |
+| `Console#run_frame` | - | 3.9% | 5.6% | 5.9% |
+| `Ppu::PixelMixer#put_pixel` | 3.0% | 2.7% | 4.5% | 4.8% |
+| `Ppu::ObjectSearch#look_until` | 2.8% | 3.9% | 3.1% | 3.0% |
+| `Ppu::BackgroundFetcher#fetch_tile` | 5.2% | 4.4% | 1.4% | 1.3% |
+| `Ppu::BackgroundFetcher#row_address` | 4.6% | 3.9% | 1.6% | 1.7% |
+| `Ppu::LineDrawer#take_pixel` | 3.7% | 2.1% | 2.5% | 2.6% |
+| `Ppu::LineDrawer#draw_tile` | 4.2% | 3.4% | 1.4% | 1.2% |
+
+- **The PPU is spread over many small methods**, and most of them are of the path that draws dot by dot. Whole tiles are
+  a tenth of the time in the fights, and a quarter or more in the other two.
+- What a profile gives to a method is approximate: a JIT may put a small method inside the one that calls it, and the
+  time then goes to the caller.
+
+**How many interpreted frames are enough for the picture**, before YJIT starts, in frames a second, in two rounds:
+
+| Interpreted frames | `fairylake` | `king-of-fighters-95` |
+|---:|---:|---:|
+| 0 | 720, 719 | 304, 301 |
+| 1 | 736, 737 | 312, 299 |
+| 3 | 740, 718 | 307, 317 |
+| 10 | 1027, 1050 | 347, 334 |
+| 30 | 1059, 1030 | 375, 383 |
+| 60 | 1027, 1026 | 386, 376 |
+| 180 | 1058, 1056 | 376, 387 |
+
+The CPU alone had enough with 10. A fight needs about 30, and the 60 of `Frontends::Driver` stay.
+
+**Checking the interrupts before each instruction costs too little to measure here.** The current code, compared in 5
+rounds with one that checks them twice, was 1.6%, -0.4%, 1.3% and 0.6% faster, within what the code differs from itself.
 
 ### Verdicts on the variants
 

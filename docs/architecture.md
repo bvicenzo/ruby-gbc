@@ -273,6 +273,7 @@ reproducible.
 | `lib/ruby/gbc/frontends/` | frontends; never required by `lib/ruby/gbc.rb` |
 | `lib/ruby/gbc/command_line.rb`, `exe/ruby-gbc` | the command line, which loads the core and the frontends; the program only calls it |
 | `bench/`, `rakelib/` | benchmarks, and rake tasks with the classes that only they use (plan 00 on) |
+| `bench/cpu_benchmark/`, `bench/frame_benchmark/` | `CpuBenchmark` measures the CPU alone, and `FrameBenchmark` whole frames of games, compares two commits and profiles; `BenchmarkTools` is what they share ([benchmarks](benchmarks.md)) |
 | `spec/support/` | test tooling: suites, runners, readers; not shipped |
 | `spec/support/test_roms/` | `TestRoms`: fetching the test ROMs, CPU cases and logs of `spec/fixtures/test_roms.yml` ([test ROMs](test-roms.md)) |
 | `spec/support/test_roms/rom_run.rb`, `log_comparison.rb` | `TestRoms::RomRun` runs a ROM until it says whether it passed; `TestRoms::LogComparison` compares the CPU with a reference log ([test ROMs](test-roms.md)) |
@@ -395,6 +396,6 @@ the plan in the last column.
 | 29 | `HALT` ends in no time of its own | A Mooneye test verified on the DMG says so for VBlank. TCAGBD's extra 4 clocks are right for the timer, and decision 31 explains them | settled (10) |
 | 30 | The system counter is a component of its own, and tells those that watch its bits when a program resets it | The timer, the serial port and the sound share it | settled |
 | 31 | A CPU that runs sees the interrupts requested until the end of the next fetch; one at rest, those requested until the middle of its machine cycle | Mooneye's `rapid_toggle`, Gambatte's `tima` and GBMicrotest's `int_timer` ROMs measure it for the timer; Mooneye's `halt_ime1_timing2-GS` and GBMicrotest's `int_*_halt` for the PPU | settled |
-| 32 | YJIT is turned on by the program, after some interpreted frames | With the JIT on from the start the CPU alone is about three times slower | settled for benchmarks (09) and frontends (16), after 60 frames |
+| 32 | YJIT is turned on by the program, after some interpreted frames | With the JIT on from the start the CPU alone is about three times slower | settled for benchmarks (09) and frontends (16), after 60 frames; a fight needs 30 (19) |
 | 33 | The wire of the STAT interrupt is computed from the position and the registers, and looked at only when a selected source starts to hold | Nothing has to run at each dot, and a frame with no source selected costs one event | settled (10) |
 | 34 | The renderer says when mode 3 ends, and no formula does | A formula would repeat all that delays a pixel, and every write in the middle of a line would change it | settled, 14 |

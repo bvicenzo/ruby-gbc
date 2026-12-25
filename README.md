@@ -82,6 +82,14 @@ To measure the CPU, with the picture that it makes the PPU draw (about a minute)
 bundle exec rake bench:cpu
 ```
 
+To measure whole games, those of `roms/` that the [benchmark](docs/benchmarks.md) knows and a free ROM (about 3 minutes;
+`WORKLOADS=fairylake` and `CONFIGURATIONS=yjit` choose), and to see where their time goes:
+
+```sh
+bundle exec rake bench:frames
+bundle exec rake profile:frames
+```
+
 ## Legal
 
 ROMs and Nintendo's boot ROMs are copyrighted, and none is distributed here. Use dumps of cartridges you own. Game Boy

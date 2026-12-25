@@ -150,10 +150,14 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | raylib | the library, written in C, that opens the window, draws and reads the keyboard |
 | RGB555 | a colour of 15 bits, 5 for each of red, green and blue |
 | Shader | a small program that the graphics card runs for each pixel |
+| Profile | a record of where the processor was, taken thousands of times a second, which says where the time goes |
 | SHA-256 | the hash used for checksums and digests |
 | Spinel | matz's ahead-of-time Ruby compiler |
 | TDD | test-driven development: the test is written, and seen failing, before the code |
 | Variant | the same code written another way, only to compare speeds |
+| Warm-up | what runs before a measurement, so that the JIT has compiled and the game is where it is worth measuring |
+| Workload | the piece of work that a benchmark always repeats |
+| Worktree | a second copy of a git repository, at another commit |
 | YJIT, ZJIT | the two JITs of CRuby; YJIT is this project's target |
 
 ## Bit operations

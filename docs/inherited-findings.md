@@ -85,7 +85,7 @@ at every commit.
 |---|---|---|
 | The default JIT | YJIT led on every workload. The gap did not close steadily: see below | plan 24 |
 | Readable `Bits` helpers on per-instruction paths. **Settled: not on hot paths**, they cost 7% under YJIT, 9% under ZJIT and 8% with no JIT here ([benchmarks](benchmarks.md)) | Nothing measurable under YJIT (+3.1% on the Mac, +2.2% on the i7, within the noise); -14% and -9.3% without a JIT, -6.4% under ZJIT on the i7. "Readable is slow" was true of flag predicates and per-pixel calls, not of every helper | plan 09 |
-| The cost of checking interrupts at every instruction. **Still open:** the check itself was not measured alone. What cost 14% beside it, asking each device to catch up, is gone; one flag for the rare states gives 3% to 4%, not kept ([benchmarks](benchmarks.md)) | Inlining it gave 14% to 16% on the CPU alone, but skipping it at rest only about 1% on frames | plan 09, then 19 |
+| The cost of checking interrupts at every instruction. **Settled: it stays as it is.** On whole frames the check costs less than can be measured, under 2% ([benchmarks](benchmarks.md#whole-frames)). What cost 14% beside it, asking each device to catch up, is gone since plan 09 | Inlining it gave 14% to 16% on the CPU alone, but skipping it at rest only about 1% on frames | plan 09, then 19 |
 | ZJIT's profiling depth | `--zjit-num-profiles=50` gave +13.2% | plan 24 |
 
 **A correction to the kickoff brief.** It says that YJIT led "by less with each round", with ZJIT reaching 85% of it.
@@ -98,6 +98,7 @@ optimisation helped one JIT more than the other, so the question stays open for 
 | Finding | Evidence | Source |
 |---|---|---|
 | YJIT must start after some interpreted frames | The CPU alone went from 9.1 to 31.8 million machine cycles a second. ruby-nes measures with the JIT on from the start, so its numbers may hide the same | [benchmarks](benchmarks.md#the-jit-starts-late) |
+| YJIT needs about 30 interpreted frames for a whole game, and not the 10 of the CPU alone | A fight went from 304 to 379 frames a second | [benchmarks](benchmarks.md#whole-frames) |
 | Drawing a tile at a time beats dot by dot here too | -33% of the time of drawing, under YJIT | [benchmarks](benchmarks.md#the-background) |
 | A pull toward the next event, kept as one number, beats asking each device | +14% under YJIT | [benchmarks](benchmarks.md#the-devices-called-by-deadline) |
 
