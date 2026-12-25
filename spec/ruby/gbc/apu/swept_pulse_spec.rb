@@ -11,7 +11,9 @@ RSpec.describe Ruby::Gbc::Apu::SweptPulse do
         Ruby::Gbc::Apu::Sequencer,
         between_length_ticks?: false,
         before_envelope_tick?: false,
-        before_sweep_tick?: false
+        before_sweep_tick?: false,
+        dots_to_alignment: 0,
+        delay: 4
       )
     end
 
@@ -23,13 +25,18 @@ RSpec.describe Ruby::Gbc::Apu::SweptPulse do
         channel.write(described_class::CONTROL, 0x87, 0)
       end
 
-      it { expect(channel).not_to be_on }
+      # 6 dots, 4 for the place that the period moves, and 4 more after a silence.
+      it 'ends 14 dots later', :aggregate_failures do
+        expect { channel.run(13) }.not_to change(channel, :on?).from(true)
+        expect { channel.run(14) }.to change(channel, :on?).to(false)
+      end
     end
 
     context 'when a note starts with a period that the sweep can raise' do
       before do
         channel.write(described_class::SWEEP, 0x01, 0)
         channel.write(described_class::CONTROL, 0x81, 0)
+        channel.run(14)
       end
 
       it { expect(channel).to be_on }
@@ -39,7 +46,8 @@ RSpec.describe Ruby::Gbc::Apu::SweptPulse do
       before do
         channel.write(described_class::SWEEP, 0x19, 0)
         channel.write(described_class::CONTROL, 0x81, 0)
-        channel.write(described_class::SWEEP, 0x11, 0)
+        channel.run(14)
+        channel.write(described_class::SWEEP, 0x11, 16)
       end
 
       it { expect(channel).not_to be_on }
@@ -55,7 +63,9 @@ RSpec.describe Ruby::Gbc::Apu::SweptPulse do
         Ruby::Gbc::Apu::Sequencer,
         between_length_ticks?: false,
         before_envelope_tick?: false,
-        before_sweep_tick?: false
+        before_sweep_tick?: false,
+        dots_to_alignment: 0,
+        delay: 4
       )
     end
 
@@ -69,7 +79,8 @@ RSpec.describe Ruby::Gbc::Apu::SweptPulse do
       before do
         channel.write(described_class::SWEEP, 0x12, 0)
         channel.write(described_class::CONTROL, 0x84, 0)
-        channel.tick_sweep(0)
+        channel.run(100)
+        channel.tick_sweep(100)
       end
 
       it 'plays the next steps with it', :aggregate_failures do
@@ -84,12 +95,14 @@ RSpec.describe Ruby::Gbc::Apu::SweptPulse do
       before do
         channel.write(described_class::SWEEP, 0x10, 0)
         channel.write(described_class::CONTROL, 0x84, 0)
-        channel.tick_sweep(9)
+        channel.tick_sweep(100)
+        channel.run(102)
       end
 
-      it 'ends the note', :aggregate_failures do
+      # The step is heard 4 dots after it comes, and the sum is seen 6 dots after the step.
+      it 'ends the note 2 dots later', :aggregate_failures do
         expect(channel).not_to be_on
-        expect(mixer).to have_received(:play).with(0, 0, 9)
+        expect(mixer).to have_received(:play).with(0, 0, 102)
       end
     end
   end

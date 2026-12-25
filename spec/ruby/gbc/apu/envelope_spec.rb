@@ -124,6 +124,24 @@ RSpec.describe Ruby::Gbc::Apu::Envelope do
     end
   end
 
+  describe '#count' do
+    subject(:envelope) { described_class.new }
+
+    context 'when the volume is about to move' do
+      before do
+        envelope.write(0xA1)
+        envelope.trigger(before_tick: false)
+        envelope.tap(&:count).prepare
+      end
+
+      it 'does not count for the move after it' do
+        envelope.tap(&:count).move
+
+        expect { envelope.tap(&:count).tap(&:prepare).move }.to change(envelope, :volume).from(9).to(8)
+      end
+    end
+  end
+
   # The moments when a pace is written, in a note that had none: the ticks were counted all the same.
   describe '#prepare' do
     subject(:envelope) { described_class.new }

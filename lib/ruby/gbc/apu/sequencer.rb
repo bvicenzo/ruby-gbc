@@ -34,6 +34,12 @@ module Ruby
         DELAY = Bus::DOTS_PER_MACHINE_CYCLE
         DELAY_AT_DOUBLE_SPEED = Bus::DOTS_PER_MACHINE_CYCLE_AT_DOUBLE_SPEED
 
+        # How long a program waits to be heard, in dots.
+        attr_reader :delay
+
+        # A block is a tick of the clock of 1 MHz.
+        DOTS_PER_BLOCK = 4
+
         def self.length_step?(step) = step.even?
         def self.sweep_step?(step) = SWEEP_STEPS.include?(step)
         def self.envelope_step?(step) = step == ENVELOPE_STEP
@@ -41,6 +47,7 @@ module Ruby
         def initialize(system_counter:)
           @system_counter = system_counter
           @next_step = 0
+          @start_dot = 0
           speed_changed(double: false)
         end
 
@@ -54,10 +61,15 @@ module Ruby
 
         # The sound was turned on, at a dot. A step that comes before it is heard does nothing either.
         def restart(dot)
+          @start_dot = dot
           bit_on = watched_bit_on?(@system_counter.value_at(dot + @delay))
 
           @next_step = bit_on || step_is_due?(dot) ? EMPTY_STEP : 0
         end
+
+        # The channels count some things in blocks of 4 dots, from when the sound was turned on. This is how many dots
+        # are left until the next block (https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c, lf_div).
+        def dots_to_alignment(dot) = (@start_dot - dot) % DOTS_PER_BLOCK
 
         def skip_to(step)
           @next_step = step

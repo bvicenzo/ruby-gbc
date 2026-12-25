@@ -271,16 +271,16 @@ RSpec.describe Ruby::Gbc::Apu do
       end
     end
 
-    # Twice $400 is too high, and the first tick of the sweep is in the third step.
+    # Twice $400 is too high, and the first tick of the sweep is in the third step. It is seen 2 dots later.
     context 'when the first channel slides up' do
       let(:registers) { { 0xFF26 => 0x80, 0xFF10 => 0x10, 0xFF12 => 0xF0, 0xFF14 => 0x84 } }
 
       before { apu.catch_up }
 
       it 'ends the note in the third step', :aggregate_failures do
-        allow(clock).to receive(:elapsed_dots).and_return((3 * 8192) - 1)
+        allow(clock).to receive(:elapsed_dots).and_return((3 * 8192) + 1)
         expect(apu.read(0xFF26)).to eq(0xF1)
-        allow(clock).to receive(:elapsed_dots).and_return(3 * 8192)
+        allow(clock).to receive(:elapsed_dots).and_return((3 * 8192) + 2)
         expect(apu.read(0xFF26)).to eq(0xF0)
       end
     end

@@ -135,6 +135,22 @@ RSpec.describe Ruby::Gbc::Apu::Sequencer do
     end
   end
 
+  # https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c, lf_div
+  describe '#dots_to_alignment' do
+    subject(:sequencer) { described_class.new(system_counter:) }
+
+    let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 0) }
+    let(:system_counter) { Ruby::Gbc::SystemCounter.new(clock:) }
+
+    before { sequencer.restart(102) }
+
+    it 'counts blocks of 4 dots from when the sound was turned on', :aggregate_failures do
+      expect(sequencer.dots_to_alignment(202)).to eq(0)
+      expect(sequencer.dots_to_alignment(203)).to eq(3)
+      expect(sequencer.dots_to_alignment(204)).to eq(2)
+    end
+  end
+
   describe '#between_length_ticks?' do
     subject(:sequencer) { described_class.new(system_counter:) }
 
