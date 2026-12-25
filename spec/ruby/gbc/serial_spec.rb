@@ -240,6 +240,33 @@ RSpec.describe Ruby::Gbc::Serial do
   end
 
   # A write to DIV. The bit that the port watches is on from the dot 128 to the 255.
+  # At double speed a bit takes half of the time: https://gbdev.io/pandocs/Serial_Data_Transfer_(Link_Cable).html.
+  describe '#speed_changed' do
+    subject(:serial) { described_class.new(clock: bus, system_counter:, interrupts: Ruby::Gbc::InterruptController.new) }
+
+    let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge)) }
+    let(:system_counter) { Ruby::Gbc::SystemCounter.new(clock: bus) }
+    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
+
+    before { system_counter.attach(serial) }
+
+    context 'when no transfer runs' do
+      before { system_counter.change_speed(double: true) { bus.skip(4) } }
+
+      it { expect(serial.deadline).to eq(Ruby::Gbc::NEVER) }
+    end
+
+    context 'when a transfer runs' do
+      before do
+        serial.write(0xFF02, 0x81)
+        bus.idle_until(124)
+        system_counter.change_speed(double: true) { bus.skip(4) }
+      end
+
+      it('moves the bits that are left twice as fast') { expect(serial.deadline).to eq(128 + (4096 / 2)) }
+    end
+  end
+
   describe '#counter_reset' do
     subject(:serial) { described_class.new(clock: bus, system_counter:, interrupts: Ruby::Gbc::InterruptController.new) }
 

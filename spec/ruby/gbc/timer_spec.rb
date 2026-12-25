@@ -462,6 +462,112 @@ RSpec.describe Ruby::Gbc::Timer do
     end
   end
 
+  # Gambatte's `speedchange_tima*` judge it, 32 ROMs with every rate.
+  describe '#speed_changed' do
+    subject(:timer) { described_class.new(clock: bus, system_counter:, interrupts:) }
+
+    let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge)) }
+    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
+    let(:system_counter) { Ruby::Gbc::SystemCounter.new(clock: bus) }
+    let(:interrupts) { Ruby::Gbc::InterruptController.new }
+
+    before { system_counter.attach(timer) }
+
+    context 'when the timer is off' do
+      before do
+        bus.idle_until(512)
+        system_counter.change_speed(double: true) { bus.skip(4) }
+      end
+
+      it { expect(timer.read(0xFF05)).to eq(0) }
+    end
+
+    context 'when the timer has the slowest rate' do
+      before { timer.write(0xFF07, 0b100) }
+
+      context 'and the chosen bit was off' do
+        before do
+          bus.idle_until(508)
+          system_counter.change_speed(double: true) { bus.skip(4) }
+        end
+
+        it 'does not count, and then goes twice as fast', :aggregate_failures do
+          bus.idle_until(512 + 508)
+          expect(timer.read(0xFF05)).to eq(0)
+          bus.idle_until(512 + 512)
+          expect(timer.read(0xFF05)).to eq(1)
+        end
+      end
+
+      context 'and the chosen bit was on' do
+        before do
+          bus.idle_until(512)
+          system_counter.change_speed(double: true) { bus.skip(4) }
+        end
+
+        it('counts once') { expect(timer.read(0xFF05)).to eq(1) }
+      end
+    end
+
+    # The bit of the fastest rate goes on at 8 and off at 16.
+    context 'when the timer has another rate' do
+      before { timer.write(0xFF07, 0b101) }
+
+      context 'and the chosen bit would be on 4 dots later' do
+        before do
+          bus.idle_until(4)
+          system_counter.change_speed(double: true) { bus.skip(4) }
+        end
+
+        it('counts once') { expect(timer.read(0xFF05)).to eq(1) }
+      end
+
+      context 'and the chosen bit would be off 4 dots later' do
+        before do
+          bus.idle_until(16)
+          system_counter.change_speed(double: true) { bus.skip(4) }
+        end
+
+        it('counts only what it had already counted') { expect(timer.read(0xFF05)).to eq(1) }
+      end
+    end
+
+    context 'when it overflows at the normal speed again' do
+      before do
+        [true, false].each { |double| system_counter.change_speed(double:) { bus.skip(0) } }
+        timer.write(0xFF05, 0xFF)
+        timer.write(0xFF06, 0x23)
+        timer.write(0xFF07, 0b101)
+      end
+
+      it 'takes the value of TMA 4 dots later', :aggregate_failures do
+        bus.idle_until(16)
+        expect(timer.read(0xFF05)).to eq(0x00)
+        bus.idle_until(20)
+        expect(timer.read(0xFF05)).to eq(0x23)
+      end
+    end
+
+    # A machine cycle has 2 dots, and the timer goes up every 8.
+    context 'when it overflows at double speed' do
+      before do
+        system_counter.change_speed(double: true) { bus.skip(0) }
+        bus.speed_changed(double: true)
+        timer.write(0xFF05, 0xFF)
+        timer.write(0xFF06, 0x23)
+        timer.write(0xFF07, 0b101)
+      end
+
+      it 'takes the value of TMA 2 dots later', :aggregate_failures do
+        bus.idle_until(8)
+        expect(timer.read(0xFF05)).to eq(0x00)
+        bus.idle_until(10)
+        expect(timer.read(0xFF05)).to eq(0x23)
+        expect(timer.deadline).to eq(10 + ((0x100 - 0x23) * 8))
+      end
+    end
+  end
+
   describe '#catch_up' do
     subject(:timer) { described_class.new(clock: bus, system_counter:, interrupts:) }
 

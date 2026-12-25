@@ -12,23 +12,20 @@ module Ruby
     class OamDma
       ADDRESSES = [0xFF46].freeze
 
-      DOTS_PER_BYTE = Bus::DOTS_PER_MACHINE_CYCLE
-      # The machine cycle after the write, in which nothing is copied.
-      DELAY = DOTS_PER_BYTE
       SIZE = Ppu::ObjectMemory::SIZE
-      DOTS = SIZE * DOTS_PER_BYTE
 
       # The register has the high byte of the address.
       PAGE_SHIFT = 8
       WORK_RAM_START = 0xC000
+      # The number of the block of 8 KiB that starts at $8000.
+      VIDEO_BLOCK = 0x8000 >> Bus::BLOCK_ADDRESS_WIDTH
 
-      # `object_memory` gets the bytes. `model` says what the register has when the console starts, and which memories
-      # are on the same wires.
-      def initialize(bus:, object_memory:, model:)
+      # `object_memory` gets the bytes. `page` is what the register has when the console starts.
+      def initialize(bus:, object_memory:, page:)
         @bus = bus
         @object_memory = object_memory
-        @page = model::OAM_DMA_PAGE_AFTER_BOOT
-        @wires = model::OAM_DMA_WIRES
+        @dots_per_byte = bus.dots_per_machine_cycle
+        @page = page
         @source = 0
         @start = 0
         @end = 0
@@ -45,9 +42,10 @@ module Ruby
         @page = value
         @source = value << PAGE_SHIFT
         copy_from(place_at(dot) + 1, dot) if dot < @end
-        @next_start = dot + DELAY
+        # In the machine cycle after the write nothing is copied.
+        @next_start = dot + @dots_per_byte
         @starting = true
-        @object_memory.start_transfer(@next_start, @next_start + DOTS)
+        @object_memory.start_transfer(@next_start, @next_start + (SIZE * @dots_per_byte))
         @bus.share_with(self)
       end
 
@@ -64,20 +62,23 @@ module Ruby
       def conflict?(address, dot)
         return false if address >= Bus::OBJECT_MEMORY_START || dot > @end
 
-        wires_of(address) == wires_of(@source)
+        video?(address) == video?(@source)
       end
 
       # What the CPU reads in a conflict.
-      def copied_byte(dot) = @object_memory.transferred(place_at(dot))
+      def read_in_conflict(_address, dot) = @object_memory.transferred(place_at(dot))
 
       # What a write of the CPU does in a conflict: its byte goes to OAM. Work RAM is still giving its own at the same
       # time, and only the bits that are on in both stay on. Gambatte's ROMs show it (plan 13, decision 2).
-      def spoil(dot, value)
-        place = place_at(dot)
-        value &= @object_memory.transferred(place) if @source >= WORK_RAM_START # glossary: bits-off
+      def write_in_conflict(_address, value, dot)
+        value &= @object_memory.transferred(place_at(dot)) if @source >= WORK_RAM_START # glossary: bits-off
+        spoil(dot, value)
+      end
 
-        @object_memory.prepare_transfer(dot)
-        @object_memory.transfer(place, value)
+      # Another bank took the place of the source.
+      def source_changed
+        dot = @bus.elapsed_dots
+        copy_from(place_at(dot) + 1, dot) if dot > @start && dot < @end
       end
 
       # The CPU is at rest, and the DMA waits for it. The first machine cycle still counts, because the CPU spends it
@@ -85,17 +86,38 @@ module Ruby
       def wait(dots)
         dot = @bus.elapsed_dots
         catch_up(dot)
-        dots -= DOTS_PER_BYTE unless @rested_until == dot - dots
+        dots -= @dots_per_byte unless @rested_until == dot - dots
         @rested_until = dot
         @start += dots
         @end += dots
         @object_memory.delay_transfer_end(@end)
       end
 
+      # It copies a byte in each machine cycle of the CPU, whose speed changed. The bus already has the new one.
+      def speed_changed(**)
+        dot = @bus.elapsed_dots
+        catch_up(dot)
+        copied = (dot - @start) / @dots_per_byte
+        @dots_per_byte = @bus.dots_per_machine_cycle
+        return if dot >= @end
+
+        @start = dot - (copied * @dots_per_byte)
+        @end = @start + (SIZE * @dots_per_byte)
+        @object_memory.delay_transfer_end(@end)
+      end
+
       private
 
-      def wires_of(address)
-        @wires[address >> Bus::BLOCK_ADDRESS_WIDTH] # glossary: block-number
+      def spoil(dot, value)
+        @object_memory.prepare_transfer(dot)
+        @object_memory.transfer(place_at(dot), value)
+      end
+
+      def source_byte(address) = @bus.source_byte(address)
+
+      # Video RAM has wires of its own, and all the others share theirs.
+      def video?(address)
+        address >> Bus::BLOCK_ADDRESS_WIDTH == VIDEO_BLOCK # glossary: block-number
       end
 
       # The PPU may still need what was there until the end of the machine cycle that copies the first byte. The one
@@ -108,8 +130,8 @@ module Ruby
       def start_copy
         @starting = false
         @start = @next_start
-        @end = @start + DOTS
-        copy_from(0, @start + DOTS_PER_BYTE)
+        @end = @start + (SIZE * @dots_per_byte)
+        copy_from(0, @start + @dots_per_byte)
       end
 
       # The bytes change after this dot.
@@ -117,13 +139,13 @@ module Ruby
         @object_memory.prepare_transfer(dot)
 
         while place < SIZE
-          @object_memory.transfer(place, @bus.source_byte(@source + place))
+          @object_memory.transfer(place, source_byte(@source + place))
           place += 1
         end
       end
 
       # Which of the 160 bytes is copied in the machine cycle that ends at this dot.
-      def place_at(dot) = ((dot - @start) / DOTS_PER_BYTE) - 1
+      def place_at(dot) = ((dot - @start) / @dots_per_byte) - 1
     end
   end
 end

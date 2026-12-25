@@ -26,8 +26,6 @@ module Ruby
           .new(Ppu::ObjectMemory::AREA_AFTER_SIZE) { |place| ((Ppu::ObjectMemory::SIZE + place) >> 4) * 0x11 }
           .freeze
 
-        # Work RAM has wires of its own (https://gbdev.io/pandocs/OAM_DMA_Transfer.html#oam-dma-bus-conflicts).
-        OAM_DMA_WIRES = %i[cartridge cartridge cartridge cartridge video cartridge work_ram work_ram].freeze
         # https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers
         OAM_DMA_PAGE_AFTER_BOOT = 0x00
 
@@ -134,6 +132,8 @@ module Ruby
 
       def self.stat_interrupt(**) = StatInterrupt.new(**)
 
+      def self.oam_dma(**) = OamDma.new(page: OAM_DMA_PAGE_AFTER_BOOT, **)
+
       # The same as on the DMG, until plan 31.
       def self.sound_after_boot(...) = Dmg.sound_after_boot(...)
 
@@ -143,7 +143,7 @@ module Ruby
         {
           **palette_registers(bus, ppu),
           SPEED => Register.new(writable: SPEED_SWITCH_ARMED, unused: UNUSED_SPEED_BITS),
-          VIDEO_MEMORY_BANK => Register.new(writable: Bits::BIT_0) { |bank| ppu.video_memory.select_bank(bank) },
+          VIDEO_MEMORY_BANK => video_memory_bank_register(bus, ppu),
           INFRARED => Register.new(writable: INFRARED_CONTROL_BITS),
           OBJECT_PRIORITY => Register.new(writable: OBJECT_PRIORITY_BIT),
           WORK_RAM_BANK => Register.new(writable: WORK_RAM_BANK_BITS) { |bank| bus.select_work_ram_bank(bank) },
@@ -151,6 +151,14 @@ module Ruby
           **UndocumentedRegisters.in_cgb_mode
         }
       end
+
+      def self.video_memory_bank_register(bus, ppu)
+        Register.new(writable: Bits::BIT_0) do |bank|
+          ppu.video_memory.select_bank(bank)
+          bus.bank_changed
+        end
+      end
+      private_class_method :video_memory_bank_register
 
       # The two palette memories, each with its index at an address and its bytes at the next.
       def self.palette_registers(bus, ppu)
@@ -188,6 +196,7 @@ require_relative 'cgb/pixel_mixer'
 require_relative 'cgb/window_position'
 require_relative 'cgb/renderer'
 require_relative 'cgb/register'
+require_relative 'cgb/oam_dma'
 require_relative 'cgb/undocumented_registers'
 require_relative 'cgb/compatibility_palettes'
 require_relative 'cgb/non_cgb_mode'

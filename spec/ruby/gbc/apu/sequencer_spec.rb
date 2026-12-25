@@ -25,6 +25,42 @@ RSpec.describe Ruby::Gbc::Apu::Sequencer do
     end
   end
 
+  # https://gbdev.io/pandocs/Audio_details.html#div-apu: at double speed it is the bit 5 of DIV, so the rate is the same.
+  describe '#speed_changed' do
+    subject(:sequencer) { described_class.new(system_counter:) }
+
+    let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 0) }
+    let(:system_counter) { Ruby::Gbc::SystemCounter.new(clock:) }
+
+    context 'when the speed is the double' do
+      before do
+        system_counter.change_speed(double: true) { clock }
+        sequencer.speed_changed(double: true)
+      end
+
+      it('still takes a step in 8192 dots') { expect(sequencer.next_step_dot(0)).to eq(8192) }
+
+      it 'watches the bit 5 of DIV', :aggregate_failures do
+        expect(sequencer).not_to be_watched_bit_on(0x1FFF)
+        expect(sequencer).to be_watched_bit_on(0x2000)
+      end
+
+      # A machine cycle has 2 dots.
+      it 'hears a note 2 dots later', :aggregate_failures do
+        sequencer.skip_to(6)
+
+        expect(sequencer).not_to be_before_envelope_tick(8189)
+        expect(sequencer).to be_before_envelope_tick(8190)
+      end
+    end
+
+    context 'when the speed is the normal one again' do
+      before { [true, false].each { |double| sequencer.speed_changed(double:) } }
+
+      it('watches the bit 4 of DIV') { expect(sequencer).to be_watched_bit_on(0x1000) }
+    end
+  end
+
   describe '#advance' do
     subject(:sequencer) { described_class.new(system_counter:) }
 

@@ -97,6 +97,8 @@ module Ruby
 
         def self.stat_interrupt(...) = Cgb.stat_interrupt(...)
 
+        def self.oam_dma(...) = Cgb.oam_dma(...)
+
         def self.sound_after_boot(...) = Cgb.sound_after_boot(...)
 
         # VBK reads $FE, with no bank to choose, and the others that are missing read $FF, as any address with no

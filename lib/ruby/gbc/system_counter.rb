@@ -14,7 +14,10 @@ module Ruby
       # `clock` answers `elapsed_dots`. `start` is the value of the counter when the clock was at 0.
       def initialize(clock:, start: 0)
         @clock = clock
-        @zero_dot = -start
+        # The counter had this value at this dot, and since then nothing but time has changed it.
+        @known_value = start
+        @known_dot = 0
+        @values_per_dot = 1
         @held = false
         @devices = []
       end
@@ -30,10 +33,10 @@ module Ruby
       def value = value_at(@clock.elapsed_dots)
 
       # The value at a dot since the last time that it was 0.
-      def value_at(dot) = @held ? 0 : dot - @zero_dot
+      def value_at(dot) = @held ? 0 : @known_value + ((dot - @known_dot) * @values_per_dot)
 
       # When the counter has a value, if nobody resets it. A counter that is held never gets there.
-      def dot_of(value) = @held ? NEVER : @zero_dot + value
+      def dot_of(value) = @held ? NEVER : @known_dot - ((@known_value - value) / @values_per_dot)
 
       def read(_address)
         Bits.wrap_to_byte(value >> 8) # glossary: high-byte
@@ -53,14 +56,31 @@ module Ruby
         restart(held: false) if @held
       end
 
+      # The CPU changes its speed, and the counter goes with it: at double speed it goes up twice in each dot. It goes
+      # back to 0 after what the block does, which lets some dots pass. Each device receives `speed_changed`, with the
+      # value that the counter had before the block.
+      def change_speed(double:)
+        @devices.each(&:catch_up)
+        last_value = value
+        yield
+        go_back_to_zero
+        @values_per_dot = double ? 2 : 1
+        @devices.each { |device| device.speed_changed(last_value, double:) }
+      end
+
       private
 
       def restart(held:)
         @devices.each(&:catch_up)
         last_value = value
-        @zero_dot = @clock.elapsed_dots
+        go_back_to_zero
         @held = held
         @devices.each { |device| device.counter_reset(last_value) }
+      end
+
+      def go_back_to_zero
+        @known_value = 0
+        @known_dot = @clock.elapsed_dots
       end
     end
   end

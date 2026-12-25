@@ -165,4 +165,51 @@ RSpec.describe Ruby::Gbc::SystemCounter do
       expect(device).to have_received(:counter_reset).with(1000).ordered
     end
   end
+
+  # The change of speed of the Color: https://gbdev.io/pandocs/CGB_Registers.html#ff4d--spd-cgb-mode-only-prepare-speed-switch
+  describe '#change_speed' do
+    subject(:counter) { described_class.new(clock: bus) }
+
+    let(:bus) { Ruby::Gbc::Bus.new(mapper: Ruby::Gbc::Mappers.build(cartridge)) }
+    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
+
+    before { bus.idle_until(1000) }
+
+    context 'when the speed is the double from then on' do
+      before { counter.change_speed(double: true) { bus.skip(3) } }
+
+      it 'counts from 0 after the block, twice in each dot', :aggregate_failures do
+        expect(counter.value).to eq(0)
+        expect(counter.value_at(1003 + 100)).to eq(200)
+      end
+
+      it('knows when it will have a value') { expect(counter.dot_of(200)).to eq(1003 + 100) }
+
+      it 'counts twice in each dot after a program resets it too' do
+        bus.idle_until(2003)
+        counter.write(0xFF04, 0)
+
+        expect(counter.value_at(bus.elapsed_dots + 100)).to eq(200)
+      end
+    end
+
+    context 'when the speed is the normal one again' do
+      before { [true, false].each { |double| counter.change_speed(double:) { bus.skip(0) } } }
+
+      it('counts once in each dot') { expect(counter.value_at(1100)).to eq(100) }
+    end
+
+    context 'when a device watches the counter' do
+      let(:device) { instance_double(Ruby::Gbc::Timer, speed_changed: nil) }
+
+      it 'makes it catch up with the old count, and then tells it which that was', :aggregate_failures do
+        allow(device).to receive(:catch_up) { expect(counter.value).to eq(1000) }
+        counter.attach(device)
+        counter.change_speed(double: true) { bus.skip(3) }
+
+        expect(device).to have_received(:catch_up).ordered
+        expect(device).to have_received(:speed_changed).with(1000, double: true).ordered
+      end
+    end
+  end
 end

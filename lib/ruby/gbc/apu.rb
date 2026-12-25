@@ -129,6 +129,14 @@ module Ruby
         @next_step_dot = @sequencer.next_step_dot(@played_until)
       end
 
+      # The counter went back to 0 too, and since the change it has the speed of the CPU. Some dots have passed.
+      def speed_changed(last_value, double:)
+        take_step if @sequencer.watched_bit_on?(last_value)
+        @sequencer.speed_changed(double:)
+        run_channels(@clock.elapsed_dots)
+        @next_step_dot = @sequencer.next_step_dot(@played_until)
+      end
+
       # The frame ended, and its samples are ready.
       def finish_frame
         catch_up

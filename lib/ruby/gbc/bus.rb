@@ -13,6 +13,8 @@ module Ruby
     class Bus
       # In normal speed (https://gbdev.io/pandocs/Rendering.html).
       DOTS_PER_MACHINE_CYCLE = 4
+      # https://gbdev.io/pandocs/CGB_Registers.html#ff4d--spd-cgb-mode-only-prepare-speed-switch
+      DOTS_PER_MACHINE_CYCLE_AT_DOUBLE_SPEED = 2
 
       # The 3 high bits of an address say in which of the 8 blocks of 8 KiB it is.
       BLOCK_ADDRESS_WIDTH = 13
@@ -37,6 +39,9 @@ module Ruby
 
       # The time since the bus was built, in dots.
       attr_reader :elapsed_dots
+
+      # How long an access takes at the speed that the CPU has.
+      attr_reader :dots_per_machine_cycle
 
       # The RAM starts with zeros, so that runs are reproducible. On the hardware it is random
       # (https://gbdev.io/pandocs/Power_Up_Sequence.html).
@@ -74,13 +79,30 @@ module Ruby
       def select_work_ram_bank(bank)
         offset = [bank, 1].max * WORK_RAM_BANK_SIZE
         SWITCHABLE_WINDOWS.each { |window| @work_ram_window_offsets[window] = offset }
+        bank_changed
       end
+
+      # Another bank of a memory is there now, and the OAM DMA may be copying from it.
+      def bank_changed = @oam_dma&.source_changed
 
       # From now on, and until it ends, the OAM DMA uses the memories too, and may get in the way of the CPU.
       def share_with(oam_dma)
         @oam_dma = oam_dma
         @shared = true
       end
+
+      # The CPU has another speed from now on.
+      def speed_changed(double:)
+        @dots_per_machine_cycle = double ? DOTS_PER_MACHINE_CYCLE_AT_DOUBLE_SPEED : DOTS_PER_MACHINE_CYCLE
+      end
+
+      # Some dots pass that are part of no machine cycle.
+      def skip(dots)
+        @elapsed_dots += dots
+      end
+
+      # When the next access of the CPU ends.
+      def next_access_dot = @elapsed_dots + @dots_per_machine_cycle
 
       # A machine cycle in which the CPU does not access memory, because it is busy inside.
       def idle
@@ -159,13 +181,20 @@ module Ruby
         end
       end
 
+      # A write to work RAM, or to its echo, that nobody gets in the way of.
+      def write_work_ram(address, value)
+        window = (address >> WINDOW_ADDRESS_WIDTH) & WINDOW_NUMBER_MASK # glossary: block-number
+
+        @work_ram[@work_ram_window_offsets[window] + (address & WINDOW_ADDRESS_MASK)] = value # glossary: low-bits
+      end
+
       private
 
       # An access while the OAM DMA runs. The access itself may start another DMA.
       def read_shared(address)
         @oam_dma.catch_up(@elapsed_dots)
         conflict = @oam_dma.conflict?(address, @elapsed_dots)
-        byte = conflict ? @oam_dma.copied_byte(@elapsed_dots) : read_alone(address)
+        byte = conflict ? @oam_dma.read_in_conflict(address, @elapsed_dots) : read_alone(address)
         @shared = @oam_dma.running?(@elapsed_dots)
 
         byte
@@ -174,7 +203,7 @@ module Ruby
       def write_shared(address, value)
         @oam_dma.catch_up(@elapsed_dots)
         conflict = @oam_dma.conflict?(address, @elapsed_dots)
-        conflict ? @oam_dma.spoil(@elapsed_dots, value) : write_alone(address, value)
+        conflict ? @oam_dma.write_in_conflict(address, value, @elapsed_dots) : write_alone(address, value)
         @shared = @oam_dma.running?(@elapsed_dots)
       end
 
@@ -205,12 +234,6 @@ module Ruby
         window = (address >> WINDOW_ADDRESS_WIDTH) & WINDOW_NUMBER_MASK # glossary: block-number
 
         @work_ram[@work_ram_window_offsets[window] + (address & WINDOW_ADDRESS_MASK)] # glossary: low-bits
-      end
-
-      def write_work_ram(address, value)
-        window = (address >> WINDOW_ADDRESS_WIDTH) & WINDOW_NUMBER_MASK # glossary: block-number
-
-        @work_ram[@work_ram_window_offsets[window] + (address & WINDOW_ADDRESS_MASK)] = value # glossary: low-bits
       end
 
       # Four ranges share the last 8 KiB: the echo, object memory with the area after it, the registers and high RAM.

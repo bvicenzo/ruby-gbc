@@ -27,6 +27,9 @@ module Ruby
       # The first value that does not fit in TIMA.
       OVERFLOW = 256
       RELOAD_DELAY = Bus::DOTS_PER_MACHINE_CYCLE
+      RELOAD_DELAY_AT_DOUBLE_SPEED = Bus::DOTS_PER_MACHINE_CYCLE_AT_DOUBLE_SPEED
+      # How far the system counter still goes, for some of the rates, before a change of speed takes it back to 0.
+      VALUES_BEFORE_SPEED_CHANGE = 4
 
       # When the timer has to catch up for the CPU to be interrupted in time, in dots of the clock.
       attr_reader :deadline
@@ -37,6 +40,7 @@ module Ruby
         @system_counter = system_counter
         @interrupts = interrupts
         @modulo = 0
+        @reload_delay = RELOAD_DELAY
         @last_reload = -RELOAD_DELAY
         choose_rate(0)
         count_from(0, since: system_counter.value)
@@ -72,6 +76,15 @@ module Ruby
         count = count_at(last_value)
 
         resume_counting(count, since: 0, edge: signal_at?(last_value))
+      end
+
+      # The counter went back to 0, as when a program resets it, and has the speed of the CPU from now on. For the bits
+      # of the three fast rates it went on for a little more before that. No document says so: Gambatte's core does it
+      # (https://github.com/pokemon-speedrunning/gambatte-core/blob/master/libgambatte/src/tima.cpp, `speedChange`),
+      # and its 43 ROMs that read DIV or TIMA after a change of speed agree.
+      def speed_changed(last_value, double:)
+        @reload_delay = double ? RELOAD_DELAY_AT_DOUBLE_SPEED : RELOAD_DELAY
+        counter_reset(@dots_per_tick == DOTS_PER_TICK.first ? last_value : last_value + VALUES_BEFORE_SPEED_CHANGE)
       end
 
       private
@@ -131,7 +144,7 @@ module Ruby
         count += 1 if edge
         return count_from(count, since:) if count < OVERFLOW
 
-        count_until_reload(0, since:, deadline: @clock.elapsed_dots + RELOAD_DELAY)
+        count_until_reload(0, since:, deadline: @clock.elapsed_dots + @reload_delay)
       end
 
       def count_until_reload(count, since:, deadline:)
@@ -156,12 +169,12 @@ module Ruby
         ticks_until_overflow = OVERFLOW - count
         overflow_value = ((counter_value / @dots_per_tick) + ticks_until_overflow) * @dots_per_tick
 
-        [@system_counter.dot_of(overflow_value) + RELOAD_DELAY, NEVER].min
+        [@system_counter.dot_of(overflow_value) + @reload_delay, NEVER].min
       end
 
-      def overflowing? = @clock.elapsed_dots >= @deadline - RELOAD_DELAY
+      def overflowing? = @clock.elapsed_dots >= @deadline - @reload_delay
 
-      def reloading? = @clock.elapsed_dots - @last_reload < RELOAD_DELAY
+      def reloading? = @clock.elapsed_dots - @last_reload < @reload_delay
     end
   end
 end

@@ -144,6 +144,33 @@ RSpec.describe Ruby::Gbc::Bus do
     end
   end
 
+  # https://gbdev.io/pandocs/CGB_Registers.html#ff4d--spd-cgb-mode-only-prepare-speed-switch
+  describe '#speed_changed' do
+    subject(:bus) { described_class.new(mapper: instance_double(Ruby::Gbc::Mappers::RomAndRam)) }
+
+    context 'when the speed is the double' do
+      before { bus.speed_changed(double: true) }
+
+      it('has 2 dots in a machine cycle') { expect { bus.read(0xFF80) }.to change(bus, :elapsed_dots).by(2) }
+
+      it('says when the next access ends') { expect(bus.next_access_dot).to eq(2) }
+    end
+
+    context 'when the speed is the normal one again' do
+      before { [true, false].each { |double| bus.speed_changed(double:) } }
+
+      it('has 4 dots in a machine cycle') { expect { bus.read(0xFF80) }.to change(bus, :elapsed_dots).by(4) }
+
+      it('says when the next access ends') { expect(bus.next_access_dot).to eq(4) }
+    end
+  end
+
+  describe '#skip' do
+    subject(:bus) { described_class.new(mapper: instance_double(Ruby::Gbc::Mappers::RomAndRam)) }
+
+    it('lets any number of dots pass') { expect { bus.skip(3) }.to change(bus, :elapsed_dots).by(3) }
+  end
+
   describe '#connect_picture_memories' do
     subject(:bus) { described_class.new(mapper: instance_double(Ruby::Gbc::Mappers::RomAndRam)) }
 

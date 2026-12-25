@@ -85,6 +85,9 @@ module Ruby
         count_from(edges, since: 0)
       end
 
+      # It counts in values of the system counter, so its speed changes with that of the counter.
+      def speed_changed(last_value, **) = counter_reset(last_value)
+
       private
 
       # Any write ends the transfer that was running, and leaves in SB the bits that had moved. SameBoy also counts from

@@ -53,10 +53,6 @@ module Ruby
       # (https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers).
       JOYPAD_SELECTION_AFTER_BOOT = 0
 
-      # Which wires each block of 8 KiB of addresses is on, from $0000 on. Video RAM has wires of its own, and the
-      # cartridge and work RAM share the others (https://gbdev.io/pandocs/OAM_DMA_Transfer.html#oam-dma-bus-conflicts).
-      OAM_DMA_WIRES = %i[shared shared shared shared video shared shared shared].freeze
-
       # What the addresses after OAM give while nobody else uses it
       # (https://gbdev.io/pandocs/Memory_Map.html#fea0feff-range).
       AREA_AFTER_OBJECT_MEMORY = Array.new(Ppu::ObjectMemory::AREA_AFTER_SIZE, 0x00).freeze
@@ -110,6 +106,8 @@ module Ruby
       def self.frame_timing(**) = Ppu::FrameTiming.new(**)
 
       def self.stat_interrupt(**) = Ppu::StatInterrupt.new(**)
+
+      def self.oam_dma(**) = OamDma.new(page: OAM_DMA_PAGE_AFTER_BOOT, **)
 
       # The devices of the I/O registers that only this model has, by address: none.
       def self.own_registers(**) = {}

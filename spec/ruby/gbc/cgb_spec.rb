@@ -29,7 +29,7 @@ RSpec.describe Ruby::Gbc::Cgb do
   describe '.own_registers' do
     let(:registers) { described_class.own_registers(bus:, ppu:) }
 
-    let(:bus) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 1000, select_work_ram_bank: nil) }
+    let(:bus) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 1000, select_work_ram_bank: nil, bank_changed: nil) }
     let(:ppu) { instance_double(Ruby::Gbc::Ppu, video_memory:, renderer:, timing:) }
     let(:video_memory) { instance_double(Ruby::Gbc::Ppu::VideoMemory, select_bank: nil) }
     let(:renderer) do
@@ -88,11 +88,24 @@ RSpec.describe Ruby::Gbc::Cgb do
         expect(bus).to have_received(:select_work_ram_bank).with(7)
       end
 
+      # The bus tells it itself when the bank is that of work RAM.
+      it('tells whoever copies from video RAM') { expect(bus).to have_received(:bank_changed).once }
+
       # The last byte of each palette memory, whose last bit has no use.
       it 'changes the colours of the picture', :aggregate_failures do
         expect(renderer).to have_received(:change_background_colour).with(1000, 31, 0x7FFF)
         expect(renderer).to have_received(:change_object_colour).with(1000, 31, 0x7F00)
       end
+    end
+  end
+
+  describe '.oam_dma' do
+    let(:bus) { Ruby::Gbc::Bus.new(mapper: instance_double(Ruby::Gbc::Mappers::RomAndRam)) }
+    let(:object_memory) { instance_double(Ruby::Gbc::Ppu::ObjectMemory) }
+
+    # https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers
+    it('has in its register what the boot ROM leaves') do
+      expect(described_class.oam_dma(bus:, object_memory:).read(0xFF46)).to eq(0x00)
     end
   end
 end

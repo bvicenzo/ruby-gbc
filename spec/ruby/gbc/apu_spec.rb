@@ -302,6 +302,41 @@ RSpec.describe Ruby::Gbc::Apu do
     end
   end
 
+  # Gambatte's `speedchange_ch2_nr52_*` judge it.
+  describe '#speed_changed' do
+    subject(:apu) { described_class.new(clock:, system_counter:, registers:) }
+
+    let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 0) }
+    let(:system_counter) { Ruby::Gbc::SystemCounter.new(clock:) }
+    # The shortest note, in the second channel.
+    let(:registers) { { 0xFF26 => 0x80, 0xFF16 => 0x3F, 0xFF17 => 0xF0, 0xFF19 => 0xC0 } }
+
+    before { system_counter.attach(apu) }
+
+    context 'when the bit 4 of DIV was on' do
+      before do
+        allow(clock).to receive(:elapsed_dots).and_return(4096)
+        system_counter.change_speed(double: true) { allow(clock).to receive(:elapsed_dots).and_return(4100) }
+      end
+
+      it('takes a step at once') { expect(apu.read(0xFF26)).to eq(0xF0) }
+    end
+
+    context 'when the bit 4 of DIV was off' do
+      before do
+        allow(clock).to receive(:elapsed_dots).and_return(4000)
+        system_counter.change_speed(double: true) { allow(clock).to receive(:elapsed_dots).and_return(4004) }
+      end
+
+      it 'waits for a whole period from after the change', :aggregate_failures do
+        allow(clock).to receive(:elapsed_dots).and_return(4004 + 8191)
+        expect(apu.read(0xFF26)).to eq(0xF2)
+        allow(clock).to receive(:elapsed_dots).and_return(4004 + 8192)
+        expect(apu.read(0xFF26)).to eq(0xF0)
+      end
+    end
+  end
+
   describe '#finish_frame' do
     subject(:apu) { described_class.new(clock:, system_counter:, registers:) }
 

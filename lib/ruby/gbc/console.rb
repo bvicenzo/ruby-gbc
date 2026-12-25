@@ -33,7 +33,7 @@ module Ruby
         @cpu.step
         return look_at_rest unless @cpu.running?
 
-        dot = @bus.elapsed_dots + Bus::DOTS_PER_MACHINE_CYCLE
+        dot = @bus.next_access_dot
         @interrupts.catch_up_devices(dot) if dot >= @interrupts.next_deadline
       end
 
@@ -100,7 +100,7 @@ module Ruby
 
       def connect_what_depends_on(model)
         @dots_until_look_at_rest = model::DOTS_UNTIL_LOOK_AT_REST
-        @bus.connect(OamDma::ADDRESSES, OamDma.new(bus: @bus, object_memory: @ppu.object_memory, model:))
+        @bus.connect(OamDma::ADDRESSES, model.oam_dma(bus: @bus, object_memory: @ppu.object_memory))
         model
           .own_registers(bus: @bus, ppu: @ppu)
           .each { |address, register| @bus.connect([address], register) }

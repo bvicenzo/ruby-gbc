@@ -451,4 +451,89 @@ RSpec.describe Ruby::Gbc::OamDma do
       end
     end
   end
+
+  describe '#source_changed' do
+    subject(:dma) { described_class.new(bus:, object_memory:, page: 0) }
+
+    let(:bus) { ScreenlessBus.with({ 0xC100 => [*1..160] }) }
+    let(:object_memory) do
+      instance_double(Ruby::Gbc::Ppu::ObjectMemory, start_transfer: nil, prepare_transfer: nil, transfer: nil)
+    end
+
+    context 'when none runs' do
+      it 'copies nothing' do
+        dma.source_changed
+
+        expect(object_memory).not_to have_received(:transfer)
+      end
+    end
+
+    # The first byte is copied in the machine cycle 2, so the 159th is in the 160.
+    context 'when only the last byte is left' do
+      before do
+        dma.write(0xFF46, 0xC1)
+        160.times { bus.idle }
+        dma.catch_up(bus.elapsed_dots)
+      end
+
+      it 'copies it again' do
+        dma.source_changed
+
+        expect(object_memory).to have_received(:transfer).with(159, 160).twice
+      end
+    end
+  end
+
+  # A byte takes a machine cycle at any speed: https://gbdev.io/pandocs/CGB_Registers.html#ff4d--spd-cgb-mode-only-prepare-speed-switch
+  describe '#speed_changed' do
+    subject(:dma) { described_class.new(bus:, object_memory:, page: 0) }
+
+    let(:bus) { ScreenlessBus.with({ 0xC100 => [*1..160] }, model: Ruby::Gbc::Cgb) }
+    let(:object_memory) do
+      instance_double(
+        Ruby::Gbc::Ppu::ObjectMemory,
+        start_transfer: nil,
+        prepare_transfer: nil,
+        transfer: nil,
+        delay_transfer_end: nil
+      )
+    end
+
+    context 'when none runs' do
+      it 'has nothing to end sooner' do
+        bus.speed_changed(double: true)
+        dma.speed_changed(double: true)
+
+        expect(object_memory).not_to have_received(:delay_transfer_end)
+      end
+    end
+
+    # The write is the machine cycle 0, and the first byte is copied in the 2.
+    context 'when one runs' do
+      before do
+        dma.write(0xFF46, 0xC1)
+        11.times { bus.idle }
+      end
+
+      it 'copies the 150 bytes that are left in 2 dots each' do
+        bus.speed_changed(double: true)
+        dma.speed_changed(double: true)
+
+        expect(object_memory).to have_received(:delay_transfer_end).with(bus.elapsed_dots + (150 * 2))
+      end
+    end
+
+    context 'when one starts after the change' do
+      before do
+        bus.speed_changed(double: true)
+        dma.speed_changed(double: true)
+      end
+
+      it 'takes 161 machine cycles of 2 dots' do
+        dma.write(0xFF46, 0xC1)
+
+        expect(object_memory).to have_received(:start_transfer).with(bus.elapsed_dots + 2, bus.elapsed_dots + (161 * 2))
+      end
+    end
+  end
 end
