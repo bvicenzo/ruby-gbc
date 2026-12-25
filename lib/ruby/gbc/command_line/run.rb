@@ -3,6 +3,7 @@
 require 'fileutils'
 require_relative '../frontends/headless'
 require_relative '../frontends/png'
+require_relative '../frontends/wav_file'
 require_relative 'command'
 
 module Ruby
@@ -48,6 +49,7 @@ module Ruby
           options.on('--input FILE', *INPUT_HELP) { |path| @script_path = path }
           options.on('--save FILE', *SAVE_HELP) { |path| @save_path = path }
           options.on('--screenshot FILE', 'save the last picture as a PNG file') { |path| @picture_path = path }
+          options.on('--wav FILE', 'save the sound as a WAV file') { |path| @sound_path = path }
         end
 
         def check_options
@@ -55,15 +57,24 @@ module Ruby
         end
 
         def play
-          frontend = Frontends::Headless.new(frames: @frames, script:)
+          buttons = script
           game = console
           chosen_jit = jit
           ensure_battery(game) if @save_path
           battery_keeper = battery_keeper_with(@save_path, game) if @save_path
           make_room_for_picture if @picture_path
+          recording = recording_of_sound if @sound_path
+          frontend = Frontends::Headless.new(frames: @frames, script: buttons, recording:)
           drive(game, frontend:, jit: chosen_jit, battery_keeper:)
           @output.puts "frames: #{@frames}", "pictures: #{frontend.digest}", "sound: #{frontend.sound_digest}"
           save_picture(frontend.last_frame) if @picture_path
+        ensure
+          recording&.close
+        end
+
+        def recording_of_sound
+          FileUtils.mkdir_p(File.dirname(@sound_path))
+          Frontends::WavFile.new(@sound_path)
         end
 
         def ensure_battery(game)
