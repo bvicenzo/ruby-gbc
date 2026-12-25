@@ -1,6 +1,6 @@
 # 32 — CGB performance pass
 
-**Status:** pending
+**Status:** in progress (base 2c1bbcd)
 **Depends on:** [27](27-dmg-games-on-cgb.md), [29](29-vram-dma.md), [30](30-mbc3-clock.md), [31](31-cgb-sound.md)
 **Loop:** performance loop
 
@@ -15,7 +15,8 @@ The same work as plan 24, now for the Color, which gives the emulator up to twic
 ## Context
 
 - In double speed a frame has up to 35 112 machine cycles, against 17 556 (70 224 dots at 2 and at 4 dots each).
-- Whether Pokémon Crystal uses double speed is **not verified**. If it does not, the plan needs a second game that does.
+- Pokémon Crystal goes to the normal speed when it starts, and did not leave it in 9000 frames, from the opening to a
+  walk in New Bark Town.
 
 ## Scope
 
@@ -38,9 +39,17 @@ Profile first: more instructions per frame may move the time from the PPU to the
 - [ ] A double-speed workload does too, or the gap is documented.
 - [ ] The DMG numbers did not get worse.
 
-## Open decisions
+## Decisions
 
-1. The second game, if one is needed.
+The user said to go on up to M8 with no approval of each plan, so these are the recommended
+answers.
+
+1. **The workload at double speed is Blargg's `cpu_instrs`**, which doubles the speed of the Color, and which anybody can
+   fetch. None of the user's games uses double speed. It is harder on the CPU than a game, which rests until the next
+   picture, and easier on the drawing. To see both together, Pokémon Crystal was also forced to double speed by hand.
+2. **An idea is judged by the instructions of the processor too**, and not only by the time. The laptop gets so hot that
+   the same code varies by 20%. The number of instructions is the same in each run, whatever the temperature. The time
+   still decides: an idea stays if it gives 3% in some game, and makes none slower.
 
 ## References
 
