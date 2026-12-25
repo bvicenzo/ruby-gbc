@@ -1,6 +1,6 @@
 # 28 — Double speed
 
-**Status:** in progress (base 5dd9e9c)
+**Status:** done (2026-12-25)
 **Depends on:** [25](25-cgb-model-and-banks.md)
 **Loop:** plan loop, correctness loop
 
@@ -105,6 +105,16 @@ They were taken with a prototype of the whole plan, run against the 1194 ROMs of
 
 [CGB Registers](https://gbdev.io/pandocs/CGB_Registers.html),
 [TCAGBD](https://github.com/AntonioND/giibiiadvance/blob/master/docs/TCAGBD.pdf) 3.7 and 3.8
+
+## What was done
+
+`Cgb::SpeedSwitch` is the register SPD, and `STOP` changes the speed through it. The clock still counts dots: at double
+speed a machine cycle has 2, and the system counter, which the timer, the link cable and the sound watch, goes up twice
+in each. The picture has a table of its moments for each speed. In the pause of the change the screen loses its colours
+or its objects, as Pan Docs says, and the OAM DMA of the Color has its own conflicts. The scores of the
+[test ROMs](../docs/test-roms.md) went up in every folder that changes the speed. A frame costs 1.96 ms at double speed
+and 1.16 ms at the normal one, on the same computer. What is left is in the
+[known gaps](../docs/architecture.md#known-gaps).
 
 ## Manual test
 
