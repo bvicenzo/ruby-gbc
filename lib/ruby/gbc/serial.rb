@@ -13,13 +13,15 @@ module Ruby
       # The bits of SC: a transfer was asked for or is running, and this console gives the clock.
       TRANSFER_ENABLE = Bits::BIT_7
       CLOCK_SELECT = Bits::BIT_0
-      # The other bits of SC read 1 on the DMG (https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers).
-      UNUSED_CONTROL_BITS = 0b0111_1110
+      # The clock of this console is the fast one, which only the Color has.
+      CLOCK_SPEED = Bits::BIT_1
 
       BITS_PER_BYTE = 8
-      # The clock of the port changes when the bit 7 of the system counter goes from 1 to 0, a falling edge. It takes
-      # two to move a bit, 512 dots, which makes the 8192 bits a second of the documentation.
+      # The clock of the port changes when a bit of the system counter goes from 1 to 0, a falling edge: the bit 7,
+      # every 256 dots. It takes two to move a bit, 512 dots, which makes the 8192 bits a second of the documentation.
       DOTS_PER_EDGE = 256
+      # The fast clock moves 262 144 bits a second, 32 times as many.
+      DOTS_PER_FAST_EDGE = 8
       EDGES_PER_BIT = 2
       EDGES_PER_TRANSFER = BITS_PER_BYTE * EDGES_PER_BIT
 
@@ -32,22 +34,26 @@ module Ruby
       attr_reader :deadline
 
       # `clock` answers `elapsed_dots`. `link` is what is at the other end of the cable: `exchange` takes the byte that
-      # this console sends, and gives the one that it receives.
-      def initialize(clock:, system_counter:, interrupts:, link: NothingConnected.new)
+      # this console sends, and gives the one that it receives. `model` says which bits SC has, and which of them
+      # are on when the console starts.
+      def initialize(clock:, system_counter:, interrupts:, link: NothingConnected.new, model: Dmg)
         @clock = clock
         @system_counter = system_counter
         @interrupts = interrupts
         @link = link
         @data = 0
         @received = 0
-        @control = 0
+        @control_bits = model::SERIAL_CONTROL_BITS
+        # They read 1 (https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers).
+        @unused_control_bits = Bits::BYTE_MASK & ~@control_bits
+        choose_clock(model::SERIAL_CONTROL_AFTER_BOOT)
         @deadline = NEVER
       end
 
       def read(address)
         catch_up
 
-        address == DATA ? data_now : @control | UNUSED_CONTROL_BITS # glossary: bits-on
+        address == DATA ? data_now : @control | @unused_control_bits # glossary: bits-on
       end
 
       # What a write to SB does in the middle of a transfer is not documented. Here it takes the place of the byte that
@@ -74,7 +80,7 @@ module Ruby
         return unless transferring?
 
         edges = edges_at(last_value)
-        edges += 1 if (last_value & (DOTS_PER_EDGE / 2)) != 0 # glossary: flag-set
+        edges += 1 if last_value.anybits?(@dots_per_edge / 2)
         count_from(edges, since: 0)
       end
 
@@ -85,9 +91,14 @@ module Ruby
       # (https://github.com/LIJI32/SameBoy/blob/master/Core/memory.c, GB_IO_SC). No test ROM that we found judges it.
       def write_control(value)
         @data = data_now
-        @control = value & (TRANSFER_ENABLE | CLOCK_SELECT)
+        choose_clock(value & @control_bits)
         move_deadline(NEVER)
         start_transfer if transferring?
+      end
+
+      def choose_clock(control)
+        @control = control
+        @dots_per_edge = control.anybits?(CLOCK_SPEED) ? DOTS_PER_FAST_EDGE : DOTS_PER_EDGE
       end
 
       # With the clock of the other console, the transfer waits for it.
@@ -102,8 +113,8 @@ module Ruby
       def count_from(edges, since:)
         @edges = edges
         @counted_until = since
-        last_edge = (since / DOTS_PER_EDGE) + EDGES_PER_TRANSFER - edges
-        move_deadline(@system_counter.dot_of(last_edge * DOTS_PER_EDGE))
+        last_edge = (since / @dots_per_edge) + EDGES_PER_TRANSFER - edges
+        move_deadline(@system_counter.dot_of(last_edge * @dots_per_edge))
       end
 
       def move_deadline(dot)
@@ -112,7 +123,7 @@ module Ruby
       end
 
       def edges_at(counter_value)
-        @edges + (counter_value / DOTS_PER_EDGE) - (@counted_until / DOTS_PER_EDGE)
+        @edges + (counter_value / @dots_per_edge) - (@counted_until / @dots_per_edge)
       end
 
       # The bits go out from the highest, and those that arrive take their places from the lowest.

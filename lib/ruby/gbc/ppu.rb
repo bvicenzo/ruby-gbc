@@ -4,9 +4,9 @@ module Ruby
   module Gbc
     # The PPU, the part that draws the picture: its registers, its two memories, and the time of its routine
     # (https://gbdev.io/pandocs/Rendering.html). It does nothing at each dot. When a program asks where it is, it
-    # computes that from the clock; it has a `deadline`, the next time that it has something to request; and the renderer
-    # draws only when a write is about to change the picture, when the frame ends, or when somebody has to know whether a
-    # line is over.
+    # computes that from the clock; it has a `deadline`, the next time that it has something to request; and the
+    # renderer draws only when a write is about to change the picture, when the frame ends, or when somebody has to know
+    # whether a line is over.
     class Ppu
       # https://gbdev.io/pandocs/LCDC.html
       LCD_CONTROL = 0xFF40
@@ -44,6 +44,11 @@ module Ruby
       # The bit of LCDC that turns the screen and the PPU on.
       LCD_ENABLE = Bits::BIT_7
 
+      # Where a PPU starts: `position` is where the frame is, in dots from the start of line 0, and `registers` has the
+      # values that are not 0, by address.
+      State = Data.define(:position, :registers)
+      START_OF_FRAME = State.new(position: 0, registers: { LCD_CONTROL => LCD_ENABLE }.freeze)
+
       # The next time that the PPU has something to do, in dots of the clock. There is always one.
       attr_reader :deadline
 
@@ -52,16 +57,15 @@ module Ruby
 
       attr_reader :video_memory, :object_memory
 
-      # `clock` answers `elapsed_dots`. `position` is where the frame is when the clock starts, in dots from the start
-      # of line 0, and `registers` has the values that are not 0 then, by address. `shades` has the colours of white,
-      # light grey, dark grey and black.
-      def initialize(clock:, interrupts:, position:, shades:, registers: { LCD_CONTROL => LCD_ENABLE })
+      # `clock` answers `elapsed_dots`. `shades` has the colours of white, light grey, dark grey and black. `state` is
+      # where the PPU is when the clock starts, and `model` says how much memory it has.
+      def initialize(clock:, interrupts:, shades:, state: START_OF_FRAME, model: Dmg)
         @clock = clock
         @interrupts = interrupts
         @registers = Array.new(LAST_REGISTER - FIRST_REGISTER + 1, 0)
-        registers.each { |address, value| @registers[address - FIRST_REGISTER] = value }
+        state.registers.each { |address, value| @registers[address - FIRST_REGISTER] = value }
         @picture = Picture.new(shades:)
-        build_parts(position)
+        build_parts(state.position, model)
         start_drawing
         @frames = 0
         @last_frame_end = clock.elapsed_dots
@@ -109,14 +113,16 @@ module Ruby
 
       # The two memories start with zeros, so that runs are reproducible. On the hardware OAM is random
       # (https://gbdev.io/pandocs/Power_Up_Sequence.html), and video RAM has what the boot ROM left.
-      def build_parts(position)
-        video_bytes = Array.new(VideoMemory::SIZE, 0)
+      def build_parts(position, model)
+        video_bytes = Array.new(VideoMemory::SIZE * model::VIDEO_MEMORY_BANKS, 0)
         object_bytes = Array.new(ObjectMemory::SIZE, 0)
         @renderer = build_renderer(video_bytes, object_bytes)
         @timing = FrameTiming.new(position:, renderer: @renderer)
         @stat = StatInterrupt.new(timing: @timing, interrupts: @interrupts)
         @video_memory = VideoMemory.new(bytes: video_bytes, clock: @clock, timing: @timing, renderer: @renderer)
-        @object_memory = ObjectMemory.new(bytes: object_bytes, clock: @clock, timing: @timing, renderer: @renderer)
+        area_after = model::AREA_AFTER_OBJECT_MEMORY
+        @object_memory = ObjectMemory
+          .new(bytes: object_bytes, clock: @clock, timing: @timing, renderer: @renderer, area_after:)
       end
 
       def build_renderer(video_bytes, object_bytes)

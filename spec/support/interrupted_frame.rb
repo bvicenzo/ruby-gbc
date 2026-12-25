@@ -5,7 +5,7 @@
 class InterruptedFrame
   TIMING = Ruby::Gbc::Ppu::FrameTiming
   # The console starts at the end of a VBlank. The frame is the second that starts after it.
-  START = TIMING::DOTS_PER_FRAME - Ruby::Gbc::Dmg::PICTURE_POSITION_AFTER_BOOT + TIMING::DOTS_PER_FRAME
+  START = TIMING::DOTS_PER_FRAME - Ruby::Gbc::Dmg::PICTURE_AFTER_BOOT.position + TIMING::DOTS_PER_FRAME
   VBLANK = TIMING::VISIBLE_LINES * TIMING::DOTS_PER_LINE
   SHADES = [0, 1, 2, 3].freeze
   LCD_AND_OBJECTS_ON = 0b1001_0011

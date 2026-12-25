@@ -112,6 +112,37 @@ RSpec.describe Ruby::Gbc::Serial do
       end
     end
 
+    # The Color has a clock of 262 144 Hz too, which takes 16 dots for a bit: 128 for a byte. The bit 1 of SC chooses it.
+    context 'when it starts a transfer on the Color' do
+      subject(:serial) { described_class.new(clock: bus, system_counter:, interrupts:, model: Ruby::Gbc::Cgb) }
+
+      let(:interrupts) { Ruby::Gbc::InterruptController.new }
+
+      context 'and it chooses the clock of the first model' do
+        before { serial.write(0xFF02, 0x81) }
+
+        it 'takes as long as there', :aggregate_failures do
+          bus.idle_until(4092)
+          expect(serial.read(0xFF02)).to eq(0b1111_1101)
+
+          bus.idle_until(4096)
+          expect(serial.read(0xFF02)).to eq(0b0111_1101)
+        end
+      end
+
+      context 'and it chooses the fast clock' do
+        before { serial.write(0xFF02, 0x83) }
+
+        it 'takes 128 dots', :aggregate_failures do
+          bus.idle_until(124)
+          expect(serial.read(0xFF02)).to eq(0b1111_1111)
+
+          bus.idle_until(128)
+          expect(serial.read(0xFF02)).to eq(0b0111_1111)
+        end
+      end
+    end
+
     context 'when it stops a transfer' do
       subject(:serial) { described_class.new(clock: bus, system_counter:, interrupts:) }
 

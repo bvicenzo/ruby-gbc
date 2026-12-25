@@ -12,6 +12,55 @@ RSpec.describe Ruby::Gbc::Console do
     end
   end
 
+  describe '#initialize' do
+    subject(:console) { described_class.new(cartridge:, model:) }
+
+    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(cgb_flag: 0x80)) }
+
+    # Pan Docs has these registers in https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers; those that it
+    # does not have, and JOYP, are in the decisions 6 to 8 of plans/25-cgb-model-and-banks.md.
+    context 'when the model is the Color' do
+      let(:model) { Ruby::Gbc::Cgb }
+
+      it 'starts as its boot ROM leaves it', :aggregate_failures do
+        expect(console.cpu.registers).to eq(Ruby::Gbc::Cgb.registers_after_boot(cartridge.header))
+        expect(console.bus.read(0xFF04)).to eq(0x1E)
+        expect(console.bus.read(0xFF44)).to eq(144)
+        expect([0xFF00, 0xFF02, 0xFF0F, 0xFF40, 0xFF46, 0xFF4D].map { |address| console.bus.read(address) })
+          .to eq([0xFF, 0x7F, 0xE1, 0x91, 0x00, 0x7E])
+      end
+
+      it 'has two banks of video RAM' do
+        console.bus.write(0x8000, 0x10)
+
+        expect { console.bus.write(0xFF4F, 1) }.to change { console.bus.read(0x8000) }.from(0x10).to(0x00)
+      end
+
+      it 'has eight banks of work RAM' do
+        console.bus.write(0xD000, 0x11)
+
+        expect { console.bus.write(0xFF70, 7) }.to change { console.bus.read(0xD000) }.from(0x11).to(0x00)
+      end
+
+      # https://gbdev.io/pandocs/Memory_Map.html#fea0feff-range, for the revision E.
+      it 'has in the addresses after OAM the high digit of their own, twice' do
+        expect([0xFEA0, 0xFEAF, 0xFEB0, 0xFEFF].map { |address| console.bus.read(address) })
+          .to eq([0xAA, 0xAA, 0xBB, 0xFF])
+      end
+    end
+
+    context 'when the model is the Color with a game of the original' do
+      let(:model) { Ruby::Gbc::Cgb::NonCgbMode }
+
+      it 'starts as its boot ROM leaves it, with no registers of the Color', :aggregate_failures do
+        expect(console.cpu.registers).to eq(Ruby::Gbc::Cgb::NonCgbMode.registers_after_boot(cartridge.header))
+        expect(console.bus.read(0xFF04)).to eq(0x26)
+        expect([0xFF00, 0xFF02, 0xFF4D, 0xFF4F, 0xFF70].map { |address| console.bus.read(address) })
+          .to eq([0xFF, 0x7E, 0xFF, 0xFE, 0xFF])
+      end
+    end
+  end
+
   # https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers
   describe '#bus' do
     subject(:console) { described_class.new(cartridge:) }

@@ -1,0 +1,79 @@
+# frozen_string_literal: true
+
+# https://gbdev.io/pandocs/CGB_Registers.html
+RSpec.describe Ruby::Gbc::Cgb do
+  # https://gbdev.io/pandocs/Power_Up_Sequence.html#cpu-registers, the column CGB.
+  describe '.registers_after_boot' do
+    let(:header) { Ruby::Gbc::Cartridge::Header.parse(RomImage.build(cgb_flag: 0xC0)) }
+
+    it 'tells the game that this is a Color, with $11 in the accumulator' do
+      expect(described_class.registers_after_boot(header)).to eq(
+        Ruby::Gbc::Cpu::Registers.new(
+          accumulator: 0x11,
+          flags: 0x80,
+          register_b: 0x00,
+          register_c: 0x00,
+          register_d: 0xFF,
+          register_e: 0x56,
+          register_h: 0x00,
+          register_l: 0x0D,
+          stack_pointer: 0xFFFE,
+          program_counter: 0x0100
+        )
+      )
+    end
+  end
+
+  # What each reads after $00 and after $FF are written, as in Mooneye's `bits/unused_hwio-C`
+  # (https://github.com/Gekkio/mooneye-test-suite/blob/main/misc/bits/unused_hwio-C.s), but in CGB Mode.
+  describe '.own_registers' do
+    let(:registers) { described_class.own_registers(bus:, video_memory:) }
+
+    let(:bus) { instance_double(Ruby::Gbc::Bus, select_work_ram_bank: nil) }
+    let(:video_memory) { instance_double(Ruby::Gbc::Ppu::VideoMemory, select_bank: nil) }
+
+    context 'when nothing was written' do
+      # https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers, and the values of the undocumented ones.
+      it 'has what the boot ROM leaves' do
+        expect(registers.to_h { |address, register| [address, register.read(address)] }).to eq(
+          0xFF4D => 0x7E,
+          0xFF4F => 0xFE,
+          0xFF56 => 0x3E,
+          0xFF6C => 0xFE,
+          0xFF70 => 0xF8,
+          0xFF72 => 0x00,
+          0xFF73 => 0x00,
+          0xFF74 => 0x00,
+          0xFF75 => 0x8F,
+          0xFF76 => 0x00,
+          0xFF77 => 0x00
+        )
+      end
+    end
+
+    context 'when all the bits are written' do
+      before { registers.each { |address, register| register.write(address, 0xFF) } }
+
+      it 'keeps those that a program can change' do
+        expect(registers.to_h { |address, register| [address, register.read(address)] }).to eq(
+          0xFF4D => 0x7F,
+          0xFF4F => 0xFF,
+          0xFF56 => 0xFF,
+          0xFF6C => 0xFF,
+          0xFF70 => 0xFF,
+          0xFF72 => 0xFF,
+          0xFF73 => 0xFF,
+          0xFF74 => 0xFF,
+          0xFF75 => 0xFF,
+          0xFF76 => 0x00,
+          0xFF77 => 0x00
+        )
+      end
+
+      it 'changes the banks of both memories', :aggregate_failures do
+        expect(video_memory).to have_received(:select_bank).with(1)
+        expect(bus).to have_received(:select_work_ram_bank).with(7)
+      end
+    end
+  end
+end

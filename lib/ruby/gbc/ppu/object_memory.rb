@@ -12,19 +12,20 @@ module Ruby
         START = 0xFE00
         SIZE = 160
         AREA_AFTER_START = START + SIZE
+        AREA_AFTER_SIZE = Bus::REGISTERS_START - AREA_AFTER_START
 
         # What a read gives while the PPU or the DMA has the memory.
         LOCKED = 0xFF
-        # What the area after it gives at other times, on the first model.
-        NOTHING_THERE = 0x00
 
         # `bytes` is what the memory has, which the PPU reads too. `clock` answers `elapsed_dots`, and `timing` says
-        # when the PPU has the memory.
-        def initialize(bytes:, clock:, timing:, renderer:)
+        # when the PPU has the memory. `area_after` is what each address of the area after it gives, in order: it
+        # depends on the model, and nobody can change it.
+        def initialize(bytes:, clock:, timing:, renderer:, area_after:)
           @bytes = bytes
           @clock = clock
           @timing = timing
           @renderer = renderer
+          @area_after = area_after
           @transfer_after = 0
           @transfer_until = 0
         end
@@ -33,7 +34,7 @@ module Ruby
           dot = @clock.elapsed_dots
           return LOCKED if transferring?(dot) || !@timing.object_memory_readable?(dot)
 
-          address < AREA_AFTER_START ? @bytes[address - START] : NOTHING_THERE
+          address < AREA_AFTER_START ? @bytes[address - START] : @area_after[address - AREA_AFTER_START]
         end
 
         def write(address, value)

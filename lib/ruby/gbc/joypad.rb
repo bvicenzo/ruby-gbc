@@ -33,10 +33,10 @@ module Ruby
       # One bit for each of the four wires. With no button held, all of them are high.
       WIRES_MASK = Bits::LOW_NIBBLE_MASK
 
-      # The boot ROM leaves both groups selected (https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers).
-      def initialize(interrupts:)
+      # `selection` is what the boot ROM leaves in the bits that select the groups: both selected, if nobody says.
+      def initialize(interrupts:, selection: 0)
         @interrupts = interrupts
-        @selection = 0
+        @selection = selection
         @held = 0
         @wires = WIRES_MASK
       end

@@ -1,0 +1,111 @@
+# frozen_string_literal: true
+
+module Ruby
+  module Gbc
+    # The Game Boy Color, of revision CPU CGB E, with a game made for it: CGB Mode. `Cgb::NonCgbMode` is the same
+    # console with a game of the original
+    # (https://gbdev.io/pandocs/CGB_Registers.html#unlocking-enhancements--compatibility-mode). Both answer the same
+    # names as `Dmg` (docs/architecture.md, Models).
+    module Cgb
+      # What the console is, and what its boot ROM leaves, in either mode.
+      module Hardware
+        INTERRUPTS_REQUESTED_AFTER_BOOT = InterruptController::VBLANK
+
+        # Work RAM has 8 banks and video RAM 2 (https://gbdev.io/pandocs/CGB_Registers.html).
+        WORK_RAM_BANKS = 8
+        VIDEO_MEMORY_BANKS = 2
+
+        # The addresses after OAM give the high 4 bits of the low byte of the address, twice
+        # (https://gbdev.io/pandocs/Memory_Map.html#fea0feff-range).
+        AREA_AFTER_OBJECT_MEMORY = Array
+          .new(Ppu::ObjectMemory::AREA_AFTER_SIZE) { |place| ((Ppu::ObjectMemory::SIZE + place) >> 4) * 0x11 }
+          .freeze
+
+        # Work RAM has wires of its own (https://gbdev.io/pandocs/OAM_DMA_Transfer.html#oam-dma-bus-conflicts).
+        OAM_DMA_WIRES = %i[cartridge cartridge cartridge cartridge video cartridge work_ram work_ram].freeze
+        OAM_DMA_PAGE_AFTER_BOOT = 0x00
+
+        # Mooneye's `boot_hwio-C` expects JOYP to be $FF, with no group of buttons selected
+        # (https://github.com/Gekkio/mooneye-test-suite/blob/main/misc/boot_hwio-C.s). Pan Docs has $C7 or $CF.
+        JOYPAD_SELECTION_AFTER_BOOT = Joypad::SELECTION_MASK
+
+        # As on the DMG (https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers).
+        PICTURE_REGISTERS_AFTER_BOOT = Dmg::PICTURE_AFTER_BOOT.registers
+      end
+      include Hardware
+
+      # TCAGBD 5.1 gives $1EA0 (https://github.com/AntonioND/giibiiadvance/blob/master/docs/TCAGBD.pdf). As on the DMG,
+      # we count from after the fetch of the first instruction. Gambatte's `div/start_inc_1` and `_2` agree
+      # (https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/div).
+      SYSTEM_COUNTER_AFTER_BOOT = 0x1E9C
+
+      # No document says where the picture is then. This is the only dot, of three lines around it, with which the ten
+      # ROMs for the Color in Gambatte's `display_startstate` pass
+      # (https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/display_startstate).
+      PICTURE_AFTER_BOOT = Ppu::State.new(
+        position: (Ppu::FrameTiming::VISIBLE_LINES * Ppu::FrameTiming::DOTS_PER_LINE) + 164,
+        registers: PICTURE_REGISTERS_AFTER_BOOT
+      )
+
+      # The bits of SC, one more than on the DMG (https://gbdev.io/pandocs/Serial_Data_Transfer_(Link_Cable).html), and
+      # those that the boot ROM leaves on (https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers).
+      SERIAL_CONTROL_BITS = Serial::TRANSFER_ENABLE | Serial::CLOCK_SPEED | Serial::CLOCK_SELECT
+      SERIAL_CONTROL_AFTER_BOOT = Serial::CLOCK_SPEED | Serial::CLOCK_SELECT
+
+      # Only the bits 1 to 6 have no use in the register of the speed, SPD. The bit 7 tells the speed, which stays
+      # normal until plan 28 (https://gbdev.io/pandocs/CGB_Registers.html#ff4d--spd-cgb-mode-only-prepare-speed-switch).
+      SPEED = 0xFF4D
+      SPEED_SWITCH_ARMED = Bits::BIT_0
+      UNUSED_SPEED_BITS = 0b0111_1110
+      VIDEO_MEMORY_BANK = 0xFF4F
+      # RP. With nobody at the other end, its bit 1 says that no signal comes, with a 1.
+      INFRARED = 0xFF56
+      INFRARED_CONTROL_BITS = 0b1100_0001
+      OBJECT_PRIORITY = 0xFF6C
+      OBJECT_PRIORITY_BIT = Bits::BIT_0
+      WORK_RAM_BANK = 0xFF70
+      WORK_RAM_BANK_BITS = 0b0000_0111
+
+      # What the boot ROM leaves in the CPU (https://gbdev.io/pandocs/Power_Up_Sequence.html#cpu-registers, the column
+      # CGB). It does not depend on the header.
+      def self.registers_after_boot(_header)
+        Cpu::Registers.new(
+          accumulator: 0x11,
+          flags: 0x80,
+          register_b: 0x00,
+          register_c: 0x00,
+          register_d: 0xFF,
+          register_e: 0x56,
+          register_h: 0x00,
+          register_l: 0x0D,
+          stack_pointer: 0xFFFE,
+          program_counter: 0x0100
+        )
+      end
+
+      # The boot ROM leaves tiles of its logo there. Here there is nothing (plans/25-cgb-model-and-banks.md, decision
+      # 10).
+      def self.video_memory_after_boot(_rom) = []
+
+      # The same as on the DMG, until plan 31.
+      def self.sound_after_boot(...) = Dmg.sound_after_boot(...)
+
+      # The devices of the I/O registers that the original does not have, by address
+      # (https://gbdev.io/pandocs/CGB_Registers.html).
+      def self.own_registers(bus:, video_memory:)
+        {
+          SPEED => Register.new(writable: SPEED_SWITCH_ARMED, unused: UNUSED_SPEED_BITS),
+          VIDEO_MEMORY_BANK => Register.new(writable: Bits::BIT_0) { |bank| video_memory.select_bank(bank) },
+          INFRARED => Register.new(writable: INFRARED_CONTROL_BITS),
+          OBJECT_PRIORITY => Register.new(writable: OBJECT_PRIORITY_BIT),
+          WORK_RAM_BANK => Register.new(writable: WORK_RAM_BANK_BITS) { |bank| bus.select_work_ram_bank(bank) },
+          **UndocumentedRegisters.in_cgb_mode
+        }
+      end
+    end
+  end
+end
+
+require_relative 'cgb/register'
+require_relative 'cgb/undocumented_registers'
+require_relative 'cgb/non_cgb_mode'

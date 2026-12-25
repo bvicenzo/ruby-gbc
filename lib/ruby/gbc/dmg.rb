@@ -3,7 +3,8 @@
 module Ruby
   module Gbc
     # The original Game Boy: what is particular to this model, of revision DMG-CPU C (docs/architecture.md, Boot and
-    # revisions).
+    # revisions). The other models answer the same names, and `Console` takes any of them (docs/architecture.md,
+    # Models).
     module Dmg
       # The boot ROM ends inside a VBlank, whose interrupt nobody answered: IF is $E1
       # (https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers).
@@ -15,30 +16,51 @@ module Ruby
       # count from after the fetch of the first instruction, which here still has to come.
       SYSTEM_COUNTER_AFTER_BOOT = 0xABC8
 
-      # Where the frame is when the console hands over to the game, in dots from the start of line 0: near the end of
-      # VBlank, in the line 153. It is the only position that suits the 44 ROMs of GBMicrotest that measure it, named
-      # `poweron_ly`, `poweron_stat`, `poweron_oam` and `poweron_vram` (https://github.com/aappleby/GBMicrotest).
-      PICTURE_POSITION_AFTER_BOOT = (Ppu::FrameTiming::LAST_LINE * Ppu::FrameTiming::DOTS_PER_LINE) + 396
+      # Where the picture is when the console hands over to the game.
+      #
+      # - The position is near the end of VBlank, in the line 153. It is the only one that suits the 44 ROMs of
+      #   GBMicrotest that measure it, named `poweron_ly`, `poweron_stat`, `poweron_oam` and `poweron_vram`
+      #   (https://github.com/aappleby/GBMicrotest).
+      # - The registers that are not 0 are in https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers. The
+      #   boot ROM does not write the palettes of the objects, which have no fixed value there; GBMicrotest's
+      #   `poweron_obp0_000` and `poweron_obp1_000` expect $FF.
+      PICTURE_AFTER_BOOT = Ppu::State.new(
+        position: (Ppu::FrameTiming::LAST_LINE * Ppu::FrameTiming::DOTS_PER_LINE) + 396,
+        registers: {
+          Ppu::LCD_CONTROL => 0x91,
+          Ppu::BACKGROUND_PALETTE => 0xFC,
+          Ppu::FIRST_OBJECT_PALETTE => 0xFF,
+          Ppu::SECOND_OBJECT_PALETTE => 0xFF
+        }.freeze
+      )
 
       # What $FF46, the register of the OAM DMA, reads then
       # (https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers).
       OAM_DMA_PAGE_AFTER_BOOT = 0xFF
 
+      # The two banks of work RAM never change places (https://gbdev.io/pandocs/Memory_Map.html).
+      WORK_RAM_BANKS = 2
+      VIDEO_MEMORY_BANKS = 1
+      # The bits of SC (https://gbdev.io/pandocs/Serial_Data_Transfer_(Link_Cable).html).
+      SERIAL_CONTROL_BITS = Serial::TRANSFER_ENABLE | Serial::CLOCK_SELECT
+      SERIAL_CONTROL_AFTER_BOOT = 0
+
+      # The boot ROM leaves both groups of buttons selected, so JOYP is $CF
+      # (https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers).
+      JOYPAD_SELECTION_AFTER_BOOT = 0
+
+      # Which wires each block of 8 KiB of addresses is on, from $0000 on. Video RAM has wires of its own, and the
+      # cartridge and work RAM share the others (https://gbdev.io/pandocs/OAM_DMA_Transfer.html#oam-dma-bus-conflicts).
+      OAM_DMA_WIRES = %i[shared shared shared shared video shared shared shared].freeze
+
+      # What the addresses after OAM give while nobody else uses it
+      # (https://gbdev.io/pandocs/Memory_Map.html#fea0feff-range).
+      AREA_AFTER_OBJECT_MEMORY = Array.new(Ppu::ObjectMemory::AREA_AFTER_SIZE, 0x00).freeze
+
       # The four shades of the screen, from white to black, as the 15-bit colours of the frame buffer. Each step is a
       # third of the 31 that a channel of 5 bits holds, and the three channels are equal, so they are neutral greys.
       # Whoever creates the console may give others.
       GREY_SHADES = [31, 21, 10, 0].map { |level| level * 0b00001_00001_00001 }.freeze
-
-      # The registers of the PPU that are not 0 then
-      # (https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers). The boot ROM does not write the palettes
-      # of the objects, which have no fixed value there; GBMicrotest's `poweron_obp0_000` and `poweron_obp1_000` expect
-      # $FF.
-      PICTURE_REGISTERS_AFTER_BOOT = {
-        Ppu::LCD_CONTROL => 0x91,
-        Ppu::BACKGROUND_PALETTE => 0xFC,
-        Ppu::FIRST_OBJECT_PALETTE => 0xFF,
-        Ppu::SECOND_OBJECT_PALETTE => 0xFF
-      }.freeze
 
       # What the boot ROM writes to the sound, in its order (https://gbdev.gg8.se/wiki/articles/Gameboy_Bootstrap_ROM),
       # with the period of the second of its two notes. They leave the registers of
@@ -61,6 +83,12 @@ module Ruby
       #   step 1.
       # - The wave: these are the only numbers with which the ROMs `ch1_init_pos_1` to `_8` of Gambatte all pass.
       SOUND_POSITION_AFTER_BOOT = { sequencer_step: 1, wave_step: 2, dots_to_wave_step: 28 }.freeze
+
+      # What the boot ROM leaves in video RAM, for the bytes of a ROM.
+      def self.video_memory_after_boot(rom) = BootLogo.video_bytes(rom)
+
+      # The devices of the I/O registers that only this model has, by address: none.
+      def self.own_registers(**) = {}
 
       def self.sound_after_boot(clock:, system_counter:)
         Apu

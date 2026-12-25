@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
 # https://gbdev.io/pandocs/Accessing_VRAM_and_OAM.html: while the PPU reads OAM, the CPU's writes are ignored, and its
-# reads give $FF. That goes for the area after OAM too, which on the first model reads $00 at other times:
+# reads give $FF. That goes for the area after OAM too, which at other times depends on the model:
 # https://gbdev.io/pandocs/Memory_Map.html#fea0feff-range
 RSpec.describe Ruby::Gbc::Ppu::ObjectMemory do
   describe '#read' do
-    subject(:object_memory) { ObjectMemoryBuilder.with(clock:, renderer:) }
+    subject(:object_memory) { ObjectMemoryBuilder.with(clock:, renderer:, area_after: [*1..96]) }
 
     let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 300) }
     let(:renderer) { instance_double(Ruby::Gbc::Ppu::Renderer, catch_up_with_search: nil) }
@@ -27,9 +27,9 @@ RSpec.describe Ruby::Gbc::Ppu::ObjectMemory do
     context 'when the PPU does not use it' do
       it('gives what was written') { expect(object_memory.read(0xFE9F)).to eq(0x12) }
 
-      it 'gives $00 in the area after it, which keeps nothing', :aggregate_failures do
-        expect(object_memory.read(0xFEA0)).to eq(0x00)
-        expect(object_memory.read(0xFEFF)).to eq(0x00)
+      it 'gives what the model has in the area after it, which keeps nothing', :aggregate_failures do
+        expect(object_memory.read(0xFEA0)).to eq(1)
+        expect(object_memory.read(0xFEFF)).to eq(96)
       end
     end
   end

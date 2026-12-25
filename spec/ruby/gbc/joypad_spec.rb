@@ -3,6 +3,18 @@
 # https://gbdev.io/pandocs/Joypad_Input.html. A wire is low, and its bit 0, while a button of a selected group is held.
 # The bit 4 selects the directions and the bit 5 the buttons, each when it is 0. The two highest bits read 1.
 RSpec.describe Ruby::Gbc::Joypad do
+  describe '#initialize' do
+    context 'when the boot ROM left no group selected' do
+      subject(:joypad) do
+        described_class.new(interrupts: Ruby::Gbc::InterruptController.new, selection: 0b0011_0000)
+      end
+
+      it('shows no button that is held') do
+        expect { joypad.buttons = 0xFF }.not_to change { joypad.read(0xFF00) }.from(0b1111_1111)
+      end
+    end
+  end
+
   describe '#read' do
     subject(:joypad) { described_class.new(interrupts: Ruby::Gbc::InterruptController.new) }
 

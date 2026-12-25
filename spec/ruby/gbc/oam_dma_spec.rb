@@ -135,6 +135,29 @@ RSpec.describe Ruby::Gbc::OamDma do
       end
     end
 
+    # https://gbdev.io/pandocs/OAM_DMA_Transfer.html#oam-dma-bus-conflicts: there work RAM is on wires of its own.
+    context 'when the CPU of a Color reads while the source is the cartridge' do
+      subject(:bus) { ScreenlessBus.with({ 0xC000 => [0x77] }, rom: { 0x4000 => [*1..160] }, model: Ruby::Gbc::Cgb) }
+
+      it 'gives the byte that is being copied from the cartridge, and what is there in work RAM' do
+        bus.write(0xFF46, 0x40)
+        bus.read(0xFF80)
+
+        expect([0x0000, 0xC000, 0xA000].map { |address| bus.read(address) }).to eq([1, 0x77, 3])
+      end
+    end
+
+    context 'when the CPU of a Color reads while the source is work RAM' do
+      subject(:bus) { ScreenlessBus.with({ 0xC100 => [*1..160] }, rom: { 0x4000 => [0x66] }, model: Ruby::Gbc::Cgb) }
+
+      it 'gives the byte that is being copied from work RAM, and what is there in the cartridge' do
+        bus.write(0xFF46, 0xC1)
+        bus.read(0xFF80)
+
+        expect([0xC000, 0x4000, 0xFDFF].map { |address| bus.read(address) }).to eq([1, 0x66, 3])
+      end
+    end
+
     # An interrupt that comes right after the write: https://gbdev.io/pandocs/OAM_DMA_Transfer.html#interrupts
     context 'when the CPU is busy inside before it reads' do
       subject(:bus) { ScreenlessBus.with({ 0xC100 => [*1..160] }) }

@@ -20,14 +20,15 @@ module Ruby
 
       # The register has the high byte of the address.
       PAGE_SHIFT = 8
-      VIDEO_MEMORY = (0x8000..0x9FFF)
       WORK_RAM_START = 0xC000
 
-      # `object_memory` gets the bytes. `page` is what the register has when the console starts.
-      def initialize(bus:, object_memory:, page:)
+      # `object_memory` gets the bytes. `model` says what the register has when the console starts, and which memories are
+      # on the same wires.
+      def initialize(bus:, object_memory:, model:)
         @bus = bus
         @object_memory = object_memory
-        @page = page
+        @page = model::OAM_DMA_PAGE_AFTER_BOOT
+        @wires = model::OAM_DMA_WIRES
         @source = 0
         @start = 0
         @end = 0
@@ -58,12 +59,12 @@ module Ruby
       # Whether the bus has to ask about the accesses after this dot.
       def running?(dot) = @starting || dot < @end
 
-      # Whether an access that ends at this dot is a conflict. On the DMG video RAM has wires of its own, and the
-      # cartridge and work RAM share the others. OAM, the registers and high RAM are on none of them.
+      # Whether an access that ends at this dot is a conflict: it is on the wires of the source. OAM, the registers and
+      # high RAM are on none.
       def conflict?(address, dot)
         return false if address >= Bus::OBJECT_MEMORY_START || dot > @end
 
-        VIDEO_MEMORY.cover?(address) == VIDEO_MEMORY.cover?(@source)
+        wires_of(address) == wires_of(@source)
       end
 
       # What the CPU reads in a conflict.
@@ -92,6 +93,10 @@ module Ruby
       end
 
       private
+
+      def wires_of(address)
+        @wires[address >> Bus::BLOCK_ADDRESS_WIDTH] # glossary: block-number
+      end
 
       # The PPU may still need what was there until the end of the machine cycle that copies the first byte. The one after
       # it does not: by then the CPU has used the bus, or been busy or at rest, and any of the three starts the copy. So

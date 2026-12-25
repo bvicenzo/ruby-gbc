@@ -11,30 +11,24 @@ module Ruby
 
       attr_reader :bus, :cpu, :interrupts
 
-      # `link` is what is at the other end of the cable of the serial port, and `shades` are the colours of white, light
-      # grey, dark grey and black.
-      def initialize(cartridge:, link: Serial::NothingConnected.new, shades: Dmg::GREY_SHADES)
+      # `model` is which console it is: `Dmg`, `Cgb` or `Cgb::NonCgbMode`. `link` is what is at the other end of the
+      # cable of the serial port, and `shades` are the colours of white, light grey, dark grey and black.
+      def initialize(cartridge:, model: Dmg, link: Serial::NothingConnected.new, shades: Dmg::GREY_SHADES)
         @mapper = Mappers.build(cartridge)
-        @bus = Bus.new(mapper: @mapper)
-        @interrupts = InterruptController.new(requested: Dmg::INTERRUPTS_REQUESTED_AFTER_BOOT)
-        @system_counter = SystemCounter.new(clock: @bus, start: Dmg::SYSTEM_COUNTER_AFTER_BOOT)
+        @bus = Bus.new(mapper: @mapper, work_ram_banks: model::WORK_RAM_BANKS)
+        @interrupts = InterruptController.new(requested: model::INTERRUPTS_REQUESTED_AFTER_BOOT)
+        @system_counter = SystemCounter.new(clock: @bus, start: model::SYSTEM_COUNTER_AFTER_BOOT)
         @timer = Timer.new(clock: @bus, system_counter: @system_counter, interrupts: @interrupts)
-        @serial = Serial.new(clock: @bus, system_counter: @system_counter, interrupts: @interrupts, link:)
-        @apu = Dmg.sound_after_boot(clock: @bus, system_counter: @system_counter)
-        @ppu = Ppu.new(
-          clock: @bus,
-          interrupts: @interrupts,
-          position: Dmg::PICTURE_POSITION_AFTER_BOOT,
-          registers: Dmg::PICTURE_REGISTERS_AFTER_BOOT,
-          shades:
-        )
-        @joypad = Joypad.new(interrupts: @interrupts)
-        registers = Dmg.registers_after_boot(cartridge.header)
+        @serial = Serial.new(clock: @bus, system_counter: @system_counter, interrupts: @interrupts, link:, model:)
+        @apu = model.sound_after_boot(clock: @bus, system_counter: @system_counter)
+        @ppu = Ppu.new(clock: @bus, interrupts: @interrupts, shades:, state: model::PICTURE_AFTER_BOOT, model:)
+        @joypad = Joypad.new(interrupts: @interrupts, selection: model::JOYPAD_SELECTION_AFTER_BOOT)
+        registers = model.registers_after_boot(cartridge.header)
         @cpu = Cpu.new(bus: @bus, interrupts: @interrupts, joypad: @joypad, registers:)
         connect_devices
         connect_picture
-        @ppu.video_memory.load(Dmg::BootLogo.video_bytes(cartridge.rom))
-        connect_oam_dma
+        @ppu.video_memory.load(model.video_memory_after_boot(cartridge.rom))
+        connect_what_depends_on(model)
       end
 
       # Runs one instruction, or one machine cycle of a CPU at rest.
@@ -101,10 +95,11 @@ module Ruby
         @interrupts.attach(@ppu)
       end
 
-      def connect_oam_dma
-        oam_dma = OamDma.new(bus: @bus, object_memory: @ppu.object_memory, page: Dmg::OAM_DMA_PAGE_AFTER_BOOT)
-
-        @bus.connect(OamDma::ADDRESSES, oam_dma)
+      def connect_what_depends_on(model)
+        @bus.connect(OamDma::ADDRESSES, OamDma.new(bus: @bus, object_memory: @ppu.object_memory, model:))
+        model
+          .own_registers(bus: @bus, video_memory: @ppu.video_memory)
+          .each { |address, register| @bus.connect([address], register) }
       end
 
       # A CPU that runs looks at the interrupts at the end of the machine cycle that fetches the next instruction, and
