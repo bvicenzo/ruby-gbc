@@ -145,6 +145,9 @@ Read by the global skill `/implement-plan [NN]`. Do not copy or edit the skill.
 ## Commands
 
 - `bundle exec rake`: tests and lint
+- `bundle exec exe/ruby-gbc roms/<file>`: plays a ROM in a window; `--help` lists the keys and the options
+- `bundle exec exe/ruby-gbc run roms/<file> --frames 300 --screenshot tmp/picture.png`: plays with no window, and prints
+  a digest of the pictures; `--input` takes the buttons from a file
 - `bundle exec rake test_roms:fetch`: fetch what is missing or damaged of the test ROMs, CPU cases and logs; one group
   alone with `'test_roms:fetch[roms]'`, `[cpu_cases]` or `[cpu_logs]`. A spec declares a file with `test_rom: 'path'`
 - `bundle exec rake rom:header ROM='roms/<file>'`: what a ROM's header says; also for names with commas or brackets
@@ -153,11 +156,14 @@ Read by the global skill `/implement-plan [NN]`. Do not copy or edit the skill.
   `spec/fixtures/test_roms/`
 - `bundle exec rake test_roms:compare ROM='<path>'`: compares the screen of a test ROM with the picture of its suite,
   and leaves both in `tmp/pictures/`; same start of the path
+- `RUBYOPT=--yjit bundle exec rake test_roms:report`: runs the ROMs about timing, interrupts and the picture, and writes
+  how many pass in `docs/test-roms.md`
 - `bundle exec rake 'cpu:doctor[6]'`: compares the CPU with a whole reference log, 1 to 11; use `RUBYOPT=--yjit`
 - `bundle exec rake bench:cpu`: the speed of the CPU, drawing included, with no JIT, YJIT and ZJIT; `RECORD='<title>'`
   keeps the table in `docs/benchmarks.md`
 - `bundle exec rake bench:variants VARIANTS=a,b CONFIGURATIONS=yjit ROUNDS=3`: compares ways of writing the same code
 - `bundle exec rspec`: tests; `SLOW=1` adds the slow ones, always with `RUBYOPT=--yjit`; `COVERAGE=1` is a separate run
+- `WINDOW=1 bundle exec rspec --tag window`: the examples of the window, which is hidden; they need a display
 - `bundle exec rubocop`: lint
 - `ruby --zjit -e 'p RubyVM::ZJIT.enabled?'`: must print `true` before ZJIT is measured
 
