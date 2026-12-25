@@ -40,8 +40,8 @@ module Ruby
           # The screen of the Color is not like a monitor: the levels from 16 on are all bright, and its colours mix
           # (https://gbdev.io/pandocs/Palettes.html#rgb-translation-by-cgbs). The numbers are those of SameBoy: a curve
           # for the levels, and a quarter of the green comes from the blue
-          # (https://github.com/LIJI32/SameBoy/blob/master/Core/display.c, `GB_convert_rgb15`). Like its usual mode, this
-          # leaves white as white, though on that screen, which has no light, it is a light grey.
+          # (https://github.com/LIJI32/SameBoy/blob/master/Core/display.c, `GB_convert_rgb15`, its mode
+          # `MODERN_BALANCED`). White stays white, though on that screen, which has no light, it is a light grey.
           SHADER_OF_THE_COLOR = [SHADER_START, <<~GLSL, SHADER_END].join
             const int CURVE[32] = int[32](
               0, 6, 12, 20, 28, 36, 45, 56, 66, 76, 88, 100, 113, 125, 137, 149,

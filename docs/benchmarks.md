@@ -651,3 +651,18 @@ ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Int
 | pokemon-red | yjit | 1146.8 → 1151.3 | 1.5 → 1.5 ms | +0.4% | -1.3%, +0.4%, +1.0%, +7.7%, -2.8% | the same | the same |
 | king-of-fighters-95 | yjit | 474.1 → 472.4 | 2.7 → 2.7 ms | -0.6% | -0.6%, -0.7%, -0.3%, +1.0%, -0.8% | the same | the same |
 | king-of-fighters-96 | yjit | 464.6 → 463.9 | 2.8 → 2.8 ms | -1.0% | -1.2%, -1.0%, -0.4%, +1.9%, -1.9% | the same | the same |
+
+### Frames, the picture of the Color against plan 25
+
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 1.81 at the start; rounds: 5
+
+| Workload | Configuration | Frames a second | 99% of the frames within | Change | By round | Pictures | Sound |
+|---|---|---:|---:|---:|---|---|---|
+| fairylake | yjit | 1723.3 → 1646.2 | 0.6 → 0.8 ms | -2.9% | -2.9%, -16.4%, -2.2%, -2.7%, -4.5% | the same | the same |
+| pokemon-red | yjit | 1149.9 → 1144.4 | 1.4 → 1.4 ms | -0.7% | -8.2%, +1.1%, +0.1%, -0.7%, -3.5% | the same | the same |
+| king-of-fighters-95 | yjit | 469.4 → 468.0 | 2.9 → 2.8 ms | +0.4% | -2.9%, +0.4%, +6.9%, -0.7%, +0.7% | the same | the same |
+| king-of-fighters-96 | yjit | 457.6 → 458.3 | 2.7 → 2.8 ms | -0.7% | -6.3%, +1.1%, -0.7%, +1.4%, -3.5% | the same | the same |
+
+Pokémon Crystal is not one of these workloads, because it waits for plans 28 to 30. Tried by hand, from its frame 900 to
+the 2100, with YJIT: 500 frames a second, 8 times the speed of the console. It was 600 with plan 25, which drew it in
+greys, with neither the attributes of the tiles nor the palettes.

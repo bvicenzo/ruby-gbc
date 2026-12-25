@@ -16,11 +16,11 @@ module Ruby
           "#{Frontends::Window::Scale::DEFAULT} if nobody says, or what fits the monitor"
         ].freeze
 
-        # What happens when nobody says.
+        # What happens when nobody says, and what the help says about it.
         COLOUR_CORRECTION = false
         COLOUR_CORRECTION_HELP = [
           'show the colours as the screen of a Game Boy Color does;',
-          "#{'not ' unless COLOUR_CORRECTION}done if nobody says"
+          'as the game has them if nobody says'
         ].freeze
 
         def initialize(...)

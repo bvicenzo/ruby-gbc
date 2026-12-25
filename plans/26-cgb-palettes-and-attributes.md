@@ -43,25 +43,27 @@ Out: DMG games on the Color (plan 27).
 
 ## Tasks
 
-- [ ] Palette registers and lock
-- [ ] Attributes in both drawing paths
-- [ ] Priorities, a row of the table per example
-- [ ] Mealybug's CGB pictures: match, or a gap that names the revision
-- [ ] The moments of LY, LYC, STAT and the window on the Color: the ROMs pass, or a gap
+- [x] Palette registers and lock
+- [x] Attributes in both drawing paths
+- [x] Priorities, a row of the table per example
+- [x] Mealybug's CGB pictures: match, or a gap that names the revision
+- [x] The moments of LY, LYC, STAT and the window on the Color: the ROMs pass, or a gap
 
 ## Acceptance criteria
 
-- [ ] cgb-acid2 matches. **Milestone M7.**
-- [ ] Mealybug's CGB results are recorded, with revisions C and D side by side.
-- [ ] The DMG digests are unchanged.
+- [x] cgb-acid2 matches. **Milestone M7.**
+- [x] Mealybug's CGB results are recorded, with revisions C and D side by side.
+- [x] The DMG digests are unchanged.
 
 ## Decisions
 
 1. **The colours are shown as they are, and `--colour-correction` in the window imitates the screen of the Color.** The
    user can compare the two and change the default: it is one constant.
-2. **The moments of the picture are those of the CPU CGB C, though the console is a CPU CGB E** (architecture, decision
-   12). The judges of the picture are of that revision: Gambatte's names with `cgb04c`, and 27 pictures of Mealybug
-   against 20 of the revision D. The two are recorded side by side.
+2. **The moments of the picture are those of the CPU CGB C, though the console is a CPU CGB E** (architecture, decisions
+   12 and 43). The judges of the picture are of that revision: Gambatte's names with `cgb04c`, and 27 pictures of
+   Mealybug against 20 of the revision D. The two are recorded side by side. The price: 9 ROMs of the older Mooneye
+   whose names end in `-C` fail, because they judge a later revision. SameBoy does what they ask only from the revision
+   D on, and one of them contradicts Gambatte's `lycint152_ly0stat_2`.
 3. **When each write counts, in dots after the end of the machine cycle of the CPU that writes.** SCX counts at once for
    the fine scroll and 1 dot later for the tiles; SCY 1; WX and LCDC 0, but 1 for the choice of the tiles and of the
    maps, and for the size of the objects; WY 4, and it is compared a dot after that; the colours of the palette memory
@@ -82,6 +84,23 @@ Out: DMG games on the Color (plan 27).
 9. **OPRI is only read**, because Pan Docs says that a write after boot changes nothing: in CGB mode the first object in
    OAM is in front, and in Non-CGB mode the one more to the left.
 
+## What was done
+
+- The parts of the Color's picture are in `lib/ruby/gbc/cgb/`, each a class that inherits from the DMG's and has only
+  what differs ([architecture](../docs/architecture.md#rendering)). `cgb-acid2` and `cgb-acid-hell` are identical.
+- **What judges the picture, and what is left.** The [table](../docs/test-roms.md#how-many-pass) counts it, and the
+  [known gaps](../docs/architecture.md#known-gaps) say why. Mealybug: 24 of 27 pictures of the revision C, and 10 of 20
+  of the D. Gambatte: 113 of 118 pictures for the Color; in its folders about LY, STAT and mode 3, 621 of 633 ROMs pass
+  and were 554, and in `window` 166 of 184 and were 140.
+- The two ways of drawing were compared with 18 000 random pictures in each of the three models, and the suite has 1500
+  for the two modes of the Color.
+- `rake test_roms:compare` runs the console that the header of the ROM asks for, or that of `MODEL`, and compares
+  colours in CGB mode.
+- `--colour-correction` has the curves of SameBoy's mode `MODERN_BALANCED`. It is off if nobody says:
+  `CommandLine::Play::COLOUR_CORRECTION`.
+- **Speed.** The DMG has the same digests, and the change in its speed is within the noise, -2.9% to +0.4%. Pokémon
+  Crystal plays its opening in colour at 500 frames a second.
+
 ## References
 
 [Palettes](https://gbdev.io/pandocs/Palettes.html), [Tile Maps](https://gbdev.io/pandocs/Tile_Maps.html),
@@ -90,8 +109,14 @@ Out: DMG games on the Color (plan 27).
 
 ## Manual test
 
-1. Run `bundle exec rake test_roms:compare ROM='cgb-acid2/cgb-acid2.gbc'`. Expected: "identical", and a coloured face.
+1. Run `bundle exec rake test_roms:compare ROM='cgb-acid2/cgb-acid2.gbc'`. Expected: "identical", and a coloured face in
+   `tmp/pictures/cgb-acid2-ours.png`.
+2. Run `bundle exec exe/ruby-gbc roms/pokemon-crystal.gbc`. Expected: the opening in colour, with Unown on black and
+   then a forest.
+3. Run it again with `--colour-correction`. Expected: the same, with other tones: the greens are less pure.
 
 ## Jargon
 
 - **Attribute**: extra information about a tile: colours, mirroring, bank, priority.
+- **Colour correction**: changing the colours so that a monitor shows them as the screen of the Color would.
+- **Revision**: one of the versions of a chip. They differ in tiny ways, and each test was made with one of them.
