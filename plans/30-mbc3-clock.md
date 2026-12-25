@@ -32,16 +32,16 @@ Out: other cartridges with clocks (backlog).
 
 ## Tasks
 
-- [ ] Counting, latching, halting and carrying
-- [ ] Writes, including below one second
-- [ ] The save file, compatible with what other emulators write
-- [ ] Runs with no window, which do not depend on the day
+- [x] Counting, latching, halting and carrying
+- [x] Writes, including below one second
+- [x] The save file, compatible with what other emulators write
+- [x] Runs with no window, which do not depend on the day
 
 ## Acceptance criteria
 
-- [ ] The three parts of rtc3test match their pictures, driven by an input script, on both consoles.
-- [ ] Two headless runs give the same digest on different days, with a save and without one.
-- [ ] A save written ten minutes ago opens with the clock ten minutes later.
+- [x] The three parts of rtc3test match their pictures, driven by an input script, on both consoles.
+- [x] Two headless runs give the same digest on different days, with a save and without one.
+- [x] A save written ten minutes ago opens with the clock ten minutes later.
 
 ## Decisions
 
