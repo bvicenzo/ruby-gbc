@@ -1,6 +1,6 @@
 # 23 — Audio output
 
-**Status:** pending
+**Status:** in progress (base aae4e59)
 **Depends on:** [18](18-raylib-window-and-cli.md), [22](22-apu-wave-noise-mixer.md)
 **Loop:** plan loop
 
@@ -21,8 +21,9 @@ crackles.
 
 ## Scope
 
-In: `Audio::Resampler`, the stream in `Frontends::Window`, pacing, mute, WAV output.
-Out: a volume on screen (plan 37).
+In: the stream in `Frontends::Window`, pacing, mute, WAV output.
+Out: a volume on screen (plan 37). There is no `Audio::Resampler`: `Apu::SampleBuffer` makes the samples at the rate of
+the sound card since plan 21.
 
 ## Design notes
 
@@ -44,9 +45,26 @@ Out: a volume on screen (plan 37).
 - [ ] The WAV of a run has the same digest as the samples played.
 - [ ] Works with PipeWire and with PulseAudio.
 
-## Open decisions
+## Decisions
 
-1. The length of the queue. Recommendation: start from ruby-nes' and measure.
+Taken on 2026-12-25, following the recommendations of the plan.
+
+1. **The sound goes in chunks of 804 samples, and the stream holds two.** A frame has 803.65 samples, and 804 is the
+   first whole number where one fits. raylib's streams have two places, so what is heard is at most two chunks and the
+   request of the sound system late: about 50 thousandths of a second. With the 800 of ruby-nes, one frame in 220 would
+   have two chunks and wait twice as long, and the picture would stop for a moment every 4 seconds.
+2. **A gap is counted when there is still room after a chunk was given.** The stream has two places, so both were empty
+   and the card had nothing to play. F shows the count beside the frames per second, when there is any.
+3. **15 thousandths of a second are asked of PipeWire and PulseAudio**, as in ruby-nes, unless the user chose a value.
+   Measured again here: 59.6 frames per second with 5 and with 15, and 53.2 with 25.
+4. **While the game is paused the card gets silence**, so the window keeps its pace. M mutes: the card gets the same
+   samples and plays them at volume 0, so nothing changes in the pace.
+5. **When the sound system stops in the middle of a game**, the game goes on without sound, at about its pace, and the
+   sound comes back if the system does. raylib would wait with no end when it closes a sound card whose system has
+   stopped, so it is not asked to.
+6. **The WAV file is written frame by frame**, so a long run needs no more memory than a short one.
+7. **The window gets the stream from outside**, or nothing, and then the clock gives the pace. The specs open windows
+   with no sound card.
 
 ## References
 
@@ -54,10 +72,14 @@ Out: a volume on screen (plan 37).
 
 ## Manual test
 
-1. Play a game for five minutes with sound. Expected: no crackle and no drift.
-2. Run the headless command with `--wav tmp/sound.wav` and listen. Expected: the same music.
+1. Play a game for five minutes with sound. Expected: no crackle and no drift. F shows the frames per second, and how
+   many gaps the sound had: at most one, from when the JIT starts.
+2. Press M, and M again. Expected: the sound goes away and comes back. Press P. Expected: silence.
+3. Run the headless command with `--wav tmp/sound.wav` and listen. Expected: the same music.
 
 ## Jargon
 
 - **Underrun**: the card ran out of samples, which is heard as a crackle.
 - **Latency**: the delay between producing a sound and hearing it.
+- **Chunk**: the samples that the card is given at a time.
+- **WAV**: a file with the samples as they are, with no compression.
