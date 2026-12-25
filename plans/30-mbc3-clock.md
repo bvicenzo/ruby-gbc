@@ -1,6 +1,6 @@
 # 30 — MBC3 clock
 
-**Status:** in progress (base 252a9cb)
+**Status:** done (2026-12-25)
 **Depends on:** [20](20-battery-saves.md)
 **Loop:** plan loop, correctness loop
 
@@ -84,6 +84,16 @@ Out: other cartridges with clocks (backlog).
 
 [MBC3](https://gbdev.io/pandocs/MBC3.html), [rtc3test](https://github.com/aaaaaa123456789/rtc3test),
 [the time in a save](https://bgb.bircd.org/rtcsave.html)
+
+## What was done
+
+- `Mappers::RealTimeClock` counts seconds, minutes, hours and days, with the odd values and the parts of a second that
+  rtc3test measures. The three parts of that ROM match their pictures on both consoles.
+- The save of a game with a clock has 48 bytes more, in the form that BGB, VBA-M and SameBoy share.
+- A run with no window gives the same digests whatever the day.
+- The independent review found that closing a window where nobody had played wrote over a newer save. Now the file is
+  written only when the game changed something (decision 4).
+- The clock is slow after a pause of the window. It is a known gap (decision 10).
 
 ## Manual test
 
