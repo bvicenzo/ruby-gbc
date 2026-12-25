@@ -671,10 +671,18 @@ RSpec.describe Ruby::Gbc::Ppu::Renderer do
     before { renderer.start(0) }
 
     it 'is the end of a line with nothing in it, until something delays it', :aggregate_failures do
-      expect(renderer.earliest_line_end).to eq(253)
+      expect(renderer.earliest_line_end(0)).to eq(253)
       renderer.change_scroll_x(60, 3)
       renderer.catch_up(200)
-      expect(renderer.earliest_line_end).to eq(253 + 3)
+      expect(renderer.earliest_line_end(0)).to eq(253 + 3)
+    end
+
+    # A write can make the renderer finish a line before anybody asks when it ended.
+    it 'is the end that the line had, once it is drawn' do
+      renderer.change_scroll_x(60, 3)
+      renderer.catch_up(400)
+
+      expect(renderer.earliest_line_end(0)).to eq(253 + 3)
     end
   end
 

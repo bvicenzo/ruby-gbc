@@ -124,7 +124,7 @@ module Ruby
           line = position / DOTS_PER_LINE
           dot_in_line = position - (line * DOTS_PER_LINE)
           if line < VISIBLE_LINES && dot_in_line >= EARLIEST_HBLANK_REQUEST
-            return next_guess(dot) unless hblank_requested?(dot, dot_in_line)
+            return next_guess(dot, dot - dot_in_line) unless hblank_requested?(dot, dot_in_line)
 
             line += 1
           end
@@ -169,7 +169,9 @@ module Ruby
         private
 
         # When the line that is being drawn can end, as far as the renderer knows.
-        def next_guess(dot) = [@renderer.earliest_line_end + HBLANK_REQUEST_DELAY, dot + 1].max
+        def next_guess(dot, line_start)
+          [@renderer.earliest_line_end(line_start) + HBLANK_REQUEST_DELAY, dot + 1].max
+        end
 
         # Asking the renderer makes it draw, so it is done only near the end of a line. In VBlank there is no line.
         def line_drawn?(dot, dot_in_line)

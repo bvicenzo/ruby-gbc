@@ -85,8 +85,11 @@ module Ruby
           @finished_line_start == line_start && dot >= @finished_at
         end
 
-        # The first dot in which the line that is being drawn can end, if nothing else delays it.
-        def earliest_line_end = @line_drawer.earliest_end
+        # The first dot in which the line that starts in some dot of the clock can end, if nothing else delays it. A
+        # write may have made the renderer finish that line already. If not, it is the one that is being drawn.
+        def earliest_line_end(line_start)
+          @finished_line_start == line_start ? @finished_at : @line_drawer.earliest_end
+        end
 
         # The PPU finds no object after one dot and until another. Whoever says it has made the renderer catch up
         # before.

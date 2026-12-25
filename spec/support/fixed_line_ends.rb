@@ -6,15 +6,9 @@ class FixedLineEnds
   # `line_end` is in dots from the start of the line.
   def initialize(line_end = 256)
     @line_end = line_end
-    @asked_line_start = 0
   end
 
-  def line_drawn?(line_start, dot)
-    @asked_line_start = line_start
+  def line_drawn?(line_start, dot) = dot >= line_start + @line_end
 
-    dot >= line_start + @line_end
-  end
-
-  # That of the last line that somebody asked about.
-  def earliest_line_end = @asked_line_start + @line_end
+  def earliest_line_end(line_start) = line_start + @line_end
 end
