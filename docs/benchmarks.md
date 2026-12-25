@@ -29,13 +29,15 @@ compare. A whole game is slower, and has tables of its own.
 
 ## Summary
 
-Plan 19, on 2026-12-25, whole games with no window and no sound:
+Plan 24, on 2026-12-25, whole games with their sound and no window:
 
-- **With YJIT the games run at 6 to 13 times the speed of the console**, 3 to 7 times with ZJIT, and at least 1.2 times
-  with no JIT. The slowest are both King of Fighters.
-- **The first two channels of the sound take 1% to 4% of the speed** (plan 21), close to what the measure can tell.
-- **The picture takes 71% to 78% of the time of a game**, and the CPU about 10%. Making the emulator faster is making
-  the PPU faster.
+- **With YJIT the games run at 7.5 to 28 times the speed of the console**, 3.5 to 12 times with ZJIT, and at least 1.5
+  times with no JIT. The slowest are both King of Fighters.
+- **Drawing up to the next event at once made them 31% to 85% faster** than before the plan
+  ([what was tried](#the-drawing-of-whole-games)).
+- **The picture is still the largest part**: 54% to 59% of the time in the three games of the user. The CPU, the bus and
+  the cartridge are a quarter of it in The King of Fighters.
+- **YJIT stays the default**, at about twice the speed of ZJIT ([the numbers](#zjit-with-more-profiles)).
 
 Plan 09, on 2026-12-24, the CPU alone:
 
@@ -325,6 +327,62 @@ with a card that plays to nowhere, in chunks a second, where 59.7 is right:
 
 So the latency asked for is 4.
 
+### The drawing of whole games
+
+Plan 24 started from a profile: the PPU took 66% to 89% of the time of a game, and what was drawn dot by dot took a
+third of it. Each idea was compared in turns with the code before it, under YJIT, in 3 rounds or more. The digests of
+the picture and of the sound were always the same. An idea stays if it gives 3% or more in some game and makes none
+slower.
+
+These are the changes of the final code, one over the other:
+
+| What changed | fairylake | pokemon-red | king-of-fighters-95 | king-of-fighters-96 |
+|---|---:|---:|---:|---:|
+| The 8 colours of a row of a tile are kept, and copied together | +13.8% | +14.9% | +6.1% | +5.2% |
+| The address of a row is found once for its two bytes | +5.5% | +5.8% | +0.2% | +3.3% |
+| All the pixels up to the next event are drawn at once | +28.4% | +18.3% | +11.8% | +10.3% |
+| So is the reading of an object, and that of the first tile of the window | +9.6% | +1.3% | +11.1% | +8.6% |
+| `> 0` and `< 0` instead of `positive?` and `negative?`, which are calls | +1.0% | +7.2% | +0.7% | +0.2% |
+| Objects are searched only in the lines that have one | +3.2% | +5.5% | +0.4% | +0.2% |
+
+The first line was measured with the prototypes, over the third one. An event is a dot in which something may change: a
+write to a register, the start of an object or of the window, or the end of the line.
+
+These were discarded:
+
+| What was tried | fairylake | pokemon-red | king-of-fighters-95 | king-of-fighters-96 |
+|---|---:|---:|---:|---:|
+| Whole tiles under an object go with the others | -0.1% | -3.9% | +0.3% | +1.8% |
+| The pixels under an object are mixed in one loop, with no call for each, in 5 rounds | +2.3% | +0.7% | +0.7% | +2.3% |
+| The CPU runs up to the next deadline, and only then asks if the frame is over | +7.5% | +0.1% | -0.4% | +1.2% |
+| The ROM is read through distances, with one operation less, in 5 rounds | -0.7% | +0.6% | +3.6% | +1.9% |
+| The three reads of a tile are written out in one method | +3.7% | +1.8% | +1.8% | -2.8% |
+
+The +7.5% of the third comes from one round of +34.5%, when something else was running: Fairylake almost never leaves
+the CPU running, so there is nothing there to gain. The +3.6% of the fourth has rounds from +0.7% to +15.4%. The last
+three ideas in a row gave less than 3%, and the search stopped, as the plan says.
+
+**A gain found an error.** The ways of drawing were compared in 80 000 scenes with random writes, and not only in the
+1500 of the specs. One was different: WX changed while an object was read over the first pixel of the window. It has a
+spec of its own now.
+
+### ZJIT with more profiles
+
+ZJIT looks at how a method runs a few times before it compiles it. `--zjit-num-profiles` says how many. In frames a
+second, in 3 rounds, with the JIT started late:
+
+| Profiles | king-of-fighters-96 | pokemon-red |
+|---|---|---|
+| as it comes | 225, 214, 217 | 632, 600, 608 |
+| 5 | 222, 215, 215 | 564, 607, 617 |
+| 20 | 238, 237, 232 | 617, 615, 591 |
+| 50 | 275, 284, 283 | 684, 682, 685 |
+| 200 | 267, 283, 278 | 661, 685, 660 |
+
+So 50 gives +30% and +13%, and more gives nothing. YJIT runs the same games at 454 and 1133, so it stays the default.
+Ruby takes this option only when it starts. Whoever wants to play with ZJIT can write
+`RUBYOPT='--zjit-disable --zjit-num-profiles=50'` before the command, and `--jit zjit` after it.
+
 ### Verdicts on the variants
 
 Against the code with that change already in. "Kept" needs 3% under YJIT; what also makes the code harder to read, or
@@ -531,3 +589,33 @@ ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Int
 | pokemon-red | yjit | 770.6 → 727.9 | 1.8 → 1.9 ms | -5.7% | -5.7%, -5.9%, -4.8% | the same | not known |
 | king-of-fighters-95 | yjit | 383.1 → 355.7 | 3.4 → 3.7 ms | -7.3% | -7.3%, -12.1%, -5.4% | the same | not known |
 | king-of-fighters-96 | yjit | 371.7 → 353.0 | 3.0 → 3.9 ms | -5.0% | -5.0%, -4.8%, -5.5% | the same | not known |
+
+### The first performance pass, plan 24
+
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 0.91 at the start; rounds: 3
+
+| Workload | Configuration | Frames a second | 99% of the frames within | Change | By round | Pictures | Sound |
+|---|---|---:|---:|---:|---|---|---|
+| fairylake | yjit | 954.6 → 1765.9 | 1.2 → 0.6 ms | +85.0% | +72.1%, +85.2%, +85.0% | the same | the same |
+| pokemon-red | yjit | 701.3 → 1134.1 | 2.0 → 1.5 ms | +62.3% | +62.8%, +62.3%, +60.9% | the same | the same |
+| king-of-fighters-95 | yjit | 356.4 → 463.7 | 3.5 → 2.9 ms | +32.0% | +33.7%, +29.7%, +32.0% | the same | the same |
+| king-of-fighters-96 | yjit | 350.9 → 456.1 | 3.5 → 3.0 ms | +31.1% | +30.0%, +31.1%, +32.8% | the same | the same |
+
+### Whole frames, plan 24
+
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 1.11 at the start; rounds: 3
+
+| Workload | Configuration | Frames a second | Real time | Spread | 99% of the frames within | Pictures | Sound |
+|---|---|---:|---:|---:|---:|---|---|
+| fairylake | interpreter | 268.7 | 450% | 12.2% | 4.7 ms | `2527e2dfd41b` | `998eb2507be0` |
+| fairylake | yjit | 1715.5 | 2872% | 2.6% | 0.7 ms | `2527e2dfd41b` | `998eb2507be0` |
+| fairylake | zjit | 724.0 | 1212% | 3.4% | 1.6 ms | `2527e2dfd41b` | `998eb2507be0` |
+| pokemon-red | interpreter | 233.8 | 392% | 2.0% | 7.3 ms | `1c17e6bf655d` | `878f7cfcc4d1` |
+| pokemon-red | yjit | 1133.0 | 1897% | 5.1% | 1.5 ms | `1c17e6bf655d` | `878f7cfcc4d1` |
+| pokemon-red | zjit | 606.0 | 1015% | 1.5% | 3.1 ms | `1c17e6bf655d` | `878f7cfcc4d1` |
+| king-of-fighters-95 | interpreter | 95.0 | 159% | 1.5% | 13.0 ms | `cf5300cd1efe` | `62caab29a9b4` |
+| king-of-fighters-95 | yjit | 471.5 | 789% | 2.2% | 2.8 ms | `cf5300cd1efe` | `62caab29a9b4` |
+| king-of-fighters-95 | zjit | 212.3 | 355% | 2.5% | 6.6 ms | `cf5300cd1efe` | `62caab29a9b4` |
+| king-of-fighters-96 | interpreter | 93.9 | 157% | 1.5% | 12.3 ms | `3dee93e9b51e` | `2deab8306c8b` |
+| king-of-fighters-96 | yjit | 453.9 | 760% | 0.8% | 2.9 ms | `3dee93e9b51e` | `2deab8306c8b` |
+| king-of-fighters-96 | zjit | 215.2 | 360% | 0.9% | 5.9 ms | `3dee93e9b51e` | `2deab8306c8b` |

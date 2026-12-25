@@ -7,7 +7,8 @@ of instructions and interrupts. It plays games of the original Game Boy in a win
 you save inside a game, and plays the sound. There is no Game Boy Color yet.
 
 It is a study project. It explores how the Game Boy works, and how fast an accurate emulator in modern Ruby can get,
-while the code stays readable for people who do not know the hardware. It follows
+while the code stays readable for people who do not know the hardware. On a laptop with an i7-1185G7, with YJIT, the
+games tried so far run at 7.5 to 28 times the speed of the console ([benchmarks](docs/benchmarks.md)). It follows
 [ruby-nes](https://github.com/bvicenzo/ruby-nes), a NES emulator built the same way.
 
 ## Documentation

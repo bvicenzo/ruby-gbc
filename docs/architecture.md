@@ -227,9 +227,12 @@ catch-up agrees with the Game Boy; the shortcut does not, so it stays behind.
 
 ## Rendering
 
-- A line is drawn 8 pixels at a time where a catch-up covers the whole tile, nothing changes inside it and no object is
-  over it, and dot by dot otherwise (decision 14). Both paths must produce the same pixels, and a spec compares them.
-- The dot-by-dot path models the [pixel FIFO](https://gbdev.io/pandocs/pixel_fifo.html), and defines what is right.
+- A line is drawn in two ways. Dot by dot, `LineDrawer#draw_dot` models the
+  [pixel FIFO](https://gbdev.io/pandocs/pixel_fifo.html), and defines what is right. Many dots at once,
+  `LineDrawer::Leaps` gives the same in less time: a leap goes to the next event, which is a dot in which something may
+  change (decisions 14 and 40). To understand the hardware, read only the first.
+- Both ways must give the same pixels, and end the line in the same dot. Specs draw the same lines both ways, with
+  writes in every dot and with random ones, and compare them.
 - `Ppu::Renderer` goes from line to line, and alone knows from which dot each write counts
   ([plan 14](../plans/14-mode-3-timing.md#when-a-write-counts)). `Ppu::LineDrawer` draws a line, dot by dot, with the
   others:
@@ -438,3 +441,4 @@ the plan in the last column.
 | 37 | The filter of the output works on the samples, with floating-point numbers, and not on the changes of level | It is the code of the documentation, and needs two multiplications per sample | settled, 22 |
 | 38 | The driver hands each frontend the sound of a frame, and then its picture | The headless one makes a digest of it, and the window plays it | settled, 22 |
 | 39 | The samples go to the sound card in chunks of 804, and two of them wait at most | A frame fits in one, so the picture never waits twice, and what is heard is some 50 thousandths of a second late | settled, 23 |
+| 40 | Everything up to the next event of a line is drawn at once, in `LineDrawer::Leaps`, and the hardware is described only in `LineDrawer` | The games run 31% to 85% faster with this and the other changes of the plan, and who wants to learn the hardware does not have to read them | settled, 24 |
