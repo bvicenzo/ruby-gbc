@@ -1,6 +1,6 @@
 # 19 — Frame benchmark
 
-**Status:** in progress (base 330dc9e)
+**Status:** done (2026-12-25)
 **Depends on:** [18](18-raylib-window-and-cli.md)
 **Loop:** performance loop
 
