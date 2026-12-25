@@ -57,7 +57,8 @@ After that, the highest multiple of real time. ZJIT and the interpreter are meas
 | Component | Responsibility | First plan |
 |---|---|---|
 | `Cartridge`, `Cartridge::Header` | the ROM file and what its header declares | 01 |
-| `Mappers` | one class per mapper: ROM and RAM banks, cartridge RAM | 02 (none), 08, 17, 30 |
+| `Mappers` | one class per mapper: ROM and RAM banks, cartridge RAM | 02 (none), 08, 17 |
+| `Mappers::RealTimeClock` | the clock of some cartridges with an MBC3 | 30 |
 | `Bus` | address decoding, work RAM and high RAM, the clock | 02 |
 | `Cpu` | the SM83: registers, instructions, interrupt dispatch, HALT | 03-06 |
 | `InterruptController` | the request and enable registers, IF and IE, and the nearest deadline of the devices | 06 |
@@ -434,7 +435,7 @@ advance.
 | Mealybug's pictures are labelled DMG-blob, DMG-CPU B, CPU CGB C and CPU CGB D, none of them our revisions | [Mealybug](https://github.com/mattcurrie/mealybug-tearoom-tests/tree/master/expected) | plans 14 and 26 |
 | A ROM with a wrong header checksum, or with the bottom half of the logo wrong on `Dmg`, is loaded; the console locks up | [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html) | not planned (plan 01, decisions 1 and 4) |
 | MMM01 cartridges, collections of games, have their real header in the last 32 KiB of the ROM; we read the first game's, at `$0100` | [MMM01](https://gbdev.io/pandocs/MMM01.html) | backlog |
-| The clock of the MBC3 is stopped: its registers read 0, and what is written there is lost. Other emulators keep the time after the RAM in the save of such a cartridge, and we refuse that file ([SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/gb.c), GB_save_battery_size) | [MBC3](https://gbdev.io/pandocs/MBC3.html) | plan 30 |
+| The copy that a game reads from the clock of the MBC3 changes when it writes `$00` and then `$01`, as the documentation says; SameBoy and Gambatte change it at any write, and no test ROM tells which is right | [MBC3](https://gbdev.io/pandocs/MBC3.html#6000-7fff---latch-clock-data-write-only) | not planned (plan 30, decision 6) |
 | The motor that some MBC5 cartridges have does nothing | [MBC5](https://gbdev.io/pandocs/MBC5.html#rumble) | not planned |
 | Cartridges with RAM and no mapper (types `$08` and `$09`) get 8 KiB of it; how they really behave is unknown, and no licensed game uses them | [Cartridge type](https://gbdev.io/pandocs/The_Cartridge_Header.html#0147--cartridge-type) | not planned (plan 02, decision 3) |
 | A read that nothing answers in the cartridge gives `$FF`; on the hardware, bits that were 0 just before may still be read as 0 | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 3.1 | not planned (plan 02) |
@@ -525,3 +526,4 @@ the plan in the last column.
 | 43 | The moments of the picture of the Color are those of the CPU CGB C, though the console is a CPU CGB E | The judges are of that revision: Gambatte's ROMs for the Color and most of Mealybug's pictures | settled, 26 |
 | 44 | A change of speed is told once to each part that follows the CPU, which keeps its own numbers for each speed; no part asks for the speed at an access | The parts that both consoles share cost the same as before, and the numbers of a speed are together in a table | settled, 28 |
 | 45 | The CPU can hold an opcode that it has read and not run, and only a copy to video RAM and the defect of `HALT` make it do so | Elsewhere an instruction still starts by reading its opcode, so the hot path is the same, and the two odd cases became one | settled, 29 |
+| 46 | The clock of a cartridge counts the time of the game; the calendar comes in only outside the core, when a save is loaded or written | A run gives the same pictures on any day, and the core still knows nothing of files or of the computer | settled, 30 |

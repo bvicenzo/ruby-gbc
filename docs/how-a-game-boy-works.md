@@ -139,6 +139,17 @@ when it stops, even if the copy then writes over it. If the processor was asleep
 manual tells these things: people found them by writing small programs and looking at what a real console did, and
 those programs are our judges ([plan 29](../plans/29-vram-dma.md)).
 
+### A clock in the cartridge
+
+Pokémon Crystal knows whether it is night because its cartridge has a clock, and a battery that keeps it going in a
+drawer ([MBC3](https://gbdev.io/pandocs/MBC3.html)). The game never reads the clock itself. It asks for a copy, a
+**latch**, and reads that calmly: otherwise 10:59 could turn into 11:00 between the hour and the minutes, and the game
+would read 10:00.
+
+Here the clock counts the time of the game while it is played, so that playing it twice in the same way gives the same
+pictures. When the game closes, the save gets the time on the clock and the date of the computer. When it opens again,
+the clock moves by what passed in between.
+
 ### Old games in colour
 
 The Color also plays the games of the original, which know only 4 shades. It gives them colours: 4 for the background

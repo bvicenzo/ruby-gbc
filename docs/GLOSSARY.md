@@ -143,6 +143,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | Held opcode | one that the CPU has read and not run yet, because a copy to video RAM came in between, or because of the defect of `HALT` |
 | Hot path | code that runs per instruction, access, dot or sound step, where every call costs |
 | Judge | a test ROM or a data set, made by others, that says whether the emulation is right |
+| Latch, of a clock | a copy of its registers, which stands still until the game asks for another, so that they can be read one by one | [MBC3](https://gbdev.io/pandocs/MBC3.html#6000-7fff---latch-clock-data-write-only) |
 | Latency | the delay between producing a sound and hearing it |
 | Leap | many dots of a line drawn at once, up to the next one in which something may change; the result is that of drawing them one by one |
 | Mealybug Tearoom | a suite of free test programs, not a game, that change the picture in the middle of a line; `rake test_roms:fetch` downloads it |
