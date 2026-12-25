@@ -1,6 +1,6 @@
 # 24 — DMG performance pass
 
-**Status:** in progress (base 2745868)
+**Status:** done (2026-12-25)
 **Depends on:** [14](14-mode-3-timing.md), [19](19-frame-benchmark.md), [20](20-battery-saves.md), [23](23-audio-output.md)
 **Loop:** performance loop
 
