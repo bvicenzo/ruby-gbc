@@ -36,6 +36,34 @@ RSpec.describe Ruby::Gbc::Cgb::Renderer do
     end
   end
 
+  # Gambatte's `oamdma/late_sp00x_2` and `late_sp02x_2` judge it. The PPU looks at the object 1 at the dot 4 of the line,
+  # and at the 2 at the dot 6.
+  describe '#hide_objects' do
+    subject(:renderer) do
+      RendererBuilder.with_objects(
+        video_bytes: VideoMemoryImage.with_banks({ 0x8000 => [0xFF, 0x00] * 8 }, {}),
+        object_bytes: ObjectMemoryImage.with([0, 0, 0, 0], [16, 8, 0, 0], [16, 24, 0, 0]),
+        picture:,
+        model: Ruby::Gbc::Cgb::NonCgbMode
+      )
+    end
+
+    let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+
+    before do
+      renderer.change_control(0, 0b1001_0010)
+      renderer.change_object_palette(0, 0, 0b1100)
+      renderer.start(0)
+    end
+
+    it 'still finds the objects of the first 2 dots' do
+      renderer.hide_objects(2, 456)
+      renderer.catch_up(456)
+
+      expect(picture.drawn_frame.values_at(0, 16)).to eq([3, 0])
+    end
+  end
+
   # Gambatte's `sprites` measure it.
   describe '#line_drawn?' do
     subject(:renderer) do
@@ -109,6 +137,36 @@ RSpec.describe Ruby::Gbc::Cgb::Renderer do
         expect(renderer).to be_line_drawn(0, 253 + 8 + 3)
       end
     end
+
+    # Gambatte's `scx_during_m3` and `m2int_m3stat` with `ds` in their names judge the double speed, here and below.
+    context 'when only the tile changes at double speed' do
+      before do
+        renderer.speed_changed(double: true)
+        renderer.start(0)
+      end
+
+      it 'counts for the tile that is read in the same dot' do
+        renderer.change_scroll_x(102, 8)
+        renderer.catch_up(456)
+
+        expect(picture.drawn_frame[8, 16]).to eq(([1] * 8) + ([3] * 8))
+      end
+    end
+
+    context 'when the fine part changes at double speed' do
+      before do
+        renderer.speed_changed(double: true)
+        renderer.change_scroll_x(1, 5)
+        renderer.start(0)
+      end
+
+      it 'counts for the pixel of the dot before' do
+        renderer.change_scroll_x(89, 3)
+        renderer.catch_up(456)
+
+        expect(picture.drawn_frame.first(6)).to eq([0, 0, 0, 0, 0, 1])
+      end
+    end
   end
 
   # Mealybug's `m3_scy_change` and Gambatte's `scy` judge it.
@@ -139,6 +197,14 @@ RSpec.describe Ruby::Gbc::Cgb::Renderer do
       renderer.catch_up(456)
 
       expect(picture.drawn_frame[16, 16]).to eq(([1] * 8) + ([2] * 8))
+    end
+
+    it 'counts for that one at double speed' do
+      renderer.speed_changed(double: true)
+      renderer.change_scroll_y(102, 8)
+      renderer.catch_up(456)
+
+      expect(picture.drawn_frame[8, 16]).to eq(([1] * 8) + ([2] * 8))
     end
   end
 
@@ -173,6 +239,14 @@ RSpec.describe Ruby::Gbc::Cgb::Renderer do
       renderer.catch_up(456)
 
       expect(picture.drawn_frame.first(160)).to all(eq(3))
+    end
+
+    it 'counts for the pixel of the same dot at double speed too' do
+      renderer.speed_changed(double: true)
+      renderer.change_window_x(113, 7 + 20)
+      renderer.catch_up(456)
+
+      expect(picture.drawn_frame[19, 3]).to eq([3, 1, 1])
     end
   end
 
@@ -224,6 +298,22 @@ RSpec.describe Ruby::Gbc::Cgb::Renderer do
       renderer.catch_up(2 * 456)
 
       expect(picture.drawn_frame[160 + 19, 3]).to eq([3, 1, 1])
+    end
+
+    it 'shows the window at double speed if its column comes 2 dots later' do
+      renderer.speed_changed(double: true)
+      renderer.change_window_y(111, 0)
+      renderer.catch_up(456)
+
+      expect(picture.drawn_frame[19, 3]).to eq([3, 1, 1])
+    end
+
+    it 'does not show it at double speed if its column comes 1 dot later' do
+      renderer.speed_changed(double: true)
+      renderer.change_window_y(112, 0)
+      renderer.catch_up(456)
+
+      expect(picture.drawn_frame.first(160)).to all(eq(3))
     end
   end
 
@@ -333,6 +423,33 @@ RSpec.describe Ruby::Gbc::Cgb::Renderer do
     end
   end
 
+  # The pause of a change of speed (https://gbdev.io/pandocs/CGB_Registers.html#ff4d--spd-cgb-mode-only-prepare-speed-switch).
+  describe '#hide_colours' do
+    subject(:renderer) do
+      RendererBuilder.with_objects(
+        video_bytes: VideoMemoryImage.with_banks({}, {}),
+        object_bytes: ObjectMemoryImage.with,
+        picture:,
+        model: Ruby::Gbc::Cgb
+      )
+    end
+
+    let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3]) }
+
+    before do
+      renderer.change_background_colour(0, 0, 0x1111)
+      renderer.start(0)
+    end
+
+    it 'makes the pixels black from that dot on, until they are shown again' do
+      renderer.hide_colours(93 + 2)
+      renderer.show_colours(93 + 5)
+      renderer.catch_up(456)
+
+      expect(picture.drawn_frame.first(8)).to eq(([0x1111] * 2) + ([0x0000] * 3) + ([0x1111] * 3))
+    end
+  end
+
   describe '#change_control' do
     # Mealybug's `m3_lcdc_bg_en_change` judges it.
     context 'when the background goes off in Non-CGB mode' do
@@ -351,6 +468,14 @@ RSpec.describe Ruby::Gbc::Cgb::Renderer do
 
       it 'counts from the pixel of the same dot on' do
         renderer.change_control(93 + 5, 0b1001_0000)
+        renderer.catch_up(456)
+
+        expect(picture.drawn_frame.first(8)).to eq([3, 3, 3, 3, 3, 0, 0, 0])
+      end
+
+      it 'counts from the pixel of the dot before on at double speed' do
+        renderer.speed_changed(double: true)
+        renderer.change_control(94 + 5, 0b1001_0000)
         renderer.catch_up(456)
 
         expect(picture.drawn_frame.first(8)).to eq([3, 3, 3, 3, 3, 0, 0, 0])
@@ -384,6 +509,14 @@ RSpec.describe Ruby::Gbc::Cgb::Renderer do
         renderer.catch_up(456)
 
         expect(picture.drawn_frame[16, 16]).to eq(([0] * 8) + ([1] * 8))
+      end
+
+      it 'counts for that one at double speed' do
+        renderer.speed_changed(double: true)
+        renderer.change_control(102, 0b1001_1001)
+        renderer.catch_up(456)
+
+        expect(picture.drawn_frame[8, 16]).to eq(([0] * 8) + ([1] * 8))
       end
     end
 
@@ -442,6 +575,14 @@ RSpec.describe Ruby::Gbc::Cgb::Renderer do
         renderer.catch_up(456)
 
         expect(picture.drawn_frame.first(160)).to all(eq(3))
+      end
+
+      it 'shows it at double speed if its column comes 2 dots later' do
+        renderer.speed_changed(double: true)
+        renderer.change_control(111, 0b1111_0001)
+        renderer.catch_up(456)
+
+        expect(picture.drawn_frame[19, 3]).to eq([3, 1, 1])
       end
     end
 

@@ -161,6 +161,38 @@ RSpec.describe Ruby::Gbc::Cgb::StatInterrupt do
         end
       end
     end
+
+    # Gambatte's `lycEnable`, `m0enable` and `m1` with `ds` in their names judge it.
+    context 'when the speed is the double' do
+      before { stat.speed_changed(double: true) }
+
+      it 'counts at once: mode 0 a dot later is still to come', :aggregate_failures do
+        stat.write(254, 0b0000_1000)
+        expect(interrupts.read(0xFF0F)).to eq(0b1110_0000)
+
+        stat.catch_up(255)
+        expect(interrupts.read(0xFF0F)).to eq(0b1110_0010)
+      end
+
+      it('requests what holds already') do
+        stat.write(255, 0b0000_1000)
+
+        expect(interrupts.read(0xFF0F)).to eq(0b1110_0010)
+      end
+    end
+
+    context 'when the speed is the normal one again' do
+      before do
+        stat.speed_changed(double: true)
+        stat.speed_changed(double: false)
+      end
+
+      it('counts 2 dots later') do
+        stat.write(253, 0b0000_1000)
+
+        expect(interrupts.read(0xFF0F)).to eq(0b1110_0010)
+      end
+    end
   end
 
   describe '#compare_with' do
@@ -290,6 +322,21 @@ RSpec.describe Ruby::Gbc::Cgb::StatInterrupt do
 
           expect(interrupts.read(0xFF0F)).to eq(0b1110_0000)
         end
+      end
+    end
+
+    context 'when the line is the new value at double speed' do
+      before do
+        stat.speed_changed(double: true)
+        stat.catch_up(400)
+        interrupts.write(0xFF0F, 0)
+      end
+
+      it 'requests the interrupt in the dot of the write' do
+        stat.compare_with(500, 1)
+        stat.catch_up(500)
+
+        expect(interrupts.read(0xFF0F)).to eq(0b1110_0010)
       end
     end
   end

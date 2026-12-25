@@ -11,11 +11,19 @@ module Ruby
         # In dots after the one in which the CPU ends the write.
         DOTS_UNTIL_SOURCES_CHANGE = 2
         DOTS_UNTIL_LINE_CHANGES = 5
+        # At double speed both count at once (plans/28-double-speed.md, decision 6).
+        DOTS_UNTIL_CHANGES_AT_DOUBLE_SPEED = 0
 
         def initialize(timing:, interrupts:)
           super
           # The last dot in which a write to LYC was going to request the interrupt.
           @known_start = NEVER
+          speed_changed(double: false)
+        end
+
+        def speed_changed(double:)
+          @dots_until_sources_change = double ? DOTS_UNTIL_CHANGES_AT_DOUBLE_SPEED : DOTS_UNTIL_SOURCES_CHANGE
+          @dots_until_line_changes = double ? DOTS_UNTIL_CHANGES_AT_DOUBLE_SPEED : DOTS_UNTIL_LINE_CHANGES
         end
 
         # Here a write selects no source by mistake (https://gbdev.io/pandocs/STAT.html#spurious-stat-interrupts). The
@@ -25,7 +33,7 @@ module Ruby
           object_scan_goes_on = (value & ~@sources & OBJECT_SCAN_SOURCE) != 0 # glossary: flag-set
           turn_object_scan_off(dot) if (@sources & ~value & OBJECT_SCAN_SOURCE) != 0 # glossary: flag-set
 
-          changes_at = dot + DOTS_UNTIL_SOURCES_CHANGE
+          changes_at = dot + @dots_until_sources_change
           catch_up(changes_at)
           was_high = high?(changes_at)
           @sources = value & SOURCES_MASK # glossary: keep-bits
@@ -37,7 +45,7 @@ module Ruby
         # The new value is on the wire a dot after it changes. That comes after the next look of the CPU at the
         # interrupts, so what starts right then is not requested here: it is the next deadline.
         def compare_with(dot, line)
-          changes_at = dot + DOTS_UNTIL_LINE_CHANGES
+          changes_at = dot + @dots_until_line_changes
           catch_up(changes_at - 1)
           starts_anyway = changes_at == @deadline && source_starts?(changes_at)
           was_high = high?(changes_at - 1) || high?(changes_at)

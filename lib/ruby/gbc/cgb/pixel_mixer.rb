@@ -12,6 +12,7 @@ module Ruby
         # of the objects are of no use yet (https://gbdev.io/pandocs/Palettes.html#lcd-color-palettes-cgb-only).
         FIRST_BACKGROUND_COLOUR = 0x7FFF
         FIRST_OBJECT_COLOUR = 0x0000
+        ONLY_BLACK = Array.new(PaletteMemory::COLOURS, 0x0000).freeze
 
         # The colours of a tile are copied in two halves of 4 pixels. There are only 256 different ones for each palette,
         # so they are soon all ready again after a colour changes.
@@ -48,6 +49,17 @@ module Ruby
           @colours_of_objects[place] = colour
         end
 
+        # The PPU cannot reach the colours, so every pixel is black until `show_colours`. No colour changes meanwhile.
+        def hide_colours
+          @hidden_tile_colours = @tile_colours.dup
+          @hidden_colours_of_objects = @colours_of_objects.dup
+          replace_colours(ONLY_BLACK, ONLY_BLACK)
+        end
+
+        def show_colours
+          replace_colours(@hidden_tile_colours, @hidden_colours_of_objects)
+        end
+
         # The palettes of the DMG do nothing in this mode.
         def background_palette=(_value); end
         def change_object_palette(_number, _value); end
@@ -78,6 +90,12 @@ module Ruby
         end
 
         private
+
+        def replace_colours(of_tiles, of_objects)
+          @tile_colours.replace(of_tiles)
+          @colours_of_objects.replace(of_objects)
+          @ready_halves_by_palette.each { |halves| halves.fill(nil) }
+        end
 
         def background_in_front?(object_pixel)
           @background && (@tile_over_objects || (object_pixel & ObjectLine::BEHIND) != 0) # glossary: flag-set

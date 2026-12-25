@@ -196,4 +196,44 @@ RSpec.describe Ruby::Gbc::Cgb::PixelMixer do
       expect { mixer.put_pixel(0, 20, 0) }.to change { picture.drawn_frame[20] }.to(201)
     end
   end
+
+  # In the pause of a change of speed the PPU does not reach the colours.
+  describe '#hide_colours' do
+    subject(:mixer) { ColourMixerBuilder.with(picture:, object_line:, control: 0b11) }
+
+    let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [9, 9, 9, 9]) }
+    let(:object_line) { ColourObjectLineImage.with_one_object(column: 20) }
+
+    before { mixer.put_tile(0, 0, 0b01_01_01_01_01_01_01_01) }
+
+    it 'makes every pixel black, of a tile, of the background and of an object' do
+      mixer.hide_colours
+      mixer.put_tile(0, 0, 0b01_01_01_01_01_01_01_01)
+      mixer.put_pixel(0, 8, 2)
+      mixer.put_pixel(0, 20, 0)
+
+      expect([*picture.drawn_frame.first(9), picture.drawn_frame[20]]).to eq([0x0000] * 10)
+    end
+  end
+
+  describe '#show_colours' do
+    subject(:mixer) { ColourMixerBuilder.with(picture:, object_line:, control: 0b11) }
+
+    let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [9, 9, 9, 9]) }
+    let(:object_line) { ColourObjectLineImage.with_one_object(column: 20) }
+
+    before do
+      mixer.hide_colours
+      mixer.put_tile(0, 0, 0b01_01_01_01_01_01_01_01)
+    end
+
+    it 'gives back the colours that there were', :aggregate_failures do
+      mixer.show_colours
+      mixer.put_tile(0, 0, 0b01_01_01_01_01_01_01_01)
+      mixer.put_pixel(0, 20, 0)
+
+      expect(picture.drawn_frame.first(8)).to eq([101] * 8)
+      expect(picture.drawn_frame[20]).to be_between(200, 231)
+    end
+  end
 end

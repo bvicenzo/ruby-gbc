@@ -10,22 +10,40 @@ module Ruby
       # https://github.com/LIJI32/SameBoy/blob/master/Core/sm83_cpu.c), and are the ones with which the pictures of
       # Mealybug for the CPU CGB C and the ROMs of Gambatte pass (plans/26-cgb-palettes-and-attributes.md, decision 3).
       class Renderer < Ppu::Renderer
-        # In dots after the one in which the CPU ends the write. The fine scroll, the layers and WX change right in it,
-        # and what the fetcher reads with changes a dot later.
-        DOTS_UNTIL_FETCHER_CHANGES = 1
-        DOTS_UNTIL_WINDOW_Y_CHANGES = 4
-        # The line is compared with WY a dot after that, even if the write was to LCDC.
-        DOTS_UNTIL_LINE_COMPARED = DOTS_UNTIL_WINDOW_Y_CHANGES + 1
+        # How many dots after the one in which the CPU ends the write each thing changes: the fine scroll and the layers,
+        # what the fetcher reads with, and WY. `line_compared` is when the line is compared with WY again, even if the
+        # write was to LCDC. WX changes in the dot itself at both speeds. Those of the double speed are the ones with
+        # which most of Gambatte's ROMs pass (plans/28-double-speed.md, decision 6).
+        Delays = Data.define(:layers, :fetcher, :window_y, :line_compared)
+        AT_NORMAL_SPEED = Delays.new(layers: 0, fetcher: 1, window_y: 4, line_compared: 5)
+        AT_DOUBLE_SPEED = Delays.new(layers: -1, fetcher: 0, window_y: 1, line_compared: 2)
+
+        # The PPU still finds objects in the first dots of an OAM DMA. Gambatte's `oamdma/late_sp00x_2` and
+        # `late_sp02x_2` see it.
+        DOTS_UNTIL_OBJECTS_ARE_HIDDEN = 2
+
+        def initialize(...)
+          super
+          speed_changed(double: false)
+        end
+
+        def speed_changed(double:)
+          @delays = double ? AT_DOUBLE_SPEED : AT_NORMAL_SPEED
+        end
+
+        def hide_objects(after_dot, until_dot)
+          super(after_dot + DOTS_UNTIL_OBJECTS_ARE_HIDDEN, until_dot)
+        end
 
         def change_scroll_x(dot, value)
-          catch_up(dot)
+          catch_up(dot + @delays.layers)
           @line_drawer.scroll_x = value
-          catch_up(dot + DOTS_UNTIL_FETCHER_CHANGES)
+          catch_up(dot + @delays.fetcher)
           @fetcher.scroll_x = value
         end
 
         def change_scroll_y(dot, value)
-          catch_up(dot + DOTS_UNTIL_FETCHER_CHANGES)
+          catch_up(dot + @delays.fetcher)
           @fetcher.scroll_y = value
         end
 
@@ -35,11 +53,11 @@ module Ruby
         end
 
         def change_window_y(dot, value)
-          changes_at = dot + DOTS_UNTIL_WINDOW_Y_CHANGES
+          changes_at = dot + @delays.window_y
           catch_up(changes_at)
           reach_line(changes_at)
           @window.window_y = value
-          @compared_at = dot + DOTS_UNTIL_LINE_COMPARED
+          @compared_at = dot + @delays.line_compared
         end
 
         # The old value and the new one are never on the screen together.
@@ -64,24 +82,35 @@ module Ruby
           @mixer.change_object_colour(place, colour)
         end
 
+        # The PPU cannot reach the colours in the pause of a change of speed.
+        def hide_colours(dot)
+          catch_up(dot)
+          @mixer.hide_colours
+        end
+
+        def show_colours(dot)
+          catch_up(dot)
+          @mixer.show_colours
+        end
+
         # The objects are read even when LCDC hides them, so they take their time all the same. No document says so:
         # Gambatte's `sprites` measure it
         # (https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/sprites).
         def change_control(dot, value)
-          catch_up(dot)
-          reach_line(dot)
+          changes_at = dot + @delays.layers
+          catch_up(changes_at)
+          reach_line(changes_at)
           @mixer.control = value
           @window.control = value
-          change_what_is_read(dot, value)
-          @compared_at = dot + DOTS_UNTIL_LINE_COMPARED
+          change_what_is_read(dot + @delays.fetcher, value)
+          @compared_at = dot + @delays.line_compared
           @control = value
         end
 
         private
 
         # In the dot in between, a read of a tile may go wrong.
-        def change_what_is_read(dot, value)
-          changes_at = dot + DOTS_UNTIL_FETCHER_CHANGES
+        def change_what_is_read(changes_at, value)
           @fetcher.coming_control = value
           catch_up(changes_at)
           @fetcher.control = value
