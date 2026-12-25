@@ -56,15 +56,17 @@ module Ruby
         def play
           frontend = Frontends::Headless.new(frames: @frames, script:)
           game = console
-          battery = battery_of(game) if @save_path
+          chosen_jit = jit
+          ensure_battery(game) if @save_path
+          battery_keeper = battery_keeper_with(@save_path, game) if @save_path
           make_room_for_picture if @picture_path
-          drive(game, frontend:, battery:)
+          drive(game, frontend:, jit: chosen_jit, battery_keeper:)
           @output.puts "frames: #{@frames}, digest: #{frontend.digest}"
           save_picture(frontend.last_frame) if @picture_path
         end
 
-        def battery_of(game)
-          return battery_for(game, @save_path) if game.battery_ram
+        def ensure_battery(game)
+          return if game.battery_ram
 
           raise NothingToSave, 'this cartridge has no battery, so there is nothing to save'
         end

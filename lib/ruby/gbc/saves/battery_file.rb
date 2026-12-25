@@ -6,15 +6,24 @@ require 'tempfile'
 module Ruby
   module Gbc
     module Saves
-      # The RAM of a cartridge in a file: its bytes and nothing more, which is what other emulators read and write too.
+      # The RAM of a cartridge in a file: its bytes and nothing more, as in other emulators. Those of a cartridge with a
+      # clock have the time after the RAM there, which we do not read yet (docs/architecture.md, Known gaps).
       class BatteryFile
         UNSIGNED_BYTES = 'C*'
+        # Of the file that is written before it takes the name of the save.
+        TEMPORARY_PREFIX = 'save'
+        PERMISSION_BITS = 0o7777
+        # What a program asks for a new file, from which the system takes what the user does not want to give.
+        EVERYBODY_READS_AND_WRITES = 0o666
+
+        attr_reader :path
 
         def initialize(path)
           @path = path
         end
 
-        # The bytes, or nil when there is no file yet. Raises InvalidSave when the file does not have `size` bytes.
+        # The bytes, or nil when there is no file yet. Raises InvalidSave when the file does not have `size` bytes, and
+        # when it is a link to nowhere: the save may be on a disk that is not connected.
         def read(size:)
           contents = File.binread(@path)
           return contents.bytes if contents.bytesize == size
@@ -23,20 +32,42 @@ module Ruby
                        "and the RAM of the cartridge #{size}"
           raise InvalidSave, wrong_size
         rescue Errno::ENOENT
-          nil
+          return unless File.symlink?(@path)
+
+          raise InvalidSave, "#{@path} is a link to #{File.readlink(@path)}, which is not there"
+        end
+
+        # Raises Ruby's own SystemCallError when `write` would. It creates the folder, but no file.
+        def ensure_writable
+          FileUtils.mkdir_p(File.dirname(@path))
+          raise Errno::EACCES, @path unless File.writable?(File.dirname(target))
         end
 
         # Writes everything or nothing. The bytes go to another file, which then takes the name of the save, so whatever
-        # interrupts it leaves the old save or the new one, and never half of one.
+        # interrupts it leaves the old save or the new one, and never half of one. The errors have the name of the save,
+        # and not that of the other file.
         def write(bytes)
-          target = File.exist?(@path) ? File.realpath(@path) : @path
-          folder = File.dirname(target)
-          FileUtils.mkdir_p(folder)
-          Tempfile.create(File.basename(target), folder, binmode: true) do |file|
+          FileUtils.mkdir_p(File.dirname(@path))
+          Tempfile.create(TEMPORARY_PREFIX, File.dirname(target), binmode: true) do |file|
             file.write(bytes.pack(UNSIGNED_BYTES))
+            file.chmod(permissions)
             file.fsync
             File.rename(file.path, target)
           end
+        rescue SystemCallError => error
+          raise error.class, @path
+        end
+
+        private
+
+        # The save may be a link to another file, which is then the one to write.
+        def target = File.symlink?(@path) ? File.realpath(@path) : @path
+
+        # A new save is for whom any new file of the user is, and an old one stays as it was.
+        def permissions
+          return File.stat(target).mode & PERMISSION_BITS if File.exist?(target)
+
+          EVERYBODY_READS_AND_WRITES & ~File.umask
         end
       end
     end

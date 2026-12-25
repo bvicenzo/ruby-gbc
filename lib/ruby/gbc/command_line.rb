@@ -62,9 +62,9 @@ module Ruby
 
       # A ROM in a file that is called just `run` is `./run`.
       def command
-        return Run.new(@arguments.drop(1), output: @output) if @arguments.first == 'run'
+        return Run.new(@arguments.drop(1), output: @output, errors: @errors) if @arguments.first == 'run'
 
-        Play.new(@arguments, output: @output)
+        Play.new(@arguments, output: @output, errors: @errors)
       end
 
       def fail_with(message)

@@ -66,7 +66,8 @@ module Ruby
       # A copy of the RAM that the battery of the cartridge keeps, or nil when there is none.
       def battery_ram = @mapper.battery_ram
 
-      # Gives the cartridge the RAM that its battery kept. Raises ArgumentError when it has another size.
+      # Gives the cartridge the RAM that its battery kept. Raises ArgumentError when it has another size. Only for a
+      # cartridge with a battery: one whose `battery_ram` is not nil.
       def battery_ram=(bytes)
         @mapper.battery_ram = bytes
       end

@@ -7,8 +7,10 @@ RSpec.describe Ruby::Gbc::Saves::BatteryKeeper do
   describe '#frame_ended' do
     subject(:keeper) { described_class.new(console:, file:, messages:) }
 
-    let(:console) { instance_double(Ruby::Gbc::Console) }
-    let(:file) { instance_double(Ruby::Gbc::Saves::BatteryFile, read: nil, write: nil) }
+    let(:console) { instance_double(Ruby::Gbc::Console, 'battery_ram=': nil) }
+    let(:file) do
+      instance_double(Ruby::Gbc::Saves::BatteryFile, path: 'game.sav', read: [0], write: nil, ensure_writable: nil)
+    end
     let(:messages) { StringIO.new }
 
     context 'when a second has not passed' do
@@ -22,7 +24,10 @@ RSpec.describe Ruby::Gbc::Saves::BatteryKeeper do
     end
 
     context 'when the RAM is as it was loaded' do
-      before { allow(console).to receive(:battery_ram).and_return([0]) }
+      before do
+        allow(console).to receive(:battery_ram).and_return([9], [0])
+        keeper.load
+      end
 
       it 'writes nothing' do
         120.times { keeper.frame_ended }
@@ -39,6 +44,18 @@ RSpec.describe Ruby::Gbc::Saves::BatteryKeeper do
           120.times { keeper.frame_ended }
 
           expect(file).not_to have_received(:write)
+        end
+      end
+
+      # Such as when the game counts something there all the time.
+      context 'and it never stops changing' do
+        before { allow(console).to receive(:battery_ram).and_return([0], *(1..20).map { |count| [count] }) }
+
+        it 'writes it all the same after 10 seconds, and then after 10 more', :aggregate_failures do
+          599.times { keeper.frame_ended }
+          expect(file).not_to have_received(:write)
+          601.times { keeper.frame_ended }
+          expect(file).to have_received(:write).twice
         end
       end
 
@@ -61,8 +78,22 @@ RSpec.describe Ruby::Gbc::Saves::BatteryKeeper do
 
         it 'says so, once, and the game goes on', :aggregate_failures do
           expect { 240.times { keeper.frame_ended } }.not_to raise_error
-          expect(messages.string).to eq("the game could not be saved: No space left on device\n")
+          expect(messages.string).to eq("the game could not be saved in game.sav: No space left on device\n")
           expect(file).to have_received(:write).exactly(3).times
+        end
+      end
+
+      context 'and it can be written only now and then' do
+        before do
+          allow(console).to receive(:battery_ram).and_return([0], [1], [1], [1], [2], [2])
+          answers = [-> { raise Errno::ENOSPC }, -> {}, -> { raise Errno::ENOSPC }].each
+          allow(file).to receive(:write) { answers.next.call }
+        end
+
+        it 'says so each time that it stops working' do
+          300.times { keeper.frame_ended }
+
+          expect(messages.string.lines.size).to eq(2)
         end
       end
     end
@@ -71,11 +102,16 @@ RSpec.describe Ruby::Gbc::Saves::BatteryKeeper do
   describe '#finish' do
     subject(:keeper) { described_class.new(console:, file:, messages: StringIO.new) }
 
-    let(:console) { instance_double(Ruby::Gbc::Console) }
-    let(:file) { instance_double(Ruby::Gbc::Saves::BatteryFile, read: nil, write: nil) }
+    let(:console) { instance_double(Ruby::Gbc::Console, 'battery_ram=': nil) }
+    let(:file) do
+      instance_double(Ruby::Gbc::Saves::BatteryFile, path: 'game.sav', read: [0], write: nil, ensure_writable: nil)
+    end
 
     context 'when the RAM is as it was loaded' do
-      before { allow(console).to receive(:battery_ram).and_return([0]) }
+      before do
+        allow(console).to receive(:battery_ram).and_return([9], [0])
+        keeper.load
+      end
 
       it 'leaves no file' do
         keeper.finish
@@ -119,8 +155,16 @@ RSpec.describe Ruby::Gbc::Saves::BatteryKeeper do
 
     let(:console) { instance_double(Ruby::Gbc::Console, battery_ram: [0, 0], 'battery_ram=': nil) }
 
-    context 'when there is no save' do
+    context 'when the save could not be written' do
       let(:file) { instance_double(Ruby::Gbc::Saves::BatteryFile, read: nil) }
+
+      before { allow(file).to receive(:ensure_writable).and_raise(Errno::EACCES) }
+
+      it('raises what the system says') { expect { keeper.load }.to raise_error(Errno::EACCES) }
+    end
+
+    context 'when there is no save' do
+      let(:file) { instance_double(Ruby::Gbc::Saves::BatteryFile, read: nil, ensure_writable: nil) }
 
       it 'leaves the RAM as it is' do
         keeper.load
@@ -130,7 +174,7 @@ RSpec.describe Ruby::Gbc::Saves::BatteryKeeper do
     end
 
     context 'when there is a save' do
-      let(:file) { instance_double(Ruby::Gbc::Saves::BatteryFile) }
+      let(:file) { instance_double(Ruby::Gbc::Saves::BatteryFile, ensure_writable: nil) }
 
       before { allow(file).to receive(:read).with(size: 2).and_return([1, 2]) }
 

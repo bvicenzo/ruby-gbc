@@ -41,10 +41,11 @@ module Ruby
         # The window opens last, so that nothing that is wrong with the ROM makes it flash on the screen.
         def play
           game = console
-          battery = battery_for(game, Saves::Directory.new.path_for(@rom_path)) if game.battery_ram
+          chosen_jit = jit
+          battery_keeper = battery_keeper_with(Saves::Directory.new.path_for(@rom_path), game) if game.battery_ram
           screenshots = Frontends::Screenshots.new(name: File.basename(@rom_path, '.*'))
           window = Frontends::Window.new(screenshots:, messages: @output, scale: @scale)
-          drive(game, frontend: window, battery:)
+          drive(game, frontend: window, jit: chosen_jit, battery_keeper:)
         ensure
           window&.close
         end

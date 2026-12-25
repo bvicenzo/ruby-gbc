@@ -22,8 +22,9 @@ module Ruby
         ].freeze
 
         # Raises InvalidUsage.
-        def initialize(arguments, output:)
+        def initialize(arguments, output:, errors:)
           @output = output
+          @errors = errors
           @model = DMG
           @rom_path, *others = parser.parse(arguments)
           return if @answer
@@ -64,23 +65,20 @@ module Ruby
 
         def console = Console.new(cartridge: Cartridge::Loader.from_file(@rom_path))
 
-        # Plays until the frontend closes. With a file, the RAM of the cartridge comes from it, and goes to it however the
-        # game ends.
-        def drive(console, frontend:, battery: nil)
-          return Frontends::Driver.new(console:, frontend:, jit:).run unless battery
+        # Plays until the frontend closes. The RAM of the cartridge goes to its file however the game ends.
+        def drive(console, frontend:, jit:, battery_keeper:)
+          follower = battery_keeper || Frontends::Driver::NobodyFollows.new
 
-          begin
-            Frontends::Driver.new(console:, frontend:, jit:, follower: battery).run
-          ensure
-            battery.finish
-          end
+          Frontends::Driver.new(console:, frontend:, jit:, follower:).run
+        ensure
+          battery_keeper&.finish
         end
 
-        # What keeps the RAM of the cartridge in a file, with what the file already had. Raises Saves::InvalidSave.
-        def battery_for(console, path)
+        # What keeps the RAM of the cartridge in a file, once it has what the file had. Raises Saves::InvalidSave.
+        def battery_keeper_with(path, console)
           file = Saves::BatteryFile.new(path)
 
-          Saves::BatteryKeeper.new(console:, file:, messages: @output).tap(&:load)
+          Saves::BatteryKeeper.new(console:, file:, messages: @errors).tap(&:load)
         end
 
         def jit

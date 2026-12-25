@@ -307,6 +307,21 @@ RSpec.describe Ruby::Gbc::CommandLine do
         end
       end
 
+      context 'but the JIT is not in this Ruby' do
+        let(:arguments) { %w[game.gb --jit zjit] }
+
+        before do
+          File.binwrite('game.gb', RomImage.build)
+          allow(Ruby::Gbc::Frontends::Jit)
+            .to receive(:new).and_raise(Ruby::Gbc::Frontends::Jit::Unavailable, 'there is no zjit')
+        end
+
+        it 'fails before it opens a window', :aggregate_failures do
+          expect(command_line.call).to eq(1)
+          expect(Ruby::Gbc::Frontends::Window).not_to have_received(:new)
+        end
+      end
+
       context 'but it fails while it plays' do
         let(:arguments) { %w[game.gb] }
 
@@ -404,10 +419,23 @@ RSpec.describe Ruby::Gbc::CommandLine do
           File.chmod(0o500, 'data')
         end
 
-        it 'closes the window, and fails with a sentence', :aggregate_failures do
+        it 'fails before it opens a window, with a sentence', :aggregate_failures do
           expect(command_line.call).to eq(1)
-          expect(errors.string).to match(%r{\Aruby-gbc: .*data/ruby-gbc.*\n\z})
-          expect(window).to have_received(:close).once
+          expect(errors.string).to match(%r{\Aruby-gbc: .*data/ruby-gbc.*: Permission denied\n\z})
+          expect(Ruby::Gbc::Frontends::Window).not_to have_received(:new)
+        end
+      end
+
+      context 'and it is played for some seconds' do
+        # After 2 seconds, somebody closes the window once the save is there, and waits no more than a frame for it.
+        before do
+          allow(window)
+            .to receive(:closed?).and_invoke(*Array.new(120, -> { false }), -> { File.exist?(save) }, -> { true })
+        end
+
+        it 'saves while the window is still open', :aggregate_failures do
+          expect(command_line.call).to eq(0)
+          expect(window).to have_received(:present).exactly(120).times
         end
       end
 
@@ -443,6 +471,21 @@ RSpec.describe Ruby::Gbc::CommandLine do
         it 'keeps nothing, so that every run is the same', :aggregate_failures do
           expect(command_line.call).to eq(0)
           expect(Dir.children('.')).to eq(['game.gb'])
+        end
+      end
+
+      context 'and the save that is named cannot be written' do
+        let(:arguments) { %w[run game.gb --frames 1 --save locked/mine.sav] }
+
+        before do
+          Dir.mkdir('locked', 0o500)
+          allow(Ruby::Gbc::Frontends::Driver).to receive(:new).and_call_original
+        end
+
+        it 'fails before it plays, and names it', :aggregate_failures do
+          expect(command_line.call).to eq(1)
+          expect(errors.string).to eq("ruby-gbc: locked/mine.sav: Permission denied\n")
+          expect(Ruby::Gbc::Frontends::Driver).not_to have_received(:new)
         end
       end
 

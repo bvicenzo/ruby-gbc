@@ -36,12 +36,12 @@ module RomImage
   # An image with a program right after the header, and a jump to it where the console starts. Each instruction is a list
   # of bytes; the program has `length` of them, taken in order and from the first again when they run out, so that a CPU
   # can take that many steps inside it.
-  def self.with_program(instructions, length:, title: '')
+  def self.with_program(instructions, length: instructions.size, title: '', **codes)
     program = instructions.cycle.first(length).flatten
 
     program_bytes = program.each_with_index.to_h { |byte, position| [PROGRAM_ADDRESS + position, byte] }
 
-    build(title:, replaced_bytes: JUMP_TO_PROGRAM.merge(program_bytes))
+    build(title:, replaced_bytes: JUMP_TO_PROGRAM.merge(program_bytes), **codes)
   end
 
   # An image whose program sends a text through the serial port, and then jumps to where it is for ever.
@@ -56,10 +56,9 @@ module RomImage
   # is for ever.
   def self.counting_in_its_ram
     # LD A, $0A; LD ($0000), A, which enables the RAM; LD HL, $A000; INC (HL); JR to itself
-    program = [[0x3E, 0x0A], [0xEA, 0x00, 0x00], [0x21, 0x00, 0xA0], [0x34], [0x18, 0xFE]].flatten
-    program_bytes = program.each_with_index.to_h { |byte, position| [PROGRAM_ADDRESS + position, byte] }
+    program = [[0x3E, 0x0A], [0xEA, 0x00, 0x00], [0x21, 0x00, 0xA0], [0x34], [0x18, 0xFE]]
 
-    build(type: 0x03, ram_size: 0x02, replaced_bytes: JUMP_TO_PROGRAM.merge(program_bytes))
+    with_program(program, type: 0x03, ram_size: 0x02)
   end
 
   # Each of the bytes subtracts itself and 1 from a checksum that starts at zero, so all of them at once subtract their

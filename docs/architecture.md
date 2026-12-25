@@ -121,8 +121,8 @@ Source: [Memory Map](https://gbdev.io/pandocs/Memory_Map.html).
   `write(address, value)`.
 - `Bus#peek(address)` gives the byte that a read would, with no time passing. It is for whoever looks at the console
   from outside, such as `Debug::Tracer`, and no instruction uses it.
-- A mapper answers `read_rom`, `write_rom`, `read_ram` and `write_ram`, with the address the CPU used. `Mappers.build`
-  chooses the class by the cartridge's type.
+- A mapper answers `read_rom`, `write_rom`, `read_ram` and `write_ram`, with the address the CPU used, and `battery_ram`:
+  what its battery keeps, or nil. `Mappers.build` chooses the class by the cartridge's type.
 - Where nothing answers in the cartridge, reads give `$FF` too: resistors pull its lines to 1
   ([gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 3.1 and 13.1).
 - Banked memory is one `Array` per memory, read through a table of window offsets (decision 22). `Mappers::BankWindows`
@@ -341,7 +341,7 @@ advance.
 | Mealybug's pictures are labelled DMG-blob, DMG-CPU B, CPU CGB C and CPU CGB D, none of them our revisions | [Mealybug](https://github.com/mattcurrie/mealybug-tearoom-tests/tree/master/expected) | plans 14 and 26 |
 | A ROM with a wrong header checksum, or with the bottom half of the logo wrong on `Dmg`, is loaded; the console locks up | [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html) | not planned (plan 01, decisions 1 and 4) |
 | MMM01 cartridges, collections of games, have their real header in the last 32 KiB of the ROM; we read the first game's, at `$0100` | [MMM01](https://gbdev.io/pandocs/MMM01.html) | backlog |
-| The clock of the MBC3 is stopped: its registers read 0, and what is written there is lost | [MBC3](https://gbdev.io/pandocs/MBC3.html) | plan 30 |
+| The clock of the MBC3 is stopped: its registers read 0, and what is written there is lost. Other emulators keep the time after the RAM in the save of such a cartridge, and we refuse that file ([SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/gb.c), GB_save_battery_size) | [MBC3](https://gbdev.io/pandocs/MBC3.html) | plan 30 |
 | The motor that some MBC5 cartridges have does nothing | [MBC5](https://gbdev.io/pandocs/MBC5.html#rumble) | not planned |
 | Cartridges with RAM and no mapper (types `$08` and `$09`) get 8 KiB of it; how they really behave is unknown, and no licensed game uses them | [Cartridge type](https://gbdev.io/pandocs/The_Cartridge_Header.html#0147--cartridge-type) | not planned (plan 02, decision 3) |
 | A read that nothing answers in the cartridge gives `$FF`; on the hardware, bits that were 0 just before may still be read as 0 | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 3.1 | not planned (plan 02) |
