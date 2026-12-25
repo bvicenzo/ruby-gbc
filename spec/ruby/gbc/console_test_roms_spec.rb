@@ -1062,6 +1062,18 @@ RSpec.describe Ruby::Gbc::Console do
 
       it { expect(run.result).to be_passed }
     end
+
+    context 'when it runs the ROMs of Mooneye for the Color', test_rom: 'mooneye-test-suite/misc/boot_hwio-C.gb' do
+      subject(:family) do
+        TestRoms::RomFamily.new(
+          'mooneye-test-suite/misc/**/{*C,*-cgb,*-cgbABCDE}.gb',
+          limit_in_frames: 400,
+          model_name: 'cgb'
+        )
+      end
+
+      it { expect(family).to have_attributes(size: 5, failures: {}) }
+    end
   end
 
   # What the screen shows, or whether there is a sound, after some frames, as the names of the files have it.
@@ -1127,6 +1139,24 @@ RSpec.describe Ruby::Gbc::Console do
     # A face, in which each feature is wrong if a rule of the objects is: https://github.com/mattcurrie/dmg-acid2
     context 'when it runs the ROM dmg-acid2', test_rom: 'dmg-acid2/dmg-acid2.gb' do
       subject(:comparison) { TestRoms::PictureComparison.of(test_rom_path('dmg-acid2/dmg-acid2.gb')) }
+
+      it { expect(comparison.difference).to be_nil }
+    end
+
+    context 'when it runs the ROM cgb-acid2', test_rom: 'cgb-acid2/cgb-acid2.gbc' do
+      subject(:comparison) do
+        TestRoms::PictureComparison
+          .of(test_rom_path('cgb-acid2/cgb-acid2.gbc'), model_name: 'cgb')
+      end
+
+      it { expect(comparison.difference).to be_nil }
+    end
+
+    context 'when it runs the ROM cgb-acid-hell', test_rom: 'cgb-acid-hell/cgb-acid-hell.gbc' do
+      subject(:comparison) do
+        TestRoms::PictureComparison
+          .of(test_rom_path('cgb-acid-hell/cgb-acid-hell.gbc'), model_name: 'cgb')
+      end
 
       it { expect(comparison.difference).to be_nil }
     end
@@ -1430,6 +1460,93 @@ RSpec.describe Ruby::Gbc::Console do
       end
 
       it { expect(family).to have_attributes(size: 39, wrong_answers: {}) }
+    end
+
+    # Against the pictures of the CPU CGB C. Without `m3_lcdc_obj_size_change_scx`, `m3_lcdc_tile_sel_win_change` and
+    # `m3_wx_4_change_sprites`, which are known gaps (docs/test-roms.md).
+    context(
+      'when it runs the ROMs of Mealybug on the Color',
+      :slow,
+      test_rom: 'mealybug-tearoom-tests/ppu/m3_scy_change.gb'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new(
+          'mealybug-tearoom-tests/ppu/m2_win_en_toggle.gb',
+          'mealybug-tearoom-tests/ppu/m3_{bgp_change,bgp_change_sprites,obp0_change,scy_change,scy_change2}.gb',
+          'mealybug-tearoom-tests/ppu/m3_{window_timing,scx_low,scx_high}*.gb',
+          'mealybug-tearoom-tests/ppu/m3_lcdc_{bg_en,bg_map,tile_sel,win_map}_change{,2}.gb',
+          'mealybug-tearoom-tests/ppu/m3_lcdc_{obj_en_change,obj_en_change_variant,obj_size_change}.gb',
+          'mealybug-tearoom-tests/ppu/m3_lcdc_{tile_sel_win_change2,win_en_change_multiple}.gb',
+          model_name: 'cgb'
+        )
+      end
+
+      it { expect(family).to have_attributes(size: 24, picture_differences: {}) }
+    end
+
+    context(
+      'when it runs the ROMs of Gambatte about the maps and the window on the Color',
+      :slow,
+      test_rom: 'gambatte/bgtilemap/bgtilemap_spx08_1.gbc'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new(
+          'gambatte/bgtilemap/*[^s]_?.gbc',
+          'gambatte/window/on_screen/w*.gbc',
+          model_name: 'cgb'
+        )
+      end
+
+      it { expect(family).to have_attributes(size: 34, picture_differences: {}) }
+    end
+
+    context(
+      'when it runs the ROMs of Gambatte that change the scroll in the middle of a line, on the Color',
+      :slow,
+      test_rom: 'gambatte/scy/scy_during_m3_1.gbc'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new(
+          'gambatte/scy/**/scy_during_m3_{?,spx??_?}.gbc',
+          'gambatte/scx_during_m3/scx_0*/scx_during_m3_?.gbc',
+          model_name: 'cgb'
+        )
+      end
+
+      it { expect(family).to have_attributes(size: 64, picture_differences: {}) }
+    end
+
+    # Those with `ds` or `lcdoffset` in their names change the speed.
+    context(
+      'when it runs the ROMs of Gambatte about the locks of the memories on the Color',
+      :slow,
+      test_rom: 'gambatte/cgbpal_m3/cgbpal_m3start_1_cgb04c_out1.gbc'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new(
+          'gambatte/{cgbpal_m3,oam_access,vram_m3,vramw_m3end}/**/*{[^s12],scx?}_[0-9]_*cgb04c_out*.gbc',
+          model_name: 'cgb'
+        )
+      end
+
+      it { expect(family).to have_attributes(size: 74, wrong_answers: {}) }
+    end
+
+    # Those with `ds` in their names change the speed.
+    context(
+      'when it runs the ROMs of Gambatte about LY and STAT on the Color',
+      :slow,
+      test_rom: 'gambatte/ly0/lycint152_ly0stat_2_dmg08_cgb04c_outC0.gbc'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new(
+          'gambatte/{enable_display,ly0,lyc153int_m2irq,lycm2int,lywrite}/**/*[^s]_[0-9]_*cgb04c_out*.gbc',
+          'gambatte/{lcdirq_precedence,m0int_m0stat,m2int_m2irq,m2int_m3stat}/**/*[^s]_[0-9]_*cgb04c_out*.gbc',
+          model_name: 'cgb'
+        )
+      end
+
+      it { expect(family).to have_attributes(size: 135, wrong_answers: {}) }
     end
   end
 end
