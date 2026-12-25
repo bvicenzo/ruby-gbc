@@ -30,19 +30,19 @@ The next HBlank is a deadline only while an HDMA runs. Each block forces the PPU
 
 ## Tasks
 
-- [ ] The interrupt of LYC, one dot later
-- [ ] The CPU gives the bus up to a copy, with the next opcode already read
-- [ ] GDMA
-- [ ] HDMA: blocks, cancelling, LCD off
-- [ ] `HALT`, `STOP` and the change of speed
-- [ ] The OAM DMA that runs during a copy
-- [ ] Both speeds
+- [x] The interrupt of LYC, one dot later
+- [x] The CPU gives the bus up to a copy, with the next opcode already read
+- [x] GDMA
+- [x] HDMA: blocks, cancelling, LCD off
+- [x] `HALT`, `STOP` and the change of speed
+- [x] The OAM DMA that runs during a copy
+- [x] Both speeds
 
 ## Acceptance criteria
 
-- [ ] SameSuite's `dma` ROMs pass: `gbc_dma_cont`, `gdma_addr_mask`, `hdma_lcd_off`, `hdma_mode0`.
-- [ ] Gambatte's ROMs with a VRAM DMA pass, all but those that are known gaps.
-- [ ] The digests of the four games do not change, and they are not slower.
+- [x] SameSuite's `dma` ROMs pass: `gbc_dma_cont`, `gdma_addr_mask`, `hdma_lcd_off`, `hdma_mode0`.
+- [x] Gambatte's ROMs with a VRAM DMA pass, all but those that are known gaps.
+- [x] The digests of the four games do not change, and they are not slower.
 
 ## Decisions
 

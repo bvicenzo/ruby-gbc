@@ -689,3 +689,18 @@ in `pokemon-red`, and 655 → 647 in `king-of-fighters-95`: the games of the ori
 **What double speed costs.** The same program of the Color, a loop that never rests, takes 1.16 ms a frame at normal
 speed and 1.96 ms at double speed, with YJIT, on the same busy machine: 69% more, for twice as many instructions.
 Drawing and the sound cost the same in both. That is still 509 frames a second, 8.5 times the speed of the console.
+
+### Frames, the DMA to video RAM against plan 28
+
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 2.23 at the start; rounds: 5
+
+| Workload | Configuration | Frames a second | 99% of the frames within | Change | By round | Pictures | Sound |
+|---|---|---:|---:|---:|---|---|---|
+| fairylake | yjit | 1271.2 → 1371.0 | 1.7 → 0.9 ms | +2.0% | +19.8%, -0.5%, -0.2%, +2.0%, +35.4% | the same | the same |
+| pokemon-red | yjit | 833.9 → 944.9 | 2.2 → 1.8 ms | +16.6% | +25.2%, -30.8%, +16.6%, +71.4%, -11.3% | the same | the same |
+| king-of-fighters-95 | yjit | 385.2 → 357.3 | 5.5 → 3.9 ms | -3.0% | -3.0%, -22.8%, +20.8%, +26.5%, -9.4% | the same | the same |
+| king-of-fighters-96 | yjit | 361.5 → 331.6 | 3.8 → 6.4 ms | -8.3% | -25.6%, -6.3%, +26.4%, -8.3%, -14.9% | the same | the same |
+
+The machine was hot, between 76 and 98 °C, and the rounds say nothing but that the digests are equal. So again the best
+of 10 short runs each, in turns, on the frames 200 to 700: 690 → 704 frames a second in `pokemon-red`, 838 → 842 in
+`king-of-fighters-95` and 833 → 845 in `king-of-fighters-96`. The games of the original did not change.
