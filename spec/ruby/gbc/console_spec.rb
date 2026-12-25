@@ -304,6 +304,31 @@ RSpec.describe Ruby::Gbc::Console do
       end
     end
 
+    # LD A, 1; LDH ($4D), A; STOP; INC B. Without interrupts the pause ends by itself
+    # (https://gbdev.io/pandocs/Reducing_Power_Consumption.html, the chart).
+    context 'when a program of the Color doubles the speed' do
+      let(:model) { Ruby::Gbc::Cgb }
+      let(:image) do
+        RomImage.with_program([[0x3E, 0x01], [0xE0, 0x4D], [0x10, 0x00], [0x04]], length: 4, cgb_flag: 0x80)
+      end
+
+      before do
+        console.bus.write(0xFFFF, 0x00)
+        console.step until console.bus.peek(0xFF4D).allbits?(0x80)
+      end
+
+      it 'rests for 32 768 machine cycles of 2 dots, and goes on with the next instruction', :aggregate_failures do
+        expect { console.step until console.cpu.running? }.to change(console.bus, :elapsed_dots).by(65_536 + 2)
+        expect(console.cpu.registers.register_b).to eq(1)
+      end
+
+      it 'runs an instruction in half of the dots after it' do
+        console.step until console.cpu.running?
+
+        expect { console.step }.to change(console.bus, :elapsed_dots).by(2)
+      end
+    end
+
     context 'when a serial transfer ends during the instruction' do
       let(:model) { Ruby::Gbc::Dmg }
       let(:image) { RomImage.build }

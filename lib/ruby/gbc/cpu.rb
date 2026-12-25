@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'cpu/flags'
+require_relative 'cpu/no_speed_switch'
 require_relative 'cpu/registers'
 require_relative 'cpu/loads'
 require_relative 'cpu/arithmetic'
@@ -32,9 +33,14 @@ module Ruby
       # (https://github.com/LIJI32/SameBoy/blob/master/Core/sm83_cpu.c, `GB_cpu_run`), and Gambatte's
       # `irq_precedence/late_m0irq_retrigger_2` wants 3 (plans/10-ppu-registers-and-timing.md, decision 4).
       DOTS_UNTIL_REQUEST_IS_DISCARDED = 3
+      # At double speed the same ROMs want this one.
+      DOTS_UNTIL_REQUEST_IS_DISCARDED_AT_DOUBLE_SPEED = 0
 
       # The address of the next byte to run.
       attr_reader :program_counter
+
+      # What else STOP may do. A CPU has only one speed until somebody gives it another of these.
+      attr_writer :speed_switch
 
       # `interrupts` is where the devices request theirs, and `joypad` says when a button takes the console out of STOP.
       # `interrupts_enabled` is the switch IME, which is off when a game starts
@@ -49,6 +55,8 @@ module Ruby
         @bus = bus
         @interrupts = interrupts
         @joypad = joypad
+        @speed_switch = NoSpeedSwitch.new
+        @dots_until_request_is_discarded = DOTS_UNTIL_REQUEST_IS_DISCARDED
         load_registers(registers)
         @interrupts_enabled = interrupts_enabled
         @enabling_interrupts = false
@@ -108,9 +116,10 @@ module Ruby
       def locked? = @locked
 
       # Whether a CPU at rest has something to wake up for: a pending interrupt if it is halted, even if it does not take
-      # interrupts, and a button of a selected group if it is stopped. Nothing wakes up one that is locked.
+      # interrupts, or the end of the pause of a change of speed, and a button of a selected group if it is stopped.
+      # Nothing wakes up one that is locked.
       def wakes_up?
-        return @interrupts.pending != 0 if @halted
+        return @interrupts.pending != 0 || @speed_switch.pause_over? if @halted
 
         @stopped && @joypad.wire_low?
       end
@@ -153,6 +162,7 @@ module Ruby
       def step_at_rest
         return @bus.rest unless wakes_up?
 
+        @speed_switch.end_pause if @halted
         @halted = false
         @stopped = false
         @running = true
@@ -168,7 +178,7 @@ module Ruby
         source = @interrupts.highest_priority
         push_byte(@program_counter & Bits::BYTE_MASK) # glossary: low-byte
 
-        @program_counter = @interrupts.acknowledge(source, @bus.elapsed_dots + DOTS_UNTIL_REQUEST_IS_DISCARDED)
+        @program_counter = @interrupts.acknowledge(source, @bus.elapsed_dots + @dots_until_request_is_discarded)
       end
 
       # EI. The next step does the rest.
@@ -209,14 +219,25 @@ module Ruby
 
       # The byte after STOP is part of it, and has no effect. With an interrupt pending, STOP has only 1 byte, and that
       # one runs. The console does not stop if a button is already held: it halts, or, with an interrupt pending, does
-      # nothing (https://gbdev.io/pandocs/Reducing_Power_Consumption.html, the chart).
+      # nothing. If a program prepared a change of speed, and no button is held, the speed changes, and the console does
+      # not stop (https://gbdev.io/pandocs/Reducing_Power_Consumption.html, the chart).
       def stop
         interrupt_pending = @interrupts.pending != 0
         fetch_byte unless interrupt_pending
+        return change_speed(pause: !interrupt_pending) if @speed_switch.armed? && !@joypad.wire_low?
         return if @joypad.wire_low? && interrupt_pending
 
         @running = false
         @joypad.wire_low? ? @halted = true : @stopped = true
+      end
+
+      # What STOP does when a program prepared a change of speed. The CPU is at rest in the pause, as after HALT.
+      def change_speed(pause:)
+        @speed_switch.change(pause:)
+        @dots_until_request_is_discarded =
+          @speed_switch.double? ? DOTS_UNTIL_REQUEST_IS_DISCARDED_AT_DOUBLE_SPEED : DOTS_UNTIL_REQUEST_IS_DISCARDED
+        @running = !pause
+        @halted = pause
       end
 
       def lock_up(opcode)

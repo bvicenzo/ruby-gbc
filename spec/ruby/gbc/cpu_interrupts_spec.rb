@@ -387,6 +387,140 @@ RSpec.describe Ruby::Gbc::Cpu do
       end
     end
 
+    # The same chart, on the Color: a program prepared a change of speed. The second byte here is INC B.
+    context 'when STOP runs with a change of speed prepared' do
+      subject(:cpu) { described_class.new(bus:, interrupts:, joypad:).tap { |cpu| cpu.speed_switch = speed_switch } }
+
+      let(:bus) { FlatBus.new(0x0000 => 0x10, 0x0001 => 0x04) }
+      let(:joypad) { Ruby::Gbc::Joypad.new(interrupts:) }
+      let(:speed_switch) do
+        instance_double(
+          Ruby::Gbc::Cgb::SpeedSwitch,
+          armed?: true,
+          double?: true,
+          pause_over?: false,
+          change: nil,
+          end_pause: nil
+        )
+      end
+
+      context 'and a selected button held' do
+        it 'halts, and leaves the speed as it was', :aggregate_failures do
+          joypad.buttons = Ruby::Gbc::Joypad::A
+          cpu.step
+
+          expect(speed_switch).not_to have_received(:change)
+          expect(cpu).to be_halted
+        end
+      end
+
+      context 'and an interrupt pending' do
+        before do
+          interrupts.write(0xFFFF, 0b0_0001)
+          interrupts.write(0xFF0F, 0b0_0001)
+        end
+
+        it 'has 1 byte, changes the speed, and goes on with no pause', :aggregate_failures do
+          2.times { cpu.step }
+
+          expect(speed_switch).to have_received(:change).with(pause: false)
+          expect(cpu).to be_running
+          expect(cpu.registers).to have_attributes(register_b: 1, program_counter: 0x0002)
+        end
+      end
+
+      context 'and nothing else' do
+        before { cpu.step }
+
+        it 'has 2 bytes, changes the speed, and rests as after HALT', :aggregate_failures do
+          expect(speed_switch).to have_received(:change).with(pause: true)
+          expect(cpu.registers).to have_attributes(register_b: 0, program_counter: 0x0002)
+          expect(cpu).to be_halted
+          expect(cpu).not_to be_stopped
+        end
+
+        it 'goes on when the pause is over', :aggregate_failures do
+          expect { cpu.step }.not_to change(cpu, :running?).from(false)
+          allow(speed_switch).to receive(:pause_over?).and_return(true)
+          expect { cpu.step }.to change(cpu, :running?).to(true)
+          expect(speed_switch).to have_received(:end_pause)
+        end
+
+        it 'goes on when an interrupt comes before', :aggregate_failures do
+          interrupts.write(0xFFFF, 0b0_0001)
+          interrupts.write(0xFF0F, 0b0_0001)
+
+          expect { cpu.step }.to change(cpu, :running?).to(true)
+          expect(speed_switch).to have_received(:end_pause)
+        end
+      end
+    end
+
+    # The same ROMs as above, with `ds` in their names.
+    context 'when a device requests the same interrupt again as its handler is called at double speed' do
+      subject(:cpu) do
+        described_class
+          .new(bus:, interrupts:, interrupts_enabled: true)
+          .tap { |cpu| cpu.speed_switch = speed_switch }
+      end
+
+      let(:bus) { FlatBus.new(0x0000 => 0x10) }
+      let(:speed_switch) do
+        instance_double(
+          Ruby::Gbc::Cgb::SpeedSwitch,
+          armed?: true,
+          double?: true,
+          pause_over?: false,
+          change: nil,
+          end_pause: nil
+        )
+      end
+
+      before do
+        allow(interrupts).to receive(:acknowledge).and_call_original
+        cpu.step
+        interrupts.write(0xFFFF, 0b0_0010)
+        interrupts.write(0xFF0F, 0b0_0010)
+        cpu.step
+      end
+
+      it 'discards only what came until the last push' do
+        expect(interrupts).to have_received(:acknowledge).with(0b0_0010, bus.elapsed_dots)
+      end
+    end
+
+    context 'when a device requests the same interrupt again as its handler is called at normal speed again' do
+      subject(:cpu) do
+        described_class
+          .new(bus:, interrupts:, interrupts_enabled: true)
+          .tap { |cpu| cpu.speed_switch = speed_switch }
+      end
+
+      let(:bus) { FlatBus.new(0x0000 => 0x10) }
+      let(:speed_switch) do
+        instance_double(
+          Ruby::Gbc::Cgb::SpeedSwitch,
+          armed?: true,
+          double?: false,
+          pause_over?: false,
+          change: nil,
+          end_pause: nil
+        )
+      end
+
+      before do
+        allow(interrupts).to receive(:acknowledge).and_call_original
+        cpu.step
+        interrupts.write(0xFFFF, 0b0_0010)
+        interrupts.write(0xFF0F, 0b0_0010)
+        cpu.step
+      end
+
+      it 'discards what comes until 3 dots after the last push' do
+        expect(interrupts).to have_received(:acknowledge).with(0b0_0010, bus.elapsed_dots + 3)
+      end
+    end
+
     context 'when an undefined opcode locked the CPU up, and an interrupt is pending' do
       subject(:cpu) { described_class.new(bus: FlatBus.new(0x0000 => 0xD3), interrupts:, interrupts_enabled: true) }
 

@@ -100,9 +100,13 @@ module Ruby
 
       def connect_what_depends_on(model)
         @dots_until_look_at_rest = model::DOTS_UNTIL_LOOK_AT_REST
-        @bus.connect(OamDma::ADDRESSES, model.oam_dma(bus: @bus, object_memory: @ppu.object_memory))
+        oam_dma = model.oam_dma(bus: @bus, object_memory: @ppu.object_memory)
+        @bus.connect(OamDma::ADDRESSES, oam_dma)
+        clocks = { system_counter: @system_counter, interrupts: @interrupts }
+        speed_switch = model.speed_switch(bus: @bus, ppu: @ppu, oam_dma:, **clocks)
+        @cpu.speed_switch = speed_switch
         model
-          .own_registers(bus: @bus, ppu: @ppu)
+          .own_registers(bus: @bus, ppu: @ppu, speed_switch:)
           .each { |address, register| @bus.connect([address], register) }
       end
 

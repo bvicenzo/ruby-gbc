@@ -64,11 +64,8 @@ module Ruby
       SERIAL_CONTROL_BITS = Serial::TRANSFER_ENABLE | Serial::CLOCK_SPEED | Serial::CLOCK_SELECT
       SERIAL_CONTROL_AFTER_BOOT = Serial::CLOCK_SPEED | Serial::CLOCK_SELECT
 
-      # Only the bits 1 to 6 have no use in the register of the speed, SPD. The bit 7 tells the speed, which stays
-      # normal until plan 28 (https://gbdev.io/pandocs/CGB_Registers.html#ff4d--spd-cgb-mode-only-prepare-speed-switch).
+      # The register SPD (https://gbdev.io/pandocs/CGB_Registers.html#ff4d--spd-cgb-mode-only-prepare-speed-switch).
       SPEED = 0xFF4D
-      SPEED_SWITCH_ARMED = Bits::BIT_0
-      UNUSED_SPEED_BITS = 0b0111_1110
       VIDEO_MEMORY_BANK = 0xFF4F
       # RP. Its bit 1 says that no signal comes, with a 1: there is nobody at the other end, and we do not see our own
       # signal (docs/architecture.md, Known gaps).
@@ -132,6 +129,15 @@ module Ruby
 
       def self.stat_interrupt(**) = StatInterrupt.new(**)
 
+      # What `STOP` may do besides stopping the console. The parts of the PPU follow the speed because it changes the
+      # dots in which the CPU looks at them.
+      def self.speed_switch(ppu:, oam_dma:, **)
+        followers = [oam_dma, ppu.timing, ppu.renderer, ppu.stat]
+        picture = PausedPicture.new(timing: ppu.timing, renderer: ppu.renderer)
+
+        SpeedSwitch.new(followers:, picture:, **)
+      end
+
       def self.oam_dma(**) = OamDma.new(page: OAM_DMA_PAGE_AFTER_BOOT, **)
 
       # The same as on the DMG, until plan 31.
@@ -139,10 +145,10 @@ module Ruby
 
       # The devices of the I/O registers that the original does not have, by address
       # (https://gbdev.io/pandocs/CGB_Registers.html). SYS, at $FF4C, is not among them: only the boot ROM can use it.
-      def self.own_registers(bus:, ppu:)
+      def self.own_registers(bus:, ppu:, speed_switch:)
         {
           **palette_registers(bus, ppu),
-          SPEED => Register.new(writable: SPEED_SWITCH_ARMED, unused: UNUSED_SPEED_BITS),
+          SPEED => speed_switch,
           VIDEO_MEMORY_BANK => video_memory_bank_register(bus, ppu),
           INFRARED => Register.new(writable: INFRARED_CONTROL_BITS),
           OBJECT_PRIORITY => Register.new(writable: OBJECT_PRIORITY_BIT),
@@ -198,5 +204,7 @@ require_relative 'cgb/renderer'
 require_relative 'cgb/register'
 require_relative 'cgb/oam_dma'
 require_relative 'cgb/undocumented_registers'
+require_relative 'cgb/paused_picture'
+require_relative 'cgb/speed_switch'
 require_relative 'cgb/compatibility_palettes'
 require_relative 'cgb/non_cgb_mode'

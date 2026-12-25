@@ -57,8 +57,8 @@ module Ruby
 
       attr_reader :video_memory, :object_memory
 
-      # For the registers of the picture that not every model has.
-      attr_reader :renderer, :timing
+      # For the registers that not every model has.
+      attr_reader :renderer, :timing, :stat
 
       # `clock` answers `elapsed_dots`. `picture` is what it draws in. `state` is where the PPU is when the clock starts,
       # and `model` builds the parts that are not the same in every console.
