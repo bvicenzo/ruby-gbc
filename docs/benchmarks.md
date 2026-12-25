@@ -334,10 +334,9 @@ short enough. From then on there was none.
 
 ### The drawing of whole games
 
-Plan 24 started from a profile: the PPU took 66% to 89% of the time of a game, and what was drawn dot by dot took a
-third of it. Each idea was compared in turns with the code before it, under YJIT, in 3 rounds or more. The digests of
-the picture and of the sound were always the same. An idea stays if it gives 3% or more in some game and makes none
-slower.
+Plan 24 started from the profile of plan 19, in which the picture took 71% to 78% of the time of a game. Each idea was
+compared in turns with the code before it, under YJIT, in 3 rounds or more. The digests of the picture and of the sound
+were always the same. An idea stays if it gives 3% or more in some game and makes none slower.
 
 These are the changes of the final code, one over the other:
 
@@ -363,9 +362,9 @@ These were discarded:
 | The ROM is read through distances, with one operation less, in 5 rounds | -0.7% | +0.6% | +3.6% | +1.9% |
 | The three reads of a tile are written out in one method | +3.7% | +1.8% | +1.8% | -2.8% |
 
-The +7.5% of the third comes from one round of +34.5%, when something else was running: Fairylake almost never leaves
-the CPU running, so there is nothing there to gain. The +3.6% of the fourth has rounds from +0.7% to +15.4%. The last
-three ideas in a row gave less than 3%, and the search stopped, as the plan says.
+The +7.5% of the third is the middle of rounds of +1.0%, +7.5% and +34.5%, too far apart to say anything. The +3.6% of
+the fourth has rounds from +0.7% to +15.4%. The last three ideas in a row gave less than 3%, and the search stopped, as
+the plan says.
 
 **A gain found an error.** The ways of drawing were compared in 80 000 scenes with random writes, and not only in the
 1500 of the specs. One was different: WX changed while an object was read over the first pixel of the window. It has a

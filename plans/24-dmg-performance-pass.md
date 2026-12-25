@@ -68,7 +68,7 @@ The user said to follow the recommendations of the plans up to M7, so these are 
   ([the numbers](../docs/benchmarks.md#the-drawing-of-whole-games)). Together, the four games run 31% to 85% faster.
 - `LineDrawer::Leaps` has the drawing of many dots at once. `LineDrawer` went back to being only what the hardware does.
 - Drawing 80 000 random scenes both ways found one that differed, which has a spec of its own now. The comparison also
-  looks at when the line ends.
+  looks at when the line ends. Another 30 000, with the final code, had no difference.
 - YJIT stays the default. ZJIT gains 13% to 30% with `--zjit-num-profiles=50`, and still has about half of the speed.
 - The games were played in a hidden window and muted, for five minutes each. Nobody listened to them.
 
