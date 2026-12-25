@@ -41,4 +41,7 @@ Played with no window on 2026-12-24, by `ruby-gbc run` on the DMG, and looked at
 | Nettou The King of Fighters '96 | the opening, and, after Start, the title with PUSH START |
 | Pokémon Crystal | its own notice, "This Game Pak is designed only for use on the Game Boy Color", as on a real DMG |
 
-They have no sound yet, and nothing is saved when they end.
+They had no sound then, and nothing was saved when they ended.
+
+On the Color, on 2026-12-25, Pokémon Crystal went from its opening to a walk in New Bark Town, in colour and with sound
+([the speed of that walk](benchmarks.md#the-color-plan-32)).

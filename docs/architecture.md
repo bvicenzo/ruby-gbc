@@ -405,6 +405,8 @@ Rules on hot paths, all from [`inherited-findings.md`](inherited-findings.md):
 - No shift by a varying amount: multiply by a power of two from a table, then shift by a constant.
 - A long catch-up loop calls a method per step instead of holding the body.
 - No value changes class after boot: "never" is a large Integer, not `Float::INFINITY` or `nil`.
+- No `==` nor `!=` between `true` and `false`, which YJIT makes a call: `a ? !b : b` says the same as `a != b`
+  ([benchmarks](benchmarks.md#the-color-plan-32)).
 
 One more rule is about running the code, not writing it. **The JIT starts after some interpreted frames**, never with
 Ruby. With YJIT, a method that reads a constant, and that is called for the first time by code already compiled, may

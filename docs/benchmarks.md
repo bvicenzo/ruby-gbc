@@ -29,6 +29,14 @@ compare. A whole game is slower, and has tables of its own.
 
 ## Summary
 
+Plan 32, on 2026-12-25, with the Color too, on a hot laptop:
+
+- **With YJIT all the games run at 6.5 to 24 times the speed of the console**, 2.2 to 8.3 times with ZJIT, and 1.1 to
+  3.5 times with no JIT. The slowest are still both King of Fighters, with Pokémon Crystal right after.
+- **At double speed the emulator has the same room.** A program that never rests runs at 7.8 times the speed of the
+  console.
+- **One change was kept**: -11.7% instructions in Pokémon Crystal ([what was tried](#the-color-plan-32)).
+
 Plan 24, on 2026-12-25, whole games with their sound and no window:
 
 - **With YJIT the games run at 7.5 to 28 times the speed of the console**, 3.5 to 12 times with ZJIT, and at least 1.5
@@ -387,6 +395,42 @@ Where the time goes now, under YJIT, by `rake profile:frames`:
 | mappers | 3.4% | 4.7% | 4.3% |
 | all the others | 0.4% | 0.5% | 0.4% |
 
+### The Color, plan 32
+
+**Where the time goes.** In a walk in Pokémon Crystal, under YJIT, as a share of the time:
+
+| Part | Share |
+|---|---:|
+| ppu | 26.6% |
+| apu | 21.7% |
+| cgb, what only the Color has, most of it drawing | 18.4% |
+| cpu | 11.5% |
+| console | 8.0% |
+| bus | 5.4% |
+| interrupt_controller | 5.4% |
+| mappers | 2.5% |
+
+The surprise was `BasicObject#!=`, called by the sound, with 6.4%: the largest single method. The noise channel compared
+its output before and after each step, and both are `true` or `false`. For YJIT that is a call to a method of Ruby
+written in C, and a note of the noise may have thousands of steps in a frame. `==` between a number and `nil`, which the
+STAT interrupt used for "no dot", is such a call too.
+
+**How the ideas were judged.** The laptop was between 76 and 98 °C, and the same code varied by 20% from one round to
+the next. So the instructions of the processor for each frame were counted too, with `perf_event_open`. Their number
+hardly changes from run to run. It is not the time: one instruction may take longer than another. In thousands a frame:
+
+| Idea | crystal | cpu-instructions | red | kof-95 | kof-96 | fairylake | Verdict |
+|---|---:|---:|---:|---:|---:|---:|---|
+| before | 28 257 | 26 454 | 12 037 | 27 516 | 28 390 | 8 165 | |
+| no call to compare, in the noise and in the STAT interrupt | 24 944 | 26 452 | 12 027 | 27 556 | 28 306 | 8 122 | **kept**: -11.7% in Crystal |
+| and the devices skipped when none has anything to do yet | 24 324 | 26 442 | 12 024 | 27 543 | 28 300 | 8 087 | discarded: -2.5% in one game, nothing in the others |
+| or work RAM by distances (`window_distances` of plan 09) | 24 928 | 26 207 | 12 017 | 27 259 | 28 281 | 8 119 | discarded: 1% at most |
+
+A `while` in the place of `each` over the devices was tried first, on a shorter run, and gave 0.2%: discarded. That
+makes three discarded in a row, where the loop stops.
+
+The time of what was kept, against the code before, is [below](#frames-the-color-pass-against-the-code-before).
+
 ### ZJIT with more profiles
 
 ZJIT looks at how a method runs a few times before it compiles it. `--zjit-num-profiles` says how many. In frames a
@@ -416,8 +460,8 @@ changes the architecture, is the user's to decide.
 | `prefixed_by_fields`: `$CB` decoded by fields | 0% | 0% | 0% | discarded; under 4% of the instructions measured are of that table |
 | `register_pairs`: BC, DE and HL as 16 bits | +3% | -3% | -2% | recommended against: at the limit, and worse in the others |
 | `rare_states_in_one_flag`: one question in the place of three | +3% to +4% | +2% | +1% | recommended against: one more state to keep right, for a gain at the limit |
-| `window_distances`: tables that hold distances, not starts | +5% to +7% | +2% | 0% | open: a small loss of clarity |
-| `flat_work_ram`: work RAM with no table of windows | +10% to +11% | +4% | +8% | open: only the first model can have it, so the two would have a bus each |
+| `window_distances`: tables that hold distances, not starts | +5% to +7% | +2% | 0% | discarded in plans 24 and 32: 1% at most in whole frames |
+| `flat_work_ram`: work RAM with no table of windows | +10% to +11% | +4% | +8% | discarded in plan 24: only the first model can have it, so the two would have a bus each |
 
 The last two are two ways of making the same read cheaper. Recommendation: decide in plan 24, with whole frames
 measured, because at 30 times real time the CPU is not what holds the emulator back.
@@ -705,3 +749,48 @@ The machine was hot, between 76 and 98 °C, and the rounds say nothing but that 
 of 8 short runs each, in turns, on the frames 200 to 700, after the corrections of the review: 1439 → 1439 frames a
 second in `fairylake`, 702 → 701 in `pokemon-red`, 838 → 838 in `king-of-fighters-95` and 953 → 950 in
 `king-of-fighters-96`. The games of the original did not change.
+
+### Frames, the Color pass against the code before
+
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 6.86 at the start; rounds: 5
+
+| Workload | Configuration | Frames a second | 99% of the frames within | Change | By round | Pictures | Sound |
+|---|---|---:|---:|---:|---|---|---|
+| fairylake | yjit | 1284.8 → 1406.6 | 1.6 → 0.8 ms | +10.5% | +10.2%, +36.8%, +15.3%, +10.5%, -5.0% | the same | the same |
+| pokemon-red | yjit | 873.8 → 852.0 | 2.0 → 2.0 ms | -1.7% | -15.5%, +4.9%, -1.7%, +22.0%, -22.1% | the same | the same |
+| king-of-fighters-95 | yjit | 370.0 → 351.4 | 3.6 → 6.2 ms | -5.0% | -5.0%, +22.8%, -19.5%, +2.4%, -19.7% | the same | the same |
+| king-of-fighters-96 | yjit | 364.3 → 353.7 | 3.5 → 4.3 ms | -2.9% | -2.9%, +32.3%, -20.3%, -0.2%, -16.1% | the same | the same |
+| pokemon-crystal | yjit | 327.1 → 360.5 | 4.4 → 4.8 ms | +9.0% | -0.6%, +19.5%, -6.5%, +16.0%, +9.0% | the same | the same |
+| cpu-instructions | yjit | 444.1 → 480.7 | 3.6 → 3.1 ms | +5.3% | +5.3%, +3.3%, +11.0%, -11.7%, +14.9% | the same | the same |
+
+By the median, Pokémon Crystal is 9% faster, but two of its five rounds say the opposite, because the machine was hot
+and in use. The count of [instructions](#the-color-plan-32) is what makes the gain sure. It also says that the games of
+the original, which go from -5% to +10% here, did not change.
+
+### Whole frames, plan 32
+
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 2.85 at the start; rounds: 3
+
+| Workload | Configuration | Frames a second | Real time | Spread | 99% of the frames within | Pictures | Sound |
+|---|---|---:|---:|---:|---:|---|---|
+| pokemon-crystal | interpreter | 63.8 | 107% | 3.0% | 30.9 ms | `b4be5661bd06` | `8c6c30d50a58` |
+| pokemon-crystal | yjit | 396.2 | 663% | 26.9% | 4.5 ms | `b4be5661bd06` | `8c6c30d50a58` |
+| pokemon-crystal | zjit | 158.2 | 265% | 21.8% | 13.9 ms | `b4be5661bd06` | `8c6c30d50a58` |
+| cpu-instructions | interpreter | 65.4 | 109% | 13.7% | 32.1 ms | `a01d947c4900` | `4d0e533be9a8` |
+| cpu-instructions | yjit | 465.5 | 779% | 7.7% | 3.0 ms | `a01d947c4900` | `4d0e533be9a8` |
+| cpu-instructions | zjit | 133.8 | 224% | 29.3% | 18.9 ms | `a01d947c4900` | `4d0e533be9a8` |
+| fairylake | interpreter | 210.8 | 353% | 10.7% | 5.6 ms | `2527e2dfd41b` | `998eb2507be0` |
+| fairylake | yjit | 1452.4 | 2432% | 3.4% | 0.7 ms | `2527e2dfd41b` | `998eb2507be0` |
+| fairylake | zjit | 498.5 | 835% | 25.2% | 4.5 ms | `2527e2dfd41b` | `998eb2507be0` |
+| pokemon-red | interpreter | 191.1 | 320% | 7.9% | 9.2 ms | `1c17e6bf655d` | `b0ba049725d6` |
+| pokemon-red | yjit | 963.9 | 1614% | 3.4% | 1.7 ms | `1c17e6bf655d` | `b0ba049725d6` |
+| pokemon-red | zjit | 473.7 | 793% | 12.5% | 3.9 ms | `1c17e6bf655d` | `b0ba049725d6` |
+| king-of-fighters-95 | interpreter | 71.0 | 119% | 14.4% | 25.6 ms | `cf5300cd1efe` | `62caab29a9b4` |
+| king-of-fighters-95 | yjit | 387.0 | 648% | 5.9% | 3.4 ms | `cf5300cd1efe` | `62caab29a9b4` |
+| king-of-fighters-95 | zjit | 162.6 | 272% | 15.9% | 15.7 ms | `cf5300cd1efe` | `62caab29a9b4` |
+| king-of-fighters-96 | interpreter | 73.6 | 123% | 12.0% | 25.8 ms | `3dee93e9b51e` | `2deab8306c8b` |
+| king-of-fighters-96 | yjit | 388.3 | 650% | 8.1% | 3.3 ms | `3dee93e9b51e` | `2deab8306c8b` |
+| king-of-fighters-96 | zjit | 144.7 | 242% | 33.8% | 15.6 ms | `3dee93e9b51e` | `2deab8306c8b` |
+
+The laptop was hot and in use, so all the numbers are lower than those of [plan 24](#whole-frames-plan-24), although the
+games of the original take the same number of instructions as right before this plan.
