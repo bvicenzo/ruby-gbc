@@ -24,12 +24,17 @@ RSpec.describe FrameBenchmark::Session do
 
     after { FileUtils.remove_entry(directory) }
 
-    it 'gives the time of the frames that come after the warm-up, and the digest of all of them', :aggregate_failures do
-      measurement = session.measure('yjit', revision: 'now')
+    it 'gives the time of the frames that come after the warm-up, and the digest of the pictures of all of them' do
+      headless = Ruby::Gbc::Frontends::Headless.new(frames: 63, script: Ruby::Gbc::Joypad::Script.new([]))
+      workload.play(headless, 'yjit')
 
-      expect(measurement)
-        .to have_attributes(workload: 'a-game', configuration: 'yjit', revision: 'now', frame_seconds: [123, 125])
-      expect(measurement.digest).to match(/\A\h{64}\z/)
+      expect(session.measure('yjit', revision: 'now')).to have_attributes(
+        workload: 'a-game',
+        configuration: 'yjit',
+        revision: 'now',
+        frame_seconds: [123, 125],
+        digest: headless.digest
+      )
     end
 
     it 'starts the JIT of the configuration, once' do

@@ -20,8 +20,10 @@ RSpec.describe FrameBenchmark::Rounds do
       end
 
       it 'raises OtherPictures, with who drew them' do
-        expect { rounds.measurements }
-          .to raise_error(FrameBenchmark::OtherPictures, 'a-game drew other pictures with zjit than with yjit (now)')
+        expect { rounds.measurements }.to raise_error(
+          FrameBenchmark::OtherPictures,
+          'a-game did not always draw the same pictures (now): ab with yjit, and cd with zjit'
+        )
       end
     end
 
@@ -39,7 +41,7 @@ RSpec.describe FrameBenchmark::Rounds do
       end
 
       it 'gives one list for each round, and every second one visits the revisions the other way' do
-        visited = rounds.measurements.map { |round| round.map { |one| "#{one.configuration} #{one.revision}" } }
+        visited = rounds.measurements.map { |round| round.map { "#{it.configuration} #{it.revision}" } }
 
         expect(visited).to eq(
           [

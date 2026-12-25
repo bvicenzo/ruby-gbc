@@ -11,7 +11,6 @@ module FrameBenchmark
     gbc/frontends/driver
     gbc/frontends/headless
     gbc/frontends/jit
-    gbc/frontends/monotonic_clock
   ].freeze
 
   # The name given is of no workload.
@@ -20,9 +19,12 @@ module FrameBenchmark
   # The same code drew other pictures, so its speeds do not compare.
   class OtherPictures < BenchmarkTools::Error; end
 
-  # Loads the emulator of the repository, or of the copy of it, that is in a folder.
+  # Loads the emulator of the repository, or of the copy of it, that is in a folder. The commits from before there was a
+  # driver cannot play a game.
   def self.load_emulator(root)
     EMULATOR.each { |file| require File.join(root, 'lib/ruby', file) }
+  rescue LoadError => error
+    raise BenchmarkTools::Error, "this code cannot play a game: #{error.message}"
   end
 end
 

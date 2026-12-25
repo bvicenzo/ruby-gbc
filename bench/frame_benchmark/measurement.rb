@@ -10,7 +10,7 @@ module FrameBenchmark
   class Measurement
     # The sound needs all the frames in time, and not only the mean. One in a hundred may be late for reasons of the
     # computer.
-    FRAMES_IN_TIME = 99
+    PERCENTAGE_IN_TIME = 99
 
     def self.from_json(line) = new(**JSON.parse(line, symbolize_names: true))
 
@@ -19,6 +19,6 @@ module FrameBenchmark
     def frames_per_second = frame_seconds.size / frame_seconds.sum
 
     # In seconds, what 99% of the frames take at most.
-    def slow_frame = BenchmarkTools::Statistics.percentile(frame_seconds, FRAMES_IN_TIME)
+    def slow_frame = BenchmarkTools::Statistics.percentile(frame_seconds, PERCENTAGE_IN_TIME)
   end
 end

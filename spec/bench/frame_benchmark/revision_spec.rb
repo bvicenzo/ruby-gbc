@@ -14,8 +14,6 @@ RSpec.describe FrameBenchmark::Revision do
     end
 
     context 'when git knows the commit' do
-      let(:repository) { described_class::REPOSITORY }
-
       it 'gives a copy of its code', :aggregate_failures do
         described_class.checked_out('HEAD') do |revision|
           expect(revision.name).to eq('before')
@@ -23,10 +21,12 @@ RSpec.describe FrameBenchmark::Revision do
         end
       end
 
-      it 'takes the copy away, even if something fails' do
-        catch(:failure) { described_class.checked_out('HEAD') { throw :failure } }
+      it 'takes the copy away, even if something fails', :aggregate_failures do
+        root = catch(:failure) { described_class.checked_out('HEAD') { |revision| throw :failure, revision.root } }
+        worktrees, = Open3.capture2('git', '-C', described_class::REPOSITORY, 'worktree', 'list')
 
-        expect(Open3.capture2('git', '-C', repository, 'worktree', 'list').first).not_to include('ruby-gbc-')
+        expect(File).not_to exist(root)
+        expect(worktrees).not_to include(root)
       end
     end
   end

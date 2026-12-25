@@ -15,7 +15,7 @@ module FrameBenchmark
     end
 
     def samples(configuration)
-      play(configuration)
+      @workload.play(ProfiledFrontend.new(@workload, collector: @collector), configuration)
       weights = Hash.new(0)
       @collector.stop.each_sample { |stack, weight| weights[place_of(stack.frames)] += weight }
 
@@ -23,13 +23,6 @@ module FrameBenchmark
     end
 
     private
-
-    def play(configuration)
-      console = Ruby::Gbc::Console.new(cartridge: Ruby::Gbc::Cartridge::Loader.from_file(@workload.rom))
-      frontend = ProfiledFrontend.new(@workload, collector: @collector)
-
-      Ruby::Gbc::Frontends::Driver.new(console:, frontend:, jit: LateJit.new(configuration:)).run
-    end
 
     # The frames of a stack come from the method that runs to the one that everything started from.
     def place_of(frames)

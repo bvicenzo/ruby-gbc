@@ -29,13 +29,14 @@ module FrameBenchmark
 
     # The pictures do not depend on the JIT, and are always those of the same buttons.
     def ensure_same_pictures(measurements)
-      measurements.group_by { |one| [one.workload, one.revision] }.each_value do |same_code|
+      measurements.group_by { [it.workload, it.revision] }.each_value do |same_code|
         expected = same_code.first
         other = same_code.find { |measurement| measurement.digest != expected.digest }
         next unless other
 
-        other_pictures_message = "#{other.workload} drew other pictures with #{other.configuration} " \
-                                 "than with #{expected.configuration} (#{other.revision})"
+        other_pictures_message = "#{other.workload} did not always draw the same pictures (#{other.revision}): " \
+                                 "#{expected.digest} with #{expected.configuration}, " \
+                                 "and #{other.digest} with #{other.configuration}"
         raise OtherPictures, other_pictures_message
       end
     end

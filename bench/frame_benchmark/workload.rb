@@ -49,6 +49,13 @@ module FrameBenchmark
 
     def frames = warm_up_frames + measured_frames
 
+    # Plays it on a new console until the frontend closes. The emulator must be loaded.
+    def play(frontend, configuration)
+      console = Ruby::Gbc::Console.new(cartridge: Ruby::Gbc::Cartridge::Loader.from_file(rom))
+
+      Ruby::Gbc::Frontends::Driver.new(console:, frontend:, jit: LateJit.new(configuration:)).run
+    end
+
     # The buttons of each frame. A ROM that needs none has no file.
     def script
       path = File.join(SCRIPTS, "#{name}.yml")

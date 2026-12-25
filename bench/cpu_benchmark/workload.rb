@@ -11,8 +11,6 @@ module CpuBenchmark
     # Six times what the longest of these ROMs takes.
     LIMIT_IN_STEPS = 45_000_000
 
-    SECONDS = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
-
     # Every ROM of Blargg's `cpu_instrs`, in the order of their numbers, or only the first ones.
     def self.blargg(count: nil)
       paths = Dir[File.join(DIRECTORY, '*.gb')]
@@ -23,7 +21,7 @@ module CpuBenchmark
       new(paths.sort.first(count || paths.size).map { |path| Ruby::Gbc::Cartridge::Loader.from_file(path) })
     end
 
-    def initialize(cartridges, clock: SECONDS, limit_in_steps: LIMIT_IN_STEPS)
+    def initialize(cartridges, clock: BenchmarkTools::CLOCK, limit_in_steps: LIMIT_IN_STEPS)
       @cartridges = cartridges
       @clock = clock
       @limit_in_steps = limit_in_steps

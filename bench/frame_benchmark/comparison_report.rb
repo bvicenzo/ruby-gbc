@@ -20,7 +20,7 @@ module FrameBenchmark
     private
 
     def rows
-      @rounds.flatten.group_by { |one| [one.workload, one.configuration] }.map do |names, measurements|
+      @rounds.flatten.group_by { [it.workload, it.configuration] }.map do |names, measurements|
         before, now = measurements.partition { |measurement| measurement.revision == Revision::BEFORE }
 
         "| #{[*names, *numbers(before, now), *changes(before, now), pictures(before, now)].join(' | ')} |\n"

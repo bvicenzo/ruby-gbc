@@ -8,6 +8,9 @@ module BenchmarkTools
 
   # A process that was to measure did not.
   class FailedRun < Error; end
+
+  # Seconds that only go forward, even if somebody sets the clock of the computer.
+  CLOCK = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
 end
 
 require_relative 'benchmark_tools/statistics'
