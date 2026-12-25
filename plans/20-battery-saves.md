@@ -1,6 +1,6 @@
 # 20 — Battery saves
 
-**Status:** in progress (base BASE)
+**Status:** in progress (base 549a2ae)
 **Depends on:** [18](18-raylib-window-and-cli.md)
 **Loop:** plan loop
 
