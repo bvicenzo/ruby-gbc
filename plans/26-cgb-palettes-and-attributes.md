@@ -58,7 +58,8 @@ Out: DMG games on the Color (plan 27).
 ## Decisions
 
 1. **The colours are shown as they are, and `--colour-correction` in the window imitates the screen of the Color.** The
-   user can compare the two and change the default: it is one constant.
+   user can compare the two and change the default: it is one constant. **After M8 the user chose the correction as the
+   default**, when the console is a Color; `--no-colour-correction` turns it off.
 2. **The moments of the picture are those of the CPU CGB C, though the console is a CPU CGB E** (architecture, decisions
    12 and 43). The judges of the picture are of that revision: Gambatte's names with `cgb04c`, and 27 pictures of
    Mealybug against 20 of the revision D. The two are recorded side by side. The price: 9 ROMs of the older Mooneye
@@ -104,8 +105,8 @@ Out: DMG games on the Color (plan 27).
   for the two modes of the Color.
 - `rake test_roms:compare` runs the console that the header of the ROM asks for, or that of `MODEL`, and compares
   colours in CGB mode.
-- `--colour-correction` has the curves of SameBoy's mode `MODERN_BALANCED`. It is off if nobody says:
-  `CommandLine::Play::COLOUR_CORRECTION`.
+- `--colour-correction` has the curves of SameBoy's mode `MODERN_BALANCED`. It was off if nobody said,
+  and since M8 it is on, on the Color (decision 1).
 - **Speed.** The DMG has the same digests and about the same speed: `fairylake` may be some 1% slower (-1.3% in 14
   rounds), and the other games did not change. Pokémon
   Crystal plays its opening in colour at 500 frames a second.
@@ -122,7 +123,8 @@ Out: DMG games on the Color (plan 27).
    `tmp/pictures/cgb-acid2-ours.png`.
 2. Run `bundle exec exe/ruby-gbc roms/pokemon-crystal.gbc`. Expected: the opening in colour, with Unown on black and
    then a forest.
-3. Run it again with `--colour-correction`. Expected: the same, with other tones: the greens are less pure.
+3. Run it again with `--no-colour-correction`. Expected: the same, with other tones. It shows best outdoors in the first
+   town: the ground turns greenish, and the water a stronger blue. The boxes of text hardly change.
 
 ## Jargon
 

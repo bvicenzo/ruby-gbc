@@ -109,8 +109,8 @@ The rest is the same work, with some steps in other moments. A game that changes
 would show the difference by a pixel or two, so the picture of the Color has its own timetable
 ([plan 26](../plans/26-cgb-palettes-and-attributes.md)).
 
-The screen of the Color was no monitor: it had no light of its own, and its colours mixed a little. We show the colours
-as the game has them, and the option `--colour-correction` imitates that screen.
+The screen of the Color was no monitor: it had no light of its own, and its colours mixed a little. The window imitates
+it, and the option `--no-colour-correction` shows the colours as the game has them.
 
 ### A processor with two speeds
 

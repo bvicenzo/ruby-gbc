@@ -17,10 +17,10 @@ module Ruby
         ].freeze
 
         # What happens when nobody says, and what the help says about it.
-        COLOUR_CORRECTION = false
+        COLOUR_CORRECTION = true
         COLOUR_CORRECTION_HELP = [
-          'show the colours as the screen of a Game Boy Color does;',
-          'as the game has them if nobody says'
+          'on the Color, show the colours as its screen does;',
+          'yes if nobody says'
         ].freeze
 
         def initialize(...)
@@ -55,12 +55,15 @@ module Ruby
           screenshots = Frontends::Screenshots.new(name: File.basename(@rom_path, '.*'))
           sound = Frontends::Window::SoundStream.open
           window = Frontends::Window.new(screenshots:, messages: @output, scale: @scale, sound:)
-          window.correct_colours if @colour_correction
+          window.correct_colours if @colour_correction && on_the_color?
           drive(game, frontend: window, jit: chosen_jit, battery_keeper:)
         ensure
           window&.close
           sound&.close
         end
+
+        # The original has a screen of its own, with greys and nothing to correct.
+        def on_the_color? = @model != Dmg
 
         def battery_keeper_of(game)
           path = Saves::Directory.new.path_for(@rom_path)

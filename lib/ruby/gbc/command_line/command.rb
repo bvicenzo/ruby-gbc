@@ -71,14 +71,14 @@ module Ruby
 
         def console
           cartridge = Cartridge::Loader.from_file(@rom_path)
-          model = Models.choose(cartridge.header, @model_name)
+          @model = Models.choose(cartridge.header, @model_name)
 
-          Console.new(cartridge:, model:, colours: palettes_for(model))
+          Console.new(cartridge:, model: @model, colours: palettes)
         end
 
-        def palettes_for(model)
+        def palettes
           return unless @palette_name
-          return Cgb::CompatibilityPalettes.named(@palette_name) if model == Cgb::NonCgbMode
+          return Cgb::CompatibilityPalettes.named(@palette_name) if @model == Cgb::NonCgbMode
 
           raise NoPaletteToChoose, 'only a game of the original has palettes to choose, and only with --model cgb'
         end

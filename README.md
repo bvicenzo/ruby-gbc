@@ -40,8 +40,9 @@ A game of the original is in greys, as it was. With `--model cgb` it plays on th
 colours that the real one chooses for its title, and with `--palette left`, or the name of other buttons, those that the
 real one gives to who holds these buttons when it is turned on.
 
-The colours of a game of the Game Boy Color are shown as the game has them, and its screen was paler and mixed them.
-With `--colour-correction` they look nearer to that.
+The screen of the Game Boy Color was paler than a monitor and mixed the colours, and the games were painted for it. So
+the window imitates it. With `--no-colour-correction` the colours are as the game has them, and so they are always in the
+pictures that are saved.
 
 What you save inside a game is kept in `~/.local/share/ruby-gbc/saves`, or in `ruby-gbc/saves` of the folder in
 `$XDG_DATA_HOME`, in a file with the name of the ROM and the ending `.sav`. It is written a second or two after the game

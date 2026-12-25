@@ -311,8 +311,9 @@ catch-up agrees with the Game Boy; the shortcut does not, so it stays behind.
   `Cgb::CompatibilityPalettes` chooses them by the title of the game, as the boot ROM does, or by the option
   `--palette`.
 - Two buffers alternate, so a frontend always gets a whole frame. The one it gets is valid until the next frame ends.
-- Turning colours into what the monitor shows is the frontend's job, on the GPU. By default it changes nothing, and with
-  `--colour-correction` it imitates the screen of the Color.
+- Turning colours into what the monitor shows is the frontend's job, on the GPU. When the console is a Color, it imitates
+  the screen of that one, unless `--no-colour-correction` is given. The greys of the original stay as they are, and so
+  do the colours of the pictures that are saved.
 - The expected pictures of the test suites use `#555555` and `#AAAAAA` for the middle greys, which 5-bit channels cannot
   represent exactly, so specs map the four shades before comparing. CGB channels expand as `(x << 3) | (x >> 2)`
   ([test ROM notes](https://github.com/c-sp/game-boy-test-roms/blob/master/src/howto/blargg.md)), except in Gambatte's

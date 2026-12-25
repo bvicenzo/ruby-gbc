@@ -384,7 +384,8 @@ RSpec.describe Ruby::Gbc::CommandLine do
         end
       end
 
-      context 'and it is asked to correct the colours' do
+      # Only the Color has the screen that the correction imitates. The original has greys.
+      context 'and the console is the original' do
         let(:arguments) { %w[game.gb --colour-correction] }
 
         before do
@@ -392,10 +393,37 @@ RSpec.describe Ruby::Gbc::CommandLine do
           allow(window).to receive(:correct_colours)
         end
 
-        it 'opens a window that does' do
+        it 'leaves its greys as they are' do
           command_line.call
 
-          expect(window).to have_received(:correct_colours).once
+          expect(window).not_to have_received(:correct_colours)
+        end
+      end
+
+      context 'and the console is the Color' do
+        before do
+          File.binwrite('game.gb', RomImage.build)
+          allow(window).to receive(:correct_colours)
+        end
+
+        context 'and it is asked not to correct the colours' do
+          let(:arguments) { %w[game.gb --model cgb --no-colour-correction] }
+
+          it 'shows them as the game has them' do
+            command_line.call
+
+            expect(window).not_to have_received(:correct_colours)
+          end
+        end
+
+        context 'and nobody says how to show the colours' do
+          let(:arguments) { %w[game.gb --model cgb] }
+
+          it 'shows them as its screen does' do
+            command_line.call
+
+            expect(window).to have_received(:correct_colours).once
+          end
         end
       end
     end
