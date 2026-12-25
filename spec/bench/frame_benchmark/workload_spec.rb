@@ -65,23 +65,37 @@ RSpec.describe FrameBenchmark::Workload do
       allow(Ruby::Gbc::Frontends::Driver).to receive(:new).and_return(driver)
     end
 
-    context 'when the game does not know the Color' do
-      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(cgb_flag: 0x00)) }
+    context 'when the emulator is of before the Color, and has no models to choose from' do
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(cgb_flag: 0xC0)) }
 
-      it 'plays it on the DMG' do
+      before { hide_const('Ruby::Gbc::Models') }
+
+      it 'plays the game on the only console there is' do
         workload.play(frontend, 'yjit')
 
-        expect(Ruby::Gbc::Console).to have_received(:new).with(cartridge:, model: Ruby::Gbc::Dmg)
+        expect(Ruby::Gbc::Console).to have_received(:new).with(cartridge:)
       end
     end
 
-    context 'when the game is made for the Color' do
-      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(cgb_flag: 0xC0)) }
+    context 'when the emulator has models to choose from' do
+      context 'and the game does not know the Color' do
+        let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(cgb_flag: 0x00)) }
 
-      it 'plays it there' do
-        workload.play(frontend, 'yjit')
+        it 'plays it on the DMG' do
+          workload.play(frontend, 'yjit')
 
-        expect(Ruby::Gbc::Console).to have_received(:new).with(cartridge:, model: Ruby::Gbc::Cgb)
+          expect(Ruby::Gbc::Console).to have_received(:new).with(cartridge:, model: Ruby::Gbc::Dmg)
+        end
+      end
+
+      context 'and the game is made for the Color' do
+        let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(cgb_flag: 0xC0)) }
+
+        it 'plays it there' do
+          workload.play(frontend, 'yjit')
+
+          expect(Ruby::Gbc::Console).to have_received(:new).with(cartridge:, model: Ruby::Gbc::Cgb)
+        end
       end
     end
   end

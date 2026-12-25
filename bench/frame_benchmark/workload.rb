@@ -25,12 +25,13 @@ module FrameBenchmark
       { name: 'king-of-fighters-96', rom: 'roms/king-of-fighters-96.gb', warm_up_frames: 1200, measured_frames: 1200 },
       # A walk around the first town, on the Color.
       { name: 'pokemon-crystal', rom: 'roms/pokemon-crystal.gbc', warm_up_frames: 7740, measured_frames: 1200 },
-      # Blargg's test of the CPU, which doubles the speed of the Color and never rests. No game that we have does either.
+      # Blargg's test of the CPU, which never rests. It doubles the speed of the Color, which none of our games does, and
+      # goes back to normal between two of its parts. These frames are of one part, all at double speed.
       {
         name: 'cpu-instructions',
         rom: 'spec/fixtures/test_roms/blargg/cpu_instrs/cpu_instrs.gb',
-        warm_up_frames: 300,
-        measured_frames: 1000
+        warm_up_frames: 860,
+        measured_frames: 400
       }
     ].map { |workload| new(**workload, rom: File.join(Revision::REPOSITORY, workload[:rom])) }.freeze
 
@@ -62,7 +63,7 @@ module FrameBenchmark
     # loaded.
     def play(frontend, configuration)
       cartridge = Ruby::Gbc::Cartridge::Loader.from_file(rom)
-      console = Ruby::Gbc::Console.new(cartridge:, model: Ruby::Gbc::Models.choose(cartridge.header))
+      console = Ruby::Gbc::Console.new(cartridge:, **model_for(cartridge))
 
       Ruby::Gbc::Frontends::Driver.new(console:, frontend:, jit: LateJit.new(configuration:)).run
     end
@@ -72,6 +73,14 @@ module FrameBenchmark
       path = File.join(SCRIPTS, "#{name}.yml")
 
       File.exist?(path) ? Ruby::Gbc::Joypad::Script.load(path) : Ruby::Gbc::Joypad::Script.new([])
+    end
+
+    private
+
+    # The emulator may be an old one, to be compared with that of now. Before plan 25 it had the DMG alone, and nothing
+    # to choose from.
+    def model_for(cartridge)
+      Ruby::Gbc.const_defined?(:Models) ? { model: Ruby::Gbc::Models.choose(cartridge.header) } : {}
     end
   end
 end

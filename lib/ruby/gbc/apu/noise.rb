@@ -53,11 +53,14 @@ module Ruby
           @new_bit_places = LONG_REGISTER_TOP
         end
 
-        # Between `true` and `false`, `!=` is a call, and a note may have thousands of steps in a frame.
+        # It asks for `==`, because `!=` between `true` and `false` is a call for YJIT, and a note may have thousands of
+        # steps in a frame.
         def take_step(dot)
           was_high = @high
           shift_register
-          play(dot) if @on && (@high ? !was_high : was_high)
+          return if @high == was_high
+
+          play(dot) if @on
         end
 
         def shift_register
