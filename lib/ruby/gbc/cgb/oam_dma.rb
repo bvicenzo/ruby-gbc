@@ -42,7 +42,24 @@ module Ruby
           end
         end
 
+        # A DMA to video RAM has just copied this byte, of this address, and both were on the wires. If this DMA was
+        # copying one too, it takes that one instead, and puts it where the low byte of the address says.
+        def video_dma_copied(address, byte)
+          dot = @bus.elapsed_dots
+          catch_up(dot)
+          return unless copies_at?(dot)
+
+          place = address & Bits::BYTE_MASK # glossary: low-byte
+          return if place >= SIZE
+
+          @object_memory.prepare_transfer(dot)
+          @object_memory.transfer(place, byte)
+        end
+
         private
+
+        # Whether a machine cycle that copies a byte ends at this dot.
+        def copies_at?(dot) = dot > @start && dot <= @end && ((dot - @start) % @dots_per_byte).zero?
 
         def copies_work_ram? = @source >= WORK_RAM_START && @source < NOTHING_START
 

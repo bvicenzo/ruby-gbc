@@ -330,4 +330,33 @@ RSpec.describe Ruby::Gbc::Cgb::FrameTiming do
       end
     end
   end
+
+  # The DMA to video RAM copies at the end of each line (https://gbdev.io/pandocs/VDMA.html).
+  describe '#start' do
+    subject(:timing) do
+      described_class.new(position: 0, renderer: FixedLineEnds.new).tap { |timing| timing.video_dma = dma }
+    end
+
+    let(:dma) { instance_double(Ruby::Gbc::Cgb::VideoDma, lcd_started: nil) }
+
+    it 'tells the DMA that the LCD is on, and when' do
+      timing.start(1000)
+
+      expect(dma).to have_received(:lcd_started).with(1000)
+    end
+  end
+
+  describe '#stop' do
+    subject(:timing) do
+      described_class.new(position: 0, renderer: FixedLineEnds.new).tap { |timing| timing.video_dma = dma }
+    end
+
+    let(:dma) { instance_double(Ruby::Gbc::Cgb::VideoDma, lcd_stopped: nil) }
+
+    it 'tells the DMA that the LCD is off' do
+      timing.stop
+
+      expect(dma).to have_received(:lcd_stopped)
+    end
+  end
 end

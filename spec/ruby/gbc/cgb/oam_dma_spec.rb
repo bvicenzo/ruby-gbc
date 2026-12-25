@@ -162,4 +162,62 @@ RSpec.describe Ruby::Gbc::Cgb::OamDma do
       end
     end
   end
+
+  # A DMA to video RAM puts its bytes on the same wires. Gambatte's `dma/hdma_transition_oamdma_1` and
+  # `oamdma/oamdmasrcC000_hdmasrc0000` judge it (plans/29-vram-dma.md, decision 6).
+  describe '#video_dma_copied' do
+    subject(:dma) { described_class.new(bus:, object_memory:, page: 0) }
+
+    let(:bus) { ScreenlessBus.with({}, model: Ruby::Gbc::Cgb) }
+    let(:object_memory) do
+      instance_double(Ruby::Gbc::Ppu::ObjectMemory, start_transfer: nil, prepare_transfer: nil, transfer: nil)
+    end
+
+    context 'when no OAM DMA runs' do
+      before { dma.video_dma_copied(0x4021, 0x99) }
+
+      it('changes nothing') { expect(object_memory).not_to have_received(:transfer) }
+    end
+
+    # It copies its first byte in the second machine cycle after the write.
+    context 'when an OAM DMA runs' do
+      before { dma.write(0xFF46, 0x00) }
+
+      context 'but it copies nothing in that dot' do
+        before do
+          bus.skip(8 + 2)
+          dma.video_dma_copied(0x4021, 0x99)
+        end
+
+        it('leaves its bytes alone') { expect(object_memory).not_to have_received(:transfer).with(anything, 0x99) }
+      end
+
+      context 'but it has just ended' do
+        before do
+          bus.skip(8 + (160 * 4))
+          dma.video_dma_copied(0x4021, 0x99)
+        end
+
+        it('leaves its bytes alone') { expect(object_memory).not_to have_received(:transfer).with(anything, 0x99) }
+      end
+
+      context 'and it copies a byte in that dot' do
+        before { bus.skip(8) }
+
+        context 'but the low byte of the address is past the end of OAM' do
+          before { dma.video_dma_copied(0x40A0, 0x99) }
+
+          it('leaves its bytes alone') { expect(object_memory).not_to have_received(:transfer).with(anything, 0x99) }
+        end
+
+        context 'and the low byte of the address is a place in OAM' do
+          before { dma.video_dma_copied(0x409F, 0x99) }
+
+          it 'puts the byte of the other DMA there' do
+            expect(object_memory).to have_received(:transfer).with(0x9F, 0x99)
+          end
+        end
+      end
+    end
+  end
 end

@@ -80,9 +80,22 @@ module Ruby
           palettes_free_delay: 3
         )
 
+        # Is told when the LCD goes on and off, because it counts the lines to know when to copy.
+        attr_writer :video_dma
+
         def initialize(...)
           super
           speed_changed(double: false)
+        end
+
+        def start(dot)
+          super
+          @video_dma&.lcd_started(dot)
+        end
+
+        def stop
+          super
+          @video_dma&.lcd_stopped
         end
 
         def speed_changed(double:)
