@@ -123,6 +123,25 @@ RSpec.describe Ruby::Gbc::Apu do
     end
   end
 
+  # With a period of $7FF, a step of the wave has 4 dots, and the first has 8 more. With the duty of 50%, the wave is high
+  # from the step 5 on, 12 + 4 * 4 dots after the note starts.
+  describe '#level_of' do
+    subject(:apu) { described_class.new(clock:, system_counter:, registers:) }
+
+    let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 0) }
+    let(:system_counter) { Ruby::Gbc::SystemCounter.new(clock:) }
+    let(:registers) { { 0xFF26 => 0x80, 0xFF16 => 0x80, 0xFF17 => 0xA0, 0xFF18 => 0xFF, 0xFF19 => 0x87 } }
+
+    before { apu.catch_up }
+
+    it 'is what the channel plays now, even when it goes to no side', :aggregate_failures do
+      allow(clock).to receive(:elapsed_dots).and_return(27)
+      expect(apu.level_of(1)).to eq(0)
+      allow(clock).to receive(:elapsed_dots).and_return(28)
+      expect(apu.level_of(1)).to eq(0xA)
+    end
+  end
+
   describe '#samples' do
     subject(:apu) { described_class.new(clock:, system_counter:, registers:) }
 

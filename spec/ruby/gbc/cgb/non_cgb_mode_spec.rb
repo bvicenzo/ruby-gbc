@@ -140,9 +140,10 @@ RSpec.describe Ruby::Gbc::Cgb::NonCgbMode do
 
   # Mooneye's `bits/unused_hwio-C` and `boot_hwio-C`: https://github.com/Gekkio/mooneye-test-suite/tree/main/misc
   describe '.own_registers' do
-    let(:registers) { described_class.own_registers(bus:, ppu:) }
+    let(:registers) { described_class.own_registers(bus:, ppu:, apu:) }
 
     let(:bus) { instance_double(Ruby::Gbc::Bus, select_work_ram_bank: nil) }
+    let(:apu) { instance_double(Ruby::Gbc::Apu, level_of: 0) }
     let(:ppu) { instance_double(Ruby::Gbc::Ppu, video_memory:) }
     let(:video_memory) { instance_double(Ruby::Gbc::Ppu::VideoMemory, select_bank: nil) }
 

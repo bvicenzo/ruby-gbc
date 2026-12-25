@@ -65,6 +65,29 @@ RSpec.describe Ruby::Gbc::Apu::Mixer do
     end
   end
 
+  # https://gbdev.io/pandocs/Audio_details.html#audio-digital-outputs-cgb-only
+  describe '#number_of' do
+    subject(:mixer) { described_class.new(Ruby::Gbc::Apu::SampleBuffer.new) }
+
+    context 'when the converter of the channel has no power' do
+      before do
+        mixer.play(1, 15, 0)
+        mixer.disconnect(1, 0)
+      end
+
+      it { expect(mixer.number_of(1)).to eq(0) }
+    end
+
+    context 'when the channel plays' do
+      before do
+        mixer.play(1, 15, 0)
+        mixer.play(2, 6, 0)
+      end
+
+      it('is what it plays') { expect([mixer.number_of(1), mixer.number_of(2)]).to eq([15, 6]) }
+    end
+  end
+
   describe '#connected?' do
     subject(:mixer) { described_class.new(Ruby::Gbc::Apu::SampleBuffer.new) }
 

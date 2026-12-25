@@ -41,6 +41,13 @@ module Ruby
         # Whether any converter has power. The level of one that has is never 0, because it is an odd number.
         def connected? = @levels.any? { |level| level != DISCONNECTED }
 
+        # What a channel gives to its converter now, from 0 to 15. With no power there it gives 0.
+        def number_of(channel)
+          level = @levels[channel]
+
+          level == DISCONNECTED ? 0 : (HIGHEST_LEVEL - level) / 2
+        end
+
         # What is heard now, on the left and on the right.
         def levels
           [@left_gains, @right_gains].map { |gains| gains.zip(@levels).sum { |gain, level| gain * level } }

@@ -36,12 +36,11 @@ module Ruby
         # As on the DMG (https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers).
         PICTURE_REGISTERS_AFTER_BOOT = Dmg::PICTURE_AFTER_BOOT.registers
 
-        # PCM12 and PCM34, the levels of the channels of the sound. They stay at 0 until plan 31
-        # (https://gbdev.io/pandocs/Audio_details.html#audio-digital-outputs-cgb-only).
-        SOUND_LEVELS = [0xFF76, 0xFF77].freeze
+        # PCM12 and PCM34, in both modes.
+        def self.sound_levels(apu)
+          sound_levels = SoundLevels.new(apu)
 
-        def self.sound_levels
-          SOUND_LEVELS.to_h { |address| [address, Register.new(writable: 0, unused: 0)] }
+          SoundLevels::ADDRESSES.to_h { |address| [address, sound_levels] }
         end
       end
       include Hardware
@@ -154,7 +153,7 @@ module Ruby
 
       # The devices of the I/O registers that the original does not have, by address
       # (https://gbdev.io/pandocs/CGB_Registers.html). SYS, at $FF4C, is not among them: only the boot ROM can use it.
-      def self.own_registers(bus:, ppu:, speed_switch:, video_dma:)
+      def self.own_registers(bus:, ppu:, apu:, speed_switch:, video_dma:)
         {
           **palette_registers(bus, ppu),
           SPEED => speed_switch,
@@ -163,7 +162,7 @@ module Ruby
           INFRARED => Register.new(writable: INFRARED_CONTROL_BITS),
           OBJECT_PRIORITY => Register.new(writable: OBJECT_PRIORITY_BIT),
           WORK_RAM_BANK => Register.new(writable: WORK_RAM_BANK_BITS) { |bank| bus.select_work_ram_bank(bank) },
-          **Hardware.sound_levels,
+          **Hardware.sound_levels(apu),
           **UndocumentedRegisters.in_cgb_mode
         }
       end
@@ -212,6 +211,7 @@ require_relative 'cgb/pixel_mixer'
 require_relative 'cgb/window_position'
 require_relative 'cgb/renderer'
 require_relative 'cgb/register'
+require_relative 'cgb/sound_levels'
 require_relative 'cgb/oam_dma'
 require_relative 'cgb/undocumented_registers'
 require_relative 'cgb/paused_picture'

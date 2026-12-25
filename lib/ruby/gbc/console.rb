@@ -116,7 +116,7 @@ module Ruby
         @cpu.speed_switch = speed_switch
         @cpu.video_dma = @video_dma
         model
-          .own_registers(bus: @bus, ppu: @ppu, speed_switch:, video_dma: @video_dma)
+          .own_registers(bus: @bus, ppu: @ppu, apu: @apu, speed_switch:, video_dma: @video_dma)
           .each { |address, register| @bus.connect([address], register) }
       end
 

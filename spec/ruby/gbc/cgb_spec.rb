@@ -27,11 +27,12 @@ RSpec.describe Ruby::Gbc::Cgb do
   # What each reads after $00 and after $FF are written, as in Mooneye's `bits/unused_hwio-C`
   # (https://github.com/Gekkio/mooneye-test-suite/blob/main/misc/bits/unused_hwio-C.s), but in CGB Mode.
   describe '.own_registers' do
-    let(:registers) { described_class.own_registers(bus:, ppu:, speed_switch:, video_dma:) }
+    let(:registers) { described_class.own_registers(bus:, ppu:, apu:, speed_switch:, video_dma:) }
 
     let(:bus) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 1000, select_work_ram_bank: nil, bank_changed: nil) }
     let(:speed_switch) { instance_double(described_class::SpeedSwitch, read: 0x7E, write: nil) }
     let(:video_dma) { instance_double(described_class::VideoDma, read: 0xFF, write: nil) }
+    let(:apu) { instance_double(Ruby::Gbc::Apu, level_of: 0) }
     let(:ppu) { instance_double(Ruby::Gbc::Ppu, video_memory:, renderer:, timing:) }
     let(:video_memory) { instance_double(Ruby::Gbc::Ppu::VideoMemory, select_bank: nil) }
     let(:renderer) do

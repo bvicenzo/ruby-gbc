@@ -137,6 +137,13 @@ module Ruby
         @next_step_dot = @sequencer.next_step_dot(@played_until)
       end
 
+      # What a channel, from 0 to 3, gives to its converter now
+      # (https://gbdev.io/pandocs/Audio_details.html#audio-digital-outputs-cgb-only).
+      def level_of(channel)
+        catch_up
+        @mixer.number_of(channel)
+      end
+
       # The frame ended, and its samples are ready.
       def finish_frame
         catch_up
