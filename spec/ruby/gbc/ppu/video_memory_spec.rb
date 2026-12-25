@@ -19,6 +19,39 @@ RSpec.describe Ruby::Gbc::Ppu::VideoMemory do
     end
   end
 
+  # Only on the Color (https://gbdev.io/pandocs/CGB_Registers.html#ff4f--vbk-cgb-mode-only-vram-bank).
+  describe '#select_bank' do
+    subject(:video_memory) { described_class.new(bytes:, clock:, timing:, renderer:) }
+
+    let(:bytes) { Array.new(0x4000, 0) }
+    let(:timing) { Ruby::Gbc::Ppu::FrameTiming.new(position: 0, renderer: FixedLineEnds.new) }
+    let(:renderer) { instance_double(Ruby::Gbc::Ppu::Renderer, catch_up: nil) }
+    let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 0) }
+
+    before do
+      video_memory.write(0x9FFF, 0x10)
+      video_memory.select_bank(1)
+      video_memory.write(0x9FFF, 0x11)
+    end
+
+    context 'when the bank is 0' do
+      it 'shows it to the CPU and to the OAM DMA', :aggregate_failures do
+        video_memory.select_bank(0)
+
+        expect(video_memory.read(0x9FFF)).to eq(0x10)
+        expect(video_memory.source_byte(0x9FFF)).to eq(0x10)
+      end
+    end
+
+    context 'when the bank is 1' do
+      it 'shows it to the CPU and to the OAM DMA, and keeps the bytes after those of the other', :aggregate_failures do
+        expect(video_memory.read(0x9FFF)).to eq(0x11)
+        expect(video_memory.source_byte(0x9FFF)).to eq(0x11)
+        expect(bytes.values_at(0x1FFF, 0x3FFF)).to eq([0x10, 0x11])
+      end
+    end
+  end
+
   describe '#read' do
     subject(:video_memory) { described_class.new(bytes:, clock:, timing:, renderer:) }
 
