@@ -41,6 +41,10 @@ module Ruby
       # The two banks of work RAM never change places (https://gbdev.io/pandocs/Memory_Map.html).
       WORK_RAM_BANKS = 2
       VIDEO_MEMORY_BANKS = 1
+
+      # A CPU at rest looks at the interrupts in the middle of each machine cycle, and not at its end
+      # (docs/architecture.md, Clock model).
+      DOTS_UNTIL_LOOK_AT_REST = 2
       # The bits of SC (https://gbdev.io/pandocs/Serial_Data_Transfer_(Link_Cable).html).
       SERIAL_CONTROL_BITS = Serial::TRANSFER_ENABLE | Serial::CLOCK_SELECT
       SERIAL_CONTROL_AFTER_BOOT = 0

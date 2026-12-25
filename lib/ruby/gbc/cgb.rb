@@ -16,6 +16,10 @@ module Ruby
         WORK_RAM_BANKS = 8
         VIDEO_MEMORY_BANKS = 2
 
+        # A CPU at rest looks at the interrupts at the end of each machine cycle. SameBoy does the same (`halt` in
+        # https://github.com/LIJI32/SameBoy/blob/master/Core/sm83_cpu.c), and Gambatte's `halt` judges it.
+        DOTS_UNTIL_LOOK_AT_REST = 0
+
         # The addresses after OAM give the high 4 bits of the low byte of the address, twice
         # (https://gbdev.io/pandocs/Memory_Map.html#fea0feff-range).
         AREA_AFTER_OBJECT_MEMORY = Array

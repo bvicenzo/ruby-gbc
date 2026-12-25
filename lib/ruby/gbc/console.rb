@@ -5,10 +5,6 @@ module Ruby
     # The whole machine: builds its parts for a cartridge, connects them, and runs them together. The CPU makes the time
     # pass, and the devices catch up with it (docs/architecture.md, Clock model).
     class Console
-      # A CPU at rest looks at the interrupts in the middle of each machine cycle, and not at its end
-      # (docs/architecture.md, Clock model).
-      DOTS_UNTIL_LOOK_AT_REST = 2
-
       attr_reader :bus, :cpu, :interrupts
 
       # `model` is which console it is: `Dmg`, `Cgb` or `Cgb::NonCgbMode`. `link` is what is at the other end of the
@@ -96,6 +92,7 @@ module Ruby
       end
 
       def connect_what_depends_on(model)
+        @dots_until_look_at_rest = model::DOTS_UNTIL_LOOK_AT_REST
         @bus.connect(OamDma::ADDRESSES, OamDma.new(bus: @bus, object_memory: @ppu.object_memory, model:))
         model
           .own_registers(bus: @bus, ppu: @ppu)
@@ -108,7 +105,7 @@ module Ruby
       # fetches nothing, and looks sooner. (docs/architecture.md, Clock model)
       def look_at_rest
         @system_counter.hold if @cpu.stopped?
-        dot = @bus.elapsed_dots + DOTS_UNTIL_LOOK_AT_REST
+        dot = @bus.elapsed_dots + @dots_until_look_at_rest
         @interrupts.catch_up_devices(dot) if dot >= @interrupts.next_deadline
       end
 
@@ -116,7 +113,7 @@ module Ruby
       def step_or_rest
         return step if @cpu.running? || @cpu.wakes_up?
 
-        @bus.idle_until(@interrupts.next_deadline - DOTS_UNTIL_LOOK_AT_REST)
+        @bus.idle_until(@interrupts.next_deadline - @dots_until_look_at_rest)
         look_at_rest
       end
     end

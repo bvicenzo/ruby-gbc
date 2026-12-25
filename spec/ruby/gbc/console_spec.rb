@@ -179,11 +179,12 @@ RSpec.describe Ruby::Gbc::Console do
   end
 
   describe '#step' do
-    subject(:console) { described_class.new(cartridge:) }
+    subject(:console) { described_class.new(cartridge:, model:) }
 
     let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(image) }
 
     context 'when no device has anything to do' do
+      let(:model) { Ruby::Gbc::Dmg }
       let(:image) { RomImage.build }
 
       it 'runs one instruction', :aggregate_failures do
@@ -201,6 +202,7 @@ RSpec.describe Ruby::Gbc::Console do
 
     # LD A, 5; LDH ($07), A; STOP; LDH A, ($04). After the jump over the header.
     context 'when the console is stopped, and a button is pressed' do
+      let(:model) { Ruby::Gbc::Dmg }
       let(:image) { RomImage.with_program([[0x3E, 0x05], [0xE0, 0x07], [0x10, 0x00], [0xF0, 0x04]], length: 4) }
 
       before { 1000.times { console.step } }
@@ -223,6 +225,7 @@ RSpec.describe Ruby::Gbc::Console do
     # judge it: https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test
     context 'when the timer requests its interrupt while the next instruction is fetched' do
       # EI; then only NOP, from $0151 on.
+      let(:model) { Ruby::Gbc::Dmg }
       let(:image) { RomImage.with_program([[0xFB]], length: 1) }
 
       # The timer overflows 16 dots after the write to DIV, and 8 after the last of these writes. The interrupt comes 4
@@ -247,6 +250,7 @@ RSpec.describe Ruby::Gbc::Console do
     # https://github.com/aappleby/GBMicrotest
     context 'when the timer requests its interrupt while the CPU is halted' do
       # EI; HALT
+      let(:model) { Ruby::Gbc::Dmg }
       let(:image) { RomImage.with_program([[0xFB], [0x76]], length: 2) }
 
       before do
@@ -266,7 +270,42 @@ RSpec.describe Ruby::Gbc::Console do
       end
     end
 
+    # When a CPU in HALT looks at the interrupts (docs/architecture.md, Clock model). GBMicrotest's `int_*_halt` judge it
+    # on the DMG, and Gambatte's `halt` on the Color.
+    context 'when a device has something to do while the CPU of the DMG is halted' do
+      let(:model) { Ruby::Gbc::Dmg }
+      let(:image) { RomImage.with_program([[0x76]], length: 1) }
+
+      before do
+        console.step
+        allow(console.interrupts).to receive_messages(next_deadline: 0, catch_up_devices: nil)
+      end
+
+      it 'asks it in the middle of the machine cycle' do
+        console.step
+
+        expect(console.interrupts).to have_received(:catch_up_devices).with(console.bus.elapsed_dots + 2)
+      end
+    end
+
+    context 'when a device has something to do while the CPU of the Color is halted' do
+      let(:model) { Ruby::Gbc::Cgb }
+      let(:image) { RomImage.with_program([[0x76]], length: 1) }
+
+      before do
+        console.step
+        allow(console.interrupts).to receive_messages(next_deadline: 0, catch_up_devices: nil)
+      end
+
+      it 'asks it at the end of the machine cycle' do
+        console.step
+
+        expect(console.interrupts).to have_received(:catch_up_devices).with(console.bus.elapsed_dots)
+      end
+    end
+
     context 'when a serial transfer ends during the instruction' do
+      let(:model) { Ruby::Gbc::Dmg }
       let(:image) { RomImage.build }
 
       before do
