@@ -15,8 +15,7 @@ The same work as plan 24, now for the Color, which gives the emulator up to twic
 ## Context
 
 - In double speed a frame has up to 35 112 machine cycles, against 17 556 (70 224 dots at 2 and at 4 dots each).
-- Pokémon Crystal goes to the normal speed when it starts, and did not leave it in 9000 frames, from the opening to a
-  walk in New Bark Town.
+- Pokémon Crystal never changes the speed in its first 8940 frames, from the opening to a walk in New Bark Town.
 
 ## Scope
 
@@ -41,15 +40,15 @@ Profile first: more instructions per frame may move the time from the PPU to the
 
 ## Decisions
 
-The user said to go on up to M8 with no approval of each plan, so these are the recommended
-answers.
+The user said to go on up to M8 with no approval of each plan, so these are the recommended answers.
 
-1. **The workload at double speed is Blargg's `cpu_instrs`**, which doubles the speed of the Color, and which anybody can
-   fetch. None of the user's games uses double speed. It is harder on the CPU than a game, which rests until the next
+1. **The workload at double speed is Blargg's `cpu_instrs`**, which doubles the speed of the Color, and which anybody
+   can fetch. None of the user's games uses double speed. It is harder on the CPU than a game, which rests until the next
    picture, and easier on the drawing. To see both together, Pokémon Crystal was also forced to double speed by hand.
+   It goes back to normal speed between its parts, so only frames of one part are measured.
 2. **An idea is judged by the instructions of the processor too**, and not only by the time. The laptop gets so hot that
-   the same code varies by 20%. The number of instructions is the same in each run, whatever the temperature. The time
-   still decides: an idea stays if it gives 3% in some game, and makes none slower.
+   the same code varies by 20%. The number of instructions is the same in each run, whatever the temperature. It says
+   which ideas are worth timing, and the time decides: an idea stays if it gives 3% in some game, and makes none slower.
 
 ## References
 

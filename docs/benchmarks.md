@@ -29,13 +29,16 @@ compare. A whole game is slower, and has tables of its own.
 
 ## Summary
 
-Plan 32, on 2026-12-25, with the Color too, on a hot laptop:
+Plan 32, on 2026-12-25, with the Color too:
 
-- **With YJIT all the games run at 6.5 to 24 times the speed of the console**, 2.2 to 8.3 times with ZJIT, and 1.1 to
-  3.5 times with no JIT. The slowest are still both King of Fighters, with Pokémon Crystal right after.
-- **At double speed the emulator has the same room.** A program that never rests runs at 7.8 times the speed of the
-  console.
-- **One change was kept**: -11.7% instructions in Pokémon Crystal ([what was tried](#the-color-plan-32)).
+- **With YJIT the games run at 7 to 27 times the speed of the console**, 3.4 to 11.6 times with ZJIT, and 1.35 to 4.2
+  times with no JIT. Pokémon Crystal is at 7.9 times with YJIT, a little faster than both King of Fighters.
+- **Double speed fits too.** A program that never rests, and draws little, runs at 8.7 times the speed of the console.
+  The walk of Pokémon Crystal, forced to double speed by hand, was as fast as at normal speed: the game has no more to
+  do, and only rests more.
+- **One change was kept**, and made Pokémon Crystal 13% faster ([what was tried](#the-color-plan-32)).
+- **The games of the original lost 1% to 2% since plan 24**
+  ([the numbers](#frames-the-games-of-the-original-against-plan-24)).
 
 Plan 24, on 2026-12-25, whole games with their sound and no window:
 
@@ -415,21 +418,46 @@ its output before and after each step, and both are `true` or `false`. For YJIT 
 written in C, and a note of the noise may have thousands of steps in a frame. `==` between a number and `nil`, which the
 STAT interrupt used for "no dot", is such a call too.
 
-**How the ideas were judged.** The laptop was between 76 and 98 °C, and the same code varied by 20% from one round to
-the next. So the instructions of the processor for each frame were counted too, with `perf_event_open`. Their number
-hardly changes from run to run. It is not the time: one instruction may take longer than another. In thousands a frame:
+**How the ideas were judged.** The laptop is hot, often above 95 °C, and then the same code varies by 20% from one round
+to the next. So the instructions that the processor executes in each frame were counted too. Linux counts them for a
+program that asks (its call `perf_event_open`); here, only those of the emulator itself, between the start and the end
+of a frame. Their number hardly changes from run to run. It is not the time, because one instruction may take longer
+than another, so the change that was kept was then timed,
+[in turns](#frames-the-color-pass-against-the-code-before). In thousands a frame:
 
-| Idea | crystal | cpu-instructions | red | kof-95 | kof-96 | fairylake | Verdict |
+| Idea | pokemon-crystal | cpu-instructions | pokemon-red | king-of-fighters-95 | king-of-fighters-96 | fairylake | Verdict |
 |---|---:|---:|---:|---:|---:|---:|---|
-| before | 28 257 | 26 454 | 12 037 | 27 516 | 28 390 | 8 165 | |
-| no call to compare, in the noise and in the STAT interrupt | 24 944 | 26 452 | 12 027 | 27 556 | 28 306 | 8 122 | **kept**: -11.7% in Crystal |
-| and the devices skipped when none has anything to do yet | 24 324 | 26 442 | 12 024 | 27 543 | 28 300 | 8 087 | discarded: -2.5% in one game, nothing in the others |
-| or work RAM by distances (`window_distances` of plan 09) | 24 928 | 26 207 | 12 017 | 27 259 | 28 281 | 8 119 | discarded: 1% at most |
+| before | 28 257 | 28 207 | 12 037 | 27 515 | 28 390 | 8 165 | |
+| no call to compare, in the noise and in the STAT interrupt | 24 965 | 28 207 | 12 027 | 27 291 | 28 306 | 8 122 | **kept**: -11.7% in Pokémon Crystal |
+| that, and a `while` in the place of `each` over the devices | 24 911 | 28 199 | 12 026 | 27 294 | 28 306 | 8 117 | discarded: 0.2% |
+| that, and the devices skipped when none has anything to do yet | 24 345 | 28 199 | 12 024 | 27 547 | 28 300 | 8 087 | discarded: -2.5% in one game, nothing in the others |
+| that, and work RAM by distances (`window_distances` of plan 09) | 24 947 | 27 935 | 12 017 | 27 257 | 28 282 | 8 119 | discarded: 1% at most |
 
-A `while` in the place of `each` over the devices was tried first, on a shorter run, and gave 0.2%: discarded. That
-makes three discarded in a row, where the loop stops.
+The kept change first asked `@high ? !was_high : was_high`. The review found that `==` between booleans is no call, only
+`!=` is, so the code says `return if @high == was_high`, with the same gain.
 
-The time of what was kept, against the code before, is [below](#frames-the-color-pass-against-the-code-before).
+The loop stopped there: three ideas discarded, and the target met.
+
+### The Color in a window
+
+Pokémon Crystal in a hidden window, muted, at the pace of the sound card, as in
+[plan 23](#the-pace-of-the-sound-card), with the laptop between 87 and 100 °C:
+
+| Program | Time | Frames a second | Gaps in the sound |
+|---|---:|---:|---:|
+| pokemon-crystal | 5 minutes | 59.67 | 4 |
+| pokemon-crystal, again | 5 minutes | 59.67 | 3 |
+| cpu-instructions, most of it at double speed | 21 seconds | 59.71 | 1 |
+
+One gap is always that of the frame 60, when the JIT starts. Each of the others costs about 90 thousandths of a second,
+and they explain all that is missing to 59.73. They come from frames that take more than 25 thousandths of a second,
+where the usual is 2. With no window, two kinds were seen:
+
+- **YJIT compiles new code** in the frames 219, 237 and 700, always the same, for 10 to 24 thousandths of a second.
+- **The processor stalls.** In two frames of a five-minute run, in other places each time, the emulator executed as many
+  instructions as always, but they took 12 to 20 times as many cycles. There was no garbage collection and no
+  compilation in them, and the longest collection of the whole run took 3 thousandths. Nothing in the emulator explains
+  it, and the cause was not found.
 
 ### ZJIT with more profiles
 
@@ -460,11 +488,11 @@ changes the architecture, is the user's to decide.
 | `prefixed_by_fields`: `$CB` decoded by fields | 0% | 0% | 0% | discarded; under 4% of the instructions measured are of that table |
 | `register_pairs`: BC, DE and HL as 16 bits | +3% | -3% | -2% | recommended against: at the limit, and worse in the others |
 | `rare_states_in_one_flag`: one question in the place of three | +3% to +4% | +2% | +1% | recommended against: one more state to keep right, for a gain at the limit |
-| `window_distances`: tables that hold distances, not starts | +5% to +7% | +2% | 0% | discarded in plans 24 and 32: 1% at most in whole frames |
+| `window_distances`: tables that hold distances, not starts | +5% to +7% | +2% | 0% | discarded in plan 32: 1% of the instructions at most, in whole frames |
 | `flat_work_ram`: work RAM with no table of windows | +10% to +11% | +4% | +8% | discarded in plan 24: only the first model can have it, so the two would have a bus each |
 
-The last two are two ways of making the same read cheaper. Recommendation: decide in plan 24, with whole frames
-measured, because at 30 times real time the CPU is not what holds the emulator back.
+The last two are two ways of making the same read cheaper. They waited for whole frames to be measured, in plans 24 and
+32, because at 30 times real time the CPU is not what holds the emulator back.
 
 ## Results
 
@@ -752,45 +780,54 @@ second in `fairylake`, 702 → 701 in `pokemon-red`, 838 → 838 in `king-of-fig
 
 ### Frames, the Color pass against the code before
 
-ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 6.86 at the start; rounds: 5
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 1.82 at the start; rounds: 5
 
 | Workload | Configuration | Frames a second | 99% of the frames within | Change | By round | Pictures | Sound |
 |---|---|---:|---:|---:|---|---|---|
-| fairylake | yjit | 1284.8 → 1406.6 | 1.6 → 0.8 ms | +10.5% | +10.2%, +36.8%, +15.3%, +10.5%, -5.0% | the same | the same |
-| pokemon-red | yjit | 873.8 → 852.0 | 2.0 → 2.0 ms | -1.7% | -15.5%, +4.9%, -1.7%, +22.0%, -22.1% | the same | the same |
-| king-of-fighters-95 | yjit | 370.0 → 351.4 | 3.6 → 6.2 ms | -5.0% | -5.0%, +22.8%, -19.5%, +2.4%, -19.7% | the same | the same |
-| king-of-fighters-96 | yjit | 364.3 → 353.7 | 3.5 → 4.3 ms | -2.9% | -2.9%, +32.3%, -20.3%, -0.2%, -16.1% | the same | the same |
-| pokemon-crystal | yjit | 327.1 → 360.5 | 4.4 → 4.8 ms | +9.0% | -0.6%, +19.5%, -6.5%, +16.0%, +9.0% | the same | the same |
-| cpu-instructions | yjit | 444.1 → 480.7 | 3.6 → 3.1 ms | +5.3% | +5.3%, +3.3%, +11.0%, -11.7%, +14.9% | the same | the same |
+| fairylake | yjit | 1619.0 → 1636.5 | 0.7 → 0.7 ms | +1.1% | +0.7%, +1.1%, +1.8%, +3.3%, -3.3% | the same | the same |
+| pokemon-red | yjit | 1062.0 → 1063.2 | 1.6 → 1.6 ms | +0.2% | -4.8%, +0.2%, +2.0%, +3.6%, -3.0% | the same | the same |
+| king-of-fighters-95 | yjit | 439.6 → 443.6 | 3.0 → 2.8 ms | +0.4% | +0.4%, -0.0%, +4.5%, -1.0%, +3.3% | the same | the same |
+| king-of-fighters-96 | yjit | 430.6 → 441.3 | 3.0 → 2.8 ms | +1.2% | +3.6%, +1.2%, +4.0%, -0.5%, -0.3% | the same | the same |
+| pokemon-crystal | yjit | 416.1 → 471.3 | 3.0 → 2.7 ms | +13.4% | +11.1%, +18.2%, +14.1%, +2.4%, +13.4% | the same | the same |
+| cpu-instructions | yjit | 494.1 → 506.6 | 2.4 → 2.3 ms | +2.5% | -7.7%, +2.5%, +7.6%, +9.8%, -2.4% | the same | the same |
 
-By the median, Pokémon Crystal is 9% faster, but two of its five rounds say the opposite, because the machine was hot
-and in use. The count of [instructions](#the-color-plan-32) is what makes the gain sure. It also says that the games of
-the original, which go from -5% to +10% here, did not change.
+Pokémon Crystal is 13% faster, in all the rounds. The others did not change: their rounds go both ways.
+
+### Frames, the games of the original against plan 24
+
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 0.47 at the start; rounds: 5
+
+| Workload | Configuration | Frames a second | 99% of the frames within | Change | By round | Pictures | Sound |
+|---|---|---:|---:|---:|---|---|---|
+| fairylake | yjit | 1717.3 → 1681.2 | 0.6 → 0.6 ms | -1.9% | -2.2%, -1.7%, -5.9%, -1.9%, +1.1% | the same | the same |
+| pokemon-red | yjit | 1109.9 → 1090.0 | 1.5 → 1.5 ms | -0.8% | -0.8%, +0.8%, -3.6%, -12.2%, +0.6% | the same | **others** |
+| king-of-fighters-95 | yjit | 453.3 → 458.7 | 2.9 → 2.7 ms | -1.8% | -1.8%, -1.9%, +2.4%, -1.7%, -2.6% | the same | the same |
+| king-of-fighters-96 | yjit | 440.9 → 434.2 | 3.0 → 2.8 ms | -1.2% | -3.1%, +1.1%, +0.6%, -1.2%, -4.4% | the same | the same |
+
+Since the first performance pass came all that the Color needs. It cost the games of the original from 1% to 2%. The
+sound of Pokémon Red changed on purpose in [plan 31](../plans/31-cgb-sound.md#what-was-done).
 
 ### Whole frames, plan 32
 
-ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 2.85 at the start; rounds: 3
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 0.37 at the start; rounds: 3
 
 | Workload | Configuration | Frames a second | Real time | Spread | 99% of the frames within | Pictures | Sound |
 |---|---|---:|---:|---:|---:|---|---|
-| pokemon-crystal | interpreter | 63.8 | 107% | 3.0% | 30.9 ms | `b4be5661bd06` | `8c6c30d50a58` |
-| pokemon-crystal | yjit | 396.2 | 663% | 26.9% | 4.5 ms | `b4be5661bd06` | `8c6c30d50a58` |
-| pokemon-crystal | zjit | 158.2 | 265% | 21.8% | 13.9 ms | `b4be5661bd06` | `8c6c30d50a58` |
-| cpu-instructions | interpreter | 65.4 | 109% | 13.7% | 32.1 ms | `a01d947c4900` | `4d0e533be9a8` |
-| cpu-instructions | yjit | 465.5 | 779% | 7.7% | 3.0 ms | `a01d947c4900` | `4d0e533be9a8` |
-| cpu-instructions | zjit | 133.8 | 224% | 29.3% | 18.9 ms | `a01d947c4900` | `4d0e533be9a8` |
-| fairylake | interpreter | 210.8 | 353% | 10.7% | 5.6 ms | `2527e2dfd41b` | `998eb2507be0` |
-| fairylake | yjit | 1452.4 | 2432% | 3.4% | 0.7 ms | `2527e2dfd41b` | `998eb2507be0` |
-| fairylake | zjit | 498.5 | 835% | 25.2% | 4.5 ms | `2527e2dfd41b` | `998eb2507be0` |
-| pokemon-red | interpreter | 191.1 | 320% | 7.9% | 9.2 ms | `1c17e6bf655d` | `b0ba049725d6` |
-| pokemon-red | yjit | 963.9 | 1614% | 3.4% | 1.7 ms | `1c17e6bf655d` | `b0ba049725d6` |
-| pokemon-red | zjit | 473.7 | 793% | 12.5% | 3.9 ms | `1c17e6bf655d` | `b0ba049725d6` |
-| king-of-fighters-95 | interpreter | 71.0 | 119% | 14.4% | 25.6 ms | `cf5300cd1efe` | `62caab29a9b4` |
-| king-of-fighters-95 | yjit | 387.0 | 648% | 5.9% | 3.4 ms | `cf5300cd1efe` | `62caab29a9b4` |
-| king-of-fighters-95 | zjit | 162.6 | 272% | 15.9% | 15.7 ms | `cf5300cd1efe` | `62caab29a9b4` |
-| king-of-fighters-96 | interpreter | 73.6 | 123% | 12.0% | 25.8 ms | `3dee93e9b51e` | `2deab8306c8b` |
-| king-of-fighters-96 | yjit | 388.3 | 650% | 8.1% | 3.3 ms | `3dee93e9b51e` | `2deab8306c8b` |
-| king-of-fighters-96 | zjit | 144.7 | 242% | 33.8% | 15.6 ms | `3dee93e9b51e` | `2deab8306c8b` |
-
-The laptop was hot and in use, so all the numbers are lower than those of [plan 24](#whole-frames-plan-24), although the
-games of the original take the same number of instructions as right before this plan.
+| fairylake | interpreter | 250.8 | 420% | 11.0% | 4.2 ms | `2527e2dfd41b` | `998eb2507be0` |
+| fairylake | yjit | 1629.7 | 2729% | 5.1% | 0.7 ms | `2527e2dfd41b` | `998eb2507be0` |
+| fairylake | zjit | 694.4 | 1163% | 3.0% | 1.5 ms | `2527e2dfd41b` | `998eb2507be0` |
+| pokemon-red | interpreter | 218.9 | 366% | 6.2% | 7.8 ms | `1c17e6bf655d` | `b0ba049725d6` |
+| pokemon-red | yjit | 1082.5 | 1812% | 3.7% | 1.6 ms | `1c17e6bf655d` | `b0ba049725d6` |
+| pokemon-red | zjit | 564.8 | 946% | 1.5% | 3.2 ms | `1c17e6bf655d` | `b0ba049725d6` |
+| king-of-fighters-95 | interpreter | 87.0 | 146% | 3.5% | 13.8 ms | `cf5300cd1efe` | `62caab29a9b4` |
+| king-of-fighters-95 | yjit | 442.2 | 740% | 1.1% | 2.9 ms | `cf5300cd1efe` | `62caab29a9b4` |
+| king-of-fighters-95 | zjit | 205.4 | 344% | 0.6% | 6.5 ms | `cf5300cd1efe` | `62caab29a9b4` |
+| king-of-fighters-96 | interpreter | 89.4 | 150% | 3.6% | 13.1 ms | `3dee93e9b51e` | `2deab8306c8b` |
+| king-of-fighters-96 | yjit | 430.2 | 720% | 1.5% | 2.9 ms | `3dee93e9b51e` | `2deab8306c8b` |
+| king-of-fighters-96 | zjit | 201.2 | 337% | 0.5% | 6.3 ms | `3dee93e9b51e` | `2deab8306c8b` |
+| pokemon-crystal | interpreter | 80.9 | 135% | 1.3% | 15.5 ms | `b4be5661bd06` | `8c6c30d50a58` |
+| pokemon-crystal | yjit | 469.7 | 786% | 0.8% | 2.7 ms | `b4be5661bd06` | `8c6c30d50a58` |
+| pokemon-crystal | zjit | 204.8 | 343% | 0.9% | 6.2 ms | `b4be5661bd06` | `8c6c30d50a58` |
+| cpu-instructions | interpreter | 78.2 | 131% | 0.3% | 13.1 ms | `754cbf8d6666` | `61c029fc45da` |
+| cpu-instructions | yjit | 518.6 | 868% | 2.1% | 2.2 ms | `754cbf8d6666` | `61c029fc45da` |
+| cpu-instructions | zjit | 173.7 | 291% | 2.0% | 6.9 ms | `754cbf8d6666` | `61c029fc45da` |

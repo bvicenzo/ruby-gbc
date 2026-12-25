@@ -9,7 +9,7 @@ the speed of the processor and copy to video RAM fast. They have the sound of th
 
 It is a study project. It explores how the Game Boy works, and how fast an accurate emulator in modern Ruby can get,
 while the code stays readable for people who do not know the hardware. On a laptop with an i7-1185G7, the games tried
-so far run at 6.5 to 24 times the speed of the console with YJIT, 2.2 to 8.3 times with ZJIT, and 1.1 to 3.5 times with
+so far run at 7 to 27 times the speed of the console with YJIT, 3.4 to 11.6 times with ZJIT, and 1.35 to 4.2 times with
 no JIT ([benchmarks](docs/benchmarks.md)). It follows [ruby-nes](https://github.com/bvicenzo/ruby-nes), a NES emulator
 built the same way.
 
@@ -106,7 +106,7 @@ To measure the CPU, with the picture that it makes the PPU draw (about a minute)
 bundle exec rake bench:cpu
 ```
 
-To measure whole games, those of `roms/` that the [benchmark](docs/benchmarks.md) knows and a free ROM (about 5 minutes;
+To measure whole games, those of `roms/` that the [benchmark](docs/benchmarks.md) knows and a free ROM (about 6 minutes;
 `WORKLOADS=fairylake` and `CONFIGURATIONS=yjit` choose), and to see where their time goes:
 
 ```sh

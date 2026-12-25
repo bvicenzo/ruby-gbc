@@ -101,7 +101,7 @@ optimisation helped one JIT more than the other, so the question stays open for 
 | YJIT may need more interpreted frames for a whole game than the 10 of the CPU alone: one fight needed about 30 | A fight went from 304 to 379 frames a second | [benchmarks](benchmarks.md#whole-frames) |
 | Drawing a tile at a time beats dot by dot here too | -33% of the time of drawing, under YJIT | [benchmarks](benchmarks.md#the-background) |
 | A pull toward the next event, kept as one number, beats asking each device | +14% under YJIT | [benchmarks](benchmarks.md#the-devices-called-by-deadline) |
-| `!=` between booleans, and `==` between a number and `nil`, are calls for YJIT; `@high ? !was_high : was_high` is not | -11.7% instructions of the processor for a frame of Pokémon Crystal | [benchmarks](benchmarks.md#the-color-plan-32) |
+| `!=` between booleans, and `==` between a number and `nil`, are calls for YJIT; `==` between booleans is not | +13% frames in Pokémon Crystal, by two comparisons | [benchmarks](benchmarks.md#the-color-plan-32) |
 | On a hot laptop, count the instructions of the processor to judge an idea, and the time to confirm it | The time varied by 20% between equal runs, and the count by less than 0.1% | [benchmarks](benchmarks.md#the-color-plan-32) |
 
 ## Tried and discarded
