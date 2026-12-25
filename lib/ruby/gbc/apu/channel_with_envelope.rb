@@ -1,0 +1,51 @@
+# frozen_string_literal: true
+
+module Ruby
+  module Gbc
+    class Apu
+      # A channel that is either high, at the volume of an envelope, or low, at 0: the pulses and the noise. Each kind
+      # says when it is high, in `@high`, and when the first step of a note comes, in `start_note`.
+      class ChannelWithEnvelope < Channel
+        ENVELOPE = 2
+
+        LONGEST_NOTE = 64
+
+        def initialize(number, mixer:, sequencer:)
+          super(number, mixer:, sequencer:, longest_note: LONGEST_NOTE)
+        end
+
+        def tick_envelope(dot)
+          @envelope.tick
+          play(dot) if @on
+        end
+
+        private
+
+        def reset
+          super
+          @envelope = Envelope.new
+          @high = false
+        end
+
+        def write_envelope(value, dot)
+          @on ? @envelope.rewrite(value) : @envelope.write(value)
+
+          @envelope.converter_on? ? play(dot) : disconnect(dot)
+        end
+
+        def trigger(dot)
+          @envelope.trigger(before_tick: @sequencer.before_envelope_tick?(dot))
+          return unless @envelope.converter_on?
+
+          start_note(dot)
+          @on = true
+          play(dot)
+        end
+
+        def play(dot)
+          @mixer.play(@number, @on && @high ? @envelope.volume : 0, dot)
+        end
+      end
+    end
+  end
+end

@@ -87,6 +87,7 @@ module Ruby
         @bus.connect(Serial::ADDRESSES, @serial)
         @bus.connect(Joypad::ADDRESSES, @joypad)
         @bus.connect(Apu::ADDRESSES, @apu)
+        @bus.connect(Apu::WAVE_RAM_ADDRESSES, @apu)
         @system_counter.attach(@timer)
         @system_counter.attach(@serial)
         @system_counter.attach(@apu)

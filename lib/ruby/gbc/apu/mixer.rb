@@ -19,8 +19,9 @@ module Ruby
         VOLUME_MASK = 0b0111
         LOUDEST_VOLUME = 8
         # A level of 1 in a sample. The 4 channels at the highest level and volume have to fit in the 16 bits of a
-        # sample, whose highest number is 32 767.
-        LOUDNESS = 32_767 / (CHANNELS * HIGHEST_LEVEL * LOUDEST_VOLUME)
+        # sample, whose highest number is 32 767. The filter that comes later may double it, when the sound goes from one
+        # end to the other.
+        LOUDNESS = 32_767 / (2 * CHANNELS * HIGHEST_LEVEL * LOUDEST_VOLUME)
 
         def initialize(samples)
           @samples = samples
@@ -36,6 +37,14 @@ module Ruby
 
         # The converter of a channel lost its power.
         def disconnect(channel, dot) = change_level(channel, DISCONNECTED, dot)
+
+        # Whether any converter has power. The level of one that has is never 0, because it is an odd number.
+        def connected? = @levels.any? { |level| level != DISCONNECTED }
+
+        # What is heard now, on the left and on the right.
+        def levels
+          [@left_gains, @right_gains].map { |gains| gains.zip(@levels).sum { |gain, level| gain * level } }
+        end
 
         # A write to the register of the panning, $FF25.
         def pan(value, dot)

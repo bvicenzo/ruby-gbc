@@ -50,7 +50,7 @@ RSpec.describe Ruby::Gbc::Apu::Mixer do
       it('adds them') { expect(buffer.finish(1024)).to eq([(15 + 5) * described_class::LOUDNESS, 0]) }
     end
 
-    # Everything at its highest has to fit in 16 bits.
+    # The filter that comes after may double it, and that has to fit in 16 bits.
     context 'when all the channels are at the highest level and volume' do
       before do
         mixer.pan(0xFF, 0)
@@ -61,7 +61,44 @@ RSpec.describe Ruby::Gbc::Apu::Mixer do
         mixer.play(3, 0, 0)
       end
 
-      it('fits, with little to spare') { expect(buffer.finish(1024)).to eq([32_640, 32_640]) }
+      it('fits, with little to spare') { expect(buffer.finish(1024)).to eq([16_320, 16_320]) }
+    end
+  end
+
+  describe '#connected?' do
+    subject(:mixer) { described_class.new(Ruby::Gbc::Apu::SampleBuffer.new) }
+
+    context 'when no channel has played' do
+      it { expect(mixer).not_to be_connected }
+    end
+
+    context 'when a channel has played' do
+      before do
+        mixer.play(1, 0, 0)
+        mixer.play(2, 15, 0)
+        mixer.disconnect(1, 0)
+      end
+
+      it { expect(mixer).to be_connected }
+
+      it 'is not, after every channel lost its power' do
+        expect { mixer.disconnect(2, 0) }.to change(mixer, :connected?).to(false)
+      end
+    end
+  end
+
+  describe '#levels' do
+    subject(:mixer) { described_class.new(Ruby::Gbc::Apu::SampleBuffer.new) }
+
+    before do
+      mixer.pan(0b0011_0001, 0)
+      mixer.amplify(0b0001_0000, 0)
+      mixer.play(0, 0, 0)
+      mixer.play(1, 10, 0)
+    end
+
+    it 'adds the channels up in each side' do
+      expect(mixer.levels).to eq([2 * (15 - 5) * described_class::LOUDNESS, 15 * described_class::LOUDNESS])
     end
   end
 

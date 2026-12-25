@@ -38,12 +38,17 @@ RSpec.describe Ruby::Gbc::Apu do
     end
 
     context 'when a channel plays' do
-      before do
+      it 'says which in $FF26', :aggregate_failures do
         apu.write(0xFF17, 0xF0)
         apu.write(0xFF19, 0x80)
+        expect(apu.read(0xFF26)).to eq(0b1111_0010)
+        apu.write(0xFF1A, 0x80)
+        apu.write(0xFF1E, 0x80)
+        expect(apu.read(0xFF26)).to eq(0b1111_0110)
+        apu.write(0xFF21, 0xF0)
+        apu.write(0xFF23, 0x80)
+        expect(apu.read(0xFF26)).to eq(0b1111_1110)
       end
-
-      it('says so in $FF26') { expect(apu.read(0xFF26)).to eq(0b1111_0010) }
     end
   end
 
@@ -56,7 +61,11 @@ RSpec.describe Ruby::Gbc::Apu do
     context 'when the power is off' do
       let(:registers) { {} }
 
-      it('ignores it') { expect { apu.write(0xFF12, 0xF0) }.not_to change { apu.read(0xFF12) }.from(0x00) }
+      it 'ignores it', :aggregate_failures do
+        expect { apu.write(0xFF12, 0xF0) }.not_to change { apu.read(0xFF12) }.from(0x00)
+        expect { apu.write(0xFF24, 0x77) }.not_to change { apu.read(0xFF24) }.from(0x00)
+        expect { apu.write(0xFF25, 0xF3) }.not_to change { apu.read(0xFF25) }.from(0x00)
+      end
 
       # The DMG only: the note about the power in https://gbdev.io/pandocs/Audio_Registers.html
       it 'takes the length of a channel all the same, but not what shares the register', :aggregate_failures do
@@ -88,14 +97,14 @@ RSpec.describe Ruby::Gbc::Apu do
       it('changes nothing') { expect { apu.write(0xFF26, 0x80) }.not_to change { apu.read(0xFF24) }.from(0x77) }
     end
 
-    # The third and the fourth channels come in plan 22.
-    context 'when it goes to a channel that is not there yet' do
+    context 'when it goes to the wave of the third channel' do
       let(:registers) { {} }
 
-      it 'keeps only what can be read', :aggregate_failures do
-        expect { apu.write(0xFF20, 0x3F) }.not_to change { apu.read(0xFF21) }.from(0x00)
-        apu.write(0xFF26, 0x80)
-        expect { apu.write(0xFF21, 0xF3) }.to change { apu.read(0xFF21) }.to(0xF3)
+      it 'takes it even with the power off, and reads it all', :aggregate_failures do
+        apu.write(0xFF30, 0x12)
+        apu.write(0xFF3F, 0x34)
+
+        expect([0xFF30, 0xFF31, 0xFF3F].map { |address| apu.read(address) }).to eq([0x12, 0x00, 0x34])
       end
     end
 
@@ -118,6 +127,27 @@ RSpec.describe Ruby::Gbc::Apu do
       let(:registers) { {} }
 
       it { expect(apu.samples).to be_empty }
+    end
+
+    # https://gbdev.io/pandocs/Audio_details.html#obscure-behavior: the output is 0 at once, and the filter waits.
+    context 'when every converter loses its power in the middle of a frame' do
+      let(:registers) { { 0xFF26 => 0x80, 0xFF25 => 0xFF, 0xFF24 => 0x77, 0xFF17 => 0x08 } }
+
+      it 'is silent, and goes on from where it was when one has power again', :aggregate_failures do
+        apu.catch_up
+        allow(clock).to receive(:elapsed_dots).and_return(20_000)
+        apu.write(0xFF17, 0x00)
+        allow(clock).to receive(:elapsed_dots).and_return(60_000)
+        apu.finish_frame
+        level_before = apu.samples[2 * 227]
+        expect(level_before).to be > 100
+        expect(apu.samples.last(2 * 450).uniq).to eq([0])
+
+        apu.write(0xFF17, 0x08)
+        allow(clock).to receive(:elapsed_dots).and_return(70_000)
+        apu.finish_frame
+        expect(apu.samples[2]).to be_within(5).percent_of(level_before)
+      end
     end
 
     context 'when a frame ended' do
@@ -168,17 +198,19 @@ RSpec.describe Ruby::Gbc::Apu do
     let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 0) }
     let(:system_counter) { Ruby::Gbc::SystemCounter.new(clock:) }
 
-    # Such as when a test takes the console step by step, and listens to nothing. A period of 0 lasts 65 536 dots.
+    # Such as when a test takes the console step by step, and listens to nothing. The filter takes the
+    # levels of this note, which are half of the time at each side, less than 15% away.
     context 'when nobody took the samples of a long time' do
-      let(:registers) { { 0xFF26 => 0x80, 0xFF25 => 0xFF, 0xFF16 => 0x80, 0xFF17 => 0xF0, 0xFF19 => 0x80 } }
-      let(:levels) { [-15, 15].map { |level| level * described_class::Mixer::LOUDNESS } }
+      let(:registers) { { 0xFF26 => 0x80, 0xFF25 => 0xFF, 0xFF16 => 0x80, 0xFF17 => 0xF0, 0xFF19 => 0x87 } }
+      let(:highest) { 15 * described_class::Mixer::LOUDNESS }
 
       it 'still has the right levels in those that come next' do
         apu.catch_up
         allow(clock).to receive(:elapsed_dots).and_return(250_000)
         apu.finish_frame
 
-        expect(apu.samples.minmax).to eq(levels)
+        expect(apu.samples.minmax)
+          .to match([be_within(15).percent_of(-highest), be_within(15).percent_of(highest)])
       end
 
       # A console in STOP holds the counter, and with it the sequencer.
@@ -188,7 +220,8 @@ RSpec.describe Ruby::Gbc::Apu do
         allow(clock).to receive(:elapsed_dots).and_return(1_000_000)
         apu.finish_frame
 
-        expect(apu.samples.minmax).to eq(levels)
+        expect(apu.samples.minmax)
+          .to match([be_within(15).percent_of(-highest), be_within(15).percent_of(highest)])
       end
     end
 
@@ -204,11 +237,12 @@ RSpec.describe Ruby::Gbc::Apu do
       end
 
       it 'is silent after 8 steps of the sequencer', :aggregate_failures do
-        allow(clock).to receive(:elapsed_dots).and_return((8 * 8192) + 1000)
+        allow(clock).to receive(:elapsed_dots).and_return(8 * 8192)
         apu.finish_frame
-
-        expect(apu.samples.last(4).uniq).to eq([15 * described_class::Mixer::LOUDNESS])
-        expect(apu.samples.first(200).uniq.size).to be > 1
+        expect(apu.samples.last(200).uniq.size).to be > 1
+        allow(clock).to receive(:elapsed_dots).and_return((8 * 8192) + 150_000)
+        apu.finish_frame
+        expect(apu.samples.last(200).uniq).to eq([0])
       end
     end
 

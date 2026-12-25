@@ -5,21 +5,29 @@ require_relative 'apu/envelope'
 require_relative 'apu/sweep'
 require_relative 'apu/sequencer'
 require_relative 'apu/sample_buffer'
+require_relative 'apu/high_pass_filter'
 require_relative 'apu/mixer'
+require_relative 'apu/output'
+require_relative 'apu/channel'
+require_relative 'apu/channel_with_envelope'
+require_relative 'apu/pitch'
 require_relative 'apu/pulse'
 require_relative 'apu/swept_pulse'
+require_relative 'apu/wave'
+require_relative 'apu/noise'
 
 module Ruby
   module Gbc
-    # The sound (https://gbdev.io/pandocs/Audio.html). It has four channels, of which plan 22 brings the last two. It
-    # interrupts nobody, so nothing makes it keep up with the CPU: it runs when a program touches its registers or DIV,
-    # and at the end of a frame.
+    # The sound (https://gbdev.io/pandocs/Audio.html). It has four channels: two pulses, a wave and a noise. It interrupts
+    # nobody, so nothing makes it keep up with the CPU: it runs when a program touches its registers or DIV, and at the
+    # end of a frame.
     class Apu
       FIRST_REGISTER = 0xFF10
       VOLUME = 0xFF24
       PANNING = 0xFF25
       MASTER = 0xFF26
       ADDRESSES = (FIRST_REGISTER..MASTER)
+      WAVE_RAM_ADDRESSES = (0xFF30..0xFF3F)
 
       # Those of the first channel after its sweep.
       FIRST_LENGTH = 0xFF11
@@ -57,10 +65,9 @@ module Ruby
       def initialize(clock:, system_counter:, registers:)
         @clock = clock
         @sequencer = Sequencer.new(system_counter:)
-        @buffer = SampleBuffer.new
-        @mixer = Mixer.new(@buffer)
-        @swept_pulse = SweptPulse.new(0, mixer: @mixer, sequencer: @sequencer)
-        @channels = [@swept_pulse, Pulse.new(1, mixer: @mixer, sequencer: @sequencer)].freeze
+        @output = Output.new
+        @mixer = @output.mixer
+        connect_channels
         @registers = Array.new(ADDRESSES.size, 0)
         @on = false
         @samples = []
@@ -73,22 +80,26 @@ module Ruby
       # to come, and to a step of the wave of the first channel, with the dots that are left of it.
       def go_on_from(sequencer_step:, wave_step:, dots_to_wave_step:)
         TICKS_OF_LONGEST_ENVELOPE.times { tick_envelopes }
+        @output.rest
         @sequencer.skip_to(sequencer_step)
         @swept_pulse.go_on_from(wave_step:, next_step_dot: @played_until + dots_to_wave_step)
       end
 
       def read(address)
         catch_up
+        return @wave.read_ram(address - WAVE_RAM_ADDRESSES.begin, @played_until) if address > MASTER
+
         position = address - FIRST_REGISTER
         value = address == MASTER ? status : @registers[position]
 
         value | UNREADABLE_BITS[position] # glossary: bits-on
       end
 
-      # With the power off, only the power itself can be written, and the lengths
+      # With the power off, only the power itself can be written, the lengths and the wave
       # (https://gbdev.io/pandocs/Audio_Registers.html, the note about the power).
       def write(address, value)
         catch_up
+        return @wave.write_ram(address - WAVE_RAM_ADDRESSES.begin, value, @played_until) if address > MASTER
         return switch_power(on: value.anybits?(POWER)) if address == MASTER
         return write_length(address, value) unless @on
 
@@ -121,10 +132,22 @@ module Ruby
       # The frame ended, and its samples are ready.
       def finish_frame
         catch_up
-        @samples = @buffer.finish(@played_until)
+        @samples = @output.finish(@played_until)
       end
 
       private
+
+      # In the order of their registers, of their places in the mixer and of their bits in the register of the power.
+      def connect_channels
+        parts = { mixer: @mixer, sequencer: @sequencer }
+        @swept_pulse = SweptPulse.new(0, **parts)
+        pulse = Pulse.new(1, **parts)
+        @wave = Wave.new(2, **parts)
+        noise = Noise.new(3, **parts)
+
+        @channels = [@swept_pulse, pulse, @wave, noise].freeze
+        @channels_with_envelope = [@swept_pulse, pulse, noise].freeze
+      end
 
       # Whether each channel plays, in the lowest bits.
       def status
@@ -136,7 +159,7 @@ module Ruby
       def run_channels(dot)
         while @played_until < dot
           stop = [dot, @played_until + LONGEST_RUN_IN_DOTS].min
-          @buffer.make_room(@played_until, stop)
+          @output.make_room(@played_until, stop)
           @channels.each { |channel| channel.run(stop) }
           @played_until = stop
         end
@@ -152,7 +175,7 @@ module Ruby
       end
 
       def tick_envelopes
-        @channels.each { |channel| channel.tick_envelope(@played_until) }
+        @channels_with_envelope.each { |channel| channel.tick_envelope(@played_until) }
       end
 
       def switch_power(on:)
@@ -167,18 +190,21 @@ module Ruby
         @mixer.pan(0, @played_until)
         @mixer.amplify(0, @played_until)
         @channels.each { |channel| channel.turn_off_power(@played_until) }
+        @output.follow_converters(@played_until)
       end
 
       def write_channel(address, value)
         number, register = (address - FIRST_REGISTER).divmod(REGISTERS_PER_CHANNEL)
 
-        @channels[number]&.write(register, value, @played_until)
+        @channels[number].write(register, value, @played_until)
+        @output.follow_converters(@played_until)
       end
 
       def write_length(address, value)
-        number, register = (address - FIRST_REGISTER).divmod(REGISTERS_PER_CHANNEL)
+        return unless CHANNEL_REGISTERS.cover?(address)
 
-        @channels[number]&.load_length(value) if register == Pulse::LENGTH
+        number, register = (address - FIRST_REGISTER).divmod(REGISTERS_PER_CHANNEL)
+        @channels[number].load_length(value) if register == Channel::LENGTH
       end
     end
   end
