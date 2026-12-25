@@ -69,7 +69,7 @@ module Ruby
           return skip_steps(dot) if @envelope.volume.zero?
 
           while @next_step_dot <= dot
-            @step = (@step + 1) & STEP_MASK # glossary: wrap
+            @step = (@step + 1) & STEP_MASK # glossary: low-bits
             @high = @wave[@step] == 1
             play(@next_step_dot)
             @next_step_dot += dots_per_step
@@ -161,7 +161,7 @@ module Ruby
         # Goes to where the wave would be, with nothing to hear on the way.
         def skip_steps(dot)
           steps = ((dot - @next_step_dot) / dots_per_step) + 1
-          @step = (@step + steps) & STEP_MASK # glossary: wrap
+          @step = (@step + steps) & STEP_MASK # glossary: low-bits
           @high = @wave[@step] == 1
           @next_step_dot += steps * dots_per_step
         end

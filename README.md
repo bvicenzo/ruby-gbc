@@ -34,9 +34,9 @@ options.
 
 What you save inside a game is kept in `~/.local/share/ruby-gbc/saves`, or in `ruby-gbc/saves` of the folder in
 `$XDG_DATA_HOME`, in a file with the name of the ROM and the ending `.sav`. It is written a second or two after the game
-saves, and when the window closes; if the game never stops using that memory, every 10 seconds. The file is the memory of
-the cartridge and nothing more, so those of other emulators work here, and ours there, but for games with a clock, whose
-files have the time too. Two ROMs whose names differ only in the folder or the ending share a save.
+saves, and when the window closes; if the game never stops using that memory, every 10 seconds. The file is the memory
+of the cartridge and nothing more, so those of other emulators work here, and ours there, but for games with a clock,
+whose files have the time too. Two ROMs whose names differ only in the folder or the ending share a save.
 
 The window uses [raylib](https://www.raylib.com), which comes with `bundle install`. On Linux it needs OpenGL; if the
 program says that the library cannot be opened, install the package that has `libOpenGL.so.0` (`libopengl0` on Debian

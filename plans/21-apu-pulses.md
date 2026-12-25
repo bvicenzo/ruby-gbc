@@ -1,6 +1,6 @@
 # 21 — APU: pulse channels
 
-**Status:** in progress (base BASE)
+**Status:** in progress (base 8c81854)
 **Depends on:** [13](13-sprites-and-oam-dma.md)
 **Loop:** plan loop, correctness loop
 
@@ -23,8 +23,8 @@ beeps of most melodies.
 
 ## Scope
 
-In: `Apu`, `Apu::Sequencer`, `Apu::Pulse`, `Apu::SweptPulse`, `Apu::LengthCounter`, `Apu::Envelope`, `Apu::Sweep`, panning and volume,
-samples in a buffer.
+In: `Apu`, `Apu::Sequencer`, `Apu::Pulse`, `Apu::SweptPulse`, `Apu::LengthCounter`, `Apu::Envelope`, `Apu::Sweep`,
+panning and volume, samples in a buffer.
 Out: wave and noise (plan 22), the sound card (plan 23), the CGB's differences (plan 31).
 
 ## Design notes
@@ -49,8 +49,9 @@ Out: wave and noise (plan 22), the sound card (plan 23), the CGB's differences (
 
 ## Decisions
 
-1. **A sample is the average of the sound during its time**, and not the level at one point. It costs little, because the
-   work is done when a level changes and not once for each sample, and very high notes do not turn into false low ones.
+1. **A sample is the average of the sound during its time**, and not the level at one point. It costs little, because
+   the work is done when a level changes and not once for each sample, and very high notes do not turn into false low
+   ones.
 2. **There are 48 000 samples a second**, which is what every sound card takes.
 3. **A channel at volume 0 does not play its steps**: its place in the wave is computed when it is needed.
 4. **The sound starts where the boot ROM leaves it**, and not from the beginning: Gambatte has ROMs that depend on it.
@@ -59,8 +60,8 @@ Out: wave and noise (plan 22), the sound card (plan 23), the CGB's differences (
 
 ## What was done
 
-- Of Blargg's singles 01 to 08, **04, 05, 06 and 07 pass**. **01, 02, 03 and 08 wait for plan 22**: 01 needs the wave RAM,
-  and the others go through the four channels, and stop at the third.
+- Of Blargg's singles 01 to 08, **04, 05, 06 and 07 pass**. **01, 02, 03 and 08 wait for plan 22**: 01 needs the wave
+  RAM, and the others go through the four channels, and stop at the third.
 - Gambatte's `sound` folder was not in the plan. Its 113 ROMs about these two channels hear or read what a DMG does, and
   112 pass. They decided what the documents do not say: a note reloads its envelope and its sweep a machine cycle after
   the write, a new duty waits for the next step of the wave, and where the boot ROM leaves the sound.

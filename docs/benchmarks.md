@@ -477,9 +477,9 @@ ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Int
 
 ### The first two channels of the sound, plan 21
 
-Before, the sound registers did nothing. The pictures of Pokémon Red changed: it reads those registers, which used to read
-`$FF`, so its code takes other paths. The first difference is in the frame 3038, when the first room appears: the screen
-goes on some lines earlier. What happens in the game is the same.
+Before, the sound registers did nothing. The pictures of Pokémon Red changed: it reads those registers, which used to
+read `$FF`, so its code takes other paths. The first difference is in the frame 3038, when the first room appears: the
+screen goes on some lines earlier. What happens in the game is the same.
 
 ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 1.06 at the start; rounds: 5
 

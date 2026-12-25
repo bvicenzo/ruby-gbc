@@ -120,10 +120,10 @@ and the comparison follows it there, not our console:
 
 ### How many pass
 
-`RUBYOPT=--yjit bundle exec rake test_roms:report` runs the ROMs about the timing, the interrupts and the picture for the
-DMG, and writes this table. The next one says why the others fail. "Not run" are those whose cartridge has a chip that
-the emulator does not know yet. Gambatte has more folders, which wait for their plans: `speedchange` and others. Of the
-ROMs of the sound that fail, 14 of Gambatte and the 8 of Blargg need the third or the fourth channel, of plan 22.
+`RUBYOPT=--yjit bundle exec rake test_roms:report` runs the ROMs about the timing, the interrupts and the picture for
+the DMG, and writes this table. The next one says why the others fail. "Not run" are those whose cartridge has a chip
+that the emulator does not know yet. Gambatte has more folders, which wait for their plans: `speedchange` and others. Of
+the ROMs of the sound that fail, 14 of Gambatte and the 8 of Blargg need the third or the fourth channel, of plan 22.
 
 <!-- report -->
 | ROMs | Pass | Fail | Not run | Those that fail |

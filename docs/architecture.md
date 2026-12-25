@@ -122,8 +122,8 @@ Source: [Memory Map](https://gbdev.io/pandocs/Memory_Map.html).
   `write(address, value)`.
 - `Bus#peek(address)` gives the byte that a read would, with no time passing. It is for whoever looks at the console
   from outside, such as `Debug::Tracer`, and no instruction uses it.
-- A mapper answers `read_rom`, `write_rom`, `read_ram` and `write_ram`, with the address the CPU used, and `battery_ram`:
-  what its battery keeps, or nil. `Mappers.build` chooses the class by the cartridge's type.
+- A mapper answers `read_rom`, `write_rom`, `read_ram` and `write_ram`, with the address the CPU used, and
+  `battery_ram`: what its battery keeps, or nil. `Mappers.build` chooses the class by the cartridge's type.
 - Where nothing answers in the cartridge, reads give `$FF` too: resistors pull its lines to 1
   ([gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 3.1 and 13.1).
 - Banked memory is one `Array` per memory, read through a table of window offsets (decision 22). `Mappers::BankWindows`
@@ -256,14 +256,14 @@ catch-up agrees with the Game Boy; the shortcut does not, so it stays behind.
 
 ## Audio
 
-Nothing happens in the sound at each dot. A channel goes from one step of its wave to the next, tells `Apu::Mixer` the new
-level, and leaves out the steps that nobody hears, those at volume 0 (decision 15). `Apu::Sequencer` knows when the next
-step of the slow changes comes: the length, the volume and the pitch of a note.
+Nothing happens in the sound at each dot. A channel goes from one step of its wave to the next, tells `Apu::Mixer` the
+new level, and leaves out the steps that nobody hears, those at volume 0 (decision 15). `Apu::Sequencer` knows when the
+next step of the slow changes comes: the length, the volume and the pitch of a note.
 
 Samples are stereo and 16-bit, the left and the right in turns, 48 000 a second. A frame has about 803.6 of them, so the
-count varies from frame to frame. Each one is the average of the level during its time (decision 36): `Apu::SampleBuffer`
-is told by how much the level changes at a dot, shares the change between the sample where it happens and the next by the
-part of the sample that is left, and adds everything up once, at the end of the frame.
+count varies from frame to frame. Each one is the average of the level during its time (decision 36):
+`Apu::SampleBuffer` is told by how much the level changes at a dot, shares the change between the sample where it
+happens and the next by the part of the sample that is left, and adds everything up once, at the end of the frame.
 
 ## Boot and revisions
 
