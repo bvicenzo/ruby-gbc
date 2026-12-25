@@ -90,8 +90,7 @@ module Ruby
 
         # When all the 8 pixels came out at once, the three reads of the next tile are done at once too.
         def next_tile(line, position)
-          @fetcher.fetch_row(line, position)
-          @pixels = @fetcher.row
+          @pixels = @fetcher.fetch_row(line, position)
         end
       end
     end

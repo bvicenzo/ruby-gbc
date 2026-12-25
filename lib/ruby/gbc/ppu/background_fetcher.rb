@@ -81,11 +81,12 @@ module Ruby
 
         def window? = @window
 
-        # The three reads at once.
+        # The three reads at once. Gives the row.
         def fetch_row(line, position)
           fetch_tile(line, position)
-          fetch_low(line)
-          fetch_high(line)
+          address = row_address(line)
+
+          @row = HIGH_BITS[@video_bytes[address + 1]] + LOW_BITS[@video_bytes[address]]
         end
 
         # `position` is the column of the screen whose pixel comes out next, and it is negative while the first ones are
