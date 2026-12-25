@@ -11,11 +11,10 @@ module Ruby
       # What the ways of playing a ROM have in common: one ROM, the console that runs it, and the JIT. Each of them has
       # a BANNER, the first lines of its help, and adds its options in `define_options(options)`.
       class Command
-        DMG = 'dmg'
-        CGB = 'cgb'
-        MODELS = [DMG, CGB].freeze
-
-        MODEL_HELP = ["#{DMG}, the original Game Boy, if nobody says; #{CGB} is still to come"].freeze
+        MODEL_HELP = [
+          "#{Models::DMG}, the original Game Boy, or #{Models::CGB}, the Color, still with no colours;",
+          'the one that the game was made for if nobody says'
+        ].freeze
         JIT_HELP = [
           "the compiler that makes Ruby faster: #{Frontends::Jit::NAMES.join(', ')};",
           "#{Frontends::Jit::PREFERRED} if nobody says"
@@ -25,7 +24,6 @@ module Ruby
         def initialize(arguments, output:, errors:)
           @output = output
           @errors = errors
-          @model = DMG
           @rom_path, *others = parser.parse(arguments)
           return if @answer
 
@@ -39,10 +37,7 @@ module Ruby
 
         # Raises a Gbc::Error, or Ruby's own SystemCallError when a file cannot be read or written.
         def call
-          return @output.puts(@answer) if @answer
-          raise ModelNotAvailable, "the Game Boy Color is not emulated yet, only the #{DMG}" if @model == CGB
-
-          play
+          @answer ? @output.puts(@answer) : play
         end
 
         private
@@ -57,13 +52,17 @@ module Ruby
         end
 
         def define_common_options(options)
-          options.on('--model MODEL', MODELS, *MODEL_HELP) { |model| @model = model }
+          options.on('--model MODEL', Models::NAMES, *MODEL_HELP) { |name| @model_name = name }
           options.on('--jit JIT', Frontends::Jit::NAMES, *JIT_HELP) { |name| @jit_name = name }
           options.on('-h', '--help', 'show this help') { @answer = options.help }
           options.on('-v', '--version', 'show the version') { @answer = VERSION_TEXT }
         end
 
-        def console = Console.new(cartridge: Cartridge::Loader.from_file(@rom_path))
+        def console
+          cartridge = Cartridge::Loader.from_file(@rom_path)
+
+          Console.new(cartridge:, model: Models.choose(cartridge.header, @model_name))
+        end
 
         # Plays until the frontend closes. The RAM of the cartridge goes to its file however the game ends.
         def drive(console, frontend:, jit:, battery_keeper:)

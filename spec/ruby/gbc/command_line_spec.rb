@@ -157,15 +157,6 @@ RSpec.describe Ruby::Gbc::CommandLine do
       end
     end
 
-    context 'when the model is the Game Boy Color' do
-      let(:arguments) { ['run', 'game.gb', '--model', 'cgb'] }
-
-      it 'says that there is none yet', :aggregate_failures do
-        expect(command_line.call).to eq(1)
-        expect(errors.string).to eq("ruby-gbc: the Game Boy Color is not emulated yet, only the dmg\n")
-      end
-    end
-
     context 'when the model does not exist' do
       let(:arguments) { ['run', 'game.gb', '--model', 'gba'] }
 
@@ -298,15 +289,6 @@ RSpec.describe Ruby::Gbc::CommandLine do
           expect(command_line.call).to eq(1)
           expect(errors.string).to eq("ruby-gbc: game.gb: No such file or directory\n")
           expect(Ruby::Gbc::Frontends::Window).not_to have_received(:new)
-        end
-      end
-
-      context 'but the model is the Game Boy Color' do
-        let(:arguments) { %w[game.gb --model cgb] }
-
-        it 'says that there is none yet' do
-          expect { command_line.call }
-            .to change(errors, :string).to("ruby-gbc: the Game Boy Color is not emulated yet, only the dmg\n")
         end
       end
 
@@ -556,6 +538,34 @@ RSpec.describe Ruby::Gbc::CommandLine do
       it 'ends with the code of that, and no message', :aggregate_failures do
         expect(command_line.call).to eq(130)
         expect(errors.string).to be_empty
+      end
+    end
+
+    # Plan 25: the header chooses, and `--model` insists.
+    context 'when the game knows the Color' do
+      before do
+        File.binwrite('game.gbc', RomImage.build(cgb_flag: 0x80))
+        allow(Ruby::Gbc::Console).to receive(:new).and_call_original
+      end
+
+      context 'and nobody chooses a model' do
+        let(:arguments) { %w[run game.gbc --frames 1] }
+
+        it 'plays it on the Color' do
+          command_line.call
+
+          expect(Ruby::Gbc::Console).to have_received(:new).with(cartridge: anything, model: Ruby::Gbc::Cgb)
+        end
+      end
+
+      context 'and the original is chosen' do
+        let(:arguments) { %w[run game.gbc --frames 1 --model dmg] }
+
+        it 'plays it on that' do
+          command_line.call
+
+          expect(Ruby::Gbc::Console).to have_received(:new).with(cartridge: anything, model: Ruby::Gbc::Dmg)
+        end
       end
     end
 

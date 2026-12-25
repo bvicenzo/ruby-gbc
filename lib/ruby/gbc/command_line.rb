@@ -10,9 +10,6 @@ module Ruby
       # The arguments make no sense. The message says why.
       class InvalidUsage < Gbc::Error; end
 
-      # The console that was asked for does not exist here yet.
-      class ModelNotAvailable < Gbc::Error; end
-
       USAGE = <<~TEXT
         Usage: ruby-gbc ROM [options]
                ruby-gbc run ROM [options]
