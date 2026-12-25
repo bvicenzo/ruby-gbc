@@ -38,16 +38,17 @@ Out: anything that changes the output. A "fast mode" with less accuracy exists o
 
 ## Tasks
 
-- [ ] Profile each reference game
-- [ ] The loop, one hypothesis at a time
-- [ ] Final numbers for the three configurations, in the README too
+- [x] Profile each reference game
+- [x] The loop, one hypothesis at a time
+- [x] Final numbers for the three configurations, in the README too
 
 ## Acceptance criteria
 
-- [ ] Pokémon Red, The King of Fighters '95 and The King of Fighters '96 hold 59.73 fps with sound in the window.
+- [x] Pokémon Red, The King of Fighters '95 and The King of Fighters '96 hold 59.73 fps with sound in the window.
   **Milestone M6.**
-- [ ] The slowest 1% of frames stays under 16.7 ms, or the gap is documented.
-- [ ] All the test ROMs still pass.
+- [x] The slowest 1% of frames stays under 16.7 ms, or the gap is documented. It is at most 3 ms with YJIT, and the one
+  or two frames in which the JIT compiles are [documented](../docs/benchmarks.md#the-pace-of-the-sound-card).
+- [x] All the test ROMs still pass.
 
 ## Decisions
 
@@ -60,6 +61,16 @@ The user said to follow the recommendations of the plans up to M7, so these are 
 3. **The ways of reading memory that waited here are not taken.** With the drawing at more than half of the time, the
    CPU and the bus are a quarter of it, so 10% of them is less than the 3% that an idea has to give. `flat_work_ram`
    would also need a bus for each model, right before the plan of the second one.
+
+## What was done
+
+- Six changes were kept, in a commit each, and five were discarded
+  ([the numbers](../docs/benchmarks.md#the-drawing-of-whole-games)). Together, the four games run 31% to 85% faster.
+- `LineDrawer::Leaps` has the drawing of many dots at once. `LineDrawer` went back to being only what the hardware does.
+- Drawing 80 000 random scenes both ways found one that differed, which has a spec of its own now. The comparison also
+  looks at when the line ends.
+- YJIT stays the default. ZJIT gains 13% to 30% with `--zjit-num-profiles=50`, and still has about half of the speed.
+- The games were played in a hidden window and muted, for five minutes each. Nobody listened to them.
 
 ## References
 

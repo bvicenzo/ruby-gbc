@@ -35,7 +35,7 @@ Plan 24, on 2026-12-25, whole games with their sound and no window:
   times with no JIT. The slowest are both King of Fighters.
 - **Drawing up to the next event at once made them 31% to 85% faster** than before the plan
   ([what was tried](#the-drawing-of-whole-games)).
-- **The picture is still the largest part**: 54% to 59% of the time in the three games of the user. The CPU, the bus and
+- **The picture is still the largest part**: 54% to 58% of the time in the three games of the user. The CPU, the bus and
   the cartridge are a quarter of it in The King of Fighters.
 - **YJIT stays the default**, at about twice the speed of ZJIT ([the numbers](#zjit-with-more-profiles)).
 
@@ -326,6 +326,11 @@ with a card that plays to nowhere, in chunks a second, where 59.7 is right:
 | 192 kHz | 22.5 | 42.2 | 60.0 |
 
 So the latency asked for is 4.
+
+After plan 24, the three games of the user played for five minutes each, at 59.71 to 59.73 frames a second. Both King of
+Fighters had the one gap of the frame 60. Pokémon Red had another, always in the frame 329: the game starts to use much
+new code there, and YJIT compiles it all in that frame, in 31 thousandths of a second. It took 26 before the plan, just
+short enough. From then on there was none.
 
 ### The drawing of whole games
 
