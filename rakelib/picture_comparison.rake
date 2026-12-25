@@ -9,7 +9,7 @@ namespace :test_roms do
   desc "Compare the screen of a test ROM with the picture that its suite expects: #{usage}"
   task :compare do
     RequestedRom.open(usage:, directory: TestRoms::DIRECTORY) do |path, _cartridge|
-      comparison = TestRoms::PictureComparison.of(path)
+      comparison = TestRoms::PictureComparison.of(path, model_name: RequestedRom.model_name)
       difference = comparison.difference
       puts comparison.save('tmp/pictures')
       abort difference if difference

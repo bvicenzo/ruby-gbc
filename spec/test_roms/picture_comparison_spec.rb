@@ -15,7 +15,7 @@ RSpec.describe TestRoms::PictureComparison do
 
       it 'says so' do
         expect { described_class.of(File.join(directory, 'line.gb')) }
-          .to raise_error(TestRoms::PictureError, /line.gb has no picture for the DMG next to it/)
+          .to raise_error(TestRoms::PictureError, /line.gb has no picture for this console next to it/)
       end
     end
 
@@ -32,13 +32,35 @@ RSpec.describe TestRoms::PictureComparison do
 
     # The suites name them in different ways. The one of the Color is all black here.
     context 'when there is a picture for each model' do
+      let(:rom_path) { File.join(directory, 'line-a.gb') }
+
       before do
-        File.binwrite(File.join(directory, 'line-a.gb'), RomImage.with_program([[0x40], [0x18, 0xFD]], length: 2))
+        File.binwrite(rom_path, RomImage.with_program([[0x40], [0x18, 0xFD]], length: 2))
         ChunkyPNG::Image.new(160, 144, ChunkyPNG::Color::WHITE).save(File.join(directory, 'line_a_dmg08.png'))
         ChunkyPNG::Image.new(160, 144, ChunkyPNG::Color::BLACK).save(File.join(directory, 'line_a_cgb04c.png'))
       end
 
-      it('takes that of the DMG') { expect(described_class.of(File.join(directory, 'line-a.gb')).difference).to be_nil }
+      it('takes that of the DMG') { expect(described_class.of(rom_path).difference).to be_nil }
+
+      it 'takes that of the Color for a Color' do
+        expect(described_class.of(rom_path, model_name: 'cgb').difference).to include('is white and should be black')
+      end
+    end
+
+    # As Mealybug, which has pictures of two revisions of the Color.
+    context 'when there are more pictures of the model' do
+      let(:rom_path) { File.join(directory, 'line.gb') }
+
+      before do
+        File.binwrite(rom_path, RomImage.with_program([[0x40], [0x18, 0xFD]], length: 2))
+        ChunkyPNG::Image.new(160, 144, ChunkyPNG::Color::WHITE).save(File.join(directory, 'line_cgb_c.png'))
+        ChunkyPNG::Image.new(160, 144, ChunkyPNG::Color::BLACK).save(File.join(directory, 'line_cgb_d.png'))
+      end
+
+      it 'takes the one whose name ends as it is told' do
+        expect(described_class.of(rom_path, model_name: 'cgb', endings: ['_cgb_d']).difference)
+          .to include('is white and should be black')
+      end
     end
   end
 
@@ -85,7 +107,24 @@ RSpec.describe TestRoms::PictureComparison do
       end
 
       it 'says so' do
-        expect { comparison.difference }.to raise_error(TestRoms::PictureError, /colours that the DMG does not have/)
+        expect { comparison.difference }
+          .to raise_error(TestRoms::PictureError, /colours that the console does not have/)
+      end
+    end
+
+    # LDH ($68), A, with $80 in A; LD A, $1F; LDH ($69), A, twice, for the first colour of the background; LD B, B.
+    context 'when the console is a Color' do
+      subject(:comparison) { described_class.new(rom_path:, picture_path:, model: Ruby::Gbc::Cgb, frames: 2) }
+
+      before do
+        program = [[0x3E, 0x80], [0xE0, 0x68], [0x3E, 0x1F], [0xE0, 0x69], [0x3E, 0x00], [0xE0, 0x69], [0x18, 0xFE]]
+        File.binwrite(rom_path, RomImage.with_program(program, length: 7))
+        ChunkyPNG::Image.new(160, 144, ChunkyPNG::Color::BLACK).save(picture_path)
+      end
+
+      it 'says the colours by their numbers' do
+        expect(comparison.difference)
+          .to eq('pixels that differ: 23040. The first, in column 0 of line 0, is #ff0000 and should be #000000')
       end
     end
 

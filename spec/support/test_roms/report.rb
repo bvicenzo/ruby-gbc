@@ -31,10 +31,14 @@ module TestRoms
     WITH_DMG_PICTURE = ->(path) { Dir.glob("#{path.delete_suffix(File.extname(path)).tr('-', '?')}{-,_}dmg*.png").any? }
 
     # What the names of the ROMs that change the speed of the Color have. They wait for plan 28.
-    CHANGE_OF_SPEED = /_ds_|speedchange|lcdoffset/
+    CHANGE_OF_SPEED = /_ds[_.]|speedchange|lcdoffset/
     WITH_COLOR_ANSWER = ->(path) {
       !GambatteRun.answer_in(path, model_name: COLOR).nil? && !File.basename(path).match?(CHANGE_OF_SPEED)
     }
+
+    # Mealybug has pictures of two revisions of the CPU of the Color, and those of the C are more.
+    REVISION_C = '_cgb_c'
+    REVISION_D = '_cgb_d'
 
     MOONEYE = 'mooneye-test-suite/acceptance'
 
@@ -48,6 +52,17 @@ module TestRoms
       gambatte("#{title}, on the Color", folders, judge: COLOR_GAMBATTE, filter: WITH_COLOR_ANSWER)
     end
     private_class_method :color_gambatte
+
+    # The ROMs whose pictures for the Color have names that end in this way.
+    def self.color_pictures(title, patterns, ending)
+      Group.new(
+        title:,
+        patterns:,
+        judge: ->(path) { PictureComparison.of(path, model_name: COLOR, endings: [ending]).difference.nil? },
+        filter: ->(path) { !path.match?(CHANGE_OF_SPEED) && !PictureComparison.picture_of(path, [ending]).nil? }
+      )
+    end
+    private_class_method :color_pictures
 
     # In the names of the older Mooneye, `C` is the Color, and `GS` the DMG and the Super Game Boy.
     GROUPS = [
@@ -110,6 +125,11 @@ module TestRoms
         patterns: ['mooneye-test-suite-wilbertpol/acceptance/gpu/*C.gb'],
         judge: COLOR_ANSWERS
       ),
+      color_pictures('`cgb-acid2` and `cgb-acid-hell`', ['cgb-acid*/*.gbc'], ''),
+      color_pictures('Mealybug, pictures of the CPU CGB C', ['mealybug-tearoom-tests/**/*.gb{,c}'], REVISION_C),
+      color_pictures('Mealybug, pictures of the CPU CGB D', ['mealybug-tearoom-tests/**/*.gb{,c}'], REVISION_D),
+      # Some pictures of this suite do not say of which console they are. Its notes know only those that do.
+      color_pictures('Gambatte, pictures of the Color', ['gambatte/**/*.gb{,c}'], '_cgb04c'),
       color_gambatte('`display_startstate`', 'display_startstate'),
       color_gambatte('`tima`, `div` and `serial`', 'tima,div,serial'),
       color_gambatte('`window`', 'window'),

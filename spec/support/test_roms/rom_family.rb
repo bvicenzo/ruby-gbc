@@ -7,7 +7,7 @@ module TestRoms
     # Half a second of the console. The longest ROM of GBMicrotest takes 23 frames.
     LIMIT_IN_FRAMES = 30
 
-    # `model_name` is one of the names of `Ruby::Gbc::Models`, for the ROMs that say their answer.
+    # `model_name` is one of the names of `Ruby::Gbc::Models`.
     def initialize(
       *patterns,
       directory: DIRECTORY,
@@ -31,7 +31,7 @@ module TestRoms
 
     # How the screens that are not as expected differ from their pictures, by the paths of the ROMs.
     def picture_differences
-      @paths.transform_values { |path| PictureComparison.of(path).difference }.compact
+      @paths.transform_values { |path| PictureComparison.of(path, model_name: @model_name).difference }.compact
     end
 
     # What the console shows in the ROMs of Gambatte that do not show what their names say, by the paths of the ROMs.

@@ -32,7 +32,7 @@ RSpec.describe 'rake test_roms:compare', type: :task do
 
     context 'when the ROM has no picture' do
       it 'fails, and says so' do
-        expect { task.invoke }.to fail_the_task.and output(/has no picture for the DMG next to it/).to_stderr
+        expect { task.invoke }.to fail_the_task.and output(/has no picture for this console next to it/).to_stderr
       end
     end
 
@@ -44,6 +44,17 @@ RSpec.describe 'rake test_roms:compare', type: :task do
 
         expect { task.invoke }.to fail_the_task.and(show_paths).and output(/pixels that differ: 23040/).to_stderr
       end
+    end
+
+    # The one of the DMG is not equal.
+    context 'when it is the picture of the console that the variable MODEL asks for' do
+      before do
+        stub_const('ENV', { 'ROM' => path, 'MODEL' => 'cgb' })
+        ChunkyPNG::Image.new(160, 144, ChunkyPNG::Color::BLACK).save(File.join(directory, 'test-dmg.png'))
+        ChunkyPNG::Image.new(160, 144, ChunkyPNG::Color::WHITE).save(File.join(directory, 'test-cgb.png'))
+      end
+
+      it('says that they are equal') { expect { task.invoke }.to output(/identical/).to_stdout }
     end
 
     context 'when the pictures are equal' do
