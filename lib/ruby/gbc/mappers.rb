@@ -3,7 +3,8 @@
 module Ruby
   module Gbc
     # What the console finds in the cartridge slot: one class per way of wiring the cartridge's memories. Each answers
-    # `read_rom`, `write_rom`, `read_ram` and `write_ram`, always with the address that the CPU used, and `battery_ram`.
+    # `read_rom`, `write_rom`, `read_ram` and `write_ram`, always with the address that the CPU used, `battery_ram`,
+    # and `real_time_clock`, which is nil when the cartridge has no clock.
     module Mappers
       # The header names a mapper that has no class here yet.
       class Unsupported < Gbc::Error; end
@@ -35,5 +36,6 @@ require_relative 'mappers/rom_only'
 require_relative 'mappers/rom_and_ram'
 require_relative 'mappers/bank_windows'
 require_relative 'mappers/mbc1'
+require_relative 'mappers/real_time_clock'
 require_relative 'mappers/mbc3'
 require_relative 'mappers/mbc5'

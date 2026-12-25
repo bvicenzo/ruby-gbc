@@ -200,4 +200,12 @@ RSpec.describe Ruby::Gbc::Mappers::Mbc5 do
       it('stays in the same bank') { expect(mapper.read_ram(0xA000)).to eq(0x15) }
     end
   end
+
+  describe '#real_time_clock' do
+    subject(:mapper) { described_class.new(cartridge) }
+
+    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(type: 0x19)) }
+
+    it { expect(mapper.real_time_clock).to be_nil }
+  end
 end

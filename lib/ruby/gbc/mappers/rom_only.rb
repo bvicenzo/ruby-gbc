@@ -20,6 +20,7 @@ module Ruby
 
         # There is nothing for a battery to keep.
         def battery_ram = nil
+        def real_time_clock = nil
       end
     end
   end

@@ -89,6 +89,19 @@ RSpec.describe Ruby::Gbc::Mappers::Mbc3 do
 
       it('changes no bank') { expect([mapper.read_rom(0x4000), mapper.read_ram(0xA000)]).to eq([0xA1, 0x10]) }
     end
+
+    context 'when the cartridge has a clock, and 0 and 1 are written at $6000-$7FFF' do
+      let(:image) { RomImage.build(type: 0x0F) }
+
+      before do
+        mapper.real_time_clock.follow(instance_double(Ruby::Gbc::Bus, elapsed_dots: 0))
+        mapper.real_time_clock.restore(registers: [1, 2, 3, 4, 0], latched: [0, 0, 0, 0, 0])
+        mapper.write_rom(0x6000, 0x00)
+        mapper.write_rom(0x7FFF, 0x01)
+      end
+
+      it('latches the time') { expect(mapper.real_time_clock.latched).to eq([1, 2, 3, 4, 0]) }
+    end
   end
 
   describe '#read_ram' do
@@ -220,11 +233,12 @@ RSpec.describe Ruby::Gbc::Mappers::Mbc3 do
       it('starts again from the first bank') { expect(mapper.read_ram(0xA000)).to eq(0x42) }
     end
 
-    # The clock comes in plan 30. Until then it is stopped at 0.
     context 'when the cartridge has a clock and 32 KiB of RAM' do
       let(:image) { RomImage.build(type: 0x10, ram_size: 0x03) }
 
       before do
+        mapper.real_time_clock.follow(instance_double(Ruby::Gbc::Bus, elapsed_dots: 0))
+        mapper.real_time_clock.restore(registers: [1, 2, 3, 4, 0], latched: [51, 52, 13, 54, 1])
         mapper.write_rom(0x0000, 0x0A)
         mapper.write_ram(0xA000, 0x10)
       end
@@ -235,7 +249,12 @@ RSpec.describe Ruby::Gbc::Mappers::Mbc3 do
           mapper.write_ram(0xA000, 0x33)
         end
 
-        it('reads 0, whatever was written') { expect(mapper.read_ram(0xA000)).to eq(0x00) }
+        it('reads the latched copy at any address', :aggregate_failures) do
+          expect(mapper.read_ram(0xA000)).to eq(51)
+          expect(mapper.read_ram(0xBFFF)).to eq(51)
+        end
+
+        it('wrote in the clock') { expect(mapper.real_time_clock.registers).to eq([0x33, 2, 3, 4, 0]) }
 
         it 'reads what is there when nothing answers once it is disabled' do
           mapper.write_rom(0x0000, 0x00)
@@ -253,7 +272,7 @@ RSpec.describe Ruby::Gbc::Mappers::Mbc3 do
       context 'and its last register is chosen, the high bit of the days' do
         before { mapper.write_rom(0x4000, 0x0C) }
 
-        it { expect(mapper.read_ram(0xA000)).to eq(0x00) }
+        it { expect(mapper.read_ram(0xA000)).to eq(0x01) }
       end
 
       # On SameBoy, what the wires had before, which soon becomes $FF (plans/17-mbc3-and-mbc5.md, decision 5).
@@ -318,13 +337,30 @@ RSpec.describe Ruby::Gbc::Mappers::Mbc3 do
     end
   end
 
+  describe '#real_time_clock' do
+    subject(:mapper) { described_class.new(cartridge) }
+
+    context 'when the cartridge has no clock' do
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(type: 0x13, ram_size: 0x03)) }
+
+      it { expect(mapper.real_time_clock).to be_nil }
+    end
+
+    context 'when the cartridge has one' do
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(type: 0x10, ram_size: 0x03)) }
+
+      it { expect(mapper.real_time_clock).to be_a(Ruby::Gbc::Mappers::RealTimeClock) }
+    end
+  end
+
   describe '#battery_ram' do
     subject(:mapper) { described_class.new(cartridge) }
 
-    context 'when the cartridge has a battery, but no RAM' do
+    context 'when the cartridge has a battery for its clock, but no RAM' do
       let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(type: 0x0F)) }
 
-      it { expect(mapper.battery_ram).to be_nil }
+      # So that there is a save for the time.
+      it('is empty') { expect(mapper.battery_ram).to eq([]) }
     end
 
     context 'when the cartridge has RAM, but no battery' do
@@ -352,9 +388,15 @@ RSpec.describe Ruby::Gbc::Mappers::Mbc3 do
   describe '#battery_ram=' do
     subject(:mapper) { described_class.new(cartridge) }
 
-    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(type: 0x13, ram_size: 0x02)) }
+    context 'when the battery keeps only a clock' do
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(type: 0x0F)) }
+
+      it('takes the empty RAM of its save') { expect { mapper.battery_ram = [] }.not_to raise_error }
+    end
 
     context 'when there are more or fewer bytes than the RAM has' do
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(type: 0x13, ram_size: 0x02)) }
+
       it 'raises an error, and keeps the RAM as it was', :aggregate_failures do
         expect { mapper.battery_ram = [1, 2] }.to raise_error(ArgumentError, 'the RAM has 8192 bytes, and not 2')
         expect(mapper.battery_ram).to eq(Array.new(8192, 0))
@@ -362,6 +404,7 @@ RSpec.describe Ruby::Gbc::Mappers::Mbc3 do
     end
 
     context 'when there are as many bytes as the RAM has' do
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(type: 0x13, ram_size: 0x02)) }
       let(:kept) { Array.new(8192, 5) }
 
       it 'copies them to where the console reads them, and lets go of the ones given', :aggregate_failures do

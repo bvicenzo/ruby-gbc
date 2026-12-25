@@ -72,6 +72,9 @@ module Ruby
         @mapper.battery_ram = bytes
       end
 
+      # The clock of the cartridge, or nil when there is none (`Mappers::RealTimeClock`).
+      def real_time_clock = @mapper.real_time_clock
+
       private
 
       def build_ppu(cartridge, model, colours)
@@ -81,6 +84,7 @@ module Ruby
       end
 
       def connect_devices
+        @mapper.real_time_clock&.follow(@bus)
         @bus.connect(InterruptController::ADDRESSES, @interrupts)
         @bus.connect(SystemCounter::ADDRESSES, @system_counter)
         @bus.connect(Timer::ADDRESSES, @timer)

@@ -393,4 +393,12 @@ RSpec.describe Ruby::Gbc::Mappers::Mbc1 do
       it('writes nothing') { expect(mapper.read_ram(0xA000)).to eq(0x00) }
     end
   end
+
+  describe '#real_time_clock' do
+    subject(:mapper) { described_class.new(cartridge) }
+
+    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(type: 0x02)) }
+
+    it { expect(mapper.real_time_clock).to be_nil }
+  end
 end

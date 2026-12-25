@@ -66,6 +66,14 @@ RSpec.describe Ruby::Gbc::Mappers::RomOnly do
     end
   end
 
+  describe '#real_time_clock' do
+    subject(:mapper) { described_class.new(cartridge) }
+
+    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
+
+    it { expect(mapper.real_time_clock).to be_nil }
+  end
+
   describe '#battery_ram' do
     subject(:mapper) { described_class.new(cartridge) }
 

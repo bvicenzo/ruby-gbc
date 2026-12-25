@@ -37,6 +37,9 @@ module Ruby
           @ram[@ram_window_offset + (address & @ram_window_mask)] = value if @ram_enabled # glossary: low-bits
         end
 
+        # Few cartridges have a clock, and those say it themselves.
+        def real_time_clock = nil
+
         private
 
         # Puts the first banks in the windows, with the RAM disabled.

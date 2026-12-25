@@ -601,6 +601,27 @@ RSpec.describe Ruby::Gbc::Console do
     end
   end
 
+  describe '#real_time_clock' do
+    subject(:console) { described_class.new(cartridge: Ruby::Gbc::Cartridge::Loader.from_bytes(image)) }
+
+    context 'when the cartridge has no clock' do
+      let(:image) { RomImage.build }
+
+      it { expect(console.real_time_clock).to be_nil }
+    end
+
+    context 'when the cartridge has a clock' do
+      # JR to itself.
+      let(:image) { RomImage.with_program([[0x18, 0xFE]], type: 0x0F) }
+
+      it 'goes with the time of the game' do
+        60.times { console.run_frame }
+
+        expect(console.real_time_clock.registers).to eq([1, 0, 0, 0, 0])
+      end
+    end
+  end
+
   describe '#battery_ram' do
     context 'when the cartridge has no battery' do
       subject(:console) { described_class.new(cartridge: Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build)) }
