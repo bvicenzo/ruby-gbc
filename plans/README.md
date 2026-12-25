@@ -56,7 +56,7 @@ each says what it depends on. New to emulators? Start with [`how-a-game-boy-work
 | 19 | [Frame benchmark](19-frame-benchmark.md) | 18 | done |
 | 20 | [Battery saves](20-battery-saves.md) | 18 | done |
 | 21 | [APU: pulse channels](21-apu-pulses.md) | 13 | done |
-| 22 | [APU: wave, noise and mixer](22-apu-wave-noise-mixer.md) | 19, 21 | in progress |
+| 22 | [APU: wave, noise and mixer](22-apu-wave-noise-mixer.md) | 19, 21 | done |
 | 23 | [Audio output](23-audio-output.md) | 18, 22 | pending |
 | 24 | [DMG performance pass](24-dmg-performance-pass.md) | 14, 19, 20, 23 | pending |
 | 25 | [CGB model and banks](25-cgb-model-and-banks.md) | 24 | pending |

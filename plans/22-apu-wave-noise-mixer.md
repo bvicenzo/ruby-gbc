@@ -1,6 +1,6 @@
 # 22 — APU: wave, noise and mixer
 
-**Status:** in progress (base 13edfc2)
+**Status:** done (2026-12-25)
 **Depends on:** [19](19-frame-benchmark.md), [21](21-apu-pulses.md)
 **Loop:** plan loop, correctness loop
 
