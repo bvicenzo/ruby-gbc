@@ -51,9 +51,10 @@ Out: the CGB's differences (plan 31), the sound card (plan 23).
 3. **The filter works on the samples, with floating-point numbers**, as in the code of
    [Audio details](https://gbdev.io/pandocs/Audio_details.html#obscure-behavior). When no converter has power the output
    is 0 at once, and the filter stays as it was.
-4. **The noise starts its period with the note, or with a write to its period.** In SameBoy the clock of the noise goes
-   on between notes, so the first step comes at another time, and the DMG has odd cases of some dots. No test ROM that
-   we have judges it, and nobody hears it. It goes to the known gaps.
+4. **The noise starts its period with the note.** A write to the period brings the next step nearer when the new one is
+   shorter, and never takes it further. In SameBoy the clock of the noise goes on between notes, so the first step comes
+   at another time, and the DMG has odd cases of some dots. No test ROM that we have judges it, and nobody hears it. It
+   goes to the known gaps.
 5. **The noise takes its steps one by one.** A table for the shortest periods, as in ruby-nes
    ([inherited findings](../docs/inherited-findings.md)), only comes if a measurement asks for it, in plan 24.
 6. **The driver hands the samples of each frame to the frontend.** The headless one makes a digest of them, and plan 23
@@ -65,8 +66,13 @@ Out: the CGB's differences (plan 31), the sound card (plan 23).
   channels. Three more of Gambatte pass that are about the picture: their stack is in the wave RAM.
 - The delay of the first step of a wave comes from SameBoy, and Gambatte and Blargg agree with it to the dot.
 - `ruby-gbc run` prints two digests now, of the pictures and of the sound, and the frame benchmark compares both.
-- Cost: 2% to 10% of the frames a second, with YJIT ([benchmarks](../docs/benchmarks.md)). The slowest game still runs
+- Cost: 5% to 7% of the frames a second, with YJIT ([benchmarks](../docs/benchmarks.md)). The slowest game still runs
   at 6 times the speed of the console.
+
+The independent review found a click: the sample where the last converter lost its power, or the first got it back, was
+filtered as if it had been so all along. Now it has its two parts. It also found that Pan Docs and SameBoy disagree
+about the wave that a new note damages. No ROM that we have tells them apart, so ours follows Pan Docs, and the
+difference is in the [known gaps](../docs/architecture.md#known-gaps).
 
 ## References
 

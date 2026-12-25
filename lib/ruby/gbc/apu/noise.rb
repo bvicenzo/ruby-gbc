@@ -57,11 +57,11 @@ module Ruby
 
         def shift_register
           register = @shift_register
-          equal = (register ^ (register >> 1)).nobits?(1)
-          register = (register >> 1) & ~@new_bit_places
-          register |= @new_bit_places if equal
-          @shift_register = register
-          @high = register.anybits?(1)
+          moved = register >> 1 # glossary: move-bits
+          equal = ((register ^ moved) & Bits::BIT_0) == 0 # glossary: flag-clear
+          new_bits = equal ? @new_bit_places : 0
+          @shift_register = (moved & ~@new_bit_places) | new_bits # glossary: replace-bits
+          @high = (@shift_register & Bits::BIT_0) != 0 # glossary: flag-set
         end
 
         def write_period(value, dot)

@@ -8,6 +8,7 @@ module Ruby
       class ChannelWithEnvelope < Channel
         ENVELOPE = 2
 
+        # https://gbdev.io/pandocs/Audio_Registers.html#ff11--aud1len-channel-1-length-timer--duty-cycle
         LONGEST_NOTE = 64
 
         def initialize(number, mixer:, sequencer:)

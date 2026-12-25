@@ -5,8 +5,8 @@ require 'digest'
 module Ruby
   module Gbc
     module Frontends
-      # The fingerprint of all the pictures of a run, in order, or of all its samples. Two runs with the same one drew the
-      # same pictures, and a pixel that differs in any frame changes it.
+      # The fingerprint of all the pictures of a run, in order, or of all its samples. Two runs with the same one had
+      # the same output, and a pixel or a sample that differs in any frame changes it.
       class RunDigest
         # Each 15-bit colour, or 16-bit sample, as two bytes, the low one first, whatever the machine. A negative number
         # has the same bytes as with a sign.

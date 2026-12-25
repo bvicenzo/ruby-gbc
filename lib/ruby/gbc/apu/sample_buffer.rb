@@ -46,6 +46,11 @@ module Ruby
           @right_changes[sample + 1] += right * part_gone
         end
 
+        # How much of the sample that a dot is in comes after it, from 0 to 1.
+        def part_left(dot)
+          1 - (((dot * @rate) & PART_MASK) / DOTS_PER_SECOND.to_f) # glossary: low-bits
+        end
+
         # The samples that are whole at a dot and that nobody took yet, each with its left and its right.
         def finish(dot)
           count = samples_until(dot)

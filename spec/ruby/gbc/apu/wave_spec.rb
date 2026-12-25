@@ -67,14 +67,28 @@ RSpec.describe Ruby::Gbc::Apu::Wave do
         channel.run(38)
       end
 
-      it 'is heard at once, in quarters and halves', :aggregate_failures do
-        expect(mixer).to have_received(:play).with(2, 12, 38)
-        channel.write(described_class::LEVEL, 0b0100_0000, 40)
-        expect(mixer).to have_received(:play).with(2, 6, 40)
-        channel.write(described_class::LEVEL, 0b0110_0000, 41)
-        expect(mixer).to have_received(:play).with(2, 3, 41)
-        channel.write(described_class::LEVEL, 0b0000_0000, 42)
-        expect(mixer).to have_received(:play).with(2, 0, 42)
+      context 'and it goes to nothing' do
+        before { channel.write(described_class::LEVEL, 0b0000_0000, 40) }
+
+        it('is silent at once') { expect(mixer).to have_received(:play).with(2, 0, 40) }
+      end
+
+      context 'and it goes to a quarter' do
+        before { channel.write(described_class::LEVEL, 0b0110_0000, 40) }
+
+        it('plays a quarter of the sample at once') { expect(mixer).to have_received(:play).with(2, 3, 40) }
+      end
+
+      context 'and it goes to a half' do
+        before { channel.write(described_class::LEVEL, 0b0100_0000, 40) }
+
+        it('plays a half of the sample at once') { expect(mixer).to have_received(:play).with(2, 6, 40) }
+      end
+
+      context 'and it stays whole' do
+        before { channel.write(described_class::LEVEL, 0b0010_0000, 40) }
+
+        it('plays the whole sample') { expect(mixer).to have_received(:play).with(2, 12, 40) }
       end
     end
 
@@ -135,6 +149,17 @@ RSpec.describe Ruby::Gbc::Apu::Wave do
         it 'takes the 4 bytes around it to the start of the wave' do
           expect(Array.new(16) { channel.read_ram(it, 48) }).to eq([0x44, 0x55, 0x66, 0x77, *wave.drop(4)])
         end
+      end
+
+      # https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c, GB_IO_NR34. The byte before was the $44.
+      context 'and the first is about to read another, and it is heard' do
+        before do
+          channel.write(described_class::LEVEL, 0b0010_0000, 0)
+          channel.run(52)
+          channel.write(described_class::CONTROL, 0x87, 52)
+        end
+
+        it('starts with the new first byte') { expect(mixer).to have_received(:play).with(2, 0x4, 52) }
       end
     end
   end

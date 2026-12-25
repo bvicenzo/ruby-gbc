@@ -13,6 +13,24 @@ RSpec.describe Ruby::Gbc::Apu::HighPassFilter do
       end
     end
 
+    # The level of a half of a sample is half as much, and so is what the capacitor takes from it.
+    context 'when the converters had power only in a part of the first sample' do
+      before { filter.charge(10_000, -2000) }
+
+      it('takes out only that part of the middle') do
+        expect(filter.apply([5000, -1000, 10_000, -2000], first_part: 0.5)).to eq([0, 0, 0, 0])
+      end
+    end
+
+    context 'when the converters lose their power in the first sample' do
+      before { filter.charge(10_000, -2000) }
+
+      it 'takes nothing out of the others, and stays charged', :aggregate_failures do
+        expect(filter.apply([5000, -1000, 0, 0], first_part: 0.5, other_parts: 0.0)).to eq([0, 0, 0, 0])
+        expect(filter.apply([10_000, -2000])).to eq([0, 0])
+      end
+    end
+
     context 'when a side goes to the middle after a long time up' do
       before { filter.apply([0, 10_000] * 5000) }
 

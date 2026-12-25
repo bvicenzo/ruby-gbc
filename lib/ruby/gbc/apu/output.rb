@@ -7,7 +7,8 @@ module Ruby
       #
       # With no power in any converter the output is 0, and the capacitor of the filter stays as it is
       # (https://gbdev.io/pandocs/Audio_details.html#obscure-behavior). So the filter takes the samples at each moment
-      # when that changes, and not only at the end of a frame.
+      # when that changes, and not only at the end of a frame. The sample where it changes is in part before and in part
+      # after.
       class Output
         attr_reader :mixer
 
@@ -16,6 +17,8 @@ module Ruby
           @mixer = Mixer.new(@buffer)
           @filter = HighPassFilter.new(rate: SampleBuffer::RATE)
           @connected = false
+          # Of the sample that is not whole yet: in what part of it some converter has power, if nothing changes.
+          @connected_part = 0.0
           @samples = []
         end
 
@@ -28,6 +31,8 @@ module Ruby
           return if connected == @connected
 
           collect(dot)
+          part_left = @buffer.part_left(dot)
+          @connected_part += connected ? part_left : -part_left
           @connected = connected
         end
 
@@ -45,7 +50,11 @@ module Ruby
 
         def collect(dot)
           samples = @buffer.finish(dot)
-          @filter.apply(samples) if @connected
+          return if samples.empty?
+
+          other_parts = @connected ? 1.0 : 0.0
+          @filter.apply(samples, first_part: @connected_part, other_parts:)
+          @connected_part = other_parts
           # Nobody takes them when there are more than those of two frames.
           @samples.clear if @samples.size > SampleBuffer::CAPACITY * SampleBuffer::SIDES
           @samples.concat(samples)

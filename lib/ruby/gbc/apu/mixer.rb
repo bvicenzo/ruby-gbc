@@ -19,8 +19,8 @@ module Ruby
         VOLUME_MASK = 0b0111
         LOUDEST_VOLUME = 8
         # A level of 1 in a sample. The 4 channels at the highest level and volume have to fit in the 16 bits of a
-        # sample, whose highest number is 32 767. The filter that comes later may double it, when the sound goes from one
-        # end to the other.
+        # sample, whose highest number is 32 767. The filter that comes later may double it, when the sound goes from
+        # one end to the other.
         LOUDNESS = 32_767 / (2 * CHANNELS * HIGHEST_LEVEL * LOUDEST_VOLUME)
 
         def initialize(samples)

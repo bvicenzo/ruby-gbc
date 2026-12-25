@@ -16,7 +16,7 @@ module Ruby
         end
 
         def tick_sweep(dot)
-          @period = @sweep.period if @sweep.tick
+          change_period(@sweep.period) if @sweep.tick
           turn_off(dot) if @sweep.overflowed?
         end
 

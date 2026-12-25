@@ -18,9 +18,9 @@ require_relative 'apu/noise'
 
 module Ruby
   module Gbc
-    # The sound (https://gbdev.io/pandocs/Audio.html). It has four channels: two pulses, a wave and a noise. It interrupts
-    # nobody, so nothing makes it keep up with the CPU: it runs when a program touches its registers or DIV, and at the
-    # end of a frame.
+    # The sound (https://gbdev.io/pandocs/Audio.html). It has four channels: two pulses, a wave and a noise. It
+    # interrupts nobody, so nothing makes it keep up with the CPU: it runs when a program touches its registers or DIV,
+    # and at the end of a frame.
     class Apu
       FIRST_REGISTER = 0xFF10
       VOLUME = 0xFF24

@@ -31,7 +31,9 @@ RSpec.describe Ruby::Gbc::Frontends::Driver do
     end
 
     context 'when the frontend closes after one frame' do
-      let(:frontend) { instance_double(Ruby::Gbc::Frontends::Headless, buttons: 0b1000, play: nil, present: nil, paused?: false) }
+      let(:frontend) do
+        instance_double(Ruby::Gbc::Frontends::Headless, buttons: 0b1000, play: nil, present: nil, paused?: false)
+      end
 
       before { allow(frontend).to receive(:closed?).and_return(false, true) }
 

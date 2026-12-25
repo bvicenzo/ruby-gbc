@@ -176,7 +176,7 @@ that the emulator does not know yet. Gambatte has more folders, which wait for t
 | `gbmicrotest`: 31 that never write an answer, such as `000-oam_lock`, `lcdon_write_timing`, `toggle_lcdc` and `ly_while_lcd_off` | DMG | no answer | | their code never writes to `$FF82` |
 | `gbmicrotest/stat_write_glitch_l154_d.gb` | DMG | cannot pass | | it expects no request in IF, but VBlank's comes before and the ROM never clears it; `_c`, which does, passes |
 | `gbmicrotest/halt_op_dupe_delay.gb` | DMG | cannot pass | | it expects `$55` in DIV, a time much longer than the ROM takes |
-| `gambatte`: the folders about STAT, LY and mode 3 | DMG | passes, but for some | 14 | the table above has them. Two `m1/lyc147*_push_m1irq_late_enable` and `lyc148_*` have their stack in the wave RAM of the sound (plan 22) |
+| `gambatte`: the folders about STAT, LY and mode 3 | DMG | passes, but for some | 14 | the table above has them. The three `m1/lyc14*_push_m1irq_late_enable` pass since plan 22: their stack is in the wave RAM of the sound |
 | `blargg`: `cpu_instrs`, `halt_bug`, `instr_timing`, `mem_timing` and `mem_timing-2`, by their pictures | DMG | passes | 11 | |
 | `little-things-gb/firstwhite.gb` | DMG | passes | 11 | the first picture after the LCD goes on is blank |
 | `scribbltests`: `lycscx`, `lycscy`, `palettely`, `scxly`, `statcount-auto` | DMG | passes | 11 | |

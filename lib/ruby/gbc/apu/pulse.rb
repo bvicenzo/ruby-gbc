@@ -47,7 +47,7 @@ module Ruby
             @step = (@step + 1) & STEP_MASK # glossary: low-bits
             @high = @wave[@step] == 1
             play(@next_step_dot)
-            @next_step_dot += dots_per_step
+            @next_step_dot += @dots_per_step
           end
         end
 
@@ -63,7 +63,7 @@ module Ruby
         def reset
           super
           @wave = WAVES.first
-          @period = 0
+          change_period(0)
           @step = 0
           # Whether the wave goes on. In the DMG it does so after a note ends, until the converter loses its power
           # (https://github.com/LIJI32/SameBoy/blob/master/Core/apu.c, square_clock_active).
@@ -75,14 +75,9 @@ module Ruby
           @length.load(value)
         end
 
-        def write_control(value, dot)
-          write_period_high(value)
-          super
-        end
-
         # A note does not go back to the start of the wave. After a silence it is low until the next step.
         def start_note(dot)
-          @next_step_dot = dot + dots_per_step + (@on ? DELAY_AFTER_NOTE_IN_DOTS : DELAY_AFTER_SILENCE_IN_DOTS)
+          @next_step_dot = dot + @dots_per_step + (@on ? DELAY_AFTER_NOTE_IN_DOTS : DELAY_AFTER_SILENCE_IN_DOTS)
           @high = false unless @on
           @running = true
         end
@@ -94,10 +89,10 @@ module Ruby
 
         # Goes to where the wave would be, with nothing to hear on the way.
         def skip_steps(dot)
-          steps = ((dot - @next_step_dot) / dots_per_step) + 1
+          steps = ((dot - @next_step_dot) / @dots_per_step) + 1
           @step = (@step + steps) & STEP_MASK # glossary: low-bits
           @high = @wave[@step] == 1
-          @next_step_dot += steps * dots_per_step
+          @next_step_dot += steps * @dots_per_step
         end
       end
     end

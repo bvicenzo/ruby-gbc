@@ -496,11 +496,11 @@ ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Int
 The code of plan 21 gives no digest of the sound, so whether it changed is not known; it did, because it had two channels
 and no filter.
 
-ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 2.04 at the start; rounds: 3
+ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; rounds: 3
 
 | Workload | Configuration | Frames a second | 99% of the frames within | Change | By round | Pictures | Sound |
 |---|---|---:|---:|---:|---|---|---|
-| fairylake | yjit | 1028.7 → 981.1 | 1.0 → 1.1 ms | -4.7% | -5.7%, -3.8%, -4.7% | the same | not known |
-| pokemon-red | yjit | 767.5 → 712.7 | 1.8 → 1.9 ms | -9.8% | -11.3%, -9.8%, -7.1% | the same | not known |
-| king-of-fighters-95 | yjit | 379.0 → 359.4 | 3.0 → 3.6 ms | -5.4% | -5.4%, -5.4%, -4.4% | the same | not known |
-| king-of-fighters-96 | yjit | 367.8 → 358.3 | 3.2 → 3.5 ms | -2.2% | -2.0%, -2.7%, -2.2% | the same | not known |
+| fairylake | yjit | 1035.9 → 974.2 | 1.1 → 1.3 ms | -5.9% | -5.3%, -5.9%, -6.0% | the same | not known |
+| pokemon-red | yjit | 770.6 → 727.9 | 1.8 → 1.9 ms | -5.7% | -5.7%, -5.9%, -4.8% | the same | not known |
+| king-of-fighters-95 | yjit | 383.1 → 355.7 | 3.4 → 3.7 ms | -7.3% | -7.3%, -12.1%, -5.4% | the same | not known |
+| king-of-fighters-96 | yjit | 371.7 → 353.0 | 3.0 → 3.9 ms | -5.0% | -5.0%, -4.8%, -5.5% | the same | not known |

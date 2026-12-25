@@ -38,16 +38,22 @@ RSpec.describe Ruby::Gbc::Apu do
     end
 
     context 'when a channel plays' do
-      it 'says which in $FF26', :aggregate_failures do
-        apu.write(0xFF17, 0xF0)
-        apu.write(0xFF19, 0x80)
-        expect(apu.read(0xFF26)).to eq(0b1111_0010)
-        apu.write(0xFF1A, 0x80)
-        apu.write(0xFF1E, 0x80)
-        expect(apu.read(0xFF26)).to eq(0b1111_0110)
-        apu.write(0xFF21, 0xF0)
-        apu.write(0xFF23, 0x80)
-        expect(apu.read(0xFF26)).to eq(0b1111_1110)
+      context 'and it is the second' do
+        before { { 0xFF17 => 0xF0, 0xFF19 => 0x80 }.each { |address, value| apu.write(address, value) } }
+
+        it('says so in $FF26') { expect(apu.read(0xFF26)).to eq(0b1111_0010) }
+      end
+
+      context 'and it is the third' do
+        before { { 0xFF1A => 0x80, 0xFF1E => 0x80 }.each { |address, value| apu.write(address, value) } }
+
+        it('says so in $FF26') { expect(apu.read(0xFF26)).to eq(0b1111_0100) }
+      end
+
+      context 'and it is the fourth' do
+        before { { 0xFF21 => 0xF0, 0xFF23 => 0x80 }.each { |address, value| apu.write(address, value) } }
+
+        it('says so in $FF26') { expect(apu.read(0xFF26)).to eq(0b1111_1000) }
       end
     end
   end

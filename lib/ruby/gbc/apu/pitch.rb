@@ -14,14 +14,23 @@ module Ruby
         private
 
         def write_period_low(value)
-          @period = (@period & ~Bits::BYTE_MASK) | value # glossary: replace-bits
+          change_period((@period & ~Bits::BYTE_MASK) | value) # glossary: replace-bits
         end
 
         def write_period_high(value)
-          @period = ((value & PERIOD_HIGH_MASK) << 8) | (@period & Bits::BYTE_MASK) # glossary: combine-bytes
+          change_period(((value & PERIOD_HIGH_MASK) << 8) | (@period & Bits::BYTE_MASK)) # glossary: combine-bytes
         end
 
-        def dots_per_step = (PERIOD_END - @period) * self.class::DOTS_PER_UNIT
+        # The high part of the period shares its register with the trigger.
+        def write_control(value, dot)
+          write_period_high(value)
+          super
+        end
+
+        def change_period(period)
+          @period = period
+          @dots_per_step = (PERIOD_END - period) * self.class::DOTS_PER_UNIT
+        end
       end
     end
   end

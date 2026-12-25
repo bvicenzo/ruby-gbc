@@ -1077,6 +1077,16 @@ RSpec.describe Ruby::Gbc::Console do
 
       it { expect(family).to have_attributes(size: 6, wrong_answers: {}) }
     end
+
+    context(
+      'when it runs the ROMs of Gambatte that have their stack in the wave of the third channel',
+      :slow,
+      test_rom: 'gambatte/m1/lyc148_ly148_push_m1irq_late_enable_dmg08_cgb04c_out0.gbc'
+    ) do
+      subject(:family) { TestRoms::RomFamily.new('gambatte/m1/lyc14*_push_m1irq_late_enable_dmg08_*.gbc') }
+
+      it { expect(family).to have_attributes(size: 3, wrong_answers: {}) }
+    end
   end
 
   # The screen, compared with the picture that the suite expects.

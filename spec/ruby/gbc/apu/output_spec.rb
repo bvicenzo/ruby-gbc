@@ -36,6 +36,40 @@ RSpec.describe Ruby::Gbc::Apu::Output do
       it('is silent from the start') { expect(output.finish(1000).uniq).to eq([0]) }
     end
 
+    # In the middle of a sample: each one lasts 87.38 dots. The level is what the filter made the middle, so nothing
+    # changes for who listens. The sum of two parts of a sample may be rounded to 1 less.
+    context 'when the only converter loses its power after a long rest' do
+      before do
+        output.mixer.play(0, 0, 0)
+        output.follow_converters(0)
+        output.rest
+        output.mixer.disconnect(0, 1100)
+        output.follow_converters(1100)
+      end
+
+      context 'and never has it again' do
+        it('is silent') { expect(output.finish(4000).minmax).to eq([0, 0]) }
+      end
+
+      context 'and has it again' do
+        before do
+          output.mixer.play(0, 0, 2500)
+          output.follow_converters(2500)
+        end
+
+        it('is silent all the same') { expect(output.finish(4000).minmax).to eq([-1, 0]) }
+      end
+
+      context 'and has it again within the same sample' do
+        before do
+          output.mixer.play(0, 0, 1120)
+          output.follow_converters(1120)
+        end
+
+        it('is silent all the same') { expect(output.finish(4000).minmax).to eq([0, 0]) }
+      end
+    end
+
     # Such as when a program does it for long, and nobody listens.
     context 'when the converters go on and off for longer than two frames' do
       before do

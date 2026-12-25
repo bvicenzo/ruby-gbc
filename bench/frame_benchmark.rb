@@ -16,7 +16,7 @@ module FrameBenchmark
   # The name given is of no workload.
   class UnknownWorkload < BenchmarkTools::Error; end
 
-  # The same code drew other pictures, so its speeds do not compare.
+  # The same code drew other pictures, or made other sounds, so its speeds do not compare.
   class OtherOutput < BenchmarkTools::Error; end
 
   # Loads the emulator of the repository, or of the copy of it, that is in a folder. The commits from before there was a
