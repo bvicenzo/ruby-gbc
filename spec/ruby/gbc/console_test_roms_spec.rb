@@ -1701,5 +1701,48 @@ RSpec.describe Ruby::Gbc::Console do
 
       it { expect(family).to have_attributes(size: 293, wrong_answers: {}) }
     end
+
+    # A CPU that changed its speed before, and is out of step with the PPU by 1, 2 or 3 dots. Without those that count the
+    # interrupts of mode 2, 3 of which are known gaps (docs/architecture.md, Known gaps).
+    context(
+      'when it runs the ROMs of Gambatte about a CPU out of step with the LCD',
+      :slow,
+      test_rom: 'gambatte/lcd_offset/offset1_lyc8fint_m1stat_1_cgb04c_outC4.gbc'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new(
+          'gambatte/lcd_offset/*{m0irq,m1irq,stat,ly_count}*cgb04c_out*.gbc',
+          'gambatte/m1/lycint*cgb04c_out*.gbc',
+          model_name: 'cgb'
+        )
+      end
+
+      it { expect(family).to have_attributes(size: 78, wrong_answers: {}) }
+    end
+
+    context 'when it runs the ROMs of SameSuite about the DMA to video RAM', test_rom: 'same-suite/dma/hdma_mode0.gb' do
+      subject(:family) { TestRoms::RomFamily.new('same-suite/dma/*.gb', model_name: 'cgb') }
+
+      it { expect(family).to have_attributes(size: 4, failures: {}) }
+    end
+
+    # Without the one in which the OAM DMA runs while the speed changes, which is a known gap.
+    context(
+      'when it runs the ROMs of Gambatte about the DMA to video RAM',
+      :slow,
+      test_rom: 'gambatte/dma/hdma_start_1_cgb04c_out0.gbc'
+    ) do
+      subject(:family) do
+        TestRoms::RomFamily.new(
+          'gambatte/dma/{dma,ff,gdma,late_gdma,hdma_[^t]}*cgb04c_out*.gbc',
+          'gambatte/dma/hdma_transition_{[^s],speedchange_[^o]}*cgb04c_out*.gbc',
+          'gambatte/irq_precedence/*hdma*cgb04c_out*.gbc',
+          'gambatte/oamdma/*hdma*cgb04c_out*.gbc',
+          model_name: 'cgb'
+        )
+      end
+
+      it { expect(family).to have_attributes(size: 249, wrong_answers: {}) }
+    end
   end
 end

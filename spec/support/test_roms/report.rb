@@ -142,7 +142,9 @@ module TestRoms
       color_gambatte('STAT, LY and mode 3', 'enable_display,ly*,lcdirq_precedence,m0*,m1,m2*,miscmstatirq,vram*'),
       color_gambatte('`sound`', 'sound'),
       color_gambatte('`speedchange`', 'speedchange'),
-      color_gambatte('`lcd_offset`', 'lcd_offset')
+      color_gambatte('`lcd_offset`', 'lcd_offset'),
+      color_gambatte('`dma`', 'dma'),
+      Group.new(title: 'SameSuite, `dma`, on the Color', patterns: ['same-suite/dma/*.gb'], judge: COLOR_ANSWERS)
     ].freeze
 
     HEADER = "| ROMs | Pass | Fail | Not run | Those that fail |\n|---|---:|---:|---:|---|\n"
