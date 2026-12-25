@@ -16,6 +16,8 @@ module Ruby
           NO_VOLUME = 0.0
           # In seconds, between two looks at the stream.
           NAP = 0.001
+          # In seconds. A sound system that plays nothing for so long has stopped. A busy one may take several frames.
+          LONGEST_SILENCE = 1.0
 
           # The stream, or nil in a computer with no sound. Raises NotAvailable when there is no raylib.
           def self.open
@@ -66,7 +68,7 @@ module Ruby
           # raylib waits for the sound system to close the device (raudio.c, CloseAudioDevice), and with no end when that
           # has stopped. The device is then left to the end of the program.
           def close
-            plays = room_within?(SoundPacing::STREAM_DURATION)
+            plays = room_within?(LONGEST_SILENCE)
             ::Raylib.UnloadAudioStream(@stream)
             ::Raylib.CloseAudioDevice if plays
           end

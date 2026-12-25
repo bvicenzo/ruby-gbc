@@ -85,6 +85,13 @@ RSpec.describe Ruby::Gbc::Frontends::Window::SoundStream, :window do
       end
     end
 
+    # Such as in a busy computer. If the card stayed open, opening it again would end the program.
+    context 'when the sound system takes longer than a frame to play' do
+      before { allow(Raylib).to receive(:IsAudioStreamProcessed).and_return(*Array.new(100, false), true) }
+
+      it('frees the sound card') { expect { stream.close }.to change(Raylib, :IsAudioDeviceReady).from(true).to(false) }
+    end
+
     context 'when the sound system plays' do
       it('frees the sound card') { expect { stream.close }.to change(Raylib, :IsAudioDeviceReady).from(true).to(false) }
     end
