@@ -1,6 +1,6 @@
 # 19 — Frame benchmark
 
-**Status:** pending
+**Status:** in progress (base 330dc9e)
 **Depends on:** [18](18-raylib-window-and-cli.md)
 **Loop:** performance loop
 
@@ -21,25 +21,44 @@ stretch of the same game with the same buttons.
 
 ## Scope
 
-In: `bench/frame.rb`, `rake bench:frames`, `rake profile:frames`, `docs/benchmarks.md`, a script to compare two commits.
-Out: optimisations (plan 24).
+In: `bench/frames.rb`, `rake bench:frames`, `rake bench:compare`, `rake profile:frames`, `docs/benchmarks.md`.
+Out: optimisations (plan 24), sound (its digest joins in plan 22).
 
 ## Design notes
 
-- The JIT starts after some interpreted frames, as in plan 09. How many are enough for the picture is measured here.
-- The cost of checking the interrupts before each instruction was not measured alone in plan 09. It is measured here.
-- Workloads: one free test ROM that scrolls or draws sprites, and one per reference game present, each with an input
-  script.
-- `rake bench:compare[base]` runs the base commit from a worktree, alternating with the current one.
-- `vernier` joins the Gemfile here for profiles.
-- Digests of frames, and of samples from plan 21 on, are printed beside the speed.
+- The benchmark plays through `Frontends::Driver`, as whoever plays does, so the JIT starts when it does for them. A
+  frontend of its own looks at the clock before and after each frame. What the digest costs is left out.
+- A **workload** is a ROM, an input script, the frames of the warm-up and those measured. Every run plays the same
+  frames from the start, so its digest is always the same. Another digest stops the benchmark: a JIT that draws
+  something else is not a fast one.
+- Beside the speed, the table has the time that 99 of every 100 frames take at most. The sound needs every frame in
+  time, and not only the mean.
+- Each measurement runs in a process of its own. The process loads the emulator from a folder that it is given, so
+  `rake 'bench:compare[base]'` measures the commit `base` in a worktree with the benchmark of today, in turns with the
+  current code, and every second round goes the other way.
+- The comparison says whether the digests are equal, and goes on when they are not: a fidelity fix changes them on
+  purpose.
+- `vernier` profiles only the measured frames. The report says where the processor was, by component and by method.
+- What the benchmarks of the CPU and of the frames share is in `bench/benchmark_tools/`.
+
+| Workload | What it plays | Warm-up | Measured |
+|---|---|---:|---:|
+| `fairylake` | Scribbltests' `fairylake`, a landscape whose layers scroll at different speeds in the middle of the frame | 300 | 1200 |
+| `pokemon-red` | from the title to Pallet Town, and a walk around it | 3720 | 1200 |
+| `king-of-fighters-95` | from the title to a fight | 1200 | 1200 |
+| `king-of-fighters-96` | from the title to a fight | 1200 | 1200 |
+
+Pokémon Crystal waits for the Color (plan 32): on the DMG it only shows a notice.
 
 ## Tasks
 
+- [ ] What the two benchmarks share, moved
 - [ ] The workloads and scripts
 - [ ] The measurement, one process per configuration
 - [ ] The A/B comparison and the profile
 - [ ] First numbers and a first profile
+- [ ] How many interpreted frames are enough for the picture
+- [ ] The cost of checking the interrupts before each instruction, which plan 09 did not measure alone
 
 ## Acceptance criteria
 
@@ -47,20 +66,31 @@ Out: optimisations (plan 24).
 - [ ] A changed pixel in any frame changes the digest.
 - [ ] The first profile says where the time goes, with a table.
 
-## Open decisions
+## Decisions
 
-1. Which free ROM. Recommendation: choose among those of the test collection by looking at them when the plan starts.
+1. **The free ROM is Scribbltests' `fairylake`.** Of those of the collection it is the closest to a game: a picture that
+   scrolls all the time, with writes in the middle of the frame. The others show a picture that stands still.
+2. **The scripts of the games are committed**, in `bench/frame_benchmark/scripts/`. They only have buttons and frames,
+   and nothing of the ROMs. A game that is not in `roms/` is left out of the table.
+3. **The interrupt check is measured by doing it twice**, in a throwaway commit compared with the current one. Without
+   it no game runs, and what the second check costs is what the first one does.
 
 ## References
 
-[inherited findings](../docs/inherited-findings.md), ruby-nes' `docs/benchmarks.md` and plan 48
+[inherited findings](../docs/inherited-findings.md), [vernier](https://github.com/jhawthorn/vernier),
+[Scribbltests](https://github.com/Hacktix/scribbltests), ruby-nes' `docs/benchmarks.md` and plan 48
 
 ## Manual test
 
 1. Run `bundle exec rake bench:frames`. Expected: a table with fps and percentage of real time for the three
    configurations, and the digests.
+2. Run `bundle exec rake 'bench:compare[HEAD]' ROUNDS=1 WORKLOADS=fairylake`. Expected: a change near 0%, and the same
+   pictures.
+3. Run `bundle exec rake profile:frames WORKLOADS=fairylake`. Expected: two tables that say where the time goes.
 
 ## Jargon
 
+- **Workload**: the piece of work that is always repeated, to compare its times.
+- **Profile**: a record of where the processor was, taken many times a second.
 - **Warm-up**: frames played before measuring, while the JIT compiles.
 - **Worktree**: a second copy of the repository at another commit.
