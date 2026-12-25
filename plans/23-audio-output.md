@@ -1,6 +1,6 @@
 # 23 — Audio output
 
-**Status:** in progress (base aae4e59)
+**Status:** done (2026-12-25)
 **Depends on:** [18](18-raylib-window-and-cli.md), [22](22-apu-wave-noise-mixer.md)
 **Loop:** plan loop
 
