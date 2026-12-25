@@ -30,15 +30,14 @@ module Ruby
         # https://gbdev.io/pandocs/LCDC.html#lcdc2--obj-size
         TALL_OBJECTS = Bits::BIT_2
 
-        # `fetcher` reads the tiles, `object_search` finds the objects and `object_reader` reads them, and `mixer` gets
-        # the pixels. It draws nothing until `start`.
-        def initialize(fetcher:, object_search:, object_reader:, mixer:)
-          @fetcher = fetcher
+        # The parts are those of a model, which knows how to build them. It draws nothing until `start`.
+        def initialize(queue:, object_search:, object_reader:, window:, mixer:)
+          @fetcher = queue.fetcher
           @object_search = object_search
           @object_reader = object_reader
           @mixer = mixer
-          @window = WindowPosition.new
-          @line_drawer = LineDrawer.new(fetcher:, object_search:, object_reader:, window: @window, mixer:)
+          @window = window
+          @line_drawer = LineDrawer.new(queue:, object_search:, object_reader:, window:, mixer:)
           @control = PixelMixer::BACKGROUND_ENABLE
           @line = 0
           @line_start = NEVER

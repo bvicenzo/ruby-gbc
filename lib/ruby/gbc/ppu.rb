@@ -58,7 +58,8 @@ module Ruby
       attr_reader :video_memory, :object_memory
 
       # `clock` answers `elapsed_dots`. `shades` has the colours of white, light grey, dark grey and black. `state` is
-      # where the PPU is when the clock starts, and `model` says how much memory it has.
+      # where the PPU is when the clock starts, and `model` builds the parts that are not the same in every
+      # console.
       def initialize(clock:, interrupts:, shades:, state: START_OF_FRAME, model: Dmg)
         @clock = clock
         @interrupts = interrupts
@@ -116,24 +117,13 @@ module Ruby
       def build_parts(position, model)
         video_bytes = Array.new(VideoMemory::SIZE * model::VIDEO_MEMORY_BANKS, 0)
         object_bytes = Array.new(ObjectMemory::SIZE, 0)
-        @renderer = build_renderer(video_bytes, object_bytes)
-        @timing = FrameTiming.new(position:, renderer: @renderer)
-        @stat = StatInterrupt.new(timing: @timing, interrupts: @interrupts)
+        @renderer = model.renderer(video_bytes:, object_bytes:, picture: @picture)
+        @timing = model.frame_timing(position:, renderer: @renderer)
+        @stat = model.stat_interrupt(timing: @timing, interrupts: @interrupts)
         @video_memory = VideoMemory.new(bytes: video_bytes, clock: @clock, timing: @timing, renderer: @renderer)
         area_after = model::AREA_AFTER_OBJECT_MEMORY
         @object_memory = ObjectMemory
           .new(bytes: object_bytes, clock: @clock, timing: @timing, renderer: @renderer, area_after:)
-      end
-
-      def build_renderer(video_bytes, object_bytes)
-        object_line = ObjectLine.new
-
-        Renderer.new(
-          fetcher: BackgroundFetcher.new(video_bytes),
-          object_search: ObjectSearch.new(object_bytes),
-          object_reader: ObjectReader.new(video_bytes:, object_bytes:, line: object_line),
-          mixer: PixelMixer.new(picture: @picture, object_line:)
-        )
       end
 
       # When the clock starts in the middle of a frame, the first to be drawn is the next.

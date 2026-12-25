@@ -3,24 +3,21 @@
 # Joins the parts that a renderer needs, for the specs that look only at what it draws.
 module RendererBuilder
   def self.with_no_objects(fetcher:, picture:)
-    object_bytes = ObjectMemoryImage.with
-
-    build(fetcher:, video_bytes: VideoMemoryImage.with({}), object_bytes:, picture:)
-  end
-
-  def self.with_objects(video_bytes:, object_bytes:, picture:)
-    build(fetcher: Ruby::Gbc::Ppu::BackgroundFetcher.new(video_bytes), video_bytes:, object_bytes:, picture:)
-  end
-
-  def self.build(fetcher:, video_bytes:, object_bytes:, picture:)
+    video_bytes = VideoMemoryImage.with({})
     object_line = Ruby::Gbc::Ppu::ObjectLine.new
 
     Ruby::Gbc::Ppu::Renderer.new(
-      fetcher:,
-      object_search: Ruby::Gbc::Ppu::ObjectSearch.new(object_bytes),
-      object_reader: Ruby::Gbc::Ppu::ObjectReader.new(video_bytes:, object_bytes:, line: object_line),
+      queue: Ruby::Gbc::Ppu::PixelQueue.new(fetcher),
+      object_search: Ruby::Gbc::Ppu::ObjectSearch.new(ObjectMemoryImage.with),
+      object_reader: Ruby::Gbc::Ppu::ObjectReader
+        .new(video_bytes:, object_bytes: ObjectMemoryImage.with, line: object_line),
+      window: Ruby::Gbc::Ppu::WindowPosition.new,
       mixer: Ruby::Gbc::Ppu::PixelMixer.new(picture:, object_line:)
     )
   end
-  private_class_method :build
+
+  # `model` is one of the consoles, which joins its own parts.
+  def self.with_objects(video_bytes:, object_bytes:, picture:, model: Ruby::Gbc::Dmg)
+    model.renderer(video_bytes:, object_bytes:, picture:)
+  end
 end

@@ -43,6 +43,12 @@ module Ruby
 
         def self.video_memory_after_boot(rom) = Cgb.video_memory_after_boot(rom)
 
+        def self.renderer(...) = Cgb.renderer(...)
+
+        def self.frame_timing(...) = Cgb.frame_timing(...)
+
+        def self.stat_interrupt(...) = Cgb.stat_interrupt(...)
+
         def self.sound_after_boot(...) = Cgb.sound_after_boot(...)
 
         # VBK reads $FE, with no bank to choose, and the others that are missing read $FF, as any address with no

@@ -26,6 +26,8 @@ module Ruby
         # inline, and not a shift by an amount that varies.
         SHIFTS_BY_PIXELS = Array.new(TILE_WIDTH + 1) { |count| 1 << (count * BITS_PER_PIXEL) }.freeze
 
+        attr_reader :fetcher
+
         # What is in the queue. When a tile starts to be read, it is all of its 8 pixels.
         attr_reader :pixels
 

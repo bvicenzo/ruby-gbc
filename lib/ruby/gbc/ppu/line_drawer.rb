@@ -37,11 +37,11 @@ module Ruby
         # The next dot to draw, and the column of the screen whose pixel comes out then.
         attr_reader :next_dot, :position
 
-        # `fetcher` reads the tiles, `object_search` finds the objects and `object_reader` reads them, `window` says
+        # `queue` has the pixels of the tiles, and the fetcher that reads them. `object_search` finds the objects and `object_reader` reads them, `window` says
         # where the window starts, and `mixer` gets the pixels.
-        def initialize(fetcher:, object_search:, object_reader:, window:, mixer:)
-          @fetcher = fetcher
-          @queue = PixelQueue.new(fetcher)
+        def initialize(queue:, object_search:, object_reader:, window:, mixer:)
+          @fetcher = queue.fetcher
+          @queue = queue
           @object_search = object_search
           @object_reader = object_reader
           @window = window

@@ -87,6 +87,23 @@ module Ruby
       # What the boot ROM leaves in video RAM, for the bytes of a ROM.
       def self.video_memory_after_boot(rom) = BootLogo.video_bytes(rom)
 
+      # Draws the picture that is in the two memories.
+      def self.renderer(video_bytes:, object_bytes:, picture:)
+        object_line = Ppu::ObjectLine.new
+
+        Ppu::Renderer.new(
+          queue: Ppu::PixelQueue.new(Ppu::BackgroundFetcher.new(video_bytes)),
+          object_search: Ppu::ObjectSearch.new(object_bytes),
+          object_reader: Ppu::ObjectReader.new(video_bytes:, object_bytes:, line: object_line),
+          window: Ppu::WindowPosition.new,
+          mixer: Ppu::PixelMixer.new(picture:, object_line:)
+        )
+      end
+
+      def self.frame_timing(**) = Ppu::FrameTiming.new(**)
+
+      def self.stat_interrupt(**) = Ppu::StatInterrupt.new(**)
+
       # The devices of the I/O registers that only this model has, by address: none.
       def self.own_registers(**) = {}
 

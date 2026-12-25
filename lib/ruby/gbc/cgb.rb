@@ -98,6 +98,12 @@ module Ruby
       # 10).
       def self.video_memory_after_boot(_rom) = []
 
+      def self.renderer(...) = Dmg.renderer(...)
+
+      def self.frame_timing(...) = Dmg.frame_timing(...)
+
+      def self.stat_interrupt(...) = Dmg.stat_interrupt(...)
+
       # The same as on the DMG, until plan 31.
       def self.sound_after_boot(...) = Dmg.sound_after_boot(...)
 

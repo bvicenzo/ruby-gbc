@@ -8,7 +8,7 @@ module LineDrawerBuilder
     object_line = Ruby::Gbc::Ppu::ObjectLine.new
 
     Ruby::Gbc::Ppu::LineDrawer.new(
-      fetcher: Ruby::Gbc::Ppu::BackgroundFetcher.new(video_bytes),
+      queue: Ruby::Gbc::Ppu::PixelQueue.new(Ruby::Gbc::Ppu::BackgroundFetcher.new(video_bytes)),
       object_search: Ruby::Gbc::Ppu::ObjectSearch.new(object_bytes),
       object_reader: Ruby::Gbc::Ppu::ObjectReader.new(video_bytes:, object_bytes:, line: object_line),
       window: Ruby::Gbc::Ppu::WindowPosition.new,
