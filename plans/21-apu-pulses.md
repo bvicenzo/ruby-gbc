@@ -1,6 +1,6 @@
 # 21 — APU: pulse channels
 
-**Status:** in progress (base 8c81854)
+**Status:** done (2026-12-25)
 **Depends on:** [13](13-sprites-and-oam-dma.md)
 **Loop:** plan loop, correctness loop
 
