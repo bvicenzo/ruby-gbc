@@ -4,8 +4,8 @@ module Ruby
   module Gbc
     module Frontends
       class Config
-        # A choice of the config file that has one value: what it is when nobody says, and the values that it can have by
-        # the text of each, in their order. `takes` tells them to who made a mistake.
+        # A choice of the config file that has one value: what it is when nobody says, and the values that it can have
+        # by the text of each, in their order. `takes` tells them to who made a mistake.
         Setting = Data.define(:default, :by_text, :takes)
 
         class Setting

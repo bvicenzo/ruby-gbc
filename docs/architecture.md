@@ -617,4 +617,4 @@ the plan in the last column.
 | 57 | To start a game again builds another console, after the save is written | A console is turned off and on the same way, and no part needs to know how to go back to its start | settled, 37 |
 | 58 | The program writes the whole config file again, with only what is not as in the defaults, and keeps the one written by hand beside it | YAML has no way to keep the comments, and a second file would leave two places to look. What nobody chose may get better defaults later | settled, 41 |
 | 59 | The volume is applied by the sound card, and not to the samples | No work in Ruby for each sample, and the WAV files and the digests do not depend on it | settled, 41 |
-| 60 | An entry of the menu may open a screen, which the menu only knows by `choice` and `picture` | The menu did not grow with the slots, the settings and the controls, and a new screen does not touch it | settled, 41 |
+| 60 | An entry of the menu may open a screen, which the menu knows only by what it answers, such as `choice` and `picture` | The menu did not grow with the slots, the settings and the controls, and a new screen does not touch it | settled, 41 |

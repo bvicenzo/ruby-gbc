@@ -4,8 +4,8 @@ module Ruby
   module Gbc
     module Frontends
       module Pause
-        # The menu. It only says what was chosen, and somebody else does it, except for the entries that open a screen of
-        # their own.
+        # The menu. It only says what was chosen, and somebody else does it, except for the entries that open a screen
+        # of their own.
         class Menu
           LABELS = {
             resume: 'RESUME',
@@ -21,8 +21,9 @@ module Ruby
 
           # `entries` are some of LABELS, those that are `unavailable` cannot be chosen, and `background` is the picture
           # that was there before. `presses` is a Screens::ButtonPresses. `screens` has, for some of the entries, what
-          # makes their screens. These answer `picture`, and `choice(pressed)`, which gives Screens::Choices::BACK, the
-          # entry when it was settled, or nil. One that waits for any key answers `listening?` and `stop_listening` too.
+          # makes their screens. These answer `picture`, `choice(pressed)`, which gives Screens::Choices::BACK, the
+          # entry when it was settled, or nil, and `listening?`, whether it waits for any key at all. One that does
+          # answers `stop_listening` too.
           def initialize(entries:, background:, presses:, screens: {}, unavailable: [])
             @presses = presses
             @screens = screens
@@ -66,7 +67,7 @@ module Ruby
 
           private
 
-          def listening? = @open_screen.respond_to?(:listening?) && @open_screen.listening?
+          def listening? = !@open_screen.nil? && @open_screen.listening?
 
           # Back from a screen is the menu again, on the same entry.
           def choice_in_screen(pressed)

@@ -328,11 +328,31 @@ RSpec.describe Ruby::Gbc::Frontends::Config do
   describe '#bind' do
     subject(:config) { described_class.new }
 
-    it 'gives the action only that input, and takes it from the other', :aggregate_failures do
-      changed = config.bind(:gamepad_buttons, :b, 'right_face_up')
+    context 'when the action that had the input has another' do
+      it 'gives it to the new one, and only that', :aggregate_failures do
+        changed = config.bind(:gamepad_buttons, :b, 'right_face_up')
 
-      expect(changed.gamepad_buttons).to include(a: %w[right_face_right], b: %w[right_face_up], start: %w[middle_right])
-      expect(changed.keys).to eq(config.keys)
+        expect(changed.gamepad_buttons).to include(a: %w[right_face_right], b: %w[right_face_up])
+        expect(changed.gamepad_buttons).to include(start: %w[middle_right])
+        expect(changed.keys).to eq(config.keys)
+      end
+    end
+
+    context 'when it is the last input of an action of the window' do
+      it('takes it, because that can do without') do
+        expect(config.bind(:keys, :a, 'm').keys).to include(a: %w[m], mute: [])
+      end
+    end
+
+    # Without them nobody could go through the menus, not even to put this right.
+    context 'when it is the last input of a button of the console' do
+      it 'gives that button what the action had' do
+        expect(config.bind(:keys, :a, 'down').keys).to include(a: %w[down], down: %w[x])
+      end
+
+      it 'leaves it there, if the action had nothing to give' do
+        expect(config.bind(:keys, :quit, 'down').keys).to include(quit: [], down: %w[down])
+      end
     end
   end
 
@@ -341,12 +361,12 @@ RSpec.describe Ruby::Gbc::Frontends::Config do
 
     it 'gives the action its defaults again, and takes them from the others' do
       expect(config.bind(:keys, :b, 'x').bind(:keys, :a, 'space').restore(:keys, :a).keys)
-        .to include(a: %w[x], b: [])
+        .to include(a: %w[x], b: %w[space])
     end
 
     # The way into the menu is the way out of everything.
     it 'leaves to the menu what it has' do
-      expect(config.bind(:keys, :menu, 'x').restore(:keys, :a).keys).to include(a: [], menu: %w[x])
+      expect(config.bind(:keys, :menu, 'x').restore(:keys, :a).keys).to include(a: %w[escape], menu: %w[x])
     end
   end
 
@@ -356,6 +376,32 @@ RSpec.describe Ruby::Gbc::Frontends::Config do
 
       expect(config.keys).to eq(described_class::DEFAULT_KEYS)
       expect(config.gamepad_buttons).to include(b: %w[middle])
+    end
+
+    it 'leaves the way into the menu as it is' do
+      config = described_class.new.bind(:keys, :menu, 'm').restore_all(:keys)
+
+      expect(config.keys).to include(menu: %w[m], mute: [])
+    end
+
+    it 'leaves a button of the console with what it has, when the menu has its default' do
+      config = described_class.new.bind(:keys, :menu, 'x').restore_all(:keys)
+
+      expect(config.keys).to include(menu: %w[x], a: %w[escape])
+    end
+  end
+
+  describe '#with_changes' do
+    let(:before) { described_class.new }
+
+    it 'has what changed, and the rest as it was', :aggregate_failures do
+      in_the_file = described_class.new(roms_directory: '~/games').with_setting(:scale, 2).bind(:keys, :b, 'k')
+      after = before.with_setting(:volume, 30).bind(:gamepad_buttons, :a, 'middle')
+      changed = in_the_file.with_changes(before:, after:)
+
+      expect(changed).to have_attributes(roms_directory: '~/games', keys: in_the_file.keys)
+      expect(changed.gamepad_buttons).to eq(after.gamepad_buttons)
+      expect(changed.settings).to include(volume: 30, scale: 2)
     end
   end
 
@@ -379,7 +425,7 @@ RSpec.describe Ruby::Gbc::Frontends::Config do
     end
 
     context 'when something is not' do
-      let(:text) { "keys:\n  b:\n  - x\n  a: []\nvolume: 70\ncolour_correction: false\n" }
+      let(:text) { "keys:\n  b:\n  - x\n  a:\n  - z\nvolume: 70\ncolour_correction: false\n" }
 
       it 'says that, and nothing more' do
         config = described_class

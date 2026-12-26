@@ -52,16 +52,25 @@ RSpec.describe Ruby::Gbc::Frontends::Settings::Controls do
       it 'waits for a key, and says for how long', :aggregate_failures do
         expect(controls).to be_listening
         expect(WrittenText.rows_of(controls.picture))
-          .to include(14 => 'PRESS A KEY FOR', 15 => 'A (5)', 17 => 'ESCAPE LEAVES IT')
+          .to include(14 => 'PRESS A KEY FOR', 15 => 'A (5)', 17 => 'STOP: ESCAPE, L+R')
       end
 
       it 'takes the key from the action that had it, and says so', :aggregate_failures do
+        allow(preferences).to receive(:config=) { |config| allow(preferences).to receive(:config).and_return(config) }
         allow(window).to receive(:pressed_inputs).with(:keys).and_return(%w[z])
         controls.choice(0)
 
         expect(controls).not_to be_listening
         expect(preferences).to have_received(:config=).with(config.bind(:keys, :a, 'z')).once
-        expect(WrittenText.rows_of(controls.picture)).to include(14 => 'Z', 15 => 'WAS OF B')
+        expect(WrittenText.rows_of(controls.picture)).to include(14 => 'WAS OF B', 15 => 'B: K')
+      end
+
+      it 'says when the action that had the key is left with nothing' do
+        allow(preferences).to receive(:config=) { |config| allow(preferences).to receive(:config).and_return(config) }
+        allow(window).to receive(:pressed_inputs).with(:keys).and_return(%w[m])
+        controls.choice(0)
+
+        expect(WrittenText.rows_of(controls.picture)).to include(14 => 'WAS OF MUTE', 15 => 'MUTE: NOTHING')
       end
 
       it 'says nothing of a key that nobody had' do
@@ -98,6 +107,20 @@ RSpec.describe Ruby::Gbc::Frontends::Settings::Controls do
         controls.stop_listening
 
         expect(controls).not_to be_listening
+      end
+    end
+
+    context 'when an action with no key asks for the only one of a button of the console' do
+      before do
+        19.times { controls.choice(Ruby::Gbc::Joypad::DOWN) }
+        controls.choice(Ruby::Gbc::Joypad::A)
+        allow(window).to receive(:pressed_inputs).with(:keys).and_return(%w[z])
+      end
+
+      it 'says that it stays there' do
+        controls.choice(0)
+
+        expect(WrittenText.rows_of(controls.picture)).to include(14 => 'Z IS ALL THAT', 15 => 'B HAS')
       end
     end
 

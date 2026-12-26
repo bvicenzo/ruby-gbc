@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'psych'
+require_relative 'controls'
 require_relative 'volume'
 require_relative 'window/scale'
 
@@ -20,9 +21,9 @@ module Ruby
       # The first two sections have the same actions. What the file does not name is as in the defaults.
       #
       # `keys` and `gamepad_buttons` have, for each action, the names of its inputs. `gamepad_mappings` is what raylib
-      # should learn of gamepads that it does not know, as text, or nil (https://github.com/mdqinc/SDL_GameControllerDB).
-      # `roms_directory` is the folder with the games, as it was written, or nil. `settings` has a value for each of
-      # SETTINGS.
+      # should learn of gamepads that it does not know, as text, or nil
+      # (https://github.com/mdqinc/SDL_GameControllerDB). `roms_directory` is the folder with the games, as it was
+      # written, or nil. `settings` has a value for each of SETTINGS.
       Config = Data.define(:keys, :gamepad_buttons, :gamepad_mappings, :roms_directory, :settings)
 
       class Config
@@ -159,17 +160,42 @@ module Ruby
         def with_setting(name, value) = with(settings: { **settings, name => value })
 
         # `device` is `:keys` or `:gamepad_buttons`. The action has this input, and only this one, and the action that
-        # had it does not have it any more.
+        # had it does not have it any more. A button of the console is never left with nothing, because the menus need
+        # them: it gets the input that the action had before, or else keeps its own, and then the action does not get
+        # it.
         def bind(device, action, input) = give(device, action, [input])
 
-        # The action has its default inputs again, but for those that the way into the menu has.
+        # The action has its default inputs again, but for those that the way into the menu has. If that has them all,
+        # nothing changes.
         def restore(device, action)
-          defaults = DEFAULT_INPUTS.fetch(device)
+          defaults = DEFAULT_INPUTS.dig(device, action)
+          inputs = defaults - public_send(device).fetch(:menu)
 
-          give(device, action, defaults.fetch(action) - public_send(device).fetch(:menu))
+          inputs.empty? && defaults.any? ? self : give(device, action, inputs)
         end
 
-        def restore_all(device) = with(device => DEFAULT_INPUTS.fetch(device))
+        # All of them, except the way into the menu, which stays as it is. An action whose defaults that has keeps its
+        # own.
+        def restore_all(device)
+          before = public_send(device)
+          defaults = DEFAULT_INPUTS.fetch(device)
+          free = defaults.except(:menu).transform_values { |inputs| inputs - before.fetch(:menu) }
+          inputs = free.to_h do |action, names|
+            [action, names.empty? && defaults[action].any? ? before[action] - free.values.flatten : names]
+          end
+
+          with(device => { **before, **inputs })
+        end
+
+        # This one, with what is different in `after` from what was in `before`. The file may have been changed by hand
+        # while the program was running, and what the program did not change is as the file says.
+        def with_changes(before:, after:)
+          changed_settings = after.settings.reject { |name, value| value == before.settings[name] }
+          changed_inputs = DEFAULT_INPUTS.keys.to_h { |device| [device, after.public_send(device)] }
+          changed_inputs.reject! { |device, inputs| inputs == before.public_send(device) }
+
+          with(**changed_inputs, settings: { **settings, **changed_settings })
+        end
 
         # The action that has the input, or nil.
         def owner_of(device, input) = public_send(device).find { |_action, inputs| inputs.include?(input) }&.first
@@ -191,9 +217,15 @@ module Ruby
         private
 
         def give(device, action, inputs)
-          others = public_send(device).transform_values { |names| names - inputs }
+          before = public_send(device)
+          free = before.fetch(action) - inputs
+          others = before.except(action).to_h do |other, names|
+            left = names - inputs
+            left = [free.shift || names.first] if left.empty? && names.any? && Controls::BUTTONS.has_key?(other)
+            [other, left]
+          end
 
-          with(device => { **others, action => inputs })
+          with(device => { **before, **others, action => inputs - others.values.flatten })
         end
 
         # Only those of the actions that do not have their defaults, or nil when all have.

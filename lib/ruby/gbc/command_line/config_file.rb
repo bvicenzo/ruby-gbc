@@ -35,10 +35,12 @@ module Ruby
           raise Frontends::Config::InvalidConfig, "#{path}, #{error.message}"
         end
 
-        # The comments that somebody wrote in the file are lost, so the first time it is kept beside the new one. Raises
-        # Ruby's own SystemCallError.
+        # The comments that somebody wrote in the file are lost, so a file written by hand is kept beside the new one.
+        # Raises Ruby's own SystemCallError.
         def write(config)
-          FileUtils.cp(path, "#{path}#{BACKUP_SUFFIX}") if by_hand?
+          raise Errno::EACCES, path if File.exist?(path) && !File.writable?(path)
+
+          FileUtils.cp(path, new_backup_path) if by_hand?
           Saves::AtomicFile.new(path).write(config.to_yaml)
         end
 
@@ -46,6 +48,14 @@ module Ruby
 
         def by_hand?
           File.exist?(path) && !File.binread(path).start_with?(Frontends::Config::HEADER.b)
+        end
+
+        # A backup is never written over: config.yml.bak, config.yml.bak2 and so on.
+        def new_backup_path
+          first = "#{path}#{BACKUP_SUFFIX}"
+          return first unless File.exist?(first)
+
+          (2..).each { |number| return "#{first}#{number}" unless File.exist?("#{first}#{number}") }
         end
 
         def path = @named_path || @config_folder.path_of(NAME)

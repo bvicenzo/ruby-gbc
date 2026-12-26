@@ -51,7 +51,7 @@ module Ruby
             @screen = Screen.new
             @device = DEVICES.first
             @capture = nil
-            @taken = []
+            @news = []
           end
 
           # Whether it waits for any key at all.
@@ -65,7 +65,7 @@ module Ruby
           def choice(pressed)
             return listen if listening?
 
-            @taken = [] unless pressed.zero?
+            @news = [] unless pressed.zero?
             entry = @choices.choice(pressed)
             return entry if entry == Screens::Choices::BACK
 
@@ -80,13 +80,18 @@ module Ruby
               choices: @choices,
               rows: @choices.seen.to_h { |entry| [entry, row_of(entry)] },
               notes: listening? ? prompt : notes,
-              hint: listening? ? "#{InputLabels.list(inputs_of(FIXED))} LEAVES IT" : HINT
+              hint: listening? ? "STOP: #{way_out}" : HINT
             )
           end
 
           private
 
           def inputs_of(action) = @preferences.config.public_send(@device).fetch(action)
+
+          # What stops the wait: a key and a button that open the menu, whichever device it waits for.
+          def way_out
+            InputLabels.list(DEVICES.filter_map { |device| @preferences.config.public_send(device).fetch(FIXED).first })
+          end
 
           def change_device
             @device = (DEVICES - [@device]).first
@@ -119,9 +124,16 @@ module Ruby
 
           def give(action, input)
             owner = @preferences.config.owner_of(@device, input)
-            @taken = [InputLabels.of(input), "WAS OF #{LABELS.fetch(owner)}"] if owner && owner != action
-
             change_config(@preferences.config.bind(@device, action, input))
+            @news = news_about(input, owner) if owner && owner != action
+          end
+
+          def news_about(input, owner)
+            label = LABELS.fetch(owner)
+            left = inputs_of(owner)
+            return ["#{InputLabels.of(input)} IS ALL THAT", "#{label} HAS"] if left.include?(input)
+
+            ["WAS OF #{label}", "#{label}: #{left.empty? ? 'NOTHING' : InputLabels.list(left)}"]
           end
 
           # What is held now was not pressed for what it does from now on.
@@ -140,7 +152,7 @@ module Ruby
 
           # The last change, or all that the action in focus has, which may be more than its row shows.
           def notes
-            return @taken if @taken.any? || @choices.focus == DEFAULTS
+            return @news if @news.any? || @choices.focus == DEFAULTS
 
             TextRows.of(InputLabels.list(inputs_of(@choices.focus)), columns: Screens::Canvas::COLUMNS)
           end

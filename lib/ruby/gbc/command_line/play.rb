@@ -120,7 +120,7 @@ module Ruby
         # is for all games, and few can have one.
         def game_of(rom_path, **others)
           palette = @preferences.chosen(:palette)
-          palette_name = palette if @preferences.from_command_line?(:palette)
+          palette_name = palette if @preferences.ordered?(:palette)
 
           super(rom_path, model_name: @preferences.chosen(:model), palette_name:, **others).prefer_palette(palette)
         end

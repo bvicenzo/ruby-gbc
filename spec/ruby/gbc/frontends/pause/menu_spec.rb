@@ -17,7 +17,9 @@ RSpec.describe Ruby::Gbc::Frontends::Pause::Menu do
       )
     end
 
-    let(:slots) { instance_double(Ruby::Gbc::Frontends::Pause::SlotPicker, choice: nil, picture: [7]) }
+    let(:slots) do
+      instance_double(Ruby::Gbc::Frontends::Pause::SlotPicker, choice: nil, picture: [7], listening?: false)
+    end
     let(:down) { Ruby::Gbc::Joypad::DOWN }
     let(:accept) { Ruby::Gbc::Joypad::A }
 
