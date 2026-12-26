@@ -46,9 +46,9 @@ bundle exec exe/ruby-gbc roms/game.gb
 ```
 
 The arrows are the directions, X is A, Z is B, Enter is Start and the Right Shift is Select. P stops the game, M takes
-the sound away or gives it back, minus and equal change the volume, S saves the picture and Escape opens the menu. The
-green text has the frames per second, 59.7 when all goes well, and the compiler that makes Ruby faster; F hides it or
-shows it. With `--help` instead of a ROM, the program lists them and the options.
+the sound away or gives it back, minus and equal change the volume, F11 fills the monitor, S saves the picture and
+Escape opens the menu. The green text has the frames per second, 59.7 when all goes well, and the compiler that makes
+Ruby faster; F hides it or shows it. With `--help` instead of a ROM, the program lists them and the options.
 
 A game of the original is in greys, as it was. With `--model cgb` it plays on the Game Boy Color, which gives it the
 colours that the real one chooses for its title, and with `--palette left`, or the name of other buttons, those that the
@@ -57,6 +57,11 @@ real one gives to who holds these buttons when it is turned on.
 The screen of the Game Boy Color was paler than a monitor and mixed the colours, and the games were painted for it. So
 the window imitates it. With `--no-colour-correction` the colours are as the game has them, and so they are always in
 the pictures that are saved.
+
+On the full monitor the picture is as large as it can be with its shape. For pixels that are all of the same size, and a
+larger border, choose `whole` in the settings, under FIT; `stretch` fills everything. While a game runs, the monitor
+does not turn off, even if you touch only the gamepad. That works on GNOME, KDE, Hyprland and most of the other desktops
+of Linux; elsewhere the monitor may turn off, and nothing else changes.
 
 What you save inside a game is kept in `~/.local/share/ruby-gbc/saves`, or in `ruby-gbc/saves` of the folder in
 `$XDG_DATA_HOME`, in a file with the name of the ROM and the ending `.sav`. It is written a second or two after the game
@@ -79,10 +84,10 @@ The buttons go by their letters, as on a gamepad of Nintendo: A is the one on th
 repeat them, and the left stick is the directions.
 
 The menu has two screens to change what follows with no text file. SETTINGS has the volume, the size of the window, the
-colours, and the console and the palette of the next game that you choose. CONTROLS has the key and the button of each
-action: A waits for a new one, Select brings back the one that it had at first, and left and right go from the keyboard
-to the gamepad. What you change there is kept in the config file when the menu closes. The options of the command line
-win over the file, for that run only.
+full screen, the colours, and the console and the palette of the next game that you choose. CONTROLS has the key and the
+button of each action: A waits for a new one, Select brings back the one that it had at first, and left and right go
+from the keyboard to the gamepad. What you change there is kept in the config file when the menu closes. The options of
+the command line win over the file, for that run only.
 
 The file `~/.config/ruby-gbc/config.yml`, or `ruby-gbc/config.yml` of the folder in `$XDG_CONFIG_HOME`, or the one that
 `--config` names, changes the keys and the buttons, and has the settings:
@@ -98,20 +103,22 @@ gamepad:
 roms_directory: ~/games     # the games of the list
 volume: 70                  # from 0 to 100, in tens
 scale: 3                    # how many times larger the picture is
+full_screen: yes            # fill the monitor
+fit: whole                  # or largest, or stretch
 colour_correction: no       # the colours as the game has them
 model: cgb                  # or dmg, the original
 palette: up+a               # for the games of the original on the Color
 ```
 
 `keys` and `gamepad` take `a`, `b`, `select`, `start`, `up`, `down`, `left`, `right`, `pause`, `screenshot`,
-`frame_rate`, `mute`, `volume_down`, `volume_up`, `save_state`, `load_state`, `previous_slot`, `next_slot`, `menu` and
-`quit`, which has none until you choose one, and goes from a game to the list, or ends the program where there is no
-list. What you do not name stays as it was, but a key that you give to one action leaves the one that had it: with
-`a: z`, B needs another. If something is wrong, the program says the line and does not start. L and R alone act when you
-let them go, so that both together only open the menu.
+`frame_rate`, `mute`, `volume_down`, `volume_up`, `full_screen`, `save_state`, `load_state`, `previous_slot`,
+`next_slot`, `menu` and `quit`, which has none until you choose one, and goes from a game to the list, or ends the
+program where there is no list. What you do not name stays as it was, but a key that you give to one action leaves the
+one that had it: with `a: z`, B needs another. If something is wrong, the program says the line and does not start. L
+and R alone act when you let them go, so that both together only open the menu.
 
-When you change something in the menu, the program writes the whole file again, and comments in it are lost. The first
-time, it keeps the file that you wrote beside the new one, as `config.yml.bak`.
+When you change something in the menu, the program writes the whole file again, and comments in it are lost. A file
+that you wrote is kept beside the new one, as `config.yml.bak`.
 
 The names are those of
 [raylib](https://github.com/raysan5/raylib/blob/e9ada7551588220bfa2ad18e85a48e162b897138/src/raylib.h), in small
