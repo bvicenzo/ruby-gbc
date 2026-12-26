@@ -63,6 +63,9 @@ The user said to go on up to M9 with no approval of each decision, so these are 
 6. **The options of the command line are for every game** that is started from the list.
 7. **Nothing is loaded while the cursor runs.** To prepare a preview takes about a tenth of a second, so it waits until
    the cursor rests for a third of a second.
+8. **A kept preview is of one ROM, on one console, with one palette**, because all three change what it shows.
+9. **A button that is held when the list comes back does nothing**, until it is pressed again. A direction goes on
+   moving the cursor after a third of a second, as always.
 
 ## From ruby-nes
 

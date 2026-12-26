@@ -96,6 +96,7 @@ compiles ([plan 39](../plans/39-ruby-4-1.md#why-yjit-stays-the-default)).
 | `DataFolder`, `ConfigFolder` | the folders of the desktop where the saves and the boot ROMs of the user are, and the config file | 33, 35 |
 | `CommandLine::Game`, `CommandLine::GameInWindow` | a ROM with the options of the command line, and what is needed to play it in a window | 36 |
 | `CommandLine::Browser` | goes from the list to a game and back, in one window | 36 |
+| `ErrorSentence` | why something failed, in a few words for who plays | 36 |
 | `CommandLine::ConfigFile` | reads that file, or the one that the command line names | 35 |
 | `CommandLine` | what `ruby-gbc` does with its arguments; every failure ends in one sentence | 16 |
 
