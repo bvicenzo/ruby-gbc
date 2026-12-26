@@ -110,8 +110,9 @@ RSpec.describe Ruby::Gbc::Frontends::Config do
       let(:text) { "keys:\n  a: x\nkeypad:\n  b: z\n" }
 
       it 'raises InvalidConfig, with the line and what there is' do
-        expect { described_class.parse(text, **names) }
-          .to raise_error(described_class::InvalidConfig, 'line 3: "keypad" is none of keys, gamepad, gamepad_mappings')
+        message = 'line 3: "keypad" is none of keys, gamepad, gamepad_mappings, roms_directory'
+
+        expect { described_class.parse(text, **names) }.to raise_error(described_class::InvalidConfig, message)
       end
     end
 
@@ -261,6 +262,12 @@ RSpec.describe Ruby::Gbc::Frontends::Config do
         expect(described_class.parse(text, **names).gamepad_mappings)
           .to eq("# mine\n#{'0' * 32},Some Gamepad,a:b2,\n")
       end
+    end
+
+    context 'when there is a folder with the games' do
+      let(:text) { 'roms_directory: ~/games' }
+
+      it('keeps it as it is') { expect(described_class.parse(text, **names).roms_directory).to eq('~/games') }
     end
   end
 end
