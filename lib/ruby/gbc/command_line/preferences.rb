@@ -18,6 +18,7 @@ module Ruby
         def initialize(config_file, options: {})
           @config_file = config_file
           @options = options
+          @orders = options.keys
           @config = config_file.read
           @written = @config
         end
@@ -32,7 +33,9 @@ module Ruby
 
         def chosen(setting) = @options.fetch(setting) { @config.settings.fetch(setting) }
 
-        def from_command_line?(setting) = @options.has_key?(setting)
+        # Whether the command line asked for it, and who plays did not change their mind on the screen. The palette that
+        # it asked for was for the console that it asked for.
+        def ordered?(setting) = @orders.include?(setting)
 
         # What is on now. The keys change the volume too, and a size that does not fit the monitor is made smaller.
         def value(setting)
@@ -45,9 +48,10 @@ module Ruby
 
         def muted? = @window.volume.muted
 
-        # Those that there are to choose from, in their order.
+        # Those that there are to choose from, in their order. The window may have come from a larger monitor, so its
+        # size is always one of them.
         def values(setting)
-          return (1..@window.largest_scale).to_a if setting == :scale
+          return (1..@window.largest_scale).to_a.union([@window.scale]).sort if setting == :scale
 
           Frontends::Config::SETTINGS.fetch(setting).values
         end
@@ -57,6 +61,7 @@ module Ruby
           return if value == self.value(setting)
 
           @options = @options.except(setting)
+          @orders -= setting == :model ? %i[model palette] : [setting]
           @config = @config.with_setting(setting, value)
           @window.scale = value if setting == :scale
           @window.colour_correction = value if setting == :colour_correction
@@ -68,15 +73,16 @@ module Ruby
           @window.follow(config)
         end
 
-        # Writes the file, if something changed. Gives nil, or a sentence that says why it could not.
+        # Writes the file, if something changed. Gives nil, or a sentence that says why it could not. The file is read
+        # again, because somebody may have changed it meanwhile.
         def save
           changed = @config.with_setting(:volume, @window.volume.percent)
           return if changed == @written
 
-          @config_file.write(changed)
+          @config_file.write(@config_file.read.with_changes(before: @written, after: changed))
           @config = @written = changed
           nil
-        rescue SystemCallError => error
+        rescue Frontends::Config::InvalidConfig, SystemCallError => error
           "the settings were not saved: #{ErrorSentence.reason(error)}"
         end
       end

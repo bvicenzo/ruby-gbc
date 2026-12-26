@@ -80,7 +80,8 @@ RSpec.describe Ruby::Gbc::CommandLine::Preferences do
         follow: nil,
         'volume=': nil,
         'colour_correction=': nil,
-        largest_scale: 3
+        largest_scale: 3,
+        scale: 2
       )
     end
 
@@ -88,6 +89,15 @@ RSpec.describe Ruby::Gbc::CommandLine::Preferences do
 
     context 'when they are of the size' do
       it('are those that fit the monitor') { expect(preferences.values(:scale)).to eq([1, 2, 3]) }
+    end
+
+    # It was opened on a larger one, or its monitor does not say its size.
+    context 'when they are of the size, and that of the window does not fit' do
+      it 'has it too' do
+        allow(window).to receive(:scale).and_return(10)
+
+        expect(preferences.values(:scale)).to eq([1, 2, 3, 10])
+      end
     end
 
     context 'when they are of the volume' do
@@ -148,7 +158,16 @@ RSpec.describe Ruby::Gbc::CommandLine::Preferences do
         preferences.change(:palette, 'down')
 
         expect(preferences.chosen(:palette)).to eq('down')
-        expect(preferences).not_to be_from_command_line(:palette)
+        expect(preferences).not_to be_ordered(:palette)
+      end
+    end
+
+    context 'when it is the console, and the command line had asked for a palette for the other' do
+      it 'has the palette as a wish from now on', :aggregate_failures do
+        preferences.change(:model, 'dmg')
+
+        expect(preferences).not_to be_ordered(:palette)
+        expect(preferences.chosen(:palette)).to eq('up')
       end
     end
 
@@ -160,7 +179,7 @@ RSpec.describe Ruby::Gbc::CommandLine::Preferences do
         preferences.change(:scale, 2)
         preferences.save
 
-        expect(preferences).to be_from_command_line(:palette)
+        expect(preferences).to be_ordered(:palette)
         expect(window).not_to have_received(:scale=)
         expect(config_file).not_to have_received(:write)
       end
@@ -225,6 +244,25 @@ RSpec.describe Ruby::Gbc::CommandLine::Preferences do
         allow(window).to receive(:volume).and_return(Ruby::Gbc::Frontends::Volume.new(muted: true))
         preferences.save
 
+        expect(config_file).not_to have_received(:write)
+      end
+    end
+
+    context 'when somebody changed the file meanwhile' do
+      it 'keeps that too' do
+        preferences.change(:model, 'cgb')
+        allow(config_file).to receive(:read).and_return(config.with_setting(:palette, 'up'))
+        preferences.save
+
+        expect(config_file)
+          .to have_received(:write).with(config.with_setting(:palette, 'up').with_setting(:model, 'cgb')).once
+      end
+
+      it 'leaves the file alone when it has a mistake', :aggregate_failures do
+        preferences.change(:model, 'cgb')
+        allow(config_file).to receive(:read).and_raise(Ruby::Gbc::Frontends::Config::InvalidConfig, 'line 2: wrong')
+
+        expect(preferences.save).to eq('the settings were not saved: line 2: wrong')
         expect(config_file).not_to have_received(:write)
       end
     end

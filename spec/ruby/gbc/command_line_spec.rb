@@ -413,6 +413,18 @@ RSpec.describe Ruby::Gbc::CommandLine do
         end
       end
 
+      context 'and it gets a palette, but the game cannot have one' do
+        let(:arguments) { %w[game.gb --palette up] }
+
+        before { File.binwrite('game.gb', RomImage.build) }
+
+        it 'says so, and opens no window', :aggregate_failures do
+          expect(command_line.call).to eq(1)
+          expect(errors.string).to start_with('ruby-gbc: only a game of the original has palettes to choose')
+          expect(Ruby::Gbc::Frontends::Window).not_to have_received(:new)
+        end
+      end
+
       # Only the Color has the screen that the correction imitates. The original has greys.
       context 'and the console is the original' do
         let(:arguments) { %w[game.gb --colour-correction] }

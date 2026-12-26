@@ -35,6 +35,9 @@ module Ruby
             @action
           end
 
+          # It never waits for any key at all.
+          def listening? = false
+
           def picture
             @screen.slots(
               title: Menu::LABELS.fetch(@action),

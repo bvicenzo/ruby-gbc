@@ -45,6 +45,9 @@ module Ruby
             turn(1) if pressed.anybits?(Joypad::RIGHT)
           end
 
+          # It never waits for any key at all.
+          def listening? = false
+
           def picture
             rows = LABELS.to_h { |setting, label| [setting, [label, text_of(setting, @preferences.value(setting))]] }
 

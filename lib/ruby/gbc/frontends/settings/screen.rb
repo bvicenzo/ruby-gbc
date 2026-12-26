@@ -26,8 +26,8 @@ module Ruby
             @canvas = Canvas.new
           end
 
-          # There are one or two `titles`. `rows` has the label and the value of each entry of the `choices`. The `notes` that do not fit are left out.
-          # The picture is always the same Array.
+          # There are one or two `titles`. `rows` has the label and the value of each entry of the `choices`. The
+          # `notes` that do not fit are left out. The picture is always the same Array.
           def draw(titles:, choices:, rows:, notes:, hint:)
             @canvas.clear
             title, subtitle = titles

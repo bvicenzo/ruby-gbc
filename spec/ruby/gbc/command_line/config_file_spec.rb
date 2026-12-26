@@ -79,6 +79,35 @@ RSpec.describe Ruby::Gbc::CommandLine::ConfigFile do
       end
     end
 
+    context 'when there is one that somebody wrote, and a backup of another' do
+      before do
+        FileUtils.mkdir_p('ruby-gbc')
+        File.write('ruby-gbc/config.yml', '# third')
+        File.write('ruby-gbc/config.yml.bak', '# first')
+        File.write('ruby-gbc/config.yml.bak2', '# second')
+      end
+
+      it 'keeps them all', :aggregate_failures do
+        config_file.write(config)
+
+        expect(File.read('ruby-gbc/config.yml.bak')).to eq('# first')
+        expect(File.read('ruby-gbc/config.yml.bak2')).to eq('# second')
+        expect(File.read('ruby-gbc/config.yml.bak3')).to eq('# third')
+      end
+    end
+
+    context 'when somebody protected the file from changes' do
+      before do
+        FileUtils.mkdir_p('ruby-gbc')
+        File.write('ruby-gbc/config.yml', '# mine', perm: 0o444)
+      end
+
+      it 'leaves it alone', :aggregate_failures do
+        expect { config_file.write(config) }.to raise_error(Errno::EACCES)
+        expect(File.read('ruby-gbc/config.yml')).to eq('# mine')
+      end
+    end
+
     context 'when it cannot be written' do
       before { File.write('ruby-gbc', 'a file in the place of the folder') }
 
