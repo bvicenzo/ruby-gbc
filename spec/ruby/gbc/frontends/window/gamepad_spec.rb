@@ -48,6 +48,24 @@ RSpec.describe Ruby::Gbc::Frontends::Window::Gamepad do
       end
     end
 
+    context 'when L is held, and R is not' do
+      before do
+        SimulatedGamepad.connect
+        SimulatedGamepad.hold('GAMEPAD_BUTTON_LEFT_TRIGGER_1')
+      end
+
+      it('does not hold both') { expect(gamepad).not_to be_held('both_triggers_1') }
+    end
+
+    context 'when L and R are held' do
+      before do
+        SimulatedGamepad.connect
+        %w[LEFT RIGHT].each { |side| SimulatedGamepad.hold("GAMEPAD_BUTTON_#{side}_TRIGGER_1") }
+      end
+
+      it('holds both') { expect(gamepad).to be_held('both_triggers_1') }
+    end
+
     # Something else took the first number.
     context 'when a button of the second gamepad is held' do
       before do
@@ -103,6 +121,14 @@ RSpec.describe Ruby::Gbc::Frontends::Window::Gamepad do
     end
 
     after { window.close }
+
+    context 'when L and R stay held' do
+      before { %w[LEFT RIGHT].each { |side| SimulatedGamepad.hold("GAMEPAD_BUTTON_#{side}_TRIGGER_1") } }
+
+      it 'presses both together once' do
+        expect(Array.new(3) { gamepad.pressed?('both_triggers_1') }).to eq([true, false, false])
+      end
+    end
 
     context 'when the button went down in this frame' do
       before { SimulatedGamepad.hold('GAMEPAD_BUTTON_MIDDLE') }

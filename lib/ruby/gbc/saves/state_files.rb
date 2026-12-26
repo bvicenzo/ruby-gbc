@@ -23,10 +23,11 @@ module Ruby
           nil
         end
 
+        # The slots that have a state, in order.
+        def written = SLOTS.times.select { |slot| File.file?(path_of(slot)) }
+
         # The slot that was written last, or nil when all are empty.
-        def last_written
-          SLOTS.times.select { |slot| File.file?(path_of(slot)) }.max_by { |slot| File.mtime(path_of(slot)) }
-        end
+        def last_written = written.max_by { |slot| File.mtime(path_of(slot)) }
 
         private
 

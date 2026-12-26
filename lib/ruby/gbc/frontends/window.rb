@@ -48,12 +48,9 @@ module Ruby
           show_menu
         end
 
-        # From now on the pictures are those of a menu, which has no sound, cannot be paused, and has nothing to save.
+        # From now on only menus are shown, until a game starts.
         def show_menu
           start_over
-          @playing = false
-          @screenshots = nil
-          @state_slots = nil
           @picture.correct_colours(false)
         end
 
@@ -63,7 +60,6 @@ module Ruby
         def show_game(screenshots:, state_slots:, corrected: false)
           start_over
           @pacing.start_over if @sound
-          @playing = true
           @screenshots = screenshots
           @state_slots = state_slots
           @picture.correct_colours(corrected)
@@ -84,21 +80,36 @@ module Ruby
         # Whether somebody closed the window itself. raylib says it only once.
         def shut? = @shut ||= ::Raylib.WindowShouldClose
 
+        # As if somebody closed it.
+        def shut
+          @shut = true
+        end
+
+        # Whether who plays asked for the menu, or to close it, in the last frame.
+        def menu_asked? = @menu_asked
+
         def paused? = @paused
 
         def buttons = @controls.buttons
 
         def play(samples) = @pacing.play(samples)
 
-        # Shows the picture, does what was asked for with the keys or the gamepad, and waits for the time of the next
-        # frame.
+        # Shows the picture of a game, does what was asked for with the keys or the gamepad, and waits for the time of
+        # the next frame.
         def present(frame_buffer)
-          # While it is paused, and in a menu, nobody hands over any sound, so the card gets silence.
-          @pacing.play(SILENCE) if @paused || !@playing
-          obey(frame_buffer)
-          draw(frame_buffer)
-          @frame_rate.tick
-          @pacing.wait
+          # While it is paused nobody hands over any sound, so the card gets silence.
+          @pacing.play(SILENCE) if @paused
+          asked = obey
+          obey_about_game(asked, frame_buffer)
+          show(frame_buffer, text)
+        end
+
+        # The same for the picture of a menu, over a game or not. There what is asked for the game does nothing, and
+        # there is no sound.
+        def present_menu(picture)
+          @pacing.play(SILENCE)
+          obey
+          show(picture, nil)
         end
 
         def close
@@ -111,6 +122,7 @@ module Ruby
         def start_over
           @paused = false
           @quit = false
+          @menu_asked = false
         end
 
         # Whatever stops this half way, Ctrl+C too, leaves no window behind.
@@ -150,12 +162,15 @@ module Ruby
           ::Raylib.SetExitKey(::Raylib::KEY_NULL)
         end
 
-        # Every action is asked about in every frame, because a device may remember how it was for the next one.
-        def obey(frame_buffer)
+        # What is the same in a game and in a menu. Gives all that was asked for in this frame. Every action is asked
+        # about in every frame, because a device may remember how it was for the next one.
+        def obey
           asked = ACTIONS.select { |action| @controls.asked?(action) }
           @quit = true if asked.include?(:quit)
+          @menu_asked = asked.include?(:menu)
           @sound&.toggle_mute if asked.include?(:mute)
-          obey_about_game(asked, frame_buffer) if @playing
+
+          asked
         end
 
         def obey_about_game(asked, frame_buffer)
@@ -180,10 +195,16 @@ module Ruby
           @messages.puts "the picture was not saved: #{ErrorSentence.reason(error)}"
         end
 
-        def draw(frame_buffer)
+        def show(picture, text)
+          draw(picture, text)
+          @frame_rate.tick
+          @pacing.wait
+        end
+
+        def draw(picture, text)
           ::Raylib.BeginDrawing
           ::Raylib.ClearBackground(::Raylib::BLACK)
-          @picture.draw(frame_buffer, scale: @scale)
+          @picture.draw(picture, scale: @scale)
           write(text, line: 0) if text
           write_notice
           ::Raylib.EndDrawing
@@ -204,7 +225,6 @@ module Ruby
 
         def text
           return 'paused' if @paused
-          return unless @playing
 
           [@frame_rate, jit, *gaps].join(', ') if @rate_shown
         end

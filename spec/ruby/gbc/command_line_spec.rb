@@ -15,7 +15,9 @@ RSpec.describe Ruby::Gbc::CommandLine do
     let(:errors) { StringIO.new }
     let(:usage) { described_class::USAGE }
     # Of a window in which nobody touches anything.
-    let(:window_answers) { { buttons: 0, paused?: false, play: nil, close: nil, show_game: nil, follow: nil } }
+    let(:window_answers) do
+      { buttons: 0, paused?: false, menu_asked?: false, play: nil, close: nil, show_game: nil, follow: nil }
+    end
 
     around { |example| Dir.mktmpdir { |folder| Dir.chdir(folder) { example.run } } }
 

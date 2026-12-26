@@ -97,7 +97,7 @@ module Ruby
         def play_one(config)
           game = GameInWindow.new(game_of(@rom_path), **play_options)
 
-          in_window(config) { |window| game.play_in(window) }
+          in_window(config) { |window| game.play_in(window, ways_out: %i[quit]) }
         end
 
         def browse(folder, config)

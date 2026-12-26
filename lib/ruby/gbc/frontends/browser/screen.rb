@@ -8,17 +8,14 @@ module Ruby
         # there is to know about it on its right and the name of its file below, and then the titles.
         class Screen
           include Screens
+          include Screens::Layout
 
-          # In pixels, with some room above and below.
-          PICTURE = { left: 8, top: 4 }.freeze
-          PICTURE_AREA = { **PICTURE, width: Canvas::WIDTH / 2, height: Canvas::HEIGHT / 2 }.freeze
-          # The rows and columns that are inside it.
+          # The rows and columns that are inside the picture.
           PROBLEM_COLUMN = 1
           PROBLEM_ROW = 1
           PROBLEM_COLUMNS = 10
           PROBLEM_ROWS = 8
 
-          DETAILS_COLUMN = 12
           MODEL_ROW = 1
           SAVE_ROW = 3
           STATES_ROW = 4

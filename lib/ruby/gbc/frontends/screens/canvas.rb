@@ -11,6 +11,7 @@ module Ruby
           HEIGHT = Ppu::Picture::HEIGHT
           CELL_SIZE = PixelFont::CELL_SIZE
           COLUMNS = WIDTH / CELL_SIZE
+          ROWS = HEIGHT / CELL_SIZE
 
           # Always the same Array.
           attr_reader :frame_buffer
@@ -22,6 +23,10 @@ module Ruby
 
           def clear
             @frame_buffer.fill(@background)
+          end
+
+          def copy(picture)
+            @frame_buffer.replace(picture)
           end
 
           # The text has to be `PixelFont.printable`. What does not fit in the row is left out.
