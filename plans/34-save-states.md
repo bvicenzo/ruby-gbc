@@ -37,7 +37,8 @@ Out: rewind (backlog), compatibility between versions, the pictures of the slots
   SHA-256 of the ROM, a fingerprint of the code, and when it was saved. All of it is checked before `Marshal.load` runs,
   and only files of the user's own folder are read.
 - The **fingerprint** is a SHA-256 of the names of the classes and variables of the console (`Saves::Shape`), and of the
-  constants of the core (`Saves::ConstantsDigest`). A change of the code that touches neither keeps the old states good.
+  constants of the core (`Saves::ConstantsDigest`). A change of the code that touches neither keeps the old
+  states good, but each release has another `VERSION`, which is a constant too.
 
 ## Tasks
 
@@ -81,6 +82,7 @@ The user said to go on up to M9 with no approval of each decision, so these are 
    The fingerprint needs a console of its own anyway, so it comes first.
 10. **The messages are on the screen**, for two seconds, below the frames per second. Who plays does not look at the
     terminal.
+11. **The colours chosen with `--palette` are part of the state.** Who loads a state that had others sees those.
 
 ## From ruby-nes
 

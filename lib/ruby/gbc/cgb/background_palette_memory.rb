@@ -5,6 +5,7 @@ module Ruby
     module Cgb
       # The colours of the background.
       class BackgroundPaletteMemory < PaletteMemory
+        # The boot ROM leaves every colour white (https://gbdev.io/pandocs/Palettes.html#lcd-color-palettes-cgb-only).
         FIRST_BYTE = 0xFF
 
         def initialize(clock:, timing:, renderer:)

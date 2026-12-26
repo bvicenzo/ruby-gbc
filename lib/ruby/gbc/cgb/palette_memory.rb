@@ -5,8 +5,8 @@ module Ruby
     module Cgb
       # The colours of the background, or those of the objects: 8 palettes of 4 colours, with two bytes each. A program
       # reaches them through two registers, one with the index of a byte and the next with the byte itself
-      # (https://gbdev.io/pandocs/Palettes.html#lcd-color-palettes-cgb-only). Who inherits from it draws with the colours:
-      # `tell` gets each change, with the dot, the place of the colour among the `COLOURS`, and the colour.
+      # (https://gbdev.io/pandocs/Palettes.html#lcd-color-palettes-cgb-only). Who inherits from it draws with the
+      # colours: `tell` gets each change, with the dot, the place of the colour among the `COLOURS`, and the colour.
       class PaletteMemory
         PALETTES = 8
         COLOURS_PER_PALETTE = 4

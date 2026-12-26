@@ -5,6 +5,8 @@ module Ruby
     module Cgb
       # The colours of the objects.
       class ObjectPaletteMemory < PaletteMemory
+        # The boot ROM leaves them as they are, which is random, but for the first byte, which is 0. So here all are
+        # (https://gbdev.io/pandocs/Palettes.html#ff6aff6b--obpi-obpd-cgb-mode-only-obj-palette-index-obj-palette-data).
         FIRST_BYTE = 0x00
 
         def initialize(clock:, timing:, renderer:)

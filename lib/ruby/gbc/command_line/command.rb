@@ -100,7 +100,8 @@ module Ruby
           raise NoPaletteToChoose, 'only a game of the original has palettes to choose, and only with --model cgb'
         end
 
-        # Plays until the frontend closes. `battery_keeper` is a Saves::BatteryKeeper, or Saves::NoBattery. The RAM of the cartridge goes to its file however the game ends.
+        # Plays until the frontend closes. `battery_keeper` is a Saves::BatteryKeeper, or Saves::NoBattery. The RAM of
+        # the cartridge goes to its file however the game ends.
         def drive(console, frontend:, jit:, battery_keeper:)
           Frontends::Driver.new(console:, frontend:, jit:, follower: battery_keeper).run
         ensure

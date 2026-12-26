@@ -998,4 +998,5 @@ that YJIT had compiled for the first is of no use for them. A second console has
 What is left goes away: it is the time that YJIT takes to compile some code again. In the 2000 frames after those, the
 restored games were 1% slower than the others, less than what two runs of the same differ.
 
-To save takes 7 to 8 thousandths of a second, and to load 5 to 6, less than half a frame. A state has 9 to 14 KiB.
+To save took from 4 to 18 thousandths of a second, and to load from 2 to 11, at the moments and in the games that were
+tried, without the time of the disk. A frame has 16.7, so a save may delay one. A state had from 9 to 40 KiB.
