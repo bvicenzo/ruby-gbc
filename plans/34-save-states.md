@@ -1,6 +1,6 @@
 # 34 — Save states
 
-**Status:** pending
+**Status:** in progress (base b9c2eb5)
 **Depends on:** [24](24-dmg-performance-pass.md)
 **Loop:** plan loop
 
@@ -10,46 +10,84 @@ Save the whole machine at any moment and return to it, in numbered slots.
 
 ## In plain words
 
-A photograph of the console's memory. You can go back to it whenever you like, in any game.
+A photograph of the console. The battery of a cartridge keeps only what the game chose to save, in the places where the
+game lets you. A state keeps everything: the memories, the registers, the dot that is being drawn, the note that sounds.
+So you can go back to it whenever you like, in any game.
 
 ## Context
 
-ruby-nes' plan 35: the components serialised without the ROM, and a header with the ROM's checksum and a fingerprint of
-the code, checked before loading.
+ruby-nes has it (its plan 35, and decisions 107 to 109 of its architecture), and the method is taken from there: Ruby's
+own `Marshal` writes the parts of the console, without the ROM, after a header that says what the state is of. Three
+things are not the same here:
+
+- **Four parts of the Color call a block when a register changes**, and `Marshal` cannot write a block.
+- **Some cartridges have a clock**, which goes on while the state lies on the disk.
+- **There are two consoles in three modes**, and a boot ROM that may still be running.
 
 ## Scope
 
-In: capture, restore, slots, hotkeys.
-Out: rewind (backlog), compatibility between versions.
+In: capture, restore, ten slots for each game, the keys of the window.
+Out: rewind (backlog), compatibility between versions, the pictures of the slots (plan 37).
 
 ## Design notes
 
-Components hold plain values and arrays, so nothing special is needed if the core keeps to that. `Marshal.load` runs
-only after the header is checked, and only on the user's own files.
+- `Console#snapshot` gives the state as bytes, and `Console#restore` takes it back. The console stays the same object, so
+  the window, the driver and the keeper of the battery do not notice; its parts are replaced.
+- `Saves::ConsoleState` puts the header before the snapshot: a mark, the version of the form, which console it is, the
+  SHA-256 of the ROM, a fingerprint of the code, and when it was saved. All of it is checked before `Marshal.load` runs,
+  and only files of the user's own folder are read.
+- The **fingerprint** is a SHA-256 of the names of the classes and variables of the console (`Saves::Shape`), and of the
+  constants of the core (`Saves::ConstantsDigest`). A change of the code that touches neither keeps the old states good.
 
 ## Tasks
 
-- [ ] Capture and restore of both models
+- [ ] The parts of the Color with no blocks
+- [ ] Capture and restore, in the three modes
 - [ ] The file and its header
-- [ ] Slots and hotkeys
+- [ ] The clock of the cartridge
+- [ ] Slots and keys
 
 ## Acceptance criteria
 
-- [ ] Restoring and playing 600 frames gives the digest of the run that was never interrupted.
-- [ ] A state of another game, or of another version, is refused with a sentence.
+- [ ] Restoring and playing 600 frames gives the digest of the run that was never interrupted, on both models.
+- [ ] A state of another game, of another console, or of another version, is refused with a sentence, and the game goes
+      on.
+- [ ] A game is as fast after a state is loaded as before.
 
-## Open decisions
+## Decisions
 
-None yet.
+The user said to go on up to M9 with no approval of each decision, so these are the recommended answers.
+
+1. **`Marshal`, as in ruby-nes.** The parts hold plain values and arrays, so it writes them whole. A form of our own would
+   need code in every part, and a mistake in one would show only in some game.
+2. **What changes with a register of the Color is a class, and not a block.** The bank registers and the two palette
+   memories get subclasses that say whom they tell. `Marshal` can write those, and they are as short as the blocks were.
+3. **The ROM stays out**, because it is large, never changes and belongs to somebody. The mapper lets go of it while the
+   state is written, and receives it again.
+4. **The clock of the cartridge goes on.** The state has the time at which it was saved, and what passed since then is
+   given to the clock when it is loaded, as when a game is closed and opened. If the clock went back with the rest, it
+   would stay late in the save for ever.
+5. **The battery follows the state.** The RAM of the cartridge is part of the photograph, so what the game had saved after
+   it is lost, in the file of the save too, some seconds later. Leaving the RAM out would give the game a memory that it
+   does not expect.
+6. **Nothing is saved while the boot ROM runs.** The console is not the game's yet. A state can be loaded then.
+7. **Ten slots, with F5 to save, F7 to load, F6 and F8 to choose**, as in ruby-nes. A game starts in the slot that was
+   written last, so F7 goes on from where one was. A save takes the place of the older one with no question.
+8. **The files are `states/<name of the ROM>/<slot>.state`**, beside the folder of the saves.
 
 ## References
 
-ruby-nes' plan 35 and `docs/architecture.md` decisions 107 to 109
+- ruby-nes' plan 35 and `docs/architecture.md` decisions 107 to 109
+- [`Marshal`](https://docs.ruby-lang.org/en/master/Marshal.html)
 
 ## Manual test
 
 1. Press F5 in a game, play on, press F7. Expected: you are back where you pressed F5.
+2. Press F8 and then F7. Expected: the window says that the slot is empty, and the game goes on.
+3. Close the window, start the game again and press F7. Expected: you are where you pressed F5.
 
 ## Jargon
 
+- **State**: everything that the console has at one moment, written in a file.
 - **Slot**: a numbered place for a saved state.
+- **Fingerprint**: a short number computed from something long, which changes when that thing changes.
