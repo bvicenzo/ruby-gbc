@@ -20,6 +20,8 @@ module Ruby
 
         def self.catch_up = nil
 
+        def self.went_back(_clock, _saved_at) = nil
+
         def self.bytes = NO_BYTES
       end
     end

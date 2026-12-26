@@ -10,4 +10,12 @@ RSpec.describe Ruby::Gbc::Saves::Directory do
       expect(directory.path_for('/any/folder/The Game.gbc')).to eq('/data/ruby-gbc/saves/The Game.sav')
     end
   end
+
+  describe '#state_path_for' do
+    subject(:directory) { described_class.new({ 'XDG_DATA_HOME' => '/data' }) }
+
+    it 'is in a folder of the game, with the number of the slot' do
+      expect(directory.state_path_for('/any/folder/The Game.gbc', 3)).to eq('/data/ruby-gbc/states/The Game/3.state')
+    end
+  end
 end

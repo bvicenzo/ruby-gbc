@@ -44,6 +44,10 @@ module Ruby
           look if (@frames % FRAMES_BETWEEN_LOOKS).zero?
         end
 
+        # The console went back to a state that was saved at some time. Its RAM is now that of the state, and goes to the
+        # file as if the game had written it.
+        def went_back(saved_at) = @clock_record.went_back(@console.real_time_clock, saved_at)
+
         # When the game ends, whatever the RAM has, as when somebody turns the console off. Raises Ruby's own
         # SystemCallError when it cannot be written.
         #

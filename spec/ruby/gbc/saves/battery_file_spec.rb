@@ -62,95 +62,21 @@ RSpec.describe Ruby::Gbc::Saves::BatteryFile do
 
     around { |example| Dir.mktmpdir { |folder| Dir.chdir(folder) { example.run } } }
 
-    context 'when nobody may write in the folder' do
-      before { Dir.mkdir('saves', 0o500) }
+    before { Dir.mkdir('saves', 0o500) }
 
-      it 'raises what the system would say, with the name of the save' do
-        expect { file.ensure_writable }.to raise_error(Errno::EACCES, %r{saves/game\.sav\z})
-      end
-    end
-
-    context 'when the folder does not exist' do
-      it 'creates it, and no save' do
-        file.ensure_writable
-
-        expect(Dir.children('saves')).to be_empty
-      end
-    end
+    it('raises what the system would say') { expect { file.ensure_writable }.to raise_error(Errno::EACCES) }
   end
 
+  # How it is written is in the specs of AtomicFile.
   describe '#write' do
     subject(:file) { described_class.new('saves/game.sav') }
 
     around { |example| Dir.mktmpdir { |folder| Dir.chdir(folder) { example.run } } }
 
-    context 'when the folder does not exist' do
-      it 'creates it, and writes the bytes, for whom the system lets read any new file', :aggregate_failures do
-        file.write([0x00, 0xFF])
+    it 'writes the bytes' do
+      file.write([0x00, 0xFF])
 
-        expect(File.binread('saves/game.sav')).to eq("\x00\xFF".b)
-        expect(File.stat('saves/game.sav').mode & 0o777).to eq(0o666 & ~File.umask)
-      end
-    end
-
-    context 'when it cannot be written' do
-      before { Dir.mkdir('saves', 0o500) }
-
-      it 'raises what the system says, with the name of the save, and not that of the other file' do
-        expect { file.write([1]) }.to raise_error(Errno::EACCES, %r{saves/game\.sav\z})
-      end
-    end
-
-    # A file cannot have a name of more than 255 bytes in most systems.
-    context 'when the name of the save is as long as a name can be' do
-      let(:longest_name) { "#{'a' * 251}.sav" }
-
-      it 'writes it' do
-        described_class.new(longest_name).write([1])
-
-        expect(Dir.children('.')).to eq([longest_name])
-      end
-    end
-
-    context 'when it is interrupted before the end' do
-      before do
-        file.write([1, 1])
-        allow(File).to receive(:rename).and_raise(Interrupt)
-      end
-
-      it 'leaves the old save whole, and nothing else', :aggregate_failures do
-        expect { file.write([2, 2]) }.to raise_error(Interrupt)
-        expect(File.binread('saves/game.sav').bytes).to eq([1, 1])
-        expect(Dir.children('saves')).to eq(['game.sav'])
-      end
-    end
-
-    context 'when there is a save already' do
-      before { file.write([1, 1]) }
-
-      it 'takes its place, and leaves nothing else', :aggregate_failures do
-        File.chmod(0o640, 'saves/game.sav')
-        file.write([2, 2])
-
-        expect(File.binread('saves/game.sav').bytes).to eq([2, 2])
-        expect(File.stat('saves/game.sav').mode & 0o777).to eq(0o640)
-        expect(Dir.children('saves')).to eq(['game.sav'])
-      end
-    end
-
-    context 'when the save is a link to another file' do
-      before do
-        Dir.mkdir('saves')
-        File.write('elsewhere.sav', 'old')
-        File.symlink('../elsewhere.sav', 'saves/game.sav')
-      end
-
-      it 'writes that one, and keeps the link', :aggregate_failures do
-        file.write([2, 2])
-
-        expect(File.binread('elsewhere.sav').bytes).to eq([2, 2])
-        expect(File).to be_symlink('saves/game.sav')
-      end
+      expect(File.binread('saves/game.sav')).to eq("\x00\xFF".b)
     end
   end
 end

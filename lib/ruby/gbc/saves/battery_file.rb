@@ -1,8 +1,5 @@
 # frozen_string_literal: true
 
-require 'fileutils'
-require 'tempfile'
-
 module Ruby
   module Gbc
     module Saves
@@ -10,16 +7,12 @@ module Ruby
       # when the cartridge has one (`ClockRecord`).
       class BatteryFile
         UNSIGNED_BYTES = 'C*'
-        # Of the file that is written before it takes the name of the save.
-        TEMPORARY_PREFIX = 'save'
-        PERMISSION_BITS = 0o7777
-        # What a program asks for a new file, from which the system takes what the user does not want to give.
-        EVERYBODY_READS_AND_WRITES = 0o666
 
         attr_reader :path
 
         def initialize(path)
           @path = path
+          @file = AtomicFile.new(path)
         end
 
         # The bytes, or nil when there is no file yet. `size` is that of the RAM, and `clock_sizes` are those that what
@@ -40,37 +33,10 @@ module Ruby
         end
 
         # Raises Ruby's own SystemCallError when `write` would. It creates the folder, but no file.
-        def ensure_writable
-          FileUtils.mkdir_p(File.dirname(@path))
-          raise Errno::EACCES, @path unless File.writable?(File.dirname(target))
-        end
+        def ensure_writable = @file.ensure_writable
 
-        # Writes everything or nothing. The bytes go to another file, which then takes the name of the save, so whatever
-        # interrupts it leaves the old save or the new one, and never half of one. The errors have the name of the save,
-        # and not that of the other file.
-        def write(bytes)
-          FileUtils.mkdir_p(File.dirname(@path))
-          Tempfile.create(TEMPORARY_PREFIX, File.dirname(target), binmode: true) do |file|
-            file.write(bytes.pack(UNSIGNED_BYTES))
-            file.chmod(permissions)
-            file.fsync
-            File.rename(file.path, target)
-          end
-        rescue SystemCallError => error
-          raise error.class, @path
-        end
-
-        private
-
-        # The save may be a link to another file, which is then the one to write.
-        def target = File.symlink?(@path) ? File.realpath(@path) : @path
-
-        # A new save is for whom any new file of the user is, and an old one stays as it was.
-        def permissions
-          return File.stat(target).mode & PERMISSION_BITS if File.exist?(target)
-
-          EVERYBODY_READS_AND_WRITES & ~File.umask
-        end
+        # Writes everything or nothing. Raises Ruby's own SystemCallError.
+        def write(bytes) = @file.write(bytes.pack(UNSIGNED_BYTES))
       end
     end
   end

@@ -315,4 +315,18 @@ RSpec.describe Ruby::Gbc::Saves::BatteryKeeper do
       end
     end
   end
+
+  describe '#went_back' do
+    subject(:keeper) { described_class.new(console:, file: nil, messages: StringIO.new, clock_record:) }
+
+    let(:console) { instance_double(Ruby::Gbc::Console, battery_ram: [1], real_time_clock: clock) }
+    let(:clock) { instance_double(Ruby::Gbc::Mappers::RealTimeClock) }
+    let(:clock_record) { instance_double(Ruby::Gbc::Saves::ClockRecord, times_set: 0, went_back: nil) }
+
+    it 'gives the clock of the state to who keeps it' do
+      keeper.went_back(1_800_000_000)
+
+      expect(clock_record).to have_received(:went_back).with(clock, 1_800_000_000)
+    end
+  end
 end

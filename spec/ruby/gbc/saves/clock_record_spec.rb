@@ -150,6 +150,34 @@ RSpec.describe Ruby::Gbc::Saves::ClockRecord do
     end
   end
 
+  # The clock of the state is another object, which showed 1 hour when the state was saved.
+  describe '#went_back' do
+    subject(:record) { described_class.new(clock: nil, time: Ruby::Gbc::Saves::TimeOfDay) }
+
+    let(:clock) { Ruby::Gbc::Mappers::RealTimeClock.new.tap { |new_clock| new_clock.follow(console_clock) } }
+    let(:console_clock) { instance_double(Ruby::Gbc::Bus) }
+
+    before do
+      allow(console_clock).to receive(:elapsed_dots).and_return(500 * 4_194_304)
+      clock.restore(registers: [0, 0, 1, 0, 0], latched: [0] * 5)
+      allow(Time).to receive(:now).and_return(Time.at(1_800_000_600))
+      record.went_back(clock, 1_800_000_000)
+    end
+
+    it 'gives the clock what passed since the state was saved' do
+      expect(clock.registers).to eq([0, 10, 1, 0, 0])
+    end
+
+    it 'counts the time that is played from there on, and not what the state had played', :aggregate_failures do
+      allow(Time).to receive(:now).and_return(Time.at(1_800_000_660))
+      allow(console_clock).to receive(:elapsed_dots).and_return(530 * 4_194_304)
+      record.catch_up
+
+      expect(clock.registers).to eq([0, 11, 1, 0, 0])
+      expect(record.times_set).to eq(0)
+    end
+  end
+
   describe '#times_set' do
     subject(:record) { described_class.new(clock:, time: Ruby::Gbc::Saves::TimeOfDay) }
 

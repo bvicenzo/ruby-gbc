@@ -52,6 +52,14 @@ module Ruby
           start_watching
         end
 
+        # The console went back to a state that was saved at some time, and has another clock now. The battery kept it
+        # going since then, as when a game is closed and opened again.
+        def went_back(clock, saved_at)
+          @clock = clock
+          @clock.pass(@time.seconds_since(saved_at))
+          start_watching(played_before: @clock.console_seconds)
+        end
+
         # The battery of a cartridge does not wait for the console, but our clock counts the time of the game. So this
         # gives it what is missing when the window was paused, or the computer slept or was slow. A clock that the game
         # stopped loses that time, as in the cartridge.
@@ -67,9 +75,10 @@ module Ruby
 
         private
 
-        def start_watching
+        # What the console played before now does not count.
+        def start_watching(played_before: 0)
           @watched_since = @time.timestamp
-          @seconds_given = 0
+          @seconds_given = -played_before
         end
       end
     end
