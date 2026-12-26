@@ -1,6 +1,6 @@
 # ruby-gbc
 
-A Game Boy and Game Boy Color emulator in pure Ruby 4.0.10. It is a study project, not a product. In order: learn the
+A Game Boy and Game Boy Color emulator in pure Ruby 4.1.0. It is a study project, not a product. In order: learn the
 hardware, find out how fast an accurate emulator in Ruby can get, and keep the code readable for people who do not know
 the hardware by heart. Readable code is the default; less readable code enters only with a measured gain, confined to a
 hot path, with its intent documented.
