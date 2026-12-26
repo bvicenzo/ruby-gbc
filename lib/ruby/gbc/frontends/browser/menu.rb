@@ -7,8 +7,6 @@ module Ruby
         # Chooses a game with the buttons of the console: up and down go to the next one, left and right to the next
         # page, and A or Start choose.
         class Menu
-          CHOOSE = Joypad::A | Joypad::START
-
           # There is at least one game, and `focus` is the place of the one where the cursor starts. The presses come
           # from outside because they last longer than a menu: a button that is still held from before is not pressed
           # again.
@@ -27,7 +25,7 @@ module Ruby
             move(pressed)
             @preview.tick
 
-            rom_in_focus if pressed.anybits?(CHOOSE)
+            rom_in_focus if pressed.anybits?(Screens::Choices::CHOOSE)
           end
 
           def picture

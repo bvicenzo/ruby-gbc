@@ -21,6 +21,7 @@ RSpec.describe Ruby::Gbc::CommandLine::Browser do
         play: nil,
         say: nil,
         shut: nil,
+        go_on: nil,
         menu_asked?: false
       )
     end
@@ -75,6 +76,15 @@ RSpec.describe Ruby::Gbc::CommandLine::Browser do
         allow(window)
           .to receive(:buttons)
           .and_return(0, Ruby::Gbc::Joypad::DOWN, Ruby::Gbc::Joypad::A, 0, Ruby::Gbc::Joypad::START)
+      end
+
+      it 'has a menu that can go back to the list, and quit' do
+        allow(Ruby::Gbc::Frontends::Pausable).to receive(:new).and_call_original
+        browser.run
+
+        expect(Ruby::Gbc::Frontends::Pausable)
+          .to have_received(:new)
+          .with(window, hash_including(entries: %i[resume save_state load_state restart back_to_list quit]))
       end
 
       it 'plays it, writes its save, and shows the list again with the cursor on it', :aggregate_failures do

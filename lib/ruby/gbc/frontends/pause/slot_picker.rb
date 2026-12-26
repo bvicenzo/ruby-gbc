@@ -6,12 +6,12 @@ module Ruby
       module Pause
         # Chooses the slot of a state by its picture. Any slot will do to save, and only those with a state to load.
         class SlotPicker
-          TITLES = { save_state: 'SAVE STATE', load_state: 'LOAD STATE' }.freeze
+          ACTIONS = %i[save_state load_state].freeze
 
-          # `action` is one of TITLES, `state_slots` the Saves::StateSlots of the game, and `state_pictures` its
-          # Saves::StatePictures.
-          def initialize(action, state_slots, state_pictures)
-            @title = TITLES.fetch(action)
+          # `action` is one of ACTIONS, `title` its text, `state_slots` the Saves::StateSlots of the game, and
+          # `state_pictures` its Saves::StatePictures.
+          def initialize(action, title:, state_slots:, state_pictures:)
+            @title = title
             @written = state_slots.written
             all = state_slots.all
             @choices = Screens::Choices.new(

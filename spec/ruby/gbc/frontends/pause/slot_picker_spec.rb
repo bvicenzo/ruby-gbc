@@ -2,6 +2,7 @@
 
 require 'ruby/gbc'
 require 'ruby/gbc/frontends/pause'
+require 'ruby/gbc/saves'
 
 RSpec.describe Ruby::Gbc::Frontends::Pause::SlotPicker do
   describe '#choice' do
@@ -9,19 +10,19 @@ RSpec.describe Ruby::Gbc::Frontends::Pause::SlotPicker do
     let(:state_pictures) { instance_double(Ruby::Gbc::Saves::StatePictures, picture_of: nil) }
 
     context 'when it is to save, and the slot is empty' do
-      subject(:slot_picker) { described_class.new(:save_state, state_slots, state_pictures) }
+      subject(:slot_picker) { described_class.new(:save_state, title: 'SAVE STATE', state_slots:, state_pictures:) }
 
       it('is the slot') { expect(slot_picker.choice(Ruby::Gbc::Joypad::A)).to eq(0) }
     end
 
     context 'when it is to load, and the slot is empty' do
-      subject(:slot_picker) { described_class.new(:load_state, state_slots, state_pictures) }
+      subject(:slot_picker) { described_class.new(:load_state, title: 'LOAD STATE', state_slots:, state_pictures:) }
 
       it { expect(slot_picker.choice(Ruby::Gbc::Joypad::A)).to be_nil }
     end
 
     context 'when it is to load, and the slot has a state' do
-      subject(:slot_picker) { described_class.new(:load_state, state_slots, state_pictures) }
+      subject(:slot_picker) { described_class.new(:load_state, title: 'LOAD STATE', state_slots:, state_pictures:) }
 
       it 'is the slot' do
         slot_picker.choice(Ruby::Gbc::Joypad::DOWN)
@@ -32,9 +33,8 @@ RSpec.describe Ruby::Gbc::Frontends::Pause::SlotPicker do
   end
 
   describe '#picture' do
-    subject(:slot_picker) { described_class.new(:load_state, state_slots, state_pictures) }
+    subject(:slot_picker) { described_class.new(:load_state, title: 'LOAD STATE', state_slots:, state_pictures:) }
 
-    let(:state_slots) { instance_double(Ruby::Gbc::Saves::StateSlots, written: [1], all: [0, 1], current: 0) }
     let(:state_pictures) { instance_double(Ruby::Gbc::Saves::StatePictures) }
 
     before do
@@ -43,13 +43,23 @@ RSpec.describe Ruby::Gbc::Frontends::Pause::SlotPicker do
     end
 
     context 'when the slot in focus is empty' do
+      let(:state_slots) { instance_double(Ruby::Gbc::Saves::StateSlots, written: [1], all: [0, 1], current: 0) }
+
       it 'says so, and marks those that are not' do
         expect(WrittenText.rows_of(slot_picker.picture))
           .to include(1 => '            ▶SLOT 0', 2 => '             SLOT 1★', 4 => '    EMPTY')
       end
     end
 
+    context 'when the slot in focus has a state that cannot be used' do
+      let(:state_slots) { instance_double(Ruby::Gbc::Saves::StateSlots, written: [0], all: [0, 1], current: 0) }
+
+      it('does not say that it is empty') { expect(WrittenText.rows_of(slot_picker.picture)[4]).to eq(' NO PICTURE') }
+    end
+
     context 'when the slot in focus has a state' do
+      let(:state_slots) { instance_double(Ruby::Gbc::Saves::StateSlots, written: [1], all: [0, 1], current: 0) }
+
       it 'has the picture of it, which is made only once', :aggregate_failures do
         slot_picker.choice(Ruby::Gbc::Joypad::DOWN)
 

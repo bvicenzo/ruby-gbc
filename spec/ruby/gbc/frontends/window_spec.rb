@@ -266,6 +266,20 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
     end
   end
 
+  describe '#go_on' do
+    subject(:window) { described_class.new(scale: 1, hidden: true) }
+
+    after { window.close }
+
+    it 'ends the pause' do
+      window.show_game(screenshots: nil, state_slots: nil)
+      SimulatedKeyboard.hold('KEY_P')
+      window.present([0] * 23_040)
+
+      expect { window.go_on }.to change(window, :paused?).from(true).to(false)
+    end
+  end
+
   describe '#shut' do
     subject(:window) { described_class.new(hidden: true) }
 

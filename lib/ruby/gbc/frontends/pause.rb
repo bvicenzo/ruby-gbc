@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require_relative '../saves'
 require_relative 'screens'
 
 module Ruby
