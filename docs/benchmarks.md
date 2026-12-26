@@ -1000,3 +1000,22 @@ restored games were 1% slower than the others, less than what two runs of the sa
 
 To save took from 4 to 18 thousandths of a second, and to load from 2 to 11, at the moments and in the games that were
 tried, without the time of the disk. A frame has 16.7, so a save may delay one. A state had from 9 to 40 KiB.
+
+### A second game in the same window, plan 36
+
+How fast a game is after others in the same program, against the same game alone, with YJIT. The table was made by a
+script that is not kept. The numbers are the lowest and the highest that were seen, in frames a second.
+
+| Game | Alone | After others | What came before |
+|---|---:|---:|---|
+| pokemon-crystal, on the Color | 603 to 620 | 473 to 480 | king-of-fighters-95, on the original |
+| pokemon-crystal, on the Color | 603 to 620 | 380 to 463 | pokemon-red and king-of-fighters-95, on the original |
+| king-of-fighters-95, on the original | 819 to 830 | 591 to 604 | pokemon-crystal, on the Color |
+
+A game on the other console is 20% to 38% slower. The two consoles have parts of different classes in the same places,
+and what YJIT compiled for one kind has to ask, from then on, which kind it has. To play a little on both consoles
+before the first game does not help: that game is then as slow as the second. It was accepted, because the slowest is
+six times as fast as the real console.
+
+The previews play before the JIT starts, and there they are fast enough: 97 frames a second for pokemon-crystal, and 166
+or more for the games of the original. To prepare one took from 53 to 124 thousandths of a second.

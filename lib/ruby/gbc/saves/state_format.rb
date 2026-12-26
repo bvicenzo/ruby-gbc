@@ -25,7 +25,7 @@ module Ruby
         COLOR = 1
 
         # What the core does not have, and so no state does.
-        OUTSIDE_THE_CORE = %i[Frontends Saves CommandLine DataFolder Debug].freeze
+        OUTSIDE_THE_CORE = %i[Frontends Saves CommandLine UserFolder DataFolder ConfigFolder ErrorSentence Debug].freeze
 
         # It builds a console of its own, to see what one is made of. Build it before the console that will be played:
         # Ruby only learns how large the objects of a class are from the first one, so those of a first console are kept
@@ -37,6 +37,9 @@ module Ruby
           shape = Shape.digest(Console.new(cartridge:, model:))
           @fingerprint = Digest::SHA256.digest(shape + ConstantsDigest.of(Gbc, except: OUTSIDE_THE_CORE))
         end
+
+        # What identifies the ROM, as text.
+        def rom_digest = @rom_digest.unpack1('H*')
 
         # The console must not be running its boot ROM.
         def encode(console, saved_at:)

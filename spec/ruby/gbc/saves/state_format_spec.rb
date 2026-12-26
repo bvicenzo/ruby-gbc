@@ -1,8 +1,32 @@
 # frozen_string_literal: true
 
+require 'digest'
+require 'open3'
 require 'ruby/gbc/saves'
 
 RSpec.describe Ruby::Gbc::Saves::StateFormat do
+  describe 'OUTSIDE_THE_CORE' do
+    context 'when the whole program is loaded, and not only the core' do
+      it 'has all that the core does not have, so that a change there keeps the states good', :aggregate_failures do
+        added = 'core = Ruby::Gbc.constants; require "ruby/gbc/command_line"; puts Ruby::Gbc.constants - core'
+        names, = Open3.capture2('ruby', '-Ilib', '-rruby/gbc', '-e', added)
+
+        expect(names.split.map(&:to_sym)).to include(:ConfigFolder)
+        expect(names.split.map(&:to_sym) - described_class::OUTSIDE_THE_CORE).to eq([])
+      end
+    end
+  end
+
+  describe '#rom_digest' do
+    subject(:format) { described_class.new(cartridge:, model: Ruby::Gbc::Dmg) }
+
+    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
+
+    it 'is the SHA-256 of the ROM, as text' do
+      expect(format.rom_digest).to eq(Digest::SHA256.hexdigest(RomImage.build))
+    end
+  end
+
   describe '#encode' do
     subject(:format) { described_class.new(cartridge:, model: Ruby::Gbc::Dmg) }
 
