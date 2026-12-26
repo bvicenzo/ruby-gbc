@@ -30,9 +30,9 @@ RSpec.describe Ruby::Gbc::Console do
             .to eq([0xFF, 0x7F, 0xE1, 0x91, 0x00, 0x7E])
         end
 
-        # Plan 25, decision 10. On the DMG the first tile of the logo is at $8010.
-        it 'has nothing in video RAM' do
-          expect(console.bus.read(0x8010)).to eq(0x00)
+        # The first tile of the logo: https://gbdev.io/pandocs/Power_Up_Sequence.html
+        it 'has the logo in video RAM' do
+          expect(console.bus.read(0x8010)).to eq(0xF0)
         end
 
         it 'has two banks of video RAM' do

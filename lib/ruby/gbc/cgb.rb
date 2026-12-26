@@ -109,9 +109,9 @@ module Ruby
         )
       end
 
-      # The boot ROM leaves tiles of its logo there. Here there is nothing (plans/25-cgb-model-and-banks.md, decision
-      # 10).
-      def self.video_memory_after_boot(_cartridge) = []
+      # The tiles of the logo and of the ®, as on the DMG, but on no screen
+      # (https://gbdev.io/pandocs/Power_Up_Sequence.html). SameBoy's boot ROM leaves the same bytes.
+      def self.video_memory_after_boot(cartridge) = Dmg::BootLogo.tiles(cartridge.rom)
 
       # The one of the screen with the LCD off. It is the only one that is the same in every game: the others are in the
       # memories of the palettes.
@@ -164,10 +164,16 @@ module Ruby
       # for the revision C, so they were tried with its rule for how a note starts (plan 31, decision 5).
       SOUND_POSITION_AFTER_BOOT = { sequencer_step: 0, wave_step: 6, dots_to_wave_step: 152 }.freeze
 
-      # The boot ROM writes the same as that of the DMG.
+      # The wave of the third channel, which the boot ROM fills and that of the DMG does not
+      # (https://gbdev.gg8.se/wiki/articles/Gameboy_sound_hardware, Power Control). R-Type plays it as it is.
+      WAVE_AFTER_BOOT = Apu::WAVE_RAM_ADDRESSES.zip([0x00, 0xFF].cycle).to_h.freeze
+
+      # What the boot ROM writes to the sound: the wave, and the same as that of the DMG.
+      SOUND_REGISTERS_AFTER_BOOT = { **WAVE_AFTER_BOOT, **Dmg::SOUND_REGISTERS_AFTER_BOOT }.freeze
+
       def self.sound_after_boot(clock:, system_counter:)
         Apu
-          .new(clock:, system_counter:, registers: Dmg::SOUND_REGISTERS_AFTER_BOOT, channels: Sound::CHANNELS)
+          .new(clock:, system_counter:, registers: SOUND_REGISTERS_AFTER_BOOT, channels: Sound::CHANNELS)
           .tap { |apu| apu.go_on_from(**SOUND_POSITION_AFTER_BOOT) }
       end
 

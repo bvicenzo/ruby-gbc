@@ -24,6 +24,16 @@ RSpec.describe Ruby::Gbc::Cgb do
     end
   end
 
+  # "the boot ROMs unpack the Nintendo logo to VRAM like the monochrome models"
+  # (https://gbdev.io/pandocs/Power_Up_Sequence.html). SameBoy's leaves the same bytes.
+  describe '.video_memory_after_boot' do
+    let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(cgb_flag: 0x80)) }
+
+    it 'has the tiles of the logo, and does not put them on the screen' do
+      expect(described_class.video_memory_after_boot(cartridge)).to eq(Ruby::Gbc::Dmg::BootLogo.tiles(cartridge.rom))
+    end
+  end
+
   # Gambatte's `ch1_init_pos_*` say where the wave is, on a Color of revision C.
   describe '.sound_after_boot' do
     let(:apu) { described_class.sound_after_boot(clock:, system_counter:) }
@@ -35,6 +45,12 @@ RSpec.describe Ruby::Gbc::Cgb do
     it 'leaves the first channel on, and silent', :aggregate_failures do
       expect(apu.read(0xFF26)).to eq(0xF1)
       expect(apu.level_of(0)).to eq(0)
+    end
+
+    # "On the Game Boy Color, the values are consistently" these:
+    # https://gbdev.gg8.se/wiki/articles/Gameboy_sound_hardware
+    it 'leaves the bytes of the wave all off and all on, in turns' do
+      expect((0xFF30..0xFF3F).map { |address| apu.read(address) }).to eq([0x00, 0xFF] * 8)
     end
 
     # The third channel, which the DMG would not let a program read during a note.
