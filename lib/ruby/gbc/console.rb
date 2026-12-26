@@ -78,8 +78,8 @@ module Ruby
       # Whether the boot ROM still runs, and so the game did not start.
       def booting? = !@boot_registers.nil?
 
-      # Everything that the console has now but the ROM, as the bytes that `restore` takes. Only for a game that started:
-      # one that is not `booting?`.
+      # Everything that the console has now but the ROM, as the bytes that `restore` takes. Only for a game that
+      # started, and so is not `booting?`.
       def snapshot
         @mapper.rom = nil
         Marshal.dump(parts)
@@ -87,13 +87,16 @@ module Ruby
         @mapper.rom = @rom
       end
 
-      # Goes back to the moment of a snapshot, of this console or of another with the same cartridge and model. Its parts
-      # are replaced by those, so nobody outside may hold one. `Marshal` can build any object, so this is only for bytes
-      # that came from `snapshot` (https://docs.ruby-lang.org/en/master/Marshal.html). Raises what `Marshal.load` raises
-      # when they did not, and then changes nothing.
+      # Goes back to the moment of a snapshot, of this console or of another with the same cartridge and model. Its
+      # parts are replaced by those, so nobody outside may hold one. `Marshal` can build any object, so this is only
+      # for bytes that came from `snapshot` (https://docs.ruby-lang.org/en/master/Marshal.html). When they did not, it
+      # raises ArgumentError, or what `Marshal.load` raises, and changes nothing.
       def restore(snapshot)
-        parts = Marshal.load(snapshot) # rubocop:disable Security/MarshalLoad
-        @model, @mapper, @bus, @interrupts, @system_counter, @apu, @ppu, @joypad, @cpu, @video_dma = parts
+        restored = Marshal.load(snapshot) # rubocop:disable Security/MarshalLoad
+        is_a_console = restored.is_a?(Array) && restored.size == parts.size
+        raise ArgumentError, 'these are not the parts of a console' unless is_a_console
+
+        @model, @mapper, @bus, @interrupts, @system_counter, @apu, @ppu, @joypad, @cpu, @video_dma = restored
         @mapper.rom = @rom
         @dots_until_look_at_rest = @model::DOTS_UNTIL_LOOK_AT_REST
         @boot_registers = nil
