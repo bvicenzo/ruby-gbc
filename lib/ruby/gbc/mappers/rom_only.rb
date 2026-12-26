@@ -6,6 +6,9 @@ module Ruby
       # A cartridge with no mapper and no RAM: its ROM is directly at $0000-$7FFF
       # (https://gbdev.io/pandocs/nombc.html). Writes reach no chip, so they do nothing.
       class RomOnly
+        # A state of the console is kept without the ROM (`Console#snapshot`).
+        attr_writer :rom
+
         def initialize(cartridge)
           @rom = cartridge.rom
         end

@@ -13,6 +13,7 @@ module Ruby
       # starts in the state that it leaves.
       def initialize(cartridge:, model: Dmg, link: Serial::NothingConnected.new, colours: nil, boot_rom: nil)
         @header = cartridge.header
+        @rom = cartridge.rom
         @colours = colours
         start = boot_rom ? Start::TurnedOn.new(model) : Start::AfterBoot.new(model, cartridge)
         @model = start.model
@@ -74,7 +75,34 @@ module Ruby
       # The clock of the cartridge, or nil when there is none (`Mappers::RealTimeClock`).
       def real_time_clock = @mapper.real_time_clock
 
+      # Whether the boot ROM still runs, and so the game did not start.
+      def booting? = !@boot_registers.nil?
+
+      # Everything that the console has now but the ROM, as the bytes that `restore` takes. Only for a game that started:
+      # one that is not `booting?`.
+      def snapshot
+        @mapper.rom = nil
+        Marshal.dump(parts)
+      ensure
+        @mapper.rom = @rom
+      end
+
+      # Goes back to the moment of a snapshot, of this console or of another with the same cartridge and model. Its parts
+      # are replaced by those, so nobody outside may hold one. `Marshal` can build any object, so this is only for bytes
+      # that came from `snapshot` (https://docs.ruby-lang.org/en/master/Marshal.html). Raises what `Marshal.load` raises
+      # when they did not, and then changes nothing.
+      def restore(snapshot)
+        parts = Marshal.load(snapshot) # rubocop:disable Security/MarshalLoad
+        @model, @mapper, @bus, @interrupts, @system_counter, @apu, @ppu, @joypad, @cpu, @video_dma = parts
+        @mapper.rom = @rom
+        @dots_until_look_at_rest = @model::DOTS_UNTIL_LOOK_AT_REST
+        @boot_registers = nil
+      end
+
       private
+
+      # Those that the console uses while it runs. They hold all the others.
+      def parts = [@model, @mapper, @bus, @interrupts, @system_counter, @apu, @ppu, @joypad, @cpu, @video_dma]
 
       def build_devices(start, link)
         @bus = Bus.new(mapper: @mapper, work_ram_banks: @model::WORK_RAM_BANKS)
@@ -149,6 +177,7 @@ module Ruby
         @bus.disconnect([*BootRom::Overlay::ADDRESSES, *@boot_registers.keys])
         game_model = @model.mode_chosen_in(@boot_registers)
         change_mode(game_model) unless game_model == @model
+        @boot_registers = nil
       end
 
       # The Color goes to the mode of the games of the original, for good. The parts that are not the same in it are

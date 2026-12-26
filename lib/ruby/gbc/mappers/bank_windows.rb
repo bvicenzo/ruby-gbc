@@ -21,6 +21,9 @@ module Ruby
         # A bank of RAM fills its window.
         RAM_BANK_SIZE = RAM_WINDOW_SIZE
 
+        # A state of the console is kept without the ROM (`Console#snapshot`).
+        attr_writer :rom
+
         def read_rom(address)
           window = address >> ROM_WINDOW_ADDRESS_WIDTH # glossary: block-number
 

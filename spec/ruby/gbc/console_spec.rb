@@ -838,4 +838,131 @@ RSpec.describe Ruby::Gbc::Console do
       end
     end
   end
+
+  describe '#booting?' do
+    context 'when there is no boot ROM' do
+      subject(:console) { described_class.new(cartridge: Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build)) }
+
+      it { is_expected.not_to be_booting }
+    end
+
+    context 'when there is a boot ROM' do
+      subject(:console) { described_class.new(cartridge:, boot_rom: Array.new(0x100, 0x00)) }
+
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
+
+      it 'is so until the boot ROM unmaps itself' do
+        expect { console.bus.write(0xFF50, 0x01) }.to change(console, :booting?).from(true).to(false)
+      end
+    end
+  end
+
+  describe '#restore' do
+    context 'when a game goes back' do
+      subject(:console) { described_class.new(cartridge:) }
+
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.counting_in_its_ram) }
+
+      it 'has the memories, the registers and the time of then', :aggregate_failures do
+        console.run_frame
+        snapshot = console.snapshot
+        moment = [console.battery_ram, console.cpu.registers, console.bus.elapsed_dots]
+        console.battery_ram = Array.new(8192, 0xAA)
+        console.run_frame
+        console.restore(snapshot)
+
+        expect([console.battery_ram, console.cpu.registers, console.bus.elapsed_dots]).to eq(moment)
+        expect(console.bus.read(0x0100)).to eq(0xC3)
+      end
+    end
+
+    context 'when the console still runs its boot ROM' do
+      subject(:console) { described_class.new(cartridge:, model:, boot_rom: Array.new(0x900, 0x00)) }
+
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
+      let(:model) { Ruby::Gbc::Cgb::NonCgbMode }
+
+      it 'goes to the game, in its mode', :aggregate_failures do
+        console.restore(described_class.new(cartridge:, model:).snapshot)
+
+        expect(console).not_to be_booting
+        expect(console.cpu.registers.program_counter).to eq(0x0100)
+        expect([0xFF50, 0xFF4D].map { |address| console.bus.read(address) }).to eq([0xFF, 0xFF])
+      end
+    end
+
+    context 'when the bytes are not a snapshot' do
+      subject(:console) { described_class.new(cartridge: Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build)) }
+
+      it 'raises an error, and changes nothing', :aggregate_failures do
+        cpu = console.cpu
+
+        expect { console.restore('nothing that Marshal wrote') }.to raise_error(TypeError)
+        expect(console.cpu).to be(cpu)
+      end
+    end
+
+    # A state is the same whichever console it goes to, so these go to a new one.
+    context 'when a whole game goes on from there', :slow do
+      context 'and the model is the original', test_rom: 'scribbltests/fairylake/fairylake.gb' do
+        subject(:console) { described_class.new(cartridge:, model: Ruby::Gbc::Dmg) }
+
+        let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_file(test_rom_path('scribbltests/fairylake/fairylake.gb')) }
+
+        it 'goes on as if nobody had stopped it' do
+          PlayedFrames.digests(console, 400)
+          snapshot = console.snapshot
+          restored = described_class.new(cartridge:, model: Ruby::Gbc::Dmg)
+          restored.restore(snapshot)
+
+          expect(PlayedFrames.digests(restored, 600)).to eq(PlayedFrames.digests(console, 600))
+        end
+      end
+
+      context 'and the model is the Color in Non-CGB mode', test_rom: 'scribbltests/fairylake/fairylake.gb' do
+        subject(:console) { described_class.new(cartridge:, model: Ruby::Gbc::Cgb::NonCgbMode) }
+
+        let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_file(test_rom_path('scribbltests/fairylake/fairylake.gb')) }
+
+        it 'goes on as if nobody had stopped it' do
+          PlayedFrames.digests(console, 400)
+          snapshot = console.snapshot
+          restored = described_class.new(cartridge:, model: Ruby::Gbc::Cgb::NonCgbMode)
+          restored.restore(snapshot)
+
+          expect(PlayedFrames.digests(restored, 600)).to eq(PlayedFrames.digests(console, 600))
+        end
+      end
+
+      context 'and the model is the Color', test_rom: 'scribbltests/fairylake/fairylake.gb' do
+        subject(:console) { described_class.new(cartridge:, model: Ruby::Gbc::Cgb) }
+
+        let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_file(test_rom_path('scribbltests/fairylake/fairylake.gb')) }
+
+        it 'goes on as if nobody had stopped it' do
+          PlayedFrames.digests(console, 400)
+          snapshot = console.snapshot
+          restored = described_class.new(cartridge:, model: Ruby::Gbc::Cgb)
+          restored.restore(snapshot)
+
+          expect(PlayedFrames.digests(restored, 600)).to eq(PlayedFrames.digests(console, 600))
+        end
+      end
+
+      context 'and the game is made for the Color, and has a clock', local_rom: 'pokemon-crystal.gbc' do
+        subject(:console) { described_class.new(cartridge:, model: Ruby::Gbc::Cgb) }
+
+        let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_file(local_rom_path('pokemon-crystal.gbc')) }
+
+        it 'goes on as if nobody had stopped it' do
+          PlayedFrames.digests(console, 400)
+          snapshot = console.snapshot
+          restored = described_class.new(cartridge:, model: Ruby::Gbc::Cgb)
+          restored.restore(snapshot)
+
+          expect(PlayedFrames.digests(restored, 600)).to eq(PlayedFrames.digests(console, 600))
+        end
+      end
+    end
+  end
 end
