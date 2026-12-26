@@ -28,6 +28,19 @@ NES emulator built the same way.
 ## Playing
 
 ```sh
+bundle exec exe/ruby-gbc
+```
+
+This shows a list of the games in the folder `roms`. The directions go through it, and A or Start chooses. While you
+rest on a game, it plays by itself beside the list, with no sound: the first time from its beginning, and after that from
+the first moment with something to see, which is kept in `~/.local/share/ruby-gbc/previews`. On the right it says whether
+the game is for the original console, for the Color or for both, and whether you have a save or a state of it. Escape
+goes from a game back to the list, and from the list out.
+
+For another folder, name it, as in `ruby-gbc ~/games`, or [in the config file](#the-controls). And to go straight to a
+game, name the game:
+
+```sh
 bundle exec exe/ruby-gbc roms/game.gb
 ```
 
@@ -74,9 +87,10 @@ keys:
 gamepad:
   save_state: left_trigger_1
   load_state: right_trigger_1
+roms_directory: ~/games     # the games of the list
 ```
 
-Both sections take `a`, `b`, `select`, `start`, `up`, `down`, `left`, `right`, `pause`, `screenshot`, `frame_rate`,
+`keys` and `gamepad` take `a`, `b`, `select`, `start`, `up`, `down`, `left`, `right`, `pause`, `screenshot`, `frame_rate`,
 `mute`, `save_state`, `load_state`, `previous_slot`, `next_slot` and `quit`. What you do not name stays as it was, but a
 key that you give to one action leaves the one that had it: with `a: z`, B needs another. If something is wrong, the
 program says the line and does not start.

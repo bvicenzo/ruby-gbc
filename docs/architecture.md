@@ -84,6 +84,8 @@ compiles ([plan 39](../plans/39-ruby-4-1.md#why-yjit-stays-the-default)).
 | `Frontends::Controls` | what the one who plays wants, from all devices: the buttons held, and the actions of the window | 35 |
 | `Frontends::Window::Keyboard`, `Frontends::Window::Gamepad` | the devices, by the names of their keys and buttons | 35 |
 | `Frontends::Config` | which keys and buttons do what, as the file of the user says; a mistake has its line | 35 |
+| `Frontends::Screens` | what a menu is drawn with, at the size of the console: letters, colours, a cursor; and the presses of the buttons | 36 |
+| `Frontends::Browser` | the list of the games of a folder, and the preview of the one in focus | 36 |
 | `Frontends::Window::Picture` | the frame on the graphics card, whose shader turns the colours into those of the monitor | 18 |
 | `Frontends::FramePacing` | waits, so that the game has the pace of the console, by the clock | 18 |
 | `Frontends::SoundPacing` | the same, by the sound card: hands it the samples, and waits until it has room | 23 |
@@ -92,6 +94,8 @@ compiles ([plan 39](../plans/39-ruby-4-1.md#why-yjit-stays-the-default)).
 | `Saves` | the RAM and the clock that the battery of a cartridge keeps, in a file: where it is, how it is written, and when | 20, 30 |
 | `Saves::StateSlots` and the other parts of the states | the whole console in a file, and the way back to it | 34 |
 | `DataFolder`, `ConfigFolder` | the folders of the desktop where the saves and the boot ROMs of the user are, and the config file | 33, 35 |
+| `CommandLine::Game`, `CommandLine::GameInWindow` | a ROM with the options of the command line, and what is needed to play it in a window | 36 |
+| `CommandLine::Browser` | goes from the list to a game and back, in one window | 36 |
 | `CommandLine::ConfigFile` | reads that file, or the one that the command line names | 35 |
 | `CommandLine` | what `ruby-gbc` does with its arguments; every failure ends in one sentence | 16 |
 
@@ -429,6 +433,7 @@ accepted: a state is for going on soon, and the save of the game is for keeping.
 | `spec/support/test_roms/report.rb`, `gambatte_run.rb`, `screen_text.rb` | `TestRoms::Report` counts how many ROMs of each group pass; `TestRoms::GambatteRun` compares what a ROM of Gambatte shows, digits or a sound, with the name of its file; `TestRoms::ScreenText` reads the digits ([test ROMs](test-roms.md)) |
 | `spec/support/video_memory_image.rb`, `drawing_paths.rb`, `random_pictures.rb` | `VideoMemoryImage` builds a video RAM from a few tiles; `DrawingPaths` and `RandomPictures` draw the same lines by the two paths and give the differences |
 | `spec/support/sm83_cases.rb` | `Sm83Cases`: the sm83 cases run on the CPU, over `FlatBus`, a memory with no ranges ([test ROMs](test-roms.md)) |
+| `spec/support/written_text.rb` | `WrittenText` reads the letters of a menu from its picture |
 | `spec/support/required_files.rb` | `RequiredFiles`: the tags `test_rom:` and `local_rom:`, which make an example pending when its files are missing |
 
 - **The path follows the constant**: `Ruby::Gbc::Cartridge::Header` is `lib/ruby/gbc/cartridge/header.rb`.
@@ -599,3 +604,6 @@ the plan in the last column.
 | 50 | When a state is loaded, the clock of the cartridge receives the time that passed since it was saved, and the save of the game follows the state | The battery keeps the clock going whatever is played, and a RAM that is not that of the moment would confuse the game | settled, 34 |
 | 51 | The controls ask devices for `held?(name)` and `pressed?(name)`, and everything that a device has is a name, the sides of a stick too | A gamepad came in with no change in who asks, and the file can give any action to any of them | settled, 35 |
 | 52 | The config file is read as the nodes of YAML, and not as objects, and a mistake stops the program before the window opens | Only the nodes know their lines; to play with other keys than those asked for is harder to understand than a sentence | settled, 35 |
+| 53 | A menu is a picture of 160 × 144 in the colours of the console, and is driven by its eight buttons | It takes the same way to the window as a game, so the gamepad and the config file work in it, and its specs read the text from the picture, with no window | settled, 36 |
+| 54 | One window lasts the whole session, and goes between a menu and a game; each game has a console of its own | Nothing flashes on the screen, and nothing of a game is left for the next. The second game is slower if it plays on the other console, and still much faster than it needs ([benchmarks](benchmarks.md#a-second-game-in-the-same-window-plan-36)) | settled, 36 |
+| 55 | A preview is the game itself, on the console that the options choose, from a state that is made the first time | No pictures to look for or to keep, and it costs no code but the search for the moment; the price is a tenth of a second when it starts | settled, 36 |

@@ -1,6 +1,6 @@
 # 36 — ROM browser
 
-**Status:** in progress
+**Status:** in progress (base bd611af)
 **Depends on:** [20](20-battery-saves.md), [35](35-gamepad.md)
 **Loop:** plan loop
 
@@ -38,9 +38,9 @@ Out: menus inside a game, and leaving a game with the gamepad (plan 37).
 
 ## Tasks
 
-- [ ] The list and its font
-- [ ] Previews
-- [ ] One window for the session
+- [x] The list and its font
+- [x] Previews
+- [x] One window for the session
 
 ## Acceptance criteria
 
@@ -56,8 +56,8 @@ The user said to go on up to M9 with no approval of each decision, so these are 
 2. **The list has the titles of the cartridges**, because the whole names of the files do not fit: three games of the
    same series would all read "LEGEND OF ZELDA, ". A game with no title, or that we cannot read, has the name of its
    file, and the file of the one in focus is always below its picture.
-3. **What we cannot play stays in the list**, and the reason is where the picture would be. A file that disappears from a
-   list with no word is harder to understand.
+3. **What we cannot play stays in the list**, and the reason is where the picture would be. A file that disappears from
+   a list with no word is harder to understand.
 4. **The folder** is that of the command line, or `roms_directory` of the config file, or `roms`, here.
 5. **Escape goes up one level**: from a game to the list, and from the list out. Closing the window always ends it.
 6. **The options of the command line are for every game** that is started from the list.

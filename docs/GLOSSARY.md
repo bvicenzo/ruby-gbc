@@ -161,6 +161,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | PipeWire, PulseAudio | the programs of a Linux desktop that take the sound of every other program to the sound card |
 | Pacing | keeping the game at the speed of the console, by waiting after each frame |
 | Post-boot state | the registers as the boot ROM leaves them, where this emulator starts when it has none |
+| Preview | a game that plays by itself, small and with no sound, beside its name in the list |
 | Real time | 59.73 frames per second, the console's own pace |
 | RIFF | Resource Interchange File Format: a file made of pieces, each with a name and a size; a WAV file is one |
 | Run | a stretch over which a sound channel's output does not change, advanced at once |
