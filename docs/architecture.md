@@ -83,11 +83,13 @@ compiles ([plan 39](../plans/39-ruby-4-1.md#why-yjit-stays-the-default)).
 | `Frontends::Headless`, `Frontends::Window` | the frontends: with no window, and with one; never loaded by the core | 16, 18 |
 | `Frontends::Controls` | what the one who plays wants, from all devices: the buttons held, and the actions of the window | 35 |
 | `Frontends::Window::Keyboard`, `Frontends::Window::Gamepad` | the devices, by the names of their keys and buttons | 35 |
-| `Frontends::Config` | which keys and buttons do what, as the file of the user says; a mistake has its line | 35 |
+| `Frontends::Config` | which keys and buttons do what, and the settings, as the file of the user says, and that file as text again; a mistake has its line | 35, 41 |
+| `Frontends::Volume` | how loud the game is, and whether the sound was taken away | 41 |
 | `Frontends::Screens` | what a menu is drawn with, at the size of the console: letters, colours, a cursor; and the presses of the buttons | 36 |
 | `Frontends::Browser` | the list of the games of a folder, and the preview of the one in focus | 36 |
 | `Frontends::Pausable` | the window of a game, with the menu that opens over it | 37 |
 | `Frontends::Pause` | that menu, and the choice of a slot by its picture | 37 |
+| `Frontends::Settings` | the screens of the menu that change the settings and the controls | 41 |
 | `Frontends::Window::Picture` | the frame on the graphics card, whose shader turns the colours into those of the monitor | 18 |
 | `Frontends::FramePacing` | waits, so that the game has the pace of the console, by the clock | 18 |
 | `Frontends::SoundPacing` | the same, by the sound card: hands it the samples, and waits until it has room | 23 |
@@ -99,7 +101,8 @@ compiles ([plan 39](../plans/39-ruby-4-1.md#why-yjit-stays-the-default)).
 | `CommandLine::Game`, `CommandLine::GameInWindow` | a ROM with the options of the command line, and what is needed to play it in a window | 36 |
 | `CommandLine::Browser` | goes from the list to a game and back, in one window | 36 |
 | `ErrorSentence` | why something failed, in a few words for who plays | 36 |
-| `CommandLine::ConfigFile` | reads that file, or the one that the command line names | 35 |
+| `CommandLine::ConfigFile` | reads that file, or the one that the command line names, and writes it | 35, 41 |
+| `CommandLine::Preferences` | what is on now, between the command line, the file and the screens; tells the window of each change | 41 |
 | `CommandLine` | what `ruby-gbc` does with its arguments; every failure ends in one sentence | 16 |
 
 **The APU raises no interrupt.** The five sources are VBlank, STAT, timer, serial and joypad
@@ -612,3 +615,6 @@ the plan in the last column.
 | 55 | A preview is the game itself, on the console that the options choose, from a state that is made the first time | No pictures to look for or to keep, and it costs no code but the search for the moment; the price is a tenth of a second when it starts | settled, 36 |
 | 56 | The menu of a game stands between the driver and the window, as a frontend that says it is paused | The driver, the console and their hot path do not know that there is a menu, and nothing is asked of them for it | settled, 37 |
 | 57 | To start a game again builds another console, after the save is written | A console is turned off and on the same way, and no part needs to know how to go back to its start | settled, 37 |
+| 58 | The program writes the whole config file again, with only what is not as in the defaults, and keeps the one written by hand beside it | YAML has no way to keep the comments, and a second file would leave two places to look. What nobody chose may get better defaults later | settled, 41 |
+| 59 | The volume is applied by the sound card, and not to the samples | No work in Ruby for each sample, and the WAV files and the digests do not depend on it | settled, 41 |
+| 60 | An entry of the menu may open a screen, which the menu only knows by `choice` and `picture` | The menu did not grow with the slots, the settings and the controls, and a new screen does not touch it | settled, 41 |

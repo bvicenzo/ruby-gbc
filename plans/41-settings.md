@@ -32,13 +32,15 @@ Out: the full screen and how the picture fits in it (plan 42).
 - `Frontends::Settings` has the two screens: `Settings::Panel`, whose rows turn with left and right, and
   `Settings::Controls`, which waits for a key or a button.
 - `CommandLine::ConfigFile` writes the file.
+- `CommandLine::Preferences` knows what is on now, and tells the window when it changes.
+- The menu learns to open any screen, so that it does not grow with each new one.
 
 ## Tasks
 
-- [ ] The settings in the config file, and the program writes it
-- [ ] The volume, with its keys
-- [ ] The screen of the settings
-- [ ] The screen of the controls
+- [x] The settings in the config file, and the program writes it
+- [x] The volume, with its keys
+- [x] The screen of the settings
+- [x] The screen of the controls
 
 ## Acceptance criteria
 
@@ -53,13 +55,14 @@ The user said to go on up to M9 with no approval of each decision, so these are 
 2. **The program writes the whole file again, and the comments in it are lost.** Ruby's YAML does not keep them, and a
    second file would leave two places to look. The first time, the file written by hand is kept beside it, as
    `config.yml.bak`. The file is replaced at once, never half written.
-3. **It writes when who plays leaves the screen**, and only if something changed. If it cannot, the window says why, and
-   the changes stay until the program ends.
+3. **It writes when the menu closes, and at the end**, because the keys change the volume too, and only if something
+   changed. If it cannot, the window says why, and the changes stay until the program ends.
 4. **The volume has 11 levels, from 0% to 100%**, and each step sounds alike: the strength is the square of the level.
    Minus and equal change it, and M still takes the sound away. That the sound is off is not kept: a program that starts
    silent looks broken.
-5. **The model and the palette are of the next game that starts**, and the screen says so. A game cannot change consoles
-   half way.
+5. **The model and the palette are of the next game that is chosen**, and the screen says so. A game cannot change
+   consoles half way. START AGAIN stays on the same console. A palette of the file, unlike one of the command line, is
+   ignored by the games that cannot have one, because the file is for all games.
 6. **A new key takes the place of the ones that the action had**, and leaves the action that had it. The screen says
    which one lost it.
 7. **The menu cannot lose its keys on the screen.** It is the way out, and without it a gamepad would be stuck. In the
