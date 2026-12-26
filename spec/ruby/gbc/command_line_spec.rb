@@ -15,16 +15,35 @@ RSpec.describe Ruby::Gbc::CommandLine do
     let(:errors) { StringIO.new }
     let(:usage) { described_class::USAGE }
     # Of a window in which nobody touches anything.
-    let(:window_answers) { { buttons: 0, paused?: false, play: nil, close: nil, keep_states_in: nil } }
+    let(:window_answers) do
+      {
+        buttons: 0,
+        paused?: false,
+        'fit=': nil,
+        'full_screen=': nil,
+        full_screen?: false,
+        menu_asked?: false,
+        play: nil,
+        close: nil,
+        show_game: nil,
+        follow: nil,
+        'colour_correction=': nil,
+        'volume=': nil,
+        volume: Ruby::Gbc::Frontends::Volume.new
+      }
+    end
 
     around { |example| Dir.mktmpdir { |folder| Dir.chdir(folder) { example.run } } }
 
     context 'when there are no arguments' do
       let(:arguments) { [] }
 
-      it 'fails, and says how to use it', :aggregate_failures do
+      before { stub_const('ENV', ENV.to_h.merge('XDG_CONFIG_HOME' => Dir.pwd)) }
+
+      it 'fails with no folder to choose from, and says how to use it', :aggregate_failures do
         expect(command_line.call).to eq(1)
-        expect(errors.string).to eq("ruby-gbc: which ROM?\n#{usage}")
+        expect(errors.string)
+          .to eq("ruby-gbc: which ROM? There is no folder called roms here to choose one from\n#{usage}")
       end
     end
 
@@ -33,8 +52,9 @@ RSpec.describe Ruby::Gbc::CommandLine do
 
       it 'explains itself, and does not fail', :aggregate_failures do
         expect(command_line.call).to eq(0)
-        expect(output.string).to include('Usage: ruby-gbc ROM [options]', 'ruby-gbc run', '--scale NUMBER')
-        expect(output.string).to include('--[no-]colour-correction', '--[no-]boot-rom', '--model', '--jit', 'Keys:')
+        expect(output.string).to include('Usage: ruby-gbc [ROM | FOLDER] [options]', 'ruby-gbc run', '--scale NUMBER')
+        expect(output.string).to include('--[no-]colour-correction', '--[no-]boot-rom', '--model', '--jit')
+        expect(output.string).to include('--config FILE', 'Keys, if')
       end
     end
 
@@ -251,10 +271,12 @@ RSpec.describe Ruby::Gbc::CommandLine do
     context 'when it is asked to play in a window' do
       let(:window) { instance_double(Ruby::Gbc::Frontends::Window, **window_answers) }
       let(:sound) { instance_double(Ruby::Gbc::Frontends::Window::SoundStream, close: nil) }
+      let(:monitor_awake) { Ruby::Gbc::Frontends::MonitorAwake.new }
 
       before do
-        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data')))
+        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data'), 'XDG_CONFIG_HOME' => Dir.pwd))
         allow(Ruby::Gbc::Frontends::Window::SoundStream).to receive(:open).and_return(sound)
+        allow(Ruby::Gbc::Frontends::MonitorAwake).to receive(:for).and_return(monitor_awake)
         allow(window).to receive(:closed?).and_return(false, true)
         allow(window).to receive(:present)
         allow(Ruby::Gbc::Frontends::Window).to receive(:new).and_return(window)
@@ -353,10 +375,19 @@ RSpec.describe Ruby::Gbc::CommandLine do
           expect(command_line.call).to eq(0)
           expect(Ruby::Gbc::Frontends::Window)
             .to have_received(:new)
-            .with(screenshots: an_instance_of(Ruby::Gbc::Frontends::Screenshots), messages: output, scale: 4, sound:)
+            .with(messages: output, scale: 4, sound:, monitor_awake:)
           expect(Ruby::Gbc::Frontends::Screenshots).to have_received(:new).with(name: 'The Game')
           expect(window).to have_received(:present).once
           expect(window).to have_received(:close).once
+        end
+
+        it 'has a menu that can quit, and with no list to go back to' do
+          allow(Ruby::Gbc::Frontends::Pausable).to receive(:new).and_call_original
+          command_line.call
+
+          expect(Ruby::Gbc::Frontends::Pausable)
+            .to have_received(:new)
+            .with(window, hash_including(entries: %i[resume save_state load_state settings controls restart quit]))
         end
       end
 
@@ -387,27 +418,45 @@ RSpec.describe Ruby::Gbc::CommandLine do
         end
       end
 
+      context 'and it gets a palette, but the game cannot have one' do
+        let(:arguments) { %w[game.gb --palette up] }
+
+        before { File.binwrite('game.gb', RomImage.build) }
+
+        it 'says so, and opens no window', :aggregate_failures do
+          expect(command_line.call).to eq(1)
+          expect(errors.string).to start_with('ruby-gbc: only a game of the original has palettes to choose')
+          expect(Ruby::Gbc::Frontends::Window).not_to have_received(:new)
+        end
+      end
+
+      context 'and it is asked to fill the monitor' do
+        let(:arguments) { %w[game.gb --full-screen] }
+
+        before { File.binwrite('game.gb', RomImage.build) }
+
+        it 'does' do
+          command_line.call
+
+          expect(window).to have_received(:full_screen=).with(true)
+        end
+      end
+
       # Only the Color has the screen that the correction imitates. The original has greys.
       context 'and the console is the original' do
         let(:arguments) { %w[game.gb --colour-correction] }
 
-        before do
-          File.binwrite('game.gb', RomImage.build)
-          allow(window).to receive(:correct_colours)
-        end
+        before { File.binwrite('game.gb', RomImage.build) }
 
         it 'leaves its greys as they are' do
           command_line.call
 
-          expect(window).not_to have_received(:correct_colours)
+          expect(window).to have_received(:show_game).with(hash_including(of_the_color: false))
         end
       end
 
       context 'and the console is the Color' do
-        before do
-          File.binwrite('game.gb', RomImage.build)
-          allow(window).to receive(:correct_colours)
-        end
+        before { File.binwrite('game.gb', RomImage.build) }
 
         context 'and it is asked not to correct the colours' do
           let(:arguments) { %w[game.gb --model cgb --no-colour-correction] }
@@ -415,17 +464,18 @@ RSpec.describe Ruby::Gbc::CommandLine do
           it 'shows them as the game has them' do
             command_line.call
 
-            expect(window).not_to have_received(:correct_colours)
+            expect(window).to have_received(:colour_correction=).with(false).once
           end
         end
 
         context 'and nobody says how to show the colours' do
           let(:arguments) { %w[game.gb --model cgb] }
 
-          it 'shows them as its screen does' do
+          it 'shows them as its screen does', :aggregate_failures do
             command_line.call
 
-            expect(window).to have_received(:correct_colours).once
+            expect(window).to have_received(:colour_correction=).with(true).once
+            expect(window).to have_received(:show_game).with(hash_including(of_the_color: true))
           end
         end
       end
@@ -440,7 +490,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
         FileUtils.mkdir_p('data/ruby-gbc/boot-roms')
         File.binwrite('data/ruby-gbc/boot-roms/dmg_boot.bin', "\x18\xFE".b * 128)
         File.binwrite('other.bin', "\x00".b * 256)
-        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data')))
+        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data'), 'XDG_CONFIG_HOME' => Dir.pwd))
         allow(window).to receive(:closed?).and_return(false, true)
         allow(Ruby::Gbc::Frontends::Window).to receive(:new).and_return(window)
         allow(Ruby::Gbc::Frontends::Window::SoundStream).to receive(:open).and_return(nil)
@@ -520,7 +570,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
 
       before do
         File.binwrite('game.gb', RomImage.counting_in_its_ram)
-        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data')))
+        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data'), 'XDG_CONFIG_HOME' => Dir.pwd))
         allow(window).to receive(:closed?).and_return(false, true)
         allow(Ruby::Gbc::Frontends::Window).to receive(:new).and_return(window)
         allow(Ruby::Gbc::Frontends::Window::SoundStream).to receive(:open).and_return(nil)
@@ -593,7 +643,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
 
       before do
         File.binwrite('game.gb', RomImage.counting_in_its_ram)
-        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data')))
+        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data'), 'XDG_CONFIG_HOME' => Dir.pwd))
         allow(window).to receive(:closed?).and_return(false, true, false, true)
         allow(Ruby::Gbc::Frontends::Window).to receive(:new).and_return(window)
         allow(Ruby::Gbc::Frontends::Window::SoundStream).to receive(:open).and_return(nil)
@@ -603,7 +653,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
       it 'goes back to it in another run, and the save too', :aggregate_failures do
         slots = nil
         answers = []
-        allow(window).to receive(:keep_states_in) { |state_slots| slots = state_slots }
+        allow(window).to receive(:show_game) { |state_slots:, **| slots = state_slots }
         allow(window)
           .to receive(:present)
           .and_invoke(->(_picture) { answers << slots.save }, ->(_picture) { answers << slots.load })
@@ -614,6 +664,162 @@ RSpec.describe Ruby::Gbc::CommandLine do
         expect(answers).to eq(['slot 0: saved', 'slot 0: loaded'])
         expect(File).to exist('data/ruby-gbc/states/game/0.state')
         expect(File.binread('data/ruby-gbc/saves/game.sav').bytes).to eq([1, *Array.new(8191, 0)])
+      end
+    end
+
+    # The list is that of `Browser`, which has its own specs. Here somebody closes the window at once.
+    context 'when it gets no ROM, but there is a folder with games' do
+      let(:window) { instance_double(Ruby::Gbc::Frontends::Window, **window_answers, shut?: true) }
+
+      before do
+        FileUtils.mkdir_p(%w[roms other chosen/ruby-gbc])
+        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data'), 'XDG_CONFIG_HOME' => Dir.pwd))
+        allow(Ruby::Gbc::Frontends::Window).to receive(:new).and_return(window)
+        allow(Ruby::Gbc::Frontends::Window::SoundStream).to receive(:open).and_return(nil)
+        allow(Ruby::Gbc::CommandLine::Browser).to receive(:new).and_call_original
+      end
+
+      context 'and nobody says which' do
+        let(:arguments) { [] }
+
+        it 'shows the games of the folder roms, and closes the window at the end', :aggregate_failures do
+          expect(command_line.call).to eq(0)
+          expect(Ruby::Gbc::CommandLine::Browser).to have_received(:new).with(hash_including(folder: 'roms', window:))
+          expect(window).to have_received(:close).once
+        end
+      end
+
+      context 'and the config file names one' do
+        let(:arguments) { %w[--config mine.yml] }
+
+        before { File.write('mine.yml', "roms_directory: other\n") }
+
+        it 'shows the games of that one' do
+          command_line.call
+
+          expect(Ruby::Gbc::CommandLine::Browser)
+            .to have_received(:new)
+            .with(hash_including(folder: File.expand_path('other')))
+        end
+      end
+
+      context 'and the command line names one' do
+        let(:arguments) { %w[chosen --config mine.yml] }
+
+        before { File.write('mine.yml', "roms_directory: other\n") }
+
+        it 'shows the games of that one' do
+          command_line.call
+
+          expect(Ruby::Gbc::CommandLine::Browser).to have_received(:new).with(hash_including(folder: 'chosen'))
+        end
+      end
+
+      context 'and the folder of the config file is of somebody who does not exist' do
+        let(:arguments) { %w[--config mine.yml] }
+
+        before { File.write('mine.yml', "roms_directory: ~nobody-at-all/roms\n") }
+
+        it 'fails with one sentence' do
+          command_line.call
+
+          expect(errors.string).to match(/\Aruby-gbc: roms_directory: .*nobody-at-all.*\n\z/)
+        end
+      end
+
+      context 'and the folder of the config file is not there' do
+        let(:arguments) { %w[--config mine.yml] }
+
+        before { File.write('mine.yml', "roms_directory: gone\n") }
+
+        it 'fails with one sentence, and opens no window', :aggregate_failures do
+          expect(command_line.call).to eq(1)
+          expect(errors.string).to match(/\Aruby-gbc: .*gone: No such file or directory\n\z/)
+          expect(Ruby::Gbc::Frontends::Window).not_to have_received(:new)
+        end
+      end
+    end
+
+    context 'when it plays a game in a window and there is a config file' do
+      let(:window) { instance_double(Ruby::Gbc::Frontends::Window, **window_answers, present: nil) }
+
+      before do
+        File.binwrite('game.gb', RomImage.build)
+        FileUtils.mkdir_p('ruby-gbc')
+        File.write('ruby-gbc/config.yml', "keys:\n  a: space\n")
+        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data'), 'XDG_CONFIG_HOME' => Dir.pwd))
+        allow(window).to receive(:closed?).and_return(true)
+        allow(Ruby::Gbc::Frontends::Window).to receive(:new).and_return(window)
+        allow(Ruby::Gbc::Frontends::Window::SoundStream).to receive(:open).and_return(nil)
+      end
+
+      context 'and it has a mistake' do
+        let(:arguments) { %w[game.gb --config other.yml] }
+
+        before { File.write('other.yml', "keys:\n  a: spacebar\n") }
+
+        it 'fails with one sentence that has the line, and opens no window', :aggregate_failures do
+          expect(command_line.call).to eq(1)
+          expect(errors.string).to eq(%(ruby-gbc: other.yml, line 2: "spacebar" is not the name of a key\n))
+          expect(Ruby::Gbc::Frontends::Window).not_to have_received(:new)
+        end
+      end
+
+      context 'and it is right' do
+        let(:arguments) { %w[game.gb] }
+
+        it 'plays with its keys', :aggregate_failures do
+          expect(command_line.call).to eq(0)
+          expect(window).to have_received(:follow).with(have_attributes(keys: include(a: %w[space])))
+        end
+      end
+
+      context 'and it has settings' do
+        let(:arguments) { %w[game.gb --config other.yml] }
+
+        before { File.write('other.yml', "volume: 30\nscale: 2\nmodel: cgb\npalette: up\n") }
+
+        it 'plays with them', :aggregate_failures do
+          allow(Ruby::Gbc::Console).to receive(:new).and_call_original
+
+          expect(command_line.call).to eq(0)
+          expect(Ruby::Gbc::Frontends::Window).to have_received(:new).with(hash_including(scale: 2))
+          expect(window).to have_received(:volume=).with(have_attributes(percent: 30))
+          expect(Ruby::Gbc::Console)
+            .to have_received(:new)
+            .with(hash_including(model: Ruby::Gbc::Cgb::NonCgbMode, colours: Ruby::Gbc::Cgb::CompatibilityPalettes))
+        end
+      end
+
+      context 'and it has a palette, but the game cannot have one' do
+        let(:arguments) { %w[game.gb --config other.yml] }
+
+        before { File.write('other.yml', "palette: up\n") }
+
+        it('plays it as it is') { expect(command_line.call).to eq(0) }
+      end
+
+      context 'and the volume changed while it was playing' do
+        let(:arguments) { %w[game.gb] }
+
+        before { allow(window).to receive(:volume).and_return(Ruby::Gbc::Frontends::Volume.new(percent: 40)) }
+
+        it 'keeps it for the next time, with the rest of the file' do
+          command_line.call
+
+          expect(File.read('ruby-gbc/config.yml')).to include("volume: 40\n", "- space\n")
+        end
+
+        it 'says why, when it cannot', :aggregate_failures do
+          allow(window).to receive(:close) { FileUtils.rm_rf('ruby-gbc') }
+          allow(window).to receive(:show_game) do
+            FileUtils.rm_rf('ruby-gbc')
+            File.write('ruby-gbc', '')
+          end
+
+          expect(command_line.call).to eq(0)
+          expect(errors.string).to match(/\Athe settings were not saved: \w/)
+        end
       end
     end
 
@@ -630,7 +836,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
 
       before do
         File.binwrite('game.gb', RomImage.with_program(program, type: 0x0F))
-        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data')))
+        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data'), 'XDG_CONFIG_HOME' => Dir.pwd))
         allow(window).to receive(:closed?).and_return(false, true, false, true)
         allow(Ruby::Gbc::Frontends::Window).to receive(:new).and_return(window)
         allow(Ruby::Gbc::Frontends::Window::SoundStream).to receive(:open).and_return(nil)
@@ -663,7 +869,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
     context 'when `run` plays a game with a battery' do
       before do
         File.binwrite('game.gb', RomImage.counting_in_its_ram)
-        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data')))
+        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data'), 'XDG_CONFIG_HOME' => Dir.pwd))
       end
 
       context 'and nobody names a save' do
@@ -900,8 +1106,8 @@ RSpec.describe Ruby::Gbc::CommandLine do
       end
     end
 
-    # The whole program, with a JIT and with none: https://github.com/mattcurrie/dmg-acid2. RUBYOPT could turn the JIT on
-    # from the start.
+    # The whole program, with a JIT and with none: https://github.com/mattcurrie/dmg-acid2. RUBYOPT could turn the JIT
+    # on from the start.
     context 'when it is run from a shell', :slow, test_rom: 'dmg-acid2/dmg-acid2.gb' do
       subject(:lines) do
         rom = test_rom_path('dmg-acid2/dmg-acid2.gb')

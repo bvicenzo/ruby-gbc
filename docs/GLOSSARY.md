@@ -138,6 +138,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | A/B comparison | two versions measured alternately in one session, so the machine's drift affects both |
 | Catch-up | running a component from where it stopped to the current time, only when someone looks at it |
 | Chunk, of sound | the samples that the sound card gets at a time: 804, a little more than a frame has |
+| Dead zone | how far a stick can be from the middle and still count as resting |
 | Deadline | the time of a component's next event that the CPU must not run past |
 | Digest | a fingerprint (SHA-256) of all the pictures of a run, or of all its samples; equal digests mean equal output |
 | Dump | a copy of a cartridge's contents in a file |
@@ -147,6 +148,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | Headless | with no window: the emulator runs, and leaves pictures and digests |
 | Held opcode | one that the CPU has read and not run yet, because a copy to video RAM came in between, or because of the defect of `HALT` |
 | Hot path | code that runs per instruction, access, dot or sound step, where every call costs |
+| Hot-plugging | connecting a device while the program runs |
 | Judge | a test ROM or a data set, made by others, that says whether the emulation is right |
 | Latch, of a clock | a copy of its registers, which stands still until the game asks for another, so that they can be read one by one ([MBC3](https://gbdev.io/pandocs/MBC3.html#6000-7fff---latch-clock-data-write-only)) |
 | Latency | the delay between producing a sound and hearing it |
@@ -159,6 +161,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | PipeWire, PulseAudio | the programs of a Linux desktop that take the sound of every other program to the sound card |
 | Pacing | keeping the game at the speed of the console, by waiting after each frame |
 | Post-boot state | the registers as the boot ROM leaves them, where this emulator starts when it has none |
+| Preview | a game that plays by itself, small and with no sound, beside its name in the list |
 | Real time | 59.73 frames per second, the console's own pace |
 | RIFF | Resource Interchange File Format: a file made of pieces, each with a name and a size; a WAV file is one |
 | Run | a stretch over which a sound channel's output does not change, advanced at once |
@@ -178,6 +181,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | Baseline | the code as it is, to which a variant is compared |
 | Checksum | a number computed from some bytes, which shows whether they changed. The header's is a small sum, which two different headers can share; that of a file is a SHA-256, which in practice no two files share |
 | CI | continuous integration: the checks GitHub runs on every push |
+| D-Bus | how the programs of a session of a Linux desktop send messages to each other; the bus is what carries them |
 | Digest of a package | the checksum of the list of its files' checksums, so one value stands for all of them |
 | Fork | a copy of someone's repository in one's own GitHub account |
 | GPU | the graphics processor of the computer |
@@ -191,11 +195,12 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | Pending | an RSpec example that is reported but not run, with the reason |
 | PNG, ZIP | an image format and an archive format; both compress with zlib |
 | Profile | a record of where the processor was, taken thousands of times a second, which says where the time goes; for ZJIT, a look at how a method is used, taken before compiling it |
-| raylib | the library, written in C, that opens the window, draws and reads the keyboard |
+| raylib | the library, written in C, that opens the window, draws, and reads the keyboard and gamepads |
 | RGB555 | a colour of 15 bits, 5 for each of red, green and blue |
 | Revision | of the hardware, one of the versions of its chips, such as DMG-CPU C; of the code, in the benchmarks, the version that a commit has |
 | Shader | a small program that the graphics card runs for each pixel |
 | SHA-256 | the hash used for checksums and digests |
+| Socket | a point where two programs connect and talk; on Linux it can have the name of a file |
 | Spinel | matz's ahead-of-time Ruby compiler |
 | Stall | a frame that takes much longer than the others, for instance because the JIT is compiling |
 | TDD | test-driven development: the test is written, and seen failing, before the code |

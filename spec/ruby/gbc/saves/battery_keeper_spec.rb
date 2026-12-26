@@ -2,8 +2,41 @@
 
 require 'ruby/gbc/saves'
 require 'stringio'
+require 'tmpdir'
 
 RSpec.describe Ruby::Gbc::Saves::BatteryKeeper do
+  describe '.open' do
+    around { |example| Dir.mktmpdir { |folder| Dir.chdir(folder) { example.run } } }
+
+    before { File.binwrite('game.sav', [7, *[0] * 8191].pack('C*')) }
+
+    context 'when the cartridge has no clock' do
+      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.counting_in_its_ram) }
+      let(:console) { Ruby::Gbc::Console.new(cartridge:) }
+
+      it 'gives the console what the file has' do
+        described_class.open(console, path: 'game.sav', messages: StringIO.new, time: Ruby::Gbc::Saves::NoTimeOfDay)
+
+        expect(console.battery_ram.first).to eq(7)
+      end
+    end
+
+    context 'when the cartridge has a clock' do
+      let(:cartridge) do
+        Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(type: 0x10, ram_size: 0x02))
+      end
+      let(:console) { Ruby::Gbc::Console.new(cartridge:) }
+
+      it 'keeps the clock in the file too, after the RAM' do
+        keeper =
+          described_class.open(console, path: 'game.sav', messages: StringIO.new, time: Ruby::Gbc::Saves::NoTimeOfDay)
+        keeper.finish
+
+        expect(File.size('game.sav')).to eq(8192 + 48)
+      end
+    end
+  end
+
   describe '#frame_ended' do
     subject(:keeper) { described_class.new(console:, file:, messages:) }
 

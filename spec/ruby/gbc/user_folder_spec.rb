@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
+require 'ruby/gbc/config_folder'
 require 'ruby/gbc/data_folder'
 
-RSpec.describe Ruby::Gbc::DataFolder do
+RSpec.describe Ruby::Gbc::UserFolder do
+  # DataFolder says which variable and which place.
   # https://specifications.freedesktop.org/basedir/latest/
   describe '#path_of' do
-    subject(:data_folder) { described_class.new(environment) }
+    subject(:data_folder) { Ruby::Gbc::DataFolder.new(environment) }
 
     context 'when XDG_DATA_HOME is not there' do
       let(:environment) { {} }

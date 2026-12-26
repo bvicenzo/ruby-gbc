@@ -17,6 +17,10 @@ module Ruby
         # The state of a game in a slot. Each game has a folder.
         def state_path_for(rom_path, slot) = @data_folder.path_of('states', name_of(rom_path), "#{slot}.state")
 
+        # The state from which a preview starts. The name says which ROM it is, whatever its file is called, and how it
+        # is played.
+        def preview_path_for(name) = @data_folder.path_of('previews', "#{name}.state")
+
         private
 
         def name_of(rom_path) = File.basename(rom_path, '.*')

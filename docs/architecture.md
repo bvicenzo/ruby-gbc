@@ -81,6 +81,17 @@ compiles ([plan 39](../plans/39-ruby-4-1.md#why-yjit-stays-the-default)).
 | `Debug` | looking at a run from outside: `Debug::Tracer` writes the CPU's state before each instruction, and `Debug::Stepper` tells what the next step will do | 05 |
 | `Frontends::Driver` | runs the console frame by frame for a frontend: buttons in, picture and sound out; starts the JIT | 16 |
 | `Frontends::Headless`, `Frontends::Window` | the frontends: with no window, and with one; never loaded by the core | 16, 18 |
+| `Frontends::Controls` | what the one who plays wants, from all devices: the buttons held, and the actions of the window | 35 |
+| `Frontends::Window::Keyboard`, `Frontends::Window::Gamepad` | the devices, by the names of their keys and buttons | 35 |
+| `Frontends::Config` | which keys and buttons do what, and the settings, as the file of the user says, and that file as text again; a mistake has its line | 35, 41 |
+| `Frontends::Volume` | how loud the game is, and whether the sound was taken away | 41 |
+| `Frontends::Screens` | what a menu is drawn with, at the size of the console: letters, colours, a cursor; and the presses of the buttons | 36 |
+| `Frontends::Browser` | the list of the games of a folder, and the preview of the one in focus | 36 |
+| `Frontends::Pausable` | the window of a game, with the menu that opens over it | 37 |
+| `Frontends::Pause` | that menu, and the choice of a slot by its picture | 37 |
+| `Frontends::Settings` | the screens of the menu that change the settings and the controls | 41 |
+| `Frontends::MonitorAwake` | keeps the monitor on while somebody plays, in the way that the desktop has, if it has one | 42 |
+| `Frontends::Window::Display` | the window of the system: its size, the full screen, and where the picture goes in it | 42 |
 | `Frontends::Window::Picture` | the frame on the graphics card, whose shader turns the colours into those of the monitor | 18 |
 | `Frontends::FramePacing` | waits, so that the game has the pace of the console, by the clock | 18 |
 | `Frontends::SoundPacing` | the same, by the sound card: hands it the samples, and waits until it has room | 23 |
@@ -88,7 +99,12 @@ compiles ([plan 39](../plans/39-ruby-4-1.md#why-yjit-stays-the-default)).
 | `Frontends::WavFile` | the sound of a run in a file | 23 |
 | `Saves` | the RAM and the clock that the battery of a cartridge keeps, in a file: where it is, how it is written, and when | 20, 30 |
 | `Saves::StateSlots` and the other parts of the states | the whole console in a file, and the way back to it | 34 |
-| `DataFolder` | the folder of the desktop where the saves and the boot ROMs of the user are | 33 |
+| `DataFolder`, `ConfigFolder` | the folders of the desktop where the saves and the boot ROMs of the user are, and the config file | 33, 35 |
+| `CommandLine::Game`, `CommandLine::GameInWindow` | a ROM with the options of the command line, and what is needed to play it in a window | 36 |
+| `CommandLine::Browser` | goes from the list to a game and back, in one window | 36 |
+| `ErrorSentence` | why something failed, in a few words for who plays | 36 |
+| `CommandLine::ConfigFile` | reads that file, or the one that the command line names, and writes it | 35, 41 |
+| `CommandLine::Preferences` | what is on now, between the command line, the file and the screens; tells the window of each change | 41 |
 | `CommandLine` | what `ruby-gbc` does with its arguments; every failure ends in one sentence | 16 |
 
 **The APU raises no interrupt.** The five sources are VBlank, STAT, timer, serial and joypad
@@ -414,7 +430,7 @@ accepted: a state is for going on soon, and the save of the game is for keeping.
 | `lib/ruby/gbc/<component>.rb`, `<component>/` | the component and what is nested in it |
 | `lib/ruby/gbc/frontends/` | frontends; never required by `lib/ruby/gbc.rb` |
 | `lib/ruby/gbc/saves.rb`, `saves/` | what stays on the disk between two games; never required by `lib/ruby/gbc.rb` either |
-| `lib/ruby/gbc/data_folder.rb` | the folder of the user's files; never required by `lib/ruby/gbc.rb` either |
+| `lib/ruby/gbc/user_folder.rb`, `data_folder.rb`, `config_folder.rb` | the folders of the user's files; never required by `lib/ruby/gbc.rb` either |
 | `lib/ruby/gbc/command_line.rb`, `exe/ruby-gbc` | the command line, which loads the core and the frontends; the program only calls it |
 | `bench/`, `rakelib/` | benchmarks, and rake tasks with the classes that only they use (plan 00 on) |
 | `bench/cpu_benchmark/`, `bench/frame_benchmark/` | `CpuBenchmark` measures the CPU alone, and `FrameBenchmark` whole frames of games, compares two commits and profiles; `BenchmarkTools` is what they share ([benchmarks](benchmarks.md)) |
@@ -425,6 +441,7 @@ accepted: a state is for going on soon, and the save of the game is for keeping.
 | `spec/support/test_roms/report.rb`, `gambatte_run.rb`, `screen_text.rb` | `TestRoms::Report` counts how many ROMs of each group pass; `TestRoms::GambatteRun` compares what a ROM of Gambatte shows, digits or a sound, with the name of its file; `TestRoms::ScreenText` reads the digits ([test ROMs](test-roms.md)) |
 | `spec/support/video_memory_image.rb`, `drawing_paths.rb`, `random_pictures.rb` | `VideoMemoryImage` builds a video RAM from a few tiles; `DrawingPaths` and `RandomPictures` draw the same lines by the two paths and give the differences |
 | `spec/support/sm83_cases.rb` | `Sm83Cases`: the sm83 cases run on the CPU, over `FlatBus`, a memory with no ranges ([test ROMs](test-roms.md)) |
+| `spec/support/written_text.rb` | `WrittenText` reads the letters of a menu from its picture |
 | `spec/support/required_files.rb` | `RequiredFiles`: the tags `test_rom:` and `local_rom:`, which make an example pending when its files are missing |
 
 - **The path follows the constant**: `Ruby::Gbc::Cartridge::Header` is `lib/ruby/gbc/cartridge/header.rb`.
@@ -593,3 +610,15 @@ the plan in the last column.
 | 48 | A boot ROM stands in the place of the mapper until it unmaps itself. If it chooses the mode of a game of the original, the console replaces the parts that are not the same in it, once | No part asks for the mode, and what the boot ROM leaves is kept, the colours chosen with the buttons too. A game of the original on the Color is 11% to 12% slower after the logo ([benchmarks](benchmarks.md#after-the-logo-plan-33)); the others are as fast. Two consoles, one for the logo and another for the game, would lose it | settled, 33 |
 | 49 | A state is what `Marshal` makes of the parts that run, without the ROM, after a header that is checked first; it is only good for a core with the same classes, variables and constants | It is whole and exact with no code in the parts, and a form of our own would need some in each; the price is that a new version may refuse old states | settled, 34 |
 | 50 | When a state is loaded, the clock of the cartridge receives the time that passed since it was saved, and the save of the game follows the state | The battery keeps the clock going whatever is played, and a RAM that is not that of the moment would confuse the game | settled, 34 |
+| 51 | The controls ask devices for `held?(name)` and `pressed?(name)`, and everything that a device has is a name, the sides of a stick too | A gamepad came in with no change in who asks, and the file can give any action to any of them | settled, 35 |
+| 52 | The config file is read as the nodes of YAML, and not as objects, and a mistake stops the program before the window opens | Only the nodes know their lines; to play with other keys than those asked for is harder to understand than a sentence | settled, 35 |
+| 53 | A menu is a picture of 160 × 144 in the colours of the console, and is driven by its eight buttons | It takes the same way to the window as a game, so the gamepad and the config file work in it, and its specs read the text from the picture, with no window | settled, 36 |
+| 54 | One window lasts the whole session, and goes between a menu and a game; each game has a console of its own | Nothing flashes on the screen, and nothing of a game is left for the next. The second game is slower if it plays on the other console, and still much faster than it needs ([benchmarks](benchmarks.md#a-second-game-in-the-same-window-plan-36)) | settled, 36 |
+| 55 | A preview is the game itself, on the console that the options choose, from a state that is made the first time | No pictures to look for or to keep, and it costs no code but the search for the moment; the price is a tenth of a second when it starts | settled, 36 |
+| 56 | The menu of a game stands between the driver and the window, as a frontend that says it is paused | The driver, the console and their hot path do not know that there is a menu, and nothing is asked of them for it | settled, 37 |
+| 57 | To start a game again builds another console, after the save is written | A console is turned off and on the same way, and no part needs to know how to go back to its start | settled, 37 |
+| 58 | The program writes the whole config file again, with only what is not as in the defaults, and keeps the one written by hand beside it | YAML has no way to keep the comments, and a second file would leave two places to look. What nobody chose may get better defaults later | settled, 41 |
+| 59 | The volume is applied by the sound card, and not to the samples | No work in Ruby for each sample, and the WAV files and the digests do not depend on it | settled, 41 |
+| 60 | An entry of the menu may open a screen, which the menu knows only by what it answers, such as `choice` and `picture` | The menu did not grow with the slots, the settings and the controls, and a new screen does not touch it | settled, 41 |
+| 61 | The picture is placed in the window by the size that the window has in each frame, and not by the one that was asked for | The system has the last word: a full monitor, or a desktop that puts the windows side by side, ignores what was asked | settled, 42 |
+| 62 | Each desktop has its own way to keep the monitor on, with the same three messages, and one that fails is replaced by one that does nothing | A game does not stop because the monitor may turn off, and a new desktop is a new class | settled, 42 |

@@ -3,9 +3,9 @@
 A Game Boy and Game Boy Color emulator written in pure Ruby.
 
 **Status: under construction.** It reads cartridges and tells what is in them, and its CPU passes the community's tests
-of instructions and interrupts. It plays games of the original Game Boy in a window, with the keyboard. It keeps what
-you save inside a game, and plays the sound. The Game Boy Color is under way: its games play in colour, and can double
-the speed of the processor and copy to video RAM fast. They have the sound of the Color's own chip.
+of instructions and interrupts. It plays games of the original Game Boy in a window, with the keyboard or a gamepad. It
+keeps what you save inside a game, and plays the sound. The Game Boy Color is under way: its games play in colour, and
+can double the speed of the processor and copy to video RAM fast. They have the sound of the Color's own chip.
 
 It is a study project. It explores how the Game Boy works, and how fast an accurate emulator in modern Ruby can get,
 while the code stays readable for people who do not know the hardware. On a laptop with an i7-1185G7 and Ruby 4.1.0, the
@@ -28,13 +28,27 @@ NES emulator built the same way.
 ## Playing
 
 ```sh
+bundle exec exe/ruby-gbc
+```
+
+This shows a list of the games in the folder `roms`. The directions go through it, and A or Start chooses. While you
+rest on a game, it plays by itself beside the list, with no sound: the first time from its beginning, and after that
+from the first moment with something to see, which is kept in `~/.local/share/ruby-gbc/previews`. On the right it says
+whether the game is for the original console, for the Color or for both, and whether you have a save or a state of it.
+Escape, or L and R together on a gamepad, opens a menu over a game, to save and load states, start again, go back to the
+list or quit; over the list, it has only what makes sense there.
+
+For another folder, name it, as in `ruby-gbc ~/games`, or [in the config file](#the-controls). And to go straight to a
+game, name the game:
+
+```sh
 bundle exec exe/ruby-gbc roms/game.gb
 ```
 
 The arrows are the directions, X is A, Z is B, Enter is Start and the Right Shift is Select. P stops the game, M takes
-the sound away or gives it back, S saves the picture and Escape quits. The green text has the frames per second, 59.7
-when all goes well, and the compiler that makes Ruby faster; F hides it or shows it. With `--help` instead of a ROM, the
-program lists them and the options.
+the sound away or gives it back, minus and equal change the volume, F11 fills the monitor, S saves the picture and
+Escape opens the menu. The green text has the frames per second, 59.7 when all goes well, and the compiler that makes
+Ruby faster; F hides it or shows it. With `--help` instead of a ROM, the program lists them and the options.
 
 A game of the original is in greys, as it was. With `--model cgb` it plays on the Game Boy Color, which gives it the
 colours that the real one chooses for its title, and with `--palette left`, or the name of other buttons, those that the
@@ -44,6 +58,11 @@ The screen of the Game Boy Color was paler than a monitor and mixed the colours,
 the window imitates it. With `--no-colour-correction` the colours are as the game has them, and so they are always in
 the pictures that are saved.
 
+On the full monitor the picture is as large as it can be with its shape. For pixels that are all of the same size, and a
+larger border, choose `whole` in the settings, under FIT; `stretch` fills everything. While a game runs, the monitor
+does not turn off, even if you touch only the gamepad. That works on GNOME, KDE, Hyprland and most of the other desktops
+of Linux; elsewhere the monitor may turn off, and nothing else changes.
+
 What you save inside a game is kept in `~/.local/share/ruby-gbc/saves`, or in `ruby-gbc/saves` of the folder in
 `$XDG_DATA_HOME`, in a file with the name of the ROM and the ending `.sav`. It is written a second or two after the game
 saves, and when the window closes; if the game never stops using that memory, every 10 seconds. The file is the memory
@@ -52,9 +71,72 @@ here, and ours there. The clock goes on while the game is closed, and while the 
 real cartridge keeps it going. Two ROMs whose names differ only in the folder or the ending share a save.
 
 You can also keep the whole game as it is at any moment, even where the game does not let you save, and go back to it:
-F5 keeps it, and F7 goes back. There are 10 slots for each game, and F6 and F8 choose one. They are in
-`~/.local/share/ruby-gbc/states`. After you go back, the save of the game is that of then too. A new version of ruby-gbc
-may refuse the states of an older one, so do not leave in them what you do not want to lose: save in the game.
+F5 keeps it, and F7 goes back. There are 10 slots for each game, and F6 and F8 choose one. The menu does the same, and
+shows the picture of each slot. They are in `~/.local/share/ruby-gbc/states`. After you go back, the save of the game is
+that of then too. A new version of ruby-gbc may refuse the states of an older one, so do not leave in them what you do
+not want to lose: save in the game.
+
+### The controls
+
+A USB or Bluetooth gamepad plays too, together with the keyboard, and so does a second one, for the same player. They
+can be connected and pulled out while a game runs.
+The buttons go by their letters, as on a gamepad of Nintendo: A is the one on the right, and B the lowest. The other two
+repeat them, and the left stick is the directions.
+
+The menu has two screens to change what follows with no text file. SETTINGS has the volume, the size of the window, the
+full screen, the colours, and the console and the palette of the next game that you choose. CONTROLS has the key and the
+button of each action: A waits for a new one, Select brings back the one that it had at first, and left and right go
+from the keyboard to the gamepad. What you change there is kept in the config file when the menu closes. The options of
+the command line win over the file, for that run only.
+
+The file `~/.config/ruby-gbc/config.yml`, or `ruby-gbc/config.yml` of the folder in `$XDG_CONFIG_HOME`, or the one that
+`--config` names, changes the keys and the buttons, and has the settings:
+
+```yaml
+keys:
+  a: space                  # one key
+  b: [z, left_control]      # or more
+  mute: []                  # or none
+gamepad:
+  save_state: left_trigger_1
+  load_state: right_trigger_1
+roms_directory: ~/games     # the games of the list
+volume: 70                  # from 0 to 100, in tens
+scale: 3                    # how many times larger the picture is
+full_screen: yes            # fill the monitor
+fit: whole                  # or largest, or stretch
+colour_correction: no       # the colours as the game has them
+model: cgb                  # or dmg, the original
+palette: up+a               # for the games of the original on the Color
+```
+
+`keys` and `gamepad` take `a`, `b`, `select`, `start`, `up`, `down`, `left`, `right`, `pause`, `screenshot`,
+`frame_rate`, `mute`, `volume_down`, `volume_up`, `full_screen`, `save_state`, `load_state`, `previous_slot`,
+`next_slot`, `menu` and `quit`, which has none until you choose one, and goes from a game to the list, or ends the
+program where there is no list. What you do not name stays as it was, but a key that you give to one action leaves the
+one that had it: with `a: z`, B needs another. If something is wrong, the program says the line and does not start. L
+and R alone act when you let them go, so that both together only open the menu.
+
+When you change something in the menu, the program writes the whole file again, and comments in it are lost. A file
+that you wrote is kept beside the new one, as `config.yml.bak`.
+
+The names are those of
+[raylib](https://github.com/raysan5/raylib/blob/e9ada7551588220bfa2ad18e85a48e162b897138/src/raylib.h), in small
+letters: of its `KEY_SPACE` write `space`, and of `GAMEPAD_BUTTON_LEFT_TRIGGER_1`, `left_trigger_1`. They stand for
+places: `z` is the key at the bottom left of an American keyboard, and `right_face_down` the lowest of the four buttons
+on the right. The stick has `left_stick_up`, `left_stick_down`, `left_stick_left` and `left_stick_right`, and
+`both_triggers_1` is L and R together.
+
+If a gamepad does nothing, or its buttons are mixed up, raylib does not know it well. Look for its line in
+[SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB), the one that ends with your system, such as
+`platform:Linux,`, and give it like this:
+
+```yaml
+gamepad_mappings: |
+  03000000790000001100000010010000,Retrolink SNES Controller,a:b2,b:b1,back:b8,platform:Linux,
+```
+
+The program checks only the form of the line, and not whether it is right, so try the buttons after that.
 
 ### The logo
 

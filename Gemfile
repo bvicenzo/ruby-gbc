@@ -5,9 +5,11 @@ source 'https://rubygems.org'
 # Specify your gem's dependencies in ruby-gbc.gemspec
 gemspec
 
-# The window. The core never loads it.
+# The window. The core never loads them.
 group :frontends do
   gem 'raylib-bindings', '~> 0.8.5', require: false
+  # For the monitor to stay on, on GNOME, KDE and others.
+  gem 'ruby-dbus', '~> 0.25.0', require: false
 end
 
 group :development, :test do

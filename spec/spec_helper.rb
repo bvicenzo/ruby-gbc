@@ -24,6 +24,8 @@ require_relative 'support/drawing_paths'
 require_relative 'support/drawn_pixels'
 require_relative 'support/fixed_line_ends'
 require_relative 'support/flat_bus'
+require_relative 'support/fake_full_screen'
+require_relative 'support/fake_hyprland'
 require_relative 'support/hidden_window'
 require_relative 'support/interrupted_frame'
 require_relative 'support/line_drawer_builder'
@@ -39,14 +41,18 @@ require_relative 'support/required_files'
 require_relative 'support/rom_image'
 require_relative 'support/screenless_bus'
 require_relative 'support/shown_pixels'
+require_relative 'support/simulated_gamepad'
 require_relative 'support/simulated_keyboard'
 require_relative 'support/sm83_case_data'
 require_relative 'support/sm83_cases'
 require_relative 'support/task_failure'
+require_relative 'support/private_session_bus'
+require_relative 'support/ruled_window'
 require_relative 'support/test_roms'
 require_relative 'support/screen_of_digits'
 require_relative 'support/video_memory_image'
 require_relative 'support/object_line_image'
+require_relative 'support/written_text'
 require_relative 'support/colour_object_line_image'
 require_relative 'support/colour_mixer_builder'
 
@@ -71,6 +77,11 @@ RSpec.configure do |config|
 
   # Examples tagged `:window` open a window, though a hidden one, and need a display; they run only with WINDOW=1.
   config.filter_run_excluding(window: true) unless ENV['WINDOW'] == '1'
+
+  # CI has the daemon, so there its absence is a failure.
+  config.before(:example, :session_bus) do
+    skip("there is no #{PrivateSessionBus::DAEMON}") unless PrivateSessionBus.available? || ENV.has_key?('CI')
+  end
 
   # Whoever asks for these examples and gets none has the wrong tag, and must not see green.
   config.fail_if_no_examples = true if ENV.values_at('SLOW', 'WINDOW').include?('1')
