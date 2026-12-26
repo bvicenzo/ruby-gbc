@@ -1,6 +1,6 @@
 # 36 — ROM browser
 
-**Status:** pending
+**Status:** in progress
 **Depends on:** [20](20-battery-saves.md), [35](35-gamepad.md)
 **Loop:** plan loop
 
@@ -14,17 +14,27 @@ A menu to choose the game, like a console's.
 
 ## Context
 
-ruby-nes' plan 37 settled the screens, the previews and one window for the whole session.
+ruby-nes' plan 37 settled the screens, the previews and one window for the whole session. What is not the same here:
+
+- **The screen has 20 × 18 letters**, and not 32 × 30, so there is no room for long names.
+- **The cartridge says its own title**, of up to 16 letters. A cartridge of the NES has none.
+- **There are two consoles.** A second game that plays on the other one, in the same process, is 20% to 38% slower than
+  alone, because the JIT then has two kinds of parts to deal with. That is still 380 frames a second or more, six times
+  what a game needs ([benchmarks](../docs/benchmarks.md#a-second-game-in-the-same-window-plan-36)).
 
 ## Scope
 
-In: the list, starting a game and coming back.
-Out: menus inside a game (plan 37).
+In: the list, a picture of each game that moves, starting a game and coming back.
+Out: menus inside a game, and leaving a game with the gamepad (plan 37).
 
 ## Design notes
 
-Titles come from the header, and the list shows which model a game is for. The screens are drawn at 160 × 144 in the
-frame buffer's own format, so they use the same path as a game.
+- `Frontends::Screens` has what a menu draws with and is driven by: the letters, the canvas, the colours, the cursor and
+  the presses of the buttons. The screens are drawn at 160 × 144 in the frame buffer's own format, so they use the same
+  path as a game, and the specs need no window.
+- `Frontends::Browser` has the list, its screen and the previews.
+- `CommandLine::Game` is a ROM with the options of the command line, and `CommandLine::GameInWindow` plays one, so the
+  command that plays one game and the browser share both.
 
 ## Tasks
 
@@ -36,18 +46,41 @@ frame buffer's own format, so they use the same path as a game.
 
 - [ ] Choosing, playing and returning work without a terminal.
 
-## Open decisions
+## Decisions
 
-1. Whether to include previews. Recommendation: decide after the list exists.
+The user said to go on up to M9 with no approval of each decision, so these are the recommended answers.
+
+1. **There are previews, as in ruby-nes.** When the cursor rests on a game, the game itself plays beside the list, with
+   no sound and no save. The first time it starts from the beginning, until its picture moves; that moment is kept as a
+   state, and from then on the preview starts there.
+2. **The list has the titles of the cartridges**, because the whole names of the files do not fit: three games of the
+   same series would all read "LEGEND OF ZELDA, ". A game with no title, or that we cannot read, has the name of its
+   file, and the file of the one in focus is always below its picture.
+3. **What we cannot play stays in the list**, and the reason is where the picture would be. A file that disappears from a
+   list with no word is harder to understand.
+4. **The folder** is that of the command line, or `roms_directory` of the config file, or `roms`, here.
+5. **Escape goes up one level**: from a game to the list, and from the list out. Closing the window always ends it.
+6. **The options of the command line are for every game** that is started from the list.
+7. **Nothing is loaded while the cursor runs.** To prepare a preview takes about a tenth of a second, so it waits until
+   the cursor rests for a third of a second.
+
+## From ruby-nes
+
+The font, the canvas, the cursor, the repetition of a direction that is held, the previews and how they find the picture
+that moves. What is not the same: the layout, the titles, and one class less, because here the preview is the one that
+finds out what is wrong with a ROM.
 
 ## References
 
-ruby-nes' plan 37
+- ruby-nes' plan 37
+- [The Cartridge Header](https://gbdev.io/pandocs/The_Cartridge_Header.html)
 
 ## Manual test
 
-1. Run `bundle exec exe/ruby-gbc`. Expected: the list of the games in your folder.
+1. Run `bundle exec exe/ruby-gbc`. Expected: the list of the games in `roms`.
+2. Rest on a game. Expected: it plays beside the list, with no sound.
+3. Choose it with A, play, and press Escape. Expected: the list again, on that game. Escape once more ends the program.
 
 ## Jargon
 
-None new.
+- **Preview**: a small picture of a game before it is chosen.
