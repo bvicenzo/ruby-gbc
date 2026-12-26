@@ -33,7 +33,7 @@ module Ruby
           window.colour_correction = chosen(:colour_correction)
           window.fit = chosen(:fit)
           window.full_screen = chosen(:full_screen)
-          @full_screen_written = window.full_screen?
+          @full_screen_seen = window.full_screen?
           window.volume = Frontends::Volume.new(percent: chosen(:volume))
         end
 
@@ -84,12 +84,11 @@ module Ruby
         # Writes the file, if something changed. Gives nil, or a sentence that says why it could not. The file is read
         # again, because somebody may have changed it meanwhile.
         def save
-          changed = with_what_the_keys_change
-          return if changed == @written
+          keep_what_the_keys_change
+          return if @config == @written
 
-          @config_file.write(@config_file.read.with_changes(before: @written, after: changed))
-          @config = @written = changed
-          @full_screen_written = @window.full_screen?
+          @config_file.write(@config_file.read.with_changes(before: @written, after: @config))
+          @written = @config
           nil
         rescue Frontends::Config::InvalidConfig, SystemCallError => error
           "the settings were not saved: #{ErrorSentence.reason(error)}"
@@ -97,13 +96,15 @@ module Ruby
 
         private
 
-        # The full screen is written only if somebody changed it: it may have come from the command line, or the system
-        # may not have let the window fill the monitor.
-        def with_what_the_keys_change
+        # The full screen is kept only if somebody changed it: it may have come from the command line, or the system may
+        # not have let the window fill the monitor.
+        def keep_what_the_keys_change
+          @config = @config.with_setting(:volume, @window.volume.percent)
           full_screen = @window.full_screen?
-          config = @config.with_setting(:volume, @window.volume.percent)
+          return if full_screen == @full_screen_seen
 
-          full_screen == @full_screen_written ? config : config.with_setting(:full_screen, full_screen)
+          @full_screen_seen = full_screen
+          @config = @config.with_setting(:full_screen, full_screen)
         end
       end
     end

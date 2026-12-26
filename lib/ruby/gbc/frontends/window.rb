@@ -257,8 +257,11 @@ module Ruby
           rows.each.with_index(1) { |row, line| write(row, placement, line:) }
         end
 
+        # At least one, however narrow the system makes the window.
         def columns_of_text(placement)
-          (placement.width - (2 * TEXT_MARGIN)) / ::Raylib.MeasureText(WIDEST_LETTER * 10, TEXT_SIZE).fdiv(10).ceil
+          width_of_letter = ::Raylib.MeasureText(WIDEST_LETTER * 10, TEXT_SIZE).fdiv(10).ceil
+
+          [(placement.width - (2 * TEXT_MARGIN)) / width_of_letter, 1].max
         end
 
         def text

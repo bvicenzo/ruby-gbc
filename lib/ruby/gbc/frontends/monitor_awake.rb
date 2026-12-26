@@ -5,11 +5,11 @@ require_relative '../error_sentence'
 module Ruby
   module Gbc
     module Frontends
-      # Keeps the monitor on while somebody plays. The system turns it off when nobody uses the keyboard or the mouse for
-      # a while, and does not count a gamepad.
+      # Keeps the monitor on while somebody plays. The system turns it off when nobody uses the keyboard or the mouse
+      # for a while, and does not count a gamepad.
       #
-      # Each desktop has its own way to ask. A way answers `start`, `go_on`, which it is told again and again, and
-      # `stop`, and raises Unavailable when it does not work.
+      # Each desktop has its own way to ask. A way answers `start` and `go_on`, which it is told again and again, and
+      # both raise Unavailable when it does not work. It also answers `stop`, which never fails.
       class MonitorAwake
         # The message says why.
         class Unavailable < Gbc::Error; end

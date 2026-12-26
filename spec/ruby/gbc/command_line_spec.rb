@@ -430,7 +430,6 @@ RSpec.describe Ruby::Gbc::CommandLine do
         end
       end
 
-      # Only the Color has the screen that the correction imitates. The original has greys.
       context 'and it is asked to fill the monitor' do
         let(:arguments) { %w[game.gb --full-screen] }
 
@@ -443,6 +442,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
         end
       end
 
+      # Only the Color has the screen that the correction imitates. The original has greys.
       context 'and the console is the original' do
         let(:arguments) { %w[game.gb --colour-correction] }
 

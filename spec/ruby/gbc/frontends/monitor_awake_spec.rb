@@ -78,5 +78,16 @@ RSpec.describe Ruby::Gbc::Frontends::MonitorAwake do
         expect(way).to have_received(:start).once
       end
     end
+
+    context 'when the way stops working in the middle of a game' do
+      before { allow(way).to receive(:go_on).and_raise(described_class::Unavailable, 'no answer') }
+
+      it 'says so once, does not ask again, and lets the game go on', :aggregate_failures do
+        expect { [true, true, true, false].each { |now| monitor_awake.playing(now) } }.not_to raise_error
+        expect(messages.string).to eq("the monitor may turn off while you play: no answer\n")
+        expect(way).to have_received(:go_on).once
+        expect(way).not_to have_received(:stop)
+      end
+    end
   end
 end

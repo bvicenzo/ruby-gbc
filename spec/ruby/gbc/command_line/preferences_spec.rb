@@ -55,12 +55,7 @@ RSpec.describe Ruby::Gbc::CommandLine::Preferences do
     let(:window) do
       instance_double(
         Ruby::Gbc::Frontends::Window,
-        follow: nil,
-        'volume=': nil,
-        'colour_correction=': nil,
-        'fit=': nil,
-        'full_screen=': nil,
-        full_screen?: false,
+        **RuledWindow::ANSWERS,
         scale: 3,
         volume: Ruby::Gbc::Frontends::Volume.new(percent: 10)
       )
@@ -94,12 +89,7 @@ RSpec.describe Ruby::Gbc::CommandLine::Preferences do
     let(:window) do
       instance_double(
         Ruby::Gbc::Frontends::Window,
-        follow: nil,
-        'volume=': nil,
-        'colour_correction=': nil,
-        'fit=': nil,
-        'full_screen=': nil,
-        full_screen?: false,
+        **RuledWindow::ANSWERS,
         largest_scale: 3,
         scale: 2
       )
@@ -138,12 +128,7 @@ RSpec.describe Ruby::Gbc::CommandLine::Preferences do
     let(:window) do
       instance_double(
         Ruby::Gbc::Frontends::Window,
-        follow: nil,
-        'volume=': nil,
-        'colour_correction=': nil,
-        'fit=': nil,
-        'full_screen=': nil,
-        full_screen?: false,
+        **RuledWindow::ANSWERS,
         'scale=': nil,
         scale: 2,
         volume: Ruby::Gbc::Frontends::Volume.new
@@ -233,12 +218,7 @@ RSpec.describe Ruby::Gbc::CommandLine::Preferences do
     let(:window) do
       instance_double(
         Ruby::Gbc::Frontends::Window,
-        follow: nil,
-        'volume=': nil,
-        'colour_correction=': nil,
-        'fit=': nil,
-        'full_screen=': nil,
-        full_screen?: false
+        **RuledWindow::ANSWERS
       )
     end
 
@@ -259,12 +239,7 @@ RSpec.describe Ruby::Gbc::CommandLine::Preferences do
     let(:window) do
       instance_double(
         Ruby::Gbc::Frontends::Window,
-        follow: nil,
-        'volume=': nil,
-        'colour_correction=': nil,
-        'fit=': nil,
-        'full_screen=': nil,
-        full_screen?: false,
+        **RuledWindow::ANSWERS,
         volume: Ruby::Gbc::Frontends::Volume.new
       )
     end
@@ -298,6 +273,20 @@ RSpec.describe Ruby::Gbc::CommandLine::Preferences do
 
         expect(config_file).to have_received(:write).with(config.with_setting(:full_screen, true)).ordered
         expect(config_file).to have_received(:write).with(config).ordered
+      end
+    end
+
+    context 'when a key ends the full screen of the command line, and another asks for it later' do
+      it 'keeps it, because now somebody chose it' do
+        allow(window).to receive(:full_screen?).and_return(true)
+        ordered = described_class.new(config_file, options: { full_screen: true })
+        ordered.rule(window)
+        [false, true].each do |full_screen|
+          allow(window).to receive(:full_screen?).and_return(full_screen)
+          ordered.save
+        end
+
+        expect(config_file).to have_received(:write).with(config.with_setting(:full_screen, true)).once
       end
     end
 

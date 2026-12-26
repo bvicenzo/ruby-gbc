@@ -426,6 +426,13 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
       expect(Raylib).to have_received(:DrawText).with('no such game', any_args)
     end
 
+    it 'shows it even in a window too narrow for a letter' do
+      allow(Raylib).to receive_messages(GetRenderWidth: 16, GetRenderHeight: 500)
+      window.say('SAVED')
+
+      expect { window.present_menu(Array.new(23_040, 0)) }.not_to raise_error
+    end
+
     it 'breaks what is wider than the window into rows', :aggregate_failures do
       window.say('only a game of the original has palettes to choose')
       rows = []
@@ -653,7 +660,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
       let(:scale) { 1 }
       let(:sound) { nil }
 
-      before { allow(Raylib).to receive_messages(GetScreenWidth: 1920, GetScreenHeight: 1080) }
+      before { allow(Raylib).to receive_messages(GetRenderWidth: 1920, GetRenderHeight: 1080) }
 
       it 'writes at the corner of the picture' do
         window.present(Array.new(23_040, 0))

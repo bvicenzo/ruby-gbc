@@ -14,7 +14,8 @@ module Ruby
           # The name of the variable that says where the bus is: one or more addresses.
           BUS = 'DBUS_SESSION_BUS_ADDRESS'
           SEPARATOR = ';'
-          # The gem does not fail well with the other kinds of address: with one of them it ends the program.
+          # The gem does not fail well with the other kinds of address: with `tcp:` it ends the program
+          # (https://github.com/mvidner/ruby-dbus/blob/v0.25.0/lib/dbus/message_queue.rb, `connect_to_tcp`).
           KIND = 'unix:'
 
           NAME = 'org.freedesktop.ScreenSaver'
@@ -22,21 +23,16 @@ module Ruby
           PROGRAM = 'ruby-gbc'
           REASON = 'Playing a game'
 
-          # In seconds. The gem would wait with no end, and that of GNOME may never answer
-          # (https://bugzilla.gnome.org/show_bug.cgi?id=721054).
+          # In seconds. The gem would wait with no end.
           LONGEST_ANSWER = 1
 
           # Nil when the session has no such service, or there is no gem to talk to it.
           def self.find(environment, longest_answer: LONGEST_ANSWER)
-            address = environment[BUS].to_s.split(SEPARATOR).find { |one| one.start_with?(KIND) }
+            address = environment[BUS].to_s.split(SEPARATOR).find { |candidate| candidate.start_with?(KIND) }
             return unless address && gem?
 
-            Timeout.timeout(longest_answer) do
-              bus = DBus::RemoteBus.new(address)
-              new(bus, longest_answer:) if bus.proxy.NameHasOwner(NAME).first
-            end
-          rescue *failures
-            nil
+            way = new(address, longest_answer:)
+            way if way.there?
           end
 
           def self.gem?
@@ -60,31 +56,52 @@ module Ruby
             ]
           end
 
-          # `bus` is a connection of the gem ruby-dbus.
-          def initialize(bus, longest_answer: LONGEST_ANSWER)
-            @bus = bus
+          def initialize(address, longest_answer: LONGEST_ANSWER)
+            @address = address
             @longest_answer = longest_answer
           end
 
+          # Whether some program of the session has the service now.
+          def there?
+            ask { bus.proxy.NameHasOwner(NAME).first }
+          rescue Unavailable
+            false
+          end
+
           def start
-            @number = ask { |service| service.Inhibit(PROGRAM, REASON).first }
+            @number = ask { service.Inhibit(PROGRAM, REASON).first }
           end
 
           def go_on = nil
 
+          # If the service does not take the number back, to leave the bus does the same.
           def stop
-            ask { |service| service.UnInhibit(@number) }
+            ask { service.UnInhibit(@number) }
+          rescue Unavailable
+            nil
           end
 
           private
 
-          def ask
-            Timeout.timeout(@longest_answer) { yield service }
+          # After a failure it leaves the bus: an answer that comes too late would keep the monitor on until the program
+          # ended. The next time it connects again.
+          def ask(&)
+            Timeout.timeout(@longest_answer, &)
           rescue *self.class.failures => error
-            raise Unavailable, "the desktop does not answer: #{error.message}"
+            leave
+            raise Unavailable, "the desktop refused it, with #{error.name}" if error.is_a?(DBus::Error)
+
+            raise Unavailable, 'the desktop does not answer'
           end
 
-          def service = @service ||= @bus.service(NAME).object(PATH)[NAME]
+          def leave
+            @bus.message_queue.socket.close if @bus
+            @bus = nil
+          end
+
+          def bus = @bus ||= DBus::RemoteBus.new(@address)
+
+          def service = bus.service(NAME).object(PATH)[NAME]
         end
       end
     end
