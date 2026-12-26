@@ -90,6 +90,8 @@ compiles ([plan 39](../plans/39-ruby-4-1.md#why-yjit-stays-the-default)).
 | `Frontends::Pausable` | the window of a game, with the menu that opens over it | 37 |
 | `Frontends::Pause` | that menu, and the choice of a slot by its picture | 37 |
 | `Frontends::Settings` | the screens of the menu that change the settings and the controls | 41 |
+| `Frontends::MonitorAwake` | keeps the monitor on while somebody plays, in the way that the desktop has, if it has one | 42 |
+| `Frontends::Window::Display` | the window of the system: its size, the full screen, and where the picture goes in it | 42 |
 | `Frontends::Window::Picture` | the frame on the graphics card, whose shader turns the colours into those of the monitor | 18 |
 | `Frontends::FramePacing` | waits, so that the game has the pace of the console, by the clock | 18 |
 | `Frontends::SoundPacing` | the same, by the sound card: hands it the samples, and waits until it has room | 23 |
@@ -618,3 +620,5 @@ the plan in the last column.
 | 58 | The program writes the whole config file again, with only what is not as in the defaults, and keeps the one written by hand beside it | YAML has no way to keep the comments, and a second file would leave two places to look. What nobody chose may get better defaults later | settled, 41 |
 | 59 | The volume is applied by the sound card, and not to the samples | No work in Ruby for each sample, and the WAV files and the digests do not depend on it | settled, 41 |
 | 60 | An entry of the menu may open a screen, which the menu knows only by what it answers, such as `choice` and `picture` | The menu did not grow with the slots, the settings and the controls, and a new screen does not touch it | settled, 41 |
+| 61 | The picture is placed in the window by the size that the window has in each frame, and not by the one that was asked for | The system has the last word: a full monitor, or a desktop that puts the windows side by side, ignores what was asked | settled, 42 |
+| 62 | Each desktop has its own way to keep the monitor on, with the same three messages, and one that fails is replaced by one that does nothing | A game does not stop because the monitor may turn off, and a new desktop is a new class | settled, 42 |

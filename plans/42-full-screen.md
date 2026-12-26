@@ -30,7 +30,7 @@ Out: other systems than Linux. There the program does nothing about the monitor,
 
 ## Tasks
 
-- [ ] The full screen, and how the picture fits
+- [x] The full screen, and how the picture fits
 - [x] The monitor stays awake on GNOME, KDE and Hyprland
 - [x] Where no known way exists, nothing happens and nothing fails, with a spec
 
@@ -47,13 +47,15 @@ The user said to go on up to M9 with no approval of each decision, so these are 
 2. **The picture is as large as it can be with its shape, unless who plays chooses otherwise.** Then the pixels may
    differ in size by one of the monitor. `whole` gives them all the same size, with a larger border, and `stretch` fills
    everything. In ruby-nes the user expected the picture to fill the monitor.
-3. **F11 goes to the full screen and back**, and the gamepad has nothing for it by default. What the window is at the
+3. **The size of the window and the place of the picture are looked at in each frame.** So the picture is right also
+   where the desktop ignores the size that we ask for.
+4. **F11 goes to the full screen and back**, and the gamepad has nothing for it by default. What the window is at the
    end is kept for the next time.
-4. **The monitor stays on only while a game runs.** Paused, in a menu, in the list, or with another window in focus, it
+5. **The monitor stays on only while a game runs.** Paused, in a menu, in the list, or with another window in focus, it
    may turn off.
-5. **When a desktop has a way but it fails, the program says so once in the terminal, and does not ask again.** When
+6. **When a desktop has a way but it fails, the program says so once in the terminal, and does not ask again.** When
    there is no way, it says nothing.
-6. **GNOME and KDE are asked through the gem ruby-dbus**, which is in Ruby and is only for the window. Without the gem
+7. **GNOME and KDE are asked through the gem ruby-dbus**, which is in Ruby and is only for the window. Without the gem
    it is as if there were no way.
 
 ## References
@@ -61,7 +63,6 @@ The user said to go on up to M9 with no approval of each decision, so these are 
 - [Idle Inhibition Service](https://specifications.freedesktop.org/idle-inhibit-spec/latest/), of freedesktop.org
 - [Hyprland 0.56.2](https://github.com/hyprwm/Hyprland/tree/v0.56.2/src): `protocols/IdleNotify.cpp` and
   `debug/HyprCtl.cpp`
-
 - ruby-nes' plans 42 and 43
 
 ## Manual test
@@ -70,4 +71,4 @@ The user said to go on up to M9 with no approval of each decision, so these are 
 
 ## Jargon
 
-None new.
+D-Bus, in the [glossary](../docs/GLOSSARY.md).
