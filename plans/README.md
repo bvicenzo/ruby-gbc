@@ -76,7 +76,7 @@ each says what it depends on. New to emulators? Start with [`how-a-game-boy-work
 | 39 | [Ruby 4.1](39-ruby-4-1.md) | 32 | done |
 | 40 | [ZJIT as the default](40-zjit-as-the-default.md) | 39 | pending |
 | 41 | [Settings](41-settings.md) | 37 | in progress |
-| 42 | [Full screen](42-full-screen.md) | 41 | pending |
+| 42 | [Full screen](42-full-screen.md) | 41 | in progress |
 
 ## Backlog
 

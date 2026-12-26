@@ -1,6 +1,6 @@
 # 42 — Full screen
 
-**Status:** pending
+**Status:** in progress
 **Depends on:** [41](41-settings.md)
 **Loop:** plan loop
 
@@ -21,17 +21,46 @@ ruby-nes' plans 42 and 43 settled both on GNOME, KDE and Hyprland.
 In: the full screen, the ways to fit the picture in it, and keeping the monitor awake.
 Out: other systems than Linux. There the program does nothing about the monitor, and goes on.
 
+## Design notes
+
+- `Frontends::MonitorAwake` is told in each frame whether somebody plays, and asks the desktop. Each desktop has its
+  way: `MonitorAwake::Hyprland` and `MonitorAwake::ScreenSaver`, for GNOME, KDE and most of the others.
+- `Window::Display` has the size of the window, the full screen, and where the picture goes.
+- The settings `full_screen` and `fit` join those of plan 41, in the file and on the screen.
+
 ## Tasks
 
 - [ ] The full screen, and how the picture fits
-- [ ] The monitor stays awake on GNOME, KDE and Hyprland
-- [ ] Where no known way exists, nothing happens and nothing fails, with a spec
+- [x] The monitor stays awake on GNOME, KDE and Hyprland
+- [x] Where no known way exists, nothing happens and nothing fails, with a spec
 
 ## Acceptance criteria
 
 - [ ] Ten minutes with only the gamepad, and the monitor stays on. With this, **milestone M9**.
 
+## Decisions
+
+The user said to go on up to M9 with no approval of each decision, so these are the recommended answers.
+
+1. **The window fills the monitor with no border, and the mode of the monitor does not change.** It is quick, and works
+   the same on every desktop.
+2. **The picture is as large as it can be with its shape, unless who plays chooses otherwise.** Then the pixels may
+   differ in size by one of the monitor. `whole` gives them all the same size, with a larger border, and `stretch` fills
+   everything. In ruby-nes the user expected the picture to fill the monitor.
+3. **F11 goes to the full screen and back**, and the gamepad has nothing for it by default. What the window is at the
+   end is kept for the next time.
+4. **The monitor stays on only while a game runs.** Paused, in a menu, in the list, or with another window in focus, it
+   may turn off.
+5. **When a desktop has a way but it fails, the program says so once in the terminal, and does not ask again.** When
+   there is no way, it says nothing.
+6. **GNOME and KDE are asked through the gem ruby-dbus**, which is in Ruby and is only for the window. Without the gem
+   it is as if there were no way.
+
 ## References
+
+- [Idle Inhibition Service](https://specifications.freedesktop.org/idle-inhibit-spec/latest/), of freedesktop.org
+- [Hyprland 0.56.2](https://github.com/hyprwm/Hyprland/tree/v0.56.2/src): `protocols/IdleNotify.cpp` and
+  `debug/HyprCtl.cpp`
 
 - ruby-nes' plans 42 and 43
 
