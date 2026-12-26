@@ -11,6 +11,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | Attributes, of a tile | a byte beside each tile of a tile map of the Color: its palette, its bank of video RAM, whether it is mirrored, and whether it stands in front of the objects | [Tile Maps](https://gbdev.io/pandocs/Tile_Maps.html#bg-map-attributes-cgb-mode-only) |
 | Background (BG) | the scrolling layer made of tiles picked by a tile map | [Tile Maps](https://gbdev.io/pandocs/Tile_Maps.html) |
 | Bank | a slice of a memory too large to be visible at once, swapped into a fixed window of addresses | [MBCs](https://gbdev.io/pandocs/MBCs.html) |
+| BANK | the register at `$FF50`, with which the boot ROM unmaps itself | [gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 8.1 |
 | Battery, rumble, sensor | what a cartridge may have besides its memory: a battery that keeps the RAM alive, a motor that shakes the console, and a sensor of its movement | [Cartridge type](https://gbdev.io/pandocs/The_Cartridge_Header.html#0147--cartridge-type) |
 | BCD | binary-coded decimal: a byte that holds two decimal digits, one in each half, so `$42` stands for 42; scores are often kept this way | [RGBDS gbz80(7)](https://rgbds.gbdev.io/docs/gbz80.7) |
 | BGP, OBP0, OBP1 | the DMG's background palette and its two object palettes | [Palettes](https://gbdev.io/pandocs/Palettes.html) |
@@ -43,6 +44,7 @@ change that introduces it. For an introduction in prose, read [`how-a-game-boy-w
 | Flags (F: Z, N, H, C) | the four notes the CPU keeps about its last results: zero, subtraction, half-carry and carry; they are the upper half of the register F | [CPU registers](https://gbdev.io/pandocs/CPU_Registers_and_Flags.html) |
 | GDMA, HDMA | the CGB's copies into VRAM: general-purpose (all at once) and HBlank (16 bytes a line) | [VDMA](https://gbdev.io/pandocs/VDMA.html) |
 | HALT | the instruction that stops the CPU until an interrupt is pending | [halt](https://gbdev.io/pandocs/halt.html) |
+| Hand-over | the moment in which the boot ROM unmaps itself and the game starts | [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html#console-state-after-boot-rom-hand-off) |
 | HBlank | the rest after a line is drawn; mode 0 | [Rendering](https://gbdev.io/pandocs/Rendering.html#ppu-modes) |
 | Header | the cartridge's identity card, `$0100-$014F` of its ROM: title, mapper, sizes and Color support | [The Cartridge Header](https://gbdev.io/pandocs/The_Cartridge_Header.html) |
 | High-pass filter | takes the constant part out of a sound, as the capacitor of the console's output does; without it, each change of that part would be heard as a pop | [Audio details](https://gbdev.io/pandocs/Audio_details.html#mixer) |
@@ -154,7 +156,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | PCM | pulse-code modulation: sound kept as its level at each moment, one number after the other |
 | PipeWire, PulseAudio | the programs of a Linux desktop that take the sound of every other program to the sound card |
 | Pacing | keeping the game at the speed of the console, by waiting after each frame |
-| Post-boot state | the registers as the boot ROM leaves them, where this emulator starts |
+| Post-boot state | the registers as the boot ROM leaves them, where this emulator starts when it has none |
 | Real time | 59.73 frames per second, the console's own pace |
 | RIFF | Resource Interchange File Format: a file made of pieces, each with a name and a size; a WAV file is one |
 | Run | a stretch over which a sound channel's output does not change, advanced at once |

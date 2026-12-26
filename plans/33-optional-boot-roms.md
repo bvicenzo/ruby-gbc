@@ -46,19 +46,19 @@ A useful check: after SameBoy's boot ROM, the state should equal our documented 
 
 ## Tasks
 
-- [ ] The state that a console starts from: after the boot ROM, or when it is turned on
-- [ ] A PPU that starts with the LCD off
-- [ ] The mapping over ROM and its register
-- [ ] The change of mode, for a game of the original on the Color
-- [ ] The comparison of states
-- [ ] The folder and the options
-- [ ] How to build SameBoy's boot ROMs, in the README
+- [x] The state that a console starts from: after the boot ROM, or when it is turned on
+- [x] A PPU that starts with the LCD off
+- [x] The mapping over ROM and its register
+- [x] The change of mode, for a game of the original on the Color
+- [x] The comparison of states
+- [x] The folder and the options
+- [x] How to build SameBoy's boot ROMs, in the README
 
 ## Acceptance criteria
 
-- [ ] The logo appears and the game starts, on both models.
-- [ ] A game of the original on the Color starts too, with the colours of the buttons held during the logo.
-- [ ] The differences between the two states are listed and explained.
+- [x] The logo appears and the game starts, on both models.
+- [x] A game of the original on the Color starts too, with the colours of the buttons held during the logo.
+- [x] The differences between the two states are listed and explained.
 - [ ] With no boot ROM, the digests and the speed are as before.
 
 ## Decisions
@@ -84,6 +84,17 @@ the first two, which the user chose.
    document says it, and it is what SameBoy does.
 7. **A file of the wrong size is refused with a sentence**, and nothing else is checked: any program of the right size
    may be a boot ROM.
+
+8. **What the comparison found in our own state was corrected.** On the Color the boot ROM fills the wave of the third
+   channel with $00 and $FF in turns, and unpacks the logo in video RAM, as
+   [the old wiki](https://gbdev.gg8.se/wiki/articles/Gameboy_sound_hardware) and Pan Docs say. Ours had zeros in both.
+   This overturns decision 10 of plan 25. The digests of the games that we have did not change.
+
+## The two states
+
+After SameBoy's boot ROMs, the registers of the CPU, the I/O registers and video RAM are those that our models have, but
+for the list in [`docs/architecture.md`](../docs/architecture.md#boot-and-revisions). A slow example compares them when
+the two files are in `roms/`, so it does not run in CI.
 
 ## References
 

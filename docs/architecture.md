@@ -73,6 +73,8 @@ compiles ([plan 39](../plans/39-ruby-4-1.md#why-yjit-stays-the-default)).
 | `Cgb::VideoDma`, `Cgb::BlockCopier` | when the Color copies to video RAM by itself, and the copy | 29 |
 | `Cgb::Renderer` and the other parts of the Color's picture, `Cgb::PaletteMemory` | what the Color draws in another way, or at another moment, and the memory of its colours | 26 |
 | `Dmg`, `Cgb`, `Cgb::NonCgbMode`, `Models` | what each console is made of and how it starts; which one plays a cartridge | 25 |
+| `Start` | the two moments that a console may start from: after its boot ROM, or when it is turned on | 33 |
+| `BootRom`, `BootRom::Overlay` | the program that shows the logo, read from a file, and its place in front of the cartridge | 33 |
 | `Joypad`, `Joypad::Script` | the button matrix and its interrupt; the buttons of a whole run, written down before it | 15 |
 | `Apu` | the sound: the clock of the notes, the channels, their mixture in samples, and the filter of the output | 21-22 |
 | `Cgb::Sound`, `Cgb::SoundLevels` | what the channels of the Color do in another way, and the registers that tell their levels | 31 |
@@ -85,6 +87,7 @@ compiles ([plan 39](../plans/39-ruby-4-1.md#why-yjit-stays-the-default)).
 | `Frontends::Window::SoundStream` | the way of the samples to the sound card | 23 |
 | `Frontends::WavFile` | the sound of a run in a file | 23 |
 | `Saves` | the RAM and the clock that the battery of a cartridge keeps, in a file: where it is, how it is written, and when | 20, 30 |
+| `DataFolder` | the folder of the desktop where the saves and the boot ROMs of the user are | 33 |
 | `CommandLine` | what `ruby-gbc` does with its arguments; every failure ends in one sentence | 16 |
 
 **The APU raises no interrupt.** The five sources are VBlank, STAT, timer, serial and joypad
@@ -365,6 +368,26 @@ documents and the consoles disagree, a test ROM decides, and the constant cites 
 E (decision 12), but the moments of the picture of the Color are those of the CPU CGB C, the one that its judges have
 (decision 43). RAM, random on the hardware, starts with zeros, so runs are reproducible.
 
+With a boot ROM, the console starts at `$0000` instead, as it is when it is turned on: everything is 0, with the LCD and
+the sound off (`Start::TurnedOn`; the other way is `Start::AfterBoot`). `BootRom::Overlay` stands in the place of the
+mapper in the bus, and leaves when the program writes to `BANK`, so the reads of a game never go through it. That moment
+is the **hand-over**.
+
+The Color is turned on in CGB mode whatever the game is, and its boot ROM chooses the mode in the register `SYS`. If the
+game is of the original, `Console` replaces at the hand-over the parts that are not the same in `Cgb::NonCgbMode`: the
+renderer, the picture, with the palettes that the boot ROM wrote, and the registers. The memories, the clock and the
+place in the frame stay (decision 48).
+
+SameBoy's boot ROMs leave the state that the models describe, registers of the CPU and video RAM included, and a slow
+example of `console_spec.rb` compares them when they are in `roms/`. These are the differences, and why:
+
+| What | Without a boot ROM | After SameBoy's | Why |
+|---|---|---|---|
+| DIV, STAT, LY | as Nintendo's boot ROMs leave them | later or sooner | its animation has another length |
+| BGPI, in CGB mode | `$40` | `$C0` | it depends on how the program writes the colours, and Pan Docs does not say it |
+| The carry flags, on the DMG | as the checksum of the header leaves them | always on | SameBoy's program does not add the checksum, and writes the usual result |
+| High RAM | zeros | what the program kept there | the program uses it for its stack and its variables, and it is random on the hardware |
+
 ## Layout and loading
 
 | Path | Constant |
@@ -373,6 +396,7 @@ E (decision 12), but the moments of the picture of the Color are those of the CP
 | `lib/ruby/gbc/<component>.rb`, `<component>/` | the component and what is nested in it |
 | `lib/ruby/gbc/frontends/` | frontends; never required by `lib/ruby/gbc.rb` |
 | `lib/ruby/gbc/saves.rb`, `saves/` | what stays on the disk between two games; never required by `lib/ruby/gbc.rb` either |
+| `lib/ruby/gbc/data_folder.rb` | the folder of the user's files; never required by `lib/ruby/gbc.rb` either |
 | `lib/ruby/gbc/command_line.rb`, `exe/ruby-gbc` | the command line, which loads the core and the frontends; the program only calls it |
 | `bench/`, `rakelib/` | benchmarks, and rake tasks with the classes that only they use (plan 00 on) |
 | `bench/cpu_benchmark/`, `bench/frame_benchmark/` | `CpuBenchmark` measures the CPU alone, and `FrameBenchmark` whole frames of games, compares two commits and profiles; `BenchmarkTools` is what they share ([benchmarks](benchmarks.md)) |
@@ -483,7 +507,6 @@ advance.
 | On the Color, a change of the size of the objects, of the tiles, of the scroll or of the window right while an object is read: 3 of Mealybug's 27 pictures of the revision C differ by 8 to 15 pixels, and 4 of Gambatte's `bgtiledata`, 2 of `sprites` and 1 of `scx_during_m3` | [Mealybug](https://github.com/mattcurrie/mealybug-tearoom-tests), [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests) | not planned |
 | When an OAM DMA runs during a copy to video RAM, the place in OAM whose turn it was should keep what it had, and gets its byte. No test ROM that we found sees it. After a change of speed too, the byte that the OAM DMA is at is two away from the console's, as Gambatte's `hdma_transition_speedchange_oamdma` shows | [Gambatte](https://github.com/pokemon-speedrunning/gambatte-core/tree/master/test/hwtests/dma) | not planned (plan 29, decision 6) |
 | After a program gives an HDMA up, `VDMA_LEN` says the length that the program wrote, as in SameBoy and Gambatte. Pan Docs says that it is how many blocks were left. No test ROM that we found judges it | [Pan Docs](https://gbdev.io/pandocs/VDMA.html), [SameBoy](https://github.com/LIJI32/SameBoy/blob/master/Core/memory.c), GB_IO_HDMA5 | not planned (plan 29, decision 8) |
-| Video RAM is empty when a game of the Color starts; the boot ROM leaves tiles of the logo there. In Non-CGB mode the tiles are there | [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html) | plan 33 |
 | Super Game Boy commands, link cable, infrared | [Pan Docs](https://gbdev.io/pandocs/) | backlog |
 
 ## Concurrency
@@ -505,7 +528,7 @@ the plan in the last column.
 | 6 | The clock advances at every bus access, before it; components catch up lazily | Exact access times without running every component every cycle | place of the clock settled in 09; hypothesis on the end of the cycle (06, 07, 14) |
 | 7 | Deadlines for events, and interrupts pushed to one controller | The CPU runs undisturbed between events | settled; the nearest one kept in one number since 09 |
 | 8 | Reading LY or STAT computes the position without drawing, but for STAT near the end of a line | Polling loops would otherwise cut every line into short runs | settled, 10, 11 and 14 |
-| 9 | Models are composed at construction; no model test on hot paths | No cost per cycle, and each difference has a place of its own | settled |
+| 9 | Models are composed at construction, and once more if a boot ROM changes the mode (48); no model test on hot paths | No cost per cycle, and each difference has a place of its own | settled |
 | 10 | Flag tests on hot paths are inline operators | `anybits?` is a C call: 23% of a frame in ruby-nes | inherited |
 | 11 | Start from the documented post-boot state; boot ROMs are optional | Nothing copyrighted needed, and runs start at the game | settled |
 | 12 | Revisions: DMG-CPU C and CPU CGB E | The revisions most test suites were verified on | settled |
@@ -544,3 +567,4 @@ the plan in the last column.
 | 45 | The CPU can hold an opcode that it has read and not run, and only a copy to video RAM and the defect of `HALT` make it do so | Elsewhere an instruction still starts by reading its opcode, so the hot path is the same, and the two odd cases became one | settled, 29 |
 | 46 | The clock of a cartridge counts the time of the game; the calendar comes in only outside the core, when a save is loaded or written, and in a window at each frame, to give the clock the time that the game lost | A run with no window gives the same pictures on any day, and the core still knows nothing of files or of the computer | settled, 30; the frames of a window, after M8 |
 | 47 | The channels of the Color are those of the CPU CGB E, though the moments of its picture are those of the C | It is our console, SameSuite judges it dot by dot, and Gambatte's ROMs for the C differ only where SameBoy says that the two do | settled, 31 |
+| 48 | A boot ROM stands in the place of the mapper until it unmaps itself. If it chooses the mode of a game of the original, the console replaces the parts that are not the same in it, once | A game costs what it did, no part asks for the mode, and what the boot ROM leaves is kept, the colours chosen with the buttons too. Two consoles, one for the logo and another for the game, would lose it | settled, 33 |

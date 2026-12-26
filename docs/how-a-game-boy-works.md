@@ -166,7 +166,11 @@ game starts. That program belongs to Nintendo, so we cannot distribute it.
 
 What matters to a game is the state the boot ROM leaves behind: the value of each CPU and device register. That state is
 documented ([Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html)), so we start directly from it. The
-game begins at once, without the logo. Plan 33 adds, as an option, the free boot ROMs written by the SameBoy project.
+game begins at once, without the logo.
+
+The SameBoy project wrote free boot ROMs that do the same as Nintendo's. If you build them and leave them in a folder
+([README](../README.md#the-logo)), the console starts by running them. On the Color the boot ROM also chooses the
+colours of a game of the original, and holding a direction while the logo is there gives it others, as on the real one.
 
 ## Which Game Boy exactly
 

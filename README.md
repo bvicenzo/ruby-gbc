@@ -51,6 +51,25 @@ of the cartridge and, for games with a clock, the time after it, in the form tha
 here, and ours there. The clock goes on while the game is closed, and while the window is paused, as the battery of a
 real cartridge keeps it going. Two ROMs whose names differ only in the folder or the ending share a save.
 
+### The logo
+
+A real Game Boy shows a logo before the game. The program that does it, the boot ROM, is Nintendo's and is not here, but
+the [SameBoy](https://github.com/LIJI32/SameBoy) project wrote free ones, which draw the logo that is in the cartridge
+and, on the Color, SameBoy's own above it. To build them you need `git`, `make`, a C compiler and
+[RGBDS](https://rgbds.gbdev.io/install), the tools that turn the language of the Game Boy into a program for it:
+
+```sh
+git clone --depth 1 --branch v1.0.5 https://github.com/LIJI32/SameBoy
+make -C SameBoy bootroms
+mkdir -p ~/.local/share/ruby-gbc/boot-roms
+cp SameBoy/build/bin/BootROMs/{dmg,cgb}_boot.bin ~/.local/share/ruby-gbc/boot-roms/
+```
+
+From then on every game in a window starts with the logo. With `--no-boot-rom` it starts at once, and `--boot-rom FILE`
+runs another. On the Color, hold a direction while the logo is there to give other colours to a game of the original.
+
+### The compilers of Ruby
+
 YJIT and ZJIT are the two compilers of Ruby that make the program faster while it runs. The game plays with YJIT. Since
 Ruby 4.1 ZJIT is faster on average, but it stops the game for longer when it compiles, and leaves more holes in the
 sound ([why YJIT stays](plans/39-ruby-4-1.md#why-yjit-stays-the-default)). To try it at its best:
