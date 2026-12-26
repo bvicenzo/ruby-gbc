@@ -32,10 +32,10 @@ bundle exec exe/ruby-gbc
 ```
 
 This shows a list of the games in the folder `roms`. The directions go through it, and A or Start chooses. While you
-rest on a game, it plays by itself beside the list, with no sound: the first time from its beginning, and after that from
-the first moment with something to see, which is kept in `~/.local/share/ruby-gbc/previews`. On the right it says whether
-the game is for the original console, for the Color or for both, and whether you have a save or a state of it. Escape
-goes from a game back to the list, and from the list out.
+rest on a game, it plays by itself beside the list, with no sound: the first time from its beginning, and after that
+from the first moment with something to see, which is kept in `~/.local/share/ruby-gbc/previews`. On the right it says
+whether the game is for the original console, for the Color or for both, and whether you have a save or a state of it.
+Escape goes from a game back to the list, and from the list out.
 
 For another folder, name it, as in `ruby-gbc ~/games`, or [in the config file](#the-controls). And to go straight to a
 game, name the game:
@@ -45,9 +45,9 @@ bundle exec exe/ruby-gbc roms/game.gb
 ```
 
 The arrows are the directions, X is A, Z is B, Enter is Start and the Right Shift is Select. P stops the game, M takes
-the sound away or gives it back, S saves the picture and Escape quits. The green text has the frames per second, 59.7
-when all goes well, and the compiler that makes Ruby faster; F hides it or shows it. With `--help` instead of a ROM, the
-program lists them and the options.
+the sound away or gives it back, S saves the picture and Escape leaves the game. The green text has the frames per
+second, 59.7 when all goes well, and the compiler that makes Ruby faster; F hides it or shows it. With `--help` instead
+of a ROM, the program lists them and the options.
 
 A game of the original is in greys, as it was. With `--model cgb` it plays on the Game Boy Color, which gives it the
 colours that the real one chooses for its title, and with `--palette left`, or the name of other buttons, those that the
@@ -90,10 +90,10 @@ gamepad:
 roms_directory: ~/games     # the games of the list
 ```
 
-`keys` and `gamepad` take `a`, `b`, `select`, `start`, `up`, `down`, `left`, `right`, `pause`, `screenshot`, `frame_rate`,
-`mute`, `save_state`, `load_state`, `previous_slot`, `next_slot` and `quit`. What you do not name stays as it was, but a
-key that you give to one action leaves the one that had it: with `a: z`, B needs another. If something is wrong, the
-program says the line and does not start.
+`keys` and `gamepad` take `a`, `b`, `select`, `start`, `up`, `down`, `left`, `right`, `pause`, `screenshot`,
+`frame_rate`, `mute`, `save_state`, `load_state`, `previous_slot`, `next_slot` and `quit`. What you do not name stays as
+it was, but a key that you give to one action leaves the one that had it: with `a: z`, B needs another. If something is
+wrong, the program says the line and does not start.
 
 The names are those of
 [raylib](https://github.com/raysan5/raylib/blob/e9ada7551588220bfa2ad18e85a48e162b897138/src/raylib.h), in small
