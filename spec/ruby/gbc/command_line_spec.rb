@@ -587,7 +587,6 @@ RSpec.describe Ruby::Gbc::CommandLine do
       end
     end
 
-    # The one who plays presses the keys of the states in the third frame of the first game, and in the first of the next.
     context 'when it plays a game in a window and somebody keeps a state of it' do
       let(:arguments) { %w[game.gb] }
       let(:window) { instance_double(Ruby::Gbc::Frontends::Window, **window_answers, present: nil) }
@@ -600,13 +599,19 @@ RSpec.describe Ruby::Gbc::CommandLine do
         allow(Ruby::Gbc::Frontends::Window::SoundStream).to receive(:open).and_return(nil)
       end
 
+      # Between the two runs somebody else wrote the save. The keys are pressed in the only frame of each run.
       it 'goes back to it in another run, and the save too', :aggregate_failures do
-        allow(window).to receive(:keep_states_in) { |slots| expect(slots.save).to eq('saved in slot 0') }
-        expect(command_line.call).to eq(0)
+        slots = nil
+        answers = []
+        allow(window).to receive(:keep_states_in) { |state_slots| slots = state_slots }
+        allow(window)
+          .to receive(:present)
+          .and_invoke(->(_picture) { answers << slots.save }, ->(_picture) { answers << slots.load })
+        described_class.new(arguments, output:, errors:).call
         File.binwrite('data/ruby-gbc/saves/game.sav', "\x09".b * 8192)
-        allow(window).to receive(:keep_states_in) { |slots| expect(slots.load).to eq('loaded slot 0') }
-        expect(described_class.new(arguments, output:, errors:).call).to eq(0)
+        described_class.new(arguments, output:, errors:).call
 
+        expect(answers).to eq(['slot 0: saved', 'slot 0: loaded'])
         expect(File).to exist('data/ruby-gbc/states/game/0.state')
         expect(File.binread('data/ruby-gbc/saves/game.sav').bytes).to eq([1, *Array.new(8191, 0)])
       end

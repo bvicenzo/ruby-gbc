@@ -10,7 +10,7 @@ module Ruby
       # The file is not a save of the game that is about to be played. The message says why.
       class InvalidSave < Gbc::Error; end
 
-      # The file is not a state that the game can go back to. The message says why, after the name of the slot.
+      # The file is not a state that the game can go back to. The message says why, in few words.
       class InvalidState < Gbc::Error; end
     end
   end

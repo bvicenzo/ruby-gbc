@@ -4,8 +4,9 @@ require 'ruby/gbc/saves'
 
 RSpec.describe Ruby::Gbc::Saves::StateSlots do
   describe '#save' do
-    subject(:slots) { described_class.new(console:, format:, files:, battery_keeper: Ruby::Gbc::Saves::NoBattery) }
+    subject(:slots) { described_class.new(console:, format:, files:, battery_keeper:) }
 
+    let(:battery_keeper) { instance_double(Ruby::Gbc::Saves::BatteryKeeper, catch_up: nil) }
     let(:format) { instance_double(Ruby::Gbc::Saves::StateFormat, encode: 'state') }
     let(:files) { instance_double(Ruby::Gbc::Saves::StateFiles, last_written: nil, write: nil) }
 
@@ -13,7 +14,7 @@ RSpec.describe Ruby::Gbc::Saves::StateSlots do
       let(:console) { instance_double(Ruby::Gbc::Console, booting?: true) }
 
       it 'says so, and saves nothing', :aggregate_failures do
-        expect(slots.save).to eq('nothing to save yet: the game did not start')
+        expect(slots.save).to eq('the game did not start yet')
         expect(files).not_to have_received(:write)
       end
     end
@@ -24,15 +25,17 @@ RSpec.describe Ruby::Gbc::Saves::StateSlots do
       context 'but the file cannot be written' do
         before { allow(files).to receive(:write).and_raise(Errno::ENOSPC, '/a/long/path') }
 
-        it('says why') { expect(slots.save).to eq('slot 0 was not saved: No space left on device') }
+        it('says why') { expect(slots.save).to eq('slot 0: No space left on device') }
       end
 
       context 'and the file can be written' do
         before { allow(Time).to receive(:now).and_return(Time.at(1_800_000_000)) }
 
-        it 'writes the state, with the time, in the slot', :aggregate_failures do
-          expect(slots.save).to eq('saved in slot 0')
-          expect(format).to have_received(:encode).with(console, saved_at: 1_800_000_000)
+        # The window may be paused, and then no frame gives the clock of the cartridge the time that passes.
+        it 'puts the clock right, and writes the state, with the time, in the slot', :aggregate_failures do
+          expect(slots.save).to eq('slot 0: saved')
+          expect(battery_keeper).to have_received(:catch_up).ordered
+          expect(format).to have_received(:encode).with(console, saved_at: 1_800_000_000).ordered
           expect(files).to have_received(:write).with(0, 'state')
         end
       end
@@ -49,7 +52,7 @@ RSpec.describe Ruby::Gbc::Saves::StateSlots do
     context 'when the slot is empty' do
       let(:files) { instance_double(Ruby::Gbc::Saves::StateFiles, last_written: nil, read: nil) }
 
-      it('says so') { expect(slots.load).to eq('slot 0 is empty') }
+      it('says so') { expect(slots.load).to eq('slot 0: empty') }
     end
 
     context 'when the file cannot be read' do
@@ -57,17 +60,17 @@ RSpec.describe Ruby::Gbc::Saves::StateSlots do
 
       before { allow(files).to receive(:read).and_raise(Errno::EACCES, '/a/long/path') }
 
-      it('says why') { expect(slots.load).to eq('slot 2 was not loaded: Permission denied') }
+      it('says why') { expect(slots.load).to eq('slot 2: Permission denied') }
     end
 
     context 'when the slot has a state' do
       let(:files) { instance_double(Ruby::Gbc::Saves::StateFiles, last_written: 2, read: 'state') }
 
       context 'but the game cannot go back to it' do
-        before { allow(format).to receive(:restore).and_raise(Ruby::Gbc::Saves::InvalidState, 'it is of the Color') }
+        before { allow(format).to receive(:restore).and_raise(Ruby::Gbc::Saves::InvalidState, 'of the Color') }
 
         it 'says why, and the battery goes on as it was', :aggregate_failures do
-          expect(slots.load).to eq('slot 2 was not loaded: it is of the Color')
+          expect(slots.load).to eq('slot 2: of the Color')
           expect(battery_keeper).not_to have_received(:went_back)
         end
       end
@@ -76,7 +79,7 @@ RSpec.describe Ruby::Gbc::Saves::StateSlots do
         before { allow(format).to receive(:restore).with(console, 'state').and_return(1_800_000_000) }
 
         it 'does so, and tells the battery since when', :aggregate_failures do
-          expect(slots.load).to eq('loaded slot 2')
+          expect(slots.load).to eq('slot 2: loaded')
           expect(battery_keeper).to have_received(:went_back).with(1_800_000_000)
         end
       end

@@ -25,12 +25,12 @@ RSpec.describe Ruby::Gbc::Saves::StateFormat do
     context 'when the bytes are of something else' do
       it 'raises InvalidState' do
         expect { format.restore(console, 'a picture') }
-          .to raise_error(Ruby::Gbc::Saves::InvalidState, 'it is not a state')
+          .to raise_error(Ruby::Gbc::Saves::InvalidState, 'not a state')
       end
     end
 
     context 'when there are no bytes' do
-      it { expect { format.restore(console, '') }.to raise_error(Ruby::Gbc::Saves::InvalidState, 'it is not a state') }
+      it { expect { format.restore(console, '') }.to raise_error(Ruby::Gbc::Saves::InvalidState, 'not a state') }
     end
 
     context 'when the form is another' do
@@ -38,14 +38,14 @@ RSpec.describe Ruby::Gbc::Saves::StateFormat do
 
       it 'raises InvalidState' do
         expect { format.restore(console, state) }
-          .to raise_error(Ruby::Gbc::Saves::InvalidState, 'it is of another version')
+          .to raise_error(Ruby::Gbc::Saves::InvalidState, 'of another version')
       end
     end
 
     context 'when the header is cut' do
       it 'raises InvalidState' do
         expect { format.restore(console, state.byteslice(0, 50)) }
-          .to raise_error(Ruby::Gbc::Saves::InvalidState, 'the file is damaged')
+          .to raise_error(Ruby::Gbc::Saves::InvalidState, 'damaged')
       end
     end
 
@@ -55,7 +55,7 @@ RSpec.describe Ruby::Gbc::Saves::StateFormat do
 
       it 'raises InvalidState' do
         expect { other_format.restore(console, state) }
-          .to raise_error(Ruby::Gbc::Saves::InvalidState, 'it is of another game')
+          .to raise_error(Ruby::Gbc::Saves::InvalidState, 'of another game')
       end
     end
 
@@ -64,7 +64,7 @@ RSpec.describe Ruby::Gbc::Saves::StateFormat do
 
       it 'raises InvalidState' do
         expect { original_format.restore(Ruby::Gbc::Console.new(cartridge:), state) }
-          .to raise_error(Ruby::Gbc::Saves::InvalidState, 'it is of the Color')
+          .to raise_error(Ruby::Gbc::Saves::InvalidState, 'of the Color')
       end
     end
 
@@ -74,7 +74,7 @@ RSpec.describe Ruby::Gbc::Saves::StateFormat do
 
       it 'raises InvalidState' do
         expect { format.restore(console, state_of_original) }
-          .to raise_error(Ruby::Gbc::Saves::InvalidState, 'it is of the original console')
+          .to raise_error(Ruby::Gbc::Saves::InvalidState, 'of the original')
       end
     end
 
@@ -86,7 +86,7 @@ RSpec.describe Ruby::Gbc::Saves::StateFormat do
 
       it 'raises InvalidState' do
         expect { described_class.new(cartridge:, model: Ruby::Gbc::Cgb::NonCgbMode).restore(console, state) }
-          .to raise_error(Ruby::Gbc::Saves::InvalidState, 'it is of another version')
+          .to raise_error(Ruby::Gbc::Saves::InvalidState, 'of another version')
       end
     end
 
@@ -95,17 +95,29 @@ RSpec.describe Ruby::Gbc::Saves::StateFormat do
         cpu = console.cpu
 
         expect { format.restore(console, state.byteslice(0..-20)) }
-          .to raise_error(Ruby::Gbc::Saves::InvalidState, 'the file is damaged')
+          .to raise_error(Ruby::Gbc::Saves::InvalidState, 'damaged')
         expect(console.cpu).to be(cpu)
       end
     end
 
     context 'when the header is right but Ruby cannot read the rest' do
-      let(:unreadable) { state.byteslice(0, 89) + Zlib.deflate('nothing that Marshal wrote') }
+      let(:unreadable) { state.byteslice(0, described_class::HEADER_SIZE) + Zlib.deflate('nothing that Marshal wrote') }
 
       it 'raises InvalidState' do
         expect { format.restore(console, unreadable) }
-          .to raise_error(Ruby::Gbc::Saves::InvalidState, 'this version cannot read it')
+          .to raise_error(Ruby::Gbc::Saves::InvalidState, 'unreadable')
+      end
+    end
+
+    context 'when the header is right but the rest is not a console' do
+      let(:something_else) { state.byteslice(0, described_class::HEADER_SIZE) + Zlib.deflate(Marshal.dump([1, 2])) }
+
+      it 'raises InvalidState, and the console is as it was', :aggregate_failures do
+        cpu = console.cpu
+
+        expect { format.restore(console, something_else) }
+          .to raise_error(Ruby::Gbc::Saves::InvalidState, 'unreadable')
+        expect(console.cpu).to be(cpu)
       end
     end
 

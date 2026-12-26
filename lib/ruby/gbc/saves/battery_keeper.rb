@@ -10,7 +10,7 @@ module Ruby
         FRAMES_BETWEEN_LOOKS = 60
         # For how long the RAM may change without being written: 10 seconds.
         LOOKS_WITHOUT_WRITING = 10
-        # Of a clock that starts now: the file has to say when, even if the game never sets it.
+        # Of a clock that starts now, or of a state: the file has to be written, even if the game changes nothing.
         NOTHING_KEPT = nil
 
         # `messages` answers `puts`. `clock_record` is a `ClockRecord` when the cartridge has a clock.
@@ -44,9 +44,15 @@ module Ruby
           look if (@frames % FRAMES_BETWEEN_LOOKS).zero?
         end
 
-        # The console went back to a state that was saved at some time. Its RAM is now that of the state, and goes to the
-        # file as if the game had written it.
-        def went_back(saved_at) = @clock_record.went_back(@console.real_time_clock, saved_at)
+        # Puts the clock at the time that it should show, though no frame ran, as in a window that is paused.
+        def catch_up = @clock_record.catch_up
+
+        # The console went back to a state that was saved at some time. The file is then of another moment, so it is
+        # written again even if the RAM is equal.
+        def went_back(saved_at)
+          @clock_record.went_back(@console.real_time_clock, saved_at)
+          @last_kept = NOTHING_KEPT
+        end
 
         # When the game ends, whatever the RAM has, as when somebody turns the console off. Raises Ruby's own
         # SystemCallError when it cannot be written.

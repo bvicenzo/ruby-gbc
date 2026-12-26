@@ -7,6 +7,8 @@ module Ruby
       module NoBattery
         def self.frame_ended = nil
 
+        def self.catch_up = nil
+
         def self.went_back(_saved_at) = nil
 
         def self.finish = nil

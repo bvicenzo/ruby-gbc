@@ -4,12 +4,13 @@ module Ruby
   module Gbc
     module Saves
       # Saves the states of the game that is being played, and takes it back to them. It does what who plays asks for,
-      # in the slot that is chosen, and answers with a sentence for the screen. Nothing that goes wrong ends the game.
+      # in the slot that is chosen, and answers with a few words, that fit in a small window. Nothing that goes wrong
+      # ends the game.
       class StateSlots
         FIRST_SLOT = 0
 
-        # `format` is a StateFormat, and `files` the StateFiles of the game. `battery_keeper` is told `went_back`, and
-        # `time` answers `timestamp`. The game starts in the slot that was written last.
+        # `format` is a StateFormat, and `files` the StateFiles of the game. `battery_keeper` is a BatteryKeeper or
+        # NoBattery, and `time` answers `timestamp`. The game starts in the slot that was written last.
         def initialize(console:, format:, files:, battery_keeper:, time: TimeOfDay)
           @console = console
           @format = format
@@ -21,24 +22,25 @@ module Ruby
 
         # It takes the place of what the slot had.
         def save
-          return 'nothing to save yet: the game did not start' if @console.booting?
+          return 'the game did not start yet' if @console.booting?
 
+          @battery_keeper.catch_up
           @files.write(@slot, @format.encode(@console, saved_at: @time.timestamp))
-          "saved in slot #{@slot}"
+          "slot #{@slot}: saved"
         rescue SystemCallError => error
-          "slot #{@slot} was not saved: #{error.class.new.message}"
+          "slot #{@slot}: #{error.class.new.message}"
         end
 
         def load
           bytes = @files.read(@slot)
-          return "slot #{@slot} is empty" unless bytes
+          return "slot #{@slot}: empty" unless bytes
 
           @battery_keeper.went_back(@format.restore(@console, bytes))
-          "loaded slot #{@slot}"
+          "slot #{@slot}: loaded"
         rescue InvalidState => error
-          "slot #{@slot} was not loaded: #{error.message}"
+          "slot #{@slot}: #{error.message}"
         rescue SystemCallError => error
-          "slot #{@slot} was not loaded: #{error.class.new.message}"
+          "slot #{@slot}: #{error.class.new.message}"
         end
 
         def choose_next = choose(@slot + 1)

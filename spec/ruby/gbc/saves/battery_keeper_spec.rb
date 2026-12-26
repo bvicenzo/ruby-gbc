@@ -316,17 +316,36 @@ RSpec.describe Ruby::Gbc::Saves::BatteryKeeper do
     end
   end
 
-  describe '#went_back' do
+  describe '#catch_up' do
     subject(:keeper) { described_class.new(console:, file: nil, messages: StringIO.new, clock_record:) }
 
-    let(:console) { instance_double(Ruby::Gbc::Console, battery_ram: [1], real_time_clock: clock) }
-    let(:clock) { instance_double(Ruby::Gbc::Mappers::RealTimeClock) }
-    let(:clock_record) { instance_double(Ruby::Gbc::Saves::ClockRecord, times_set: 0, went_back: nil) }
+    let(:console) { instance_double(Ruby::Gbc::Console, battery_ram: [1]) }
+    let(:clock_record) { instance_double(Ruby::Gbc::Saves::ClockRecord, times_set: 0, catch_up: nil) }
 
-    it 'gives the clock of the state to who keeps it' do
+    it 'puts the clock at the time that it should show' do
+      keeper.catch_up
+
+      expect(clock_record).to have_received(:catch_up).once
+    end
+  end
+
+  # The RAM and the times that the clock was set are the same as before, as may happen by chance.
+  describe '#went_back' do
+    subject(:keeper) { described_class.new(console:, file:, messages: StringIO.new, clock_record:) }
+
+    let(:console) { instance_double(Ruby::Gbc::Console, battery_ram: [1], real_time_clock: clock) }
+    let(:file) { instance_double(Ruby::Gbc::Saves::BatteryFile, write: nil) }
+    let(:clock) { instance_double(Ruby::Gbc::Mappers::RealTimeClock) }
+    let(:clock_record) do
+      instance_double(Ruby::Gbc::Saves::ClockRecord, times_set: 0, went_back: nil, catch_up: nil, bytes: [7])
+    end
+
+    it 'gives the clock of the state to who keeps it, and writes the file at the end', :aggregate_failures do
       keeper.went_back(1_800_000_000)
+      keeper.finish
 
       expect(clock_record).to have_received(:went_back).with(clock, 1_800_000_000)
+      expect(file).to have_received(:write).with([1, 7])
     end
   end
 end

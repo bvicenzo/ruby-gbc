@@ -11,7 +11,8 @@ module Ruby
       # header is right, and only from the folder of the user (plans/34-save-states.md, decision 1).
       class StateFormat
         MARK = "ruby-gbc state\n"
-        # It goes up when the header or what follows it is written in another way.
+        # It goes up when the header or what follows it is written in another way, and when a variable of the core
+        # starts to mean something else: the fingerprint of the code sees names and constants, and not meanings.
         VERSION = 1
 
         # The names of what the header has after the mark and the version: which console it is, the SHA-256 of the ROM,
@@ -26,15 +27,13 @@ module Ruby
         # What the core does not have, and so no state does.
         OUTSIDE_THE_CORE = %i[Frontends Saves CommandLine DataFolder Debug].freeze
 
-        UNSIGNED_BYTES = 'C*'
-
         # It builds a console of its own, to see what one is made of. Build it before the console that will be played:
         # Ruby only learns how large the objects of a class are from the first one, so those of a first console are kept
         # in another way than those that a state brings, and YJIT would run the game a quarter slower after a load
         # (docs/benchmarks.md, After a state is loaded).
         def initialize(cartridge:, model:)
           @console_kind = model == Dmg ? ORIGINAL : COLOR
-          @rom_digest = Digest::SHA256.digest(cartridge.rom.pack(UNSIGNED_BYTES))
+          @rom_digest = Digest::SHA256.digest(cartridge.rom.pack(BatteryFile::UNSIGNED_BYTES))
           shape = Shape.digest(Console.new(cartridge:, model:))
           @fingerprint = Digest::SHA256.digest(shape + ConstantsDigest.of(Gbc, except: OUTSIDE_THE_CORE))
         end
@@ -53,28 +52,28 @@ module Ruby
           console.restore(Zlib.inflate(bytes.byteslice(HEADER_SIZE..)))
           saved_at
         rescue Zlib::Error
-          raise InvalidState, 'the file is damaged'
+          raise InvalidState, 'damaged'
         rescue ArgumentError, TypeError, NameError
-          raise InvalidState, 'this version cannot read it'
+          raise InvalidState, 'unreadable'
         end
 
         private
 
         def check(bytes)
           mark, version = bytes.unpack(MARK_AND_VERSION)
-          raise InvalidState, 'it is not a state' unless mark == MARK
-          raise InvalidState, 'it is of another version' unless version == VERSION
-          raise InvalidState, 'the file is damaged' if bytes.bytesize < HEADER_SIZE
+          raise InvalidState, 'not a state' unless mark == MARK
+          raise InvalidState, 'of another version' unless version == VERSION
+          raise InvalidState, 'damaged' if bytes.bytesize < HEADER_SIZE
 
           _mark, _version, console_kind, rom_digest, fingerprint, saved_at = bytes.unpack(HEADER)
-          raise InvalidState, 'it is of another game' unless rom_digest == @rom_digest
-          raise InvalidState, "it is of the #{name_of(console_kind)}" unless console_kind == @console_kind
-          raise InvalidState, 'it is of another version' unless fingerprint == @fingerprint
+          raise InvalidState, 'of another game' unless rom_digest == @rom_digest
+          raise InvalidState, "of the #{name_of(console_kind)}" unless console_kind == @console_kind
+          raise InvalidState, 'of another version' unless fingerprint == @fingerprint
 
           saved_at
         end
 
-        def name_of(console_kind) = console_kind == COLOR ? 'Color' : 'original console'
+        def name_of(console_kind) = console_kind == COLOR ? 'Color' : 'original'
       end
     end
   end
