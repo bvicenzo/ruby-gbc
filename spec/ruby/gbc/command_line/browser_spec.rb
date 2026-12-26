@@ -58,11 +58,12 @@ RSpec.describe Ruby::Gbc::CommandLine::Browser do
         File.binwrite('roms/a.gb', RomImage.build(title: 'A'))
         File.binwrite('roms/b.gb', RomImage.counting_in_its_ram)
         allow(window).to receive_messages(shut?: false, paused?: false)
-        # The list, twice; the game, twice; the list again, twice.
+        # Two frames of the list, one of the game, and one of the list again.
         allow(window).to receive(:closed?).and_return(false, false, false, true, false, true)
+        # Before each list the buttons are read once more. Start is held from the game on, and is no choice.
         allow(window)
           .to receive(:buttons)
-          .and_return(Ruby::Gbc::Joypad::DOWN, Ruby::Gbc::Joypad::A, 0, Ruby::Gbc::Joypad::A)
+          .and_return(0, Ruby::Gbc::Joypad::DOWN, Ruby::Gbc::Joypad::A, Ruby::Gbc::Joypad::START)
       end
 
       it 'plays it, writes its save, and shows the list again with the cursor on it', :aggregate_failures do
@@ -80,7 +81,8 @@ RSpec.describe Ruby::Gbc::CommandLine::Browser do
     context 'when the game that is chosen cannot be played' do
       before do
         File.write('roms/broken.gb', '')
-        allow(window).to receive_messages(shut?: false, buttons: Ruby::Gbc::Joypad::A)
+        allow(window).to receive(:shut?).and_return(false)
+        allow(window).to receive(:buttons).and_return(0, Ruby::Gbc::Joypad::A)
         allow(window).to receive(:closed?).and_return(false, true)
       end
 
@@ -88,24 +90,54 @@ RSpec.describe Ruby::Gbc::CommandLine::Browser do
         browser.run
 
         expect(window).to have_received(:say).with('not a Game Boy ROM: it has 0 bytes, and the header needs 336')
-        expect(messages.string).to eq("roms/broken.gb: not a Game Boy ROM: it has 0 bytes, and the header needs 336\n")
+        expect(messages.string).to eq("BROKEN: not a Game Boy ROM: it has 0 bytes, and the header needs 336\n")
         expect(window).to have_received(:show_menu).twice
       end
     end
 
-    context 'when the save of the game cannot be written' do
+    context 'when the save of the game cannot be written, and that is known before it starts' do
       before do
         File.binwrite('roms/b.gb', RomImage.counting_in_its_ram)
         FileUtils.mkdir_p('data/ruby-gbc/saves/b.sav')
-        allow(window).to receive_messages(shut?: false, buttons: Ruby::Gbc::Joypad::A)
+        allow(window).to receive(:shut?).and_return(false)
+        allow(window).to receive(:buttons).and_return(0, Ruby::Gbc::Joypad::A)
         allow(window).to receive(:closed?).and_return(false, true)
       end
 
-      it 'says what the system says, before anything is lost', :aggregate_failures do
+      it 'says what the system says and of which file, before anything is lost', :aggregate_failures do
         browser.run
 
-        expect(window).to have_received(:say).with('Is a directory')
+        expect(window).to have_received(:say).with(%r{ruby-gbc/saves/b\.sav: Is a directory\z})
         expect(window).not_to have_received(:show_game)
+      end
+    end
+
+    context 'when the save of the game cannot be written at its end' do
+      before do
+        File.binwrite('roms/b.gb', RomImage.counting_in_its_ram)
+        allow(window).to receive(:buttons).and_return(0, Ruby::Gbc::Joypad::A)
+        allow(window).to receive(:paused?).and_return(false)
+        allow(window).to receive(:closed?).and_return(false, false, true)
+        # In the only frame of the game, something takes the place of its save.
+        allow(window).to receive(:present) { FileUtils.mkdir_p('data/ruby-gbc/saves/b.sav/x') }
+      end
+
+      context 'but the window is open' do
+        before { allow(window).to receive(:shut?).and_return(false) }
+
+        it 'says of which file, and goes back to the list', :aggregate_failures do
+          browser.run
+
+          expect(window).to have_received(:say).with(/b\.sav.*: \w/)
+          expect(messages.string).to include('b.sav')
+          expect(window).to have_received(:show_menu).twice
+        end
+      end
+
+      context 'and the window was closed' do
+        before { allow(window).to receive(:shut?).and_return(false, true) }
+
+        it('fails, because nobody else can say it') { expect { browser.run }.to raise_error(SystemCallError) }
       end
     end
   end

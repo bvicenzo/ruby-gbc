@@ -176,6 +176,17 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
       expect(window).not_to be_paused
     end
 
+    it 'leaves behind the gaps in the sound that the menu made' do
+      window.show_menu
+      # The card that this sound stands for always has room, so every chunk after the first is a gap.
+      3.times { window.present([0] * 23_040) }
+      allow(Raylib).to receive(:DrawText).and_call_original
+      window.show_game(screenshots:, state_slots:)
+      window.present([0] * 23_040)
+
+      expect(Raylib).not_to have_received(:DrawText).with(/gaps/, any_args)
+    end
+
     it 'saves neither pictures nor states', :aggregate_failures do
       window.show_menu
       %w[KEY_S KEY_F5].each { |key| SimulatedKeyboard.hold(key) }
@@ -184,10 +195,27 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
       expect(screenshots).not_to have_received(:save)
       expect(state_slots).not_to have_received(:save)
     end
+
+    # The sides of a stick are remembered by us, and not by raylib. One that is held since the menu is no new push.
+    it 'still follows the actions of the game, so that none happens when one starts' do
+      names = { key_names: [], gamepad_button_names: %w[left_stick_down] }
+      window.follow(Ruby::Gbc::Frontends::Config.parse("gamepad:\n  save_state: left_stick_down\n", **names))
+      window.show_menu
+      SimulatedGamepad.connect
+      SimulatedGamepad.push_stick('GAMEPAD_AXIS_LEFT_Y', 1.0)
+      window.present([0] * 23_040)
+      window.show_game(screenshots:, state_slots:)
+      # At the end of a frame raylib reads the devices of the computer, which hold nothing.
+      SimulatedGamepad.connect
+      SimulatedGamepad.push_stick('GAMEPAD_AXIS_LEFT_Y', 1.0)
+      window.present([0] * 23_040)
+
+      expect(state_slots).not_to have_received(:save)
+    end
   end
 
   describe '#say' do
-    subject(:window) { described_class.new(scale: 1, hidden: true) }
+    subject(:window) { described_class.new(scale: 2, hidden: true) }
 
     before do
       window
@@ -201,6 +229,17 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
       window.present([0] * 23_040)
 
       expect(Raylib).to have_received(:DrawText).with('no such game', any_args)
+    end
+
+    it 'breaks what is wider than the window into rows', :aggregate_failures do
+      window.say('only a game of the original has palettes to choose')
+      rows = []
+      allow(Raylib).to receive(:DrawText) { |text, _left, top| rows << [text, top] }
+      window.present([0] * 23_040)
+
+      expect(rows.map(&:first).join(' ')).to eq('only a game of the original has palettes to choose')
+      expect(rows.map { |text, _top| Raylib.MeasureText(text, 20) }).to all(be <= 304)
+      expect(rows.map(&:last)).to eq(Array.new(rows.size) { |row| 28 + (row * 20) })
     end
   end
 

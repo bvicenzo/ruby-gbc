@@ -14,16 +14,16 @@ module Ruby
           end
 
           # The bytes, or nil.
-          def read(rom_digest)
-            File.binread(@directory.preview_path_for(rom_digest))
+          def read(name)
+            File.binread(@directory.preview_path_for(name))
           rescue SystemCallError
             nil
           end
 
-          def write(rom_digest, bytes)
-            Saves::AtomicFile.new(@directory.preview_path_for(rom_digest)).write(bytes)
+          def write(name, bytes)
+            Saves::AtomicFile.new(@directory.preview_path_for(name)).write(bytes)
           rescue SystemCallError => error
-            @messages.puts "the preview was not saved: #{error.class.new.message}"
+            @messages.puts "the preview was not saved: #{ErrorSentence.reason(error)}"
           end
         end
       end

@@ -158,4 +158,20 @@ RSpec.describe Ruby::Gbc::Frontends::SoundPacing do
       end
     end
   end
+
+  describe '#start_over' do
+    subject(:pacing) { described_class.new(stream:) }
+
+    let(:stream) { instance_double(Ruby::Gbc::Frontends::Window::SoundStream, room?: true, submit: nil) }
+
+    it 'forgets the gaps, and does not count the first chunk after it', :aggregate_failures do
+      3.times { pacing.play([1] * 1608) }
+      pacing.start_over
+      pacing.play([1] * 1608)
+      expect(pacing.gaps).to eq(0)
+
+      pacing.play([1] * 1608)
+      expect(pacing.gaps).to eq(1)
+    end
+  end
 end

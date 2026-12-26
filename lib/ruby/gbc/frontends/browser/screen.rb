@@ -40,9 +40,6 @@ module Ruby
           NO_GAMES_ROW = 6
           FOLDER_ROW = 9
 
-          # The words of a text, those that are too long for a row of the picture cut.
-          PIECE = /\S{1,#{PROBLEM_COLUMNS}}/
-
           def initialize
             @canvas = Canvas.new
           end
@@ -77,15 +74,9 @@ module Ruby
           end
 
           def write_problem(problem)
-            rows_of(PixelFont.printable(problem)).first(PROBLEM_ROWS).each_with_index do |text, row|
+            rows = TextRows.of(PixelFont.printable(problem), columns: PROBLEM_COLUMNS)
+            rows.first(PROBLEM_ROWS).each_with_index do |text, row|
               @canvas.write(text, column: PROBLEM_COLUMN, row: PROBLEM_ROW + row, colour: Colours::WARNING)
-            end
-          end
-
-          def rows_of(text)
-            text.scan(PIECE).each_with_object(['']) do |word, rows|
-              longer = "#{rows.last} #{word}".strip
-              longer.size > PROBLEM_COLUMNS ? rows << word : rows[-1] = longer
             end
           end
 

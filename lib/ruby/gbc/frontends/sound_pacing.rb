@@ -34,6 +34,13 @@ module Ruby
           @gaps = 0
         end
 
+        # For who has kept the card waiting on purpose, with nothing to hear: the gaps are counted again from the next
+        # chunk on.
+        def start_over
+          @started = false
+          @gaps = 0
+        end
+
         # Submits what the stream has room for now. The rest is for `wait`, after the picture is shown.
         def play(samples)
           @samples.concat(samples)

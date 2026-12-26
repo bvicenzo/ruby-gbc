@@ -51,6 +51,25 @@ RSpec.describe Ruby::Gbc::Frontends::Browser::RomList do
       end
     end
 
+    context 'when the names of the files have bytes that are not text' do
+      before do
+        Dir.mkdir('games')
+        File.write("games/notes.t\xE9", '')
+        File.binwrite("games/caf\xE9.gb", RomImage.build)
+      end
+
+      it('has the games') { expect(rom_list.roms.map(&:title)).to eq(['CAF?']) }
+    end
+
+    context 'when a game is a link to a file that is not there any more' do
+      before do
+        Dir.mkdir('games')
+        File.symlink('gone.gb', 'games/lost.gb')
+      end
+
+      it('is there, for the preview to say why') { expect(rom_list.roms.map(&:title)).to eq(['LOST']) }
+    end
+
     context 'when a file is not a ROM' do
       before do
         Dir.mkdir('games')

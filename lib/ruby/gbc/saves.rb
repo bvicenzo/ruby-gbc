@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative 'error_sentence'
 require_relative '../gbc'
 
 module Ruby

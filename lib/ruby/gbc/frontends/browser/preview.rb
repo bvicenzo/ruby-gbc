@@ -14,7 +14,8 @@ module Ruby
           # Why the game cannot be played, or nil.
           attr_reader :problem
 
-          # `new_game` makes, from the path of a ROM, what answers `cartridge`, `model` and `console`. `files` is a
+          # `new_game` makes, from the path of a ROM, what answers `cartridge`, `model`, `console` and
+          # `way_to_play`. `files` is a
           # PreviewFiles, and `time` answers `timestamp`.
           def initialize(new_game:, files:, time: Saves::TimeOfDay)
             @new_game = new_game
@@ -49,16 +50,17 @@ module Ruby
           def start
             game = @new_game.call(@path)
             @format = Saves::StateFormat.new(cartridge: game.cartridge, model: game.model)
+            @name = "#{@format.rom_digest}-#{game.way_to_play}"
             console = game.console
             @moving_picture = go_to_the_start(console) ? nil : MovingPicture.new
             @console = console
           rescue Gbc::Error, SystemCallError => error
-            @problem = error.is_a?(SystemCallError) ? error.class.new.message : error.message
+            @problem = ErrorSentence.reason(error)
           end
 
           # Whether there is a state that can still be used.
           def go_to_the_start(console)
-            bytes = @files.read(@format.rom_digest)
+            bytes = @files.read(@name)
             return false unless bytes
 
             @format.restore(console, bytes)
@@ -71,7 +73,7 @@ module Ruby
             @moving_picture.look_at(@console.frame_buffer)
             return unless @moving_picture.found?
 
-            @files.write(@format.rom_digest, @format.encode(@console, saved_at: @time.timestamp))
+            @files.write(@name, @format.encode(@console, saved_at: @time.timestamp))
             @moving_picture = nil
           end
         end
