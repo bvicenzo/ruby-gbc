@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
+require 'fileutils'
 require_relative '../config_folder'
 require_relative '../frontends/config'
 require_relative '../frontends/window'
+require_relative '../saves'
 
 module Ruby
   module Gbc
@@ -11,6 +13,8 @@ module Ruby
       # which may not exist.
       class ConfigFile
         NAME = 'config.yml'
+        # Of the copy of a file that somebody wrote by hand.
+        BACKUP_SUFFIX = '.bak'
 
         def initialize(named_path, environment = ENV)
           @named_path = named_path
@@ -31,7 +35,18 @@ module Ruby
           raise Frontends::Config::InvalidConfig, "#{path}, #{error.message}"
         end
 
+        # The comments that somebody wrote in the file are lost, so the first time it is kept beside the new one. Raises
+        # Ruby's own SystemCallError.
+        def write(config)
+          FileUtils.cp(path, "#{path}#{BACKUP_SUFFIX}") if by_hand?
+          Saves::AtomicFile.new(path).write(config.to_yaml)
+        end
+
         private
+
+        def by_hand?
+          File.exist?(path) && !File.binread(path).start_with?(Frontends::Config::HEADER.b)
+        end
 
         def path = @named_path || @config_folder.path_of(NAME)
       end

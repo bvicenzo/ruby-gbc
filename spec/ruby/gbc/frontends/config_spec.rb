@@ -122,7 +122,7 @@ RSpec.describe Ruby::Gbc::Frontends::Config do
       let(:text) { "keys:\n  a: x\nkeypad:\n  b: z\n" }
 
       it 'raises InvalidConfig, with the line and what there is' do
-        message = 'line 3: "keypad" is none of keys, gamepad, gamepad_mappings, roms_directory'
+        message = /\Aline 3: "keypad" is none of keys, gamepad, gamepad_mappings, roms_directory, volume, scale, /
 
         expect { described_class.parse(text, **names) }.to raise_error(described_class::InvalidConfig, message)
       end
@@ -294,6 +294,119 @@ RSpec.describe Ruby::Gbc::Frontends::Config do
       let(:text) { 'roms_directory:' }
 
       it { expect(described_class.parse(text, **names).roms_directory).to be_nil }
+    end
+
+    context 'when the file has no settings' do
+      let(:text) { "volume:\n" }
+
+      it 'has the defaults' do
+        expect(described_class.parse(text, **names).settings)
+          .to eq(volume: 100, scale: 4, colour_correction: true, model: nil, palette: nil)
+      end
+    end
+
+    context 'when the file has settings' do
+      let(:text) { "volume: 70\nscale: 2\ncolour_correction: no\nmodel: cgb\npalette: up+a\n" }
+
+      it 'has them' do
+        expect(described_class.parse(text, **names).settings)
+          .to eq(volume: 70, scale: 2, colour_correction: false, model: 'cgb', palette: 'up+a')
+      end
+    end
+
+    context 'when a setting has a value that it cannot have' do
+      let(:text) { "scale: 2\nvolume: 75\n" }
+
+      it 'raises InvalidConfig, with the line and what it can have' do
+        message = 'line 2: "75" should be 0, 10, 20 and so on, up to 100'
+
+        expect { described_class.parse(text, **names) }.to raise_error(described_class::InvalidConfig, message)
+      end
+    end
+  end
+
+  describe '#bind' do
+    subject(:config) { described_class.new }
+
+    it 'gives the action only that input, and takes it from the other', :aggregate_failures do
+      changed = config.bind(:gamepad_buttons, :b, 'right_face_up')
+
+      expect(changed.gamepad_buttons).to include(a: %w[right_face_right], b: %w[right_face_up], start: %w[middle_right])
+      expect(changed.keys).to eq(config.keys)
+    end
+  end
+
+  describe '#restore' do
+    subject(:config) { described_class.new }
+
+    it 'gives the action its defaults again, and takes them from the others' do
+      expect(config.bind(:keys, :b, 'x').bind(:keys, :a, 'space').restore(:keys, :a).keys)
+        .to include(a: %w[x], b: [])
+    end
+
+    # The way into the menu is the way out of everything.
+    it 'leaves to the menu what it has' do
+      expect(config.bind(:keys, :menu, 'x').restore(:keys, :a).keys).to include(a: [], menu: %w[x])
+    end
+  end
+
+  describe '#restore_all' do
+    it 'has the defaults of that device, and what the other had', :aggregate_failures do
+      config = described_class.new.bind(:keys, :b, 'x').bind(:gamepad_buttons, :b, 'middle').restore_all(:keys)
+
+      expect(config.keys).to eq(described_class::DEFAULT_KEYS)
+      expect(config.gamepad_buttons).to include(b: %w[middle])
+    end
+  end
+
+  describe '#owner_of' do
+    subject(:config) { described_class.new }
+
+    context 'when no action has the input' do
+      it { expect(config.owner_of(:keys, 'space')).to be_nil }
+    end
+
+    context 'when an action has it' do
+      it { expect(config.owner_of(:keys, 'z')).to eq(:b) }
+    end
+  end
+
+  describe '#to_yaml' do
+    let(:names) { { key_names: %w[x z y space escape], gamepad_button_names: %w[one middle_right] } }
+
+    context 'when all is as in the defaults' do
+      it('says nothing but who wrote it') { expect(described_class.new.to_yaml).to eq(described_class::HEADER) }
+    end
+
+    context 'when something is not' do
+      let(:text) { "keys:\n  b:\n  - x\n  a: []\nvolume: 70\ncolour_correction: false\n" }
+
+      it 'says that, and nothing more' do
+        config = described_class
+          .new
+          .bind(:keys, :b, 'x')
+          .with_setting(:volume, 70)
+          .with_setting(:colour_correction, false)
+
+        expect(config.to_yaml.delete_prefix(described_class::HEADER).lines).to match_array(text.lines)
+      end
+    end
+
+    context 'when everything is chosen, with words that mean something else in YAML' do
+      let(:mappings) { "#{'0' * 32},My gamepad,a:b0,\n# a comment\n#{'1' * 32},#{'Long ' * 40},a:b1,\n" }
+
+      it 'reads back as the same' do
+        config = described_class
+          .new(gamepad_mappings: mappings, roms_directory: '~', settings: described_class::DEFAULT_SETTINGS)
+          .bind(:keys, :a, 'y')
+          .bind(:keys, :menu, 'z')
+          .bind(:gamepad_buttons, :save_state, 'middle_right')
+          .with_setting(:model, 'dmg')
+          .with_setting(:palette, 'up+a')
+          .with_setting(:scale, 7)
+
+        expect(described_class.parse(config.to_yaml, **names)).to eq(config)
+      end
     end
   end
 end

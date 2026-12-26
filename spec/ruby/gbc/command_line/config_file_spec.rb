@@ -47,4 +47,42 @@ RSpec.describe Ruby::Gbc::CommandLine::ConfigFile do
       end
     end
   end
+
+  describe '#write' do
+    subject(:config_file) { described_class.new(nil, { 'XDG_CONFIG_HOME' => Dir.pwd }) }
+
+    around { |example| Dir.mktmpdir { |folder| Dir.chdir(folder) { example.run } } }
+
+    let(:config) { Ruby::Gbc::Frontends::Config.new.with_setting(:volume, 70) }
+
+    context 'when there is no file, and no folder for it' do
+      it 'writes one that reads back as the same', :aggregate_failures do
+        config_file.write(config)
+
+        expect(config_file.read).to eq(config)
+        expect(Dir.children('ruby-gbc')).to eq(%w[config.yml])
+      end
+    end
+
+    context 'when there is one that somebody wrote' do
+      before do
+        FileUtils.mkdir_p('ruby-gbc')
+        File.write('ruby-gbc/config.yml', "# açúcar\nvolume: 20\n")
+      end
+
+      it 'keeps it beside the new one, and does not lose it the next time', :aggregate_failures do
+        config_file.write(config)
+        config_file.write(config.with_setting(:volume, 80))
+
+        expect(config_file.read.settings).to include(volume: 80)
+        expect(File.read('ruby-gbc/config.yml.bak')).to eq("# açúcar\nvolume: 20\n")
+      end
+    end
+
+    context 'when it cannot be written' do
+      before { File.write('ruby-gbc', 'a file in the place of the folder') }
+
+      it { expect { config_file.write(config) }.to raise_error(SystemCallError) }
+    end
+  end
 end

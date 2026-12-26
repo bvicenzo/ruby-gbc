@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
-require_relative 'config/bindings'
-require_relative 'config/entry'
+require 'psych'
+require_relative 'volume'
+require_relative 'window/scale'
 
 module Ruby
   module Gbc
@@ -14,8 +15,16 @@ module Ruby
       #   gamepad:
       #     save_state: left_trigger_1
       #   roms_directory: ~/games/game-boy
+      #   volume: 70
       #
       # The first two sections have the same actions. What the file does not name is as in the defaults.
+      #
+      # `keys` and `gamepad_buttons` have, for each action, the names of its inputs. `gamepad_mappings` is what raylib
+      # should learn of gamepads that it does not know, as text, or nil (https://github.com/mdqinc/SDL_GameControllerDB).
+      # `roms_directory` is the folder with the games, as it was written, or nil. `settings` has a value for each of
+      # SETTINGS.
+      Config = Data.define(:keys, :gamepad_buttons, :gamepad_mappings, :roms_directory, :settings)
+
       class Config
         # The file has a mistake. The message says where.
         class InvalidConfig < Gbc::Error; end
@@ -36,6 +45,8 @@ module Ruby
           screenshot: %w[s],
           frame_rate: %w[f],
           mute: %w[m],
+          volume_down: %w[minus],
+          volume_up: %w[equal],
           save_state: %w[f5],
           previous_slot: %w[f6],
           load_state: %w[f7],
@@ -60,6 +71,8 @@ module Ruby
           screenshot: [],
           frame_rate: [],
           mute: [],
+          volume_down: [],
+          volume_up: [],
           save_state: [],
           previous_slot: [],
           load_state: [],
@@ -68,11 +81,19 @@ module Ruby
           quit: []
         }.freeze
 
+        DEFAULT_INPUTS = { keys: DEFAULT_KEYS, gamepad_buttons: DEFAULT_GAMEPAD_BUTTONS }.freeze
+
         # A line of the list of gamepads that programs share: the number of the gamepad, its name, and which of its
         # buttons is which (https://github.com/mdqinc/SDL_GameControllerDB). Lines that start with # are comments.
         MAPPING = /\A(?:\h{32},[^,]+,.+|#.*|)\z/
 
-        SECTIONS = %w[keys gamepad gamepad_mappings roms_directory].freeze
+        # Of the length of a line that is written.
+        NO_LIMIT = -1
+
+        HEADER = <<~TEXT
+          # Written by ruby-gbc, which writes this whole file again when you change something on its screens. You can
+          # change it too, but your comments will not stay. What it does not name is as if you had never chosen it.
+        TEXT
 
         HELP = <<~TEXT
           Keys, if the file config.yml says no others (README, The controls):
@@ -85,24 +106,27 @@ module Ruby
               S             save the picture as a PNG file, in the current folder
               F             hide the frames per second and the JIT, or show them
               M             take the sound away, or give it back
+              -, =          less or more volume
               F5            save the game as it is now, in the slot that is chosen
               F7            go back to what the slot has
               F6, F8        choose the slot before, or the one after: there are 10
-              Escape        open the menu, where you can quit, or close it
+              Escape        open the menu, with the settings and the way out, or close it
           A gamepad plays too, with the keyboard or alone. L and R together open the menu.
         TEXT
 
         # Reads the text of the file. The names are those that exist, of keys and of gamepad buttons. Raises
         # InvalidConfig.
         def self.parse(text, key_names:, gamepad_button_names:)
-          keys, gamepad, mappings, roms_directory = Entry.of_file(text).pairs(SECTIONS).values_at(*SECTIONS)
+          sections = Entry.of_file(text).pairs(SECTIONS)
+          keys, gamepad, mappings, roms_directory = sections.values_at(*SECTIONS)
           gamepad_bindings = Bindings.new(DEFAULT_GAMEPAD_BUTTONS, names: gamepad_button_names, kind: 'gamepad button')
 
           new(
             keys: Bindings.new(DEFAULT_KEYS, names: key_names, kind: 'key').read(keys),
             gamepad_buttons: gamepad_bindings.read(gamepad),
             gamepad_mappings: (mappings_in(mappings) if mappings),
-            roms_directory: (roms_directory.text if roms_directory && !roms_directory.text.empty?)
+            roms_directory: (roms_directory.text if roms_directory && !roms_directory.text.empty?),
+            settings: settings_in(sections)
           )
         end
 
@@ -113,28 +137,77 @@ module Ruby
 
           entry.text
         end
-        private_class_method :mappings_in
 
-        # For each action, the names of its keys and of its gamepad buttons.
-        attr_reader :keys, :gamepad_buttons
-        # What raylib should learn of gamepads that it does not know, as text, or nil
-        # (https://github.com/mdqinc/SDL_GameControllerDB).
-        attr_reader :gamepad_mappings
-        # The folder with the games, as it was written, or nil.
-        attr_reader :roms_directory
+        def self.settings_in(sections)
+          SETTINGS.to_h do |name, setting|
+            entry = sections[name.to_s]
+            [name, entry && !entry.empty? ? setting.read(entry) : setting.default]
+          end
+        end
+        private_class_method :mappings_in, :settings_in
 
         def initialize(
           keys: DEFAULT_KEYS,
           gamepad_buttons: DEFAULT_GAMEPAD_BUTTONS,
           gamepad_mappings: nil,
-          roms_directory: nil
+          roms_directory: nil,
+          settings: DEFAULT_SETTINGS
         )
-          @keys = keys
-          @gamepad_buttons = gamepad_buttons
-          @gamepad_mappings = gamepad_mappings
-          @roms_directory = roms_directory
+          super
+        end
+
+        def with_setting(name, value) = with(settings: { **settings, name => value })
+
+        # `device` is `:keys` or `:gamepad_buttons`. The action has this input, and only this one, and the action that
+        # had it does not have it any more.
+        def bind(device, action, input) = give(device, action, [input])
+
+        # The action has its default inputs again, but for those that the way into the menu has.
+        def restore(device, action)
+          defaults = DEFAULT_INPUTS.fetch(device)
+
+          give(device, action, defaults.fetch(action) - public_send(device).fetch(:menu))
+        end
+
+        def restore_all(device) = with(device => DEFAULT_INPUTS.fetch(device))
+
+        # The action that has the input, or nil.
+        def owner_of(device, input) = public_send(device).find { |_action, inputs| inputs.include?(input) }&.first
+
+        # The text of a file that says the same.
+        def to_yaml
+          chosen = {
+            'keys' => chosen_inputs(:keys),
+            'gamepad' => chosen_inputs(:gamepad_buttons),
+            'gamepad_mappings' => gamepad_mappings,
+            'roms_directory' => roms_directory,
+            **settings.reject { |name, value| value == DEFAULT_SETTINGS[name] }.transform_keys(&:to_s)
+          }.compact
+          return HEADER if chosen.empty?
+
+          HEADER + Psych.dump(chosen, line_width: NO_LIMIT).delete_prefix("---\n")
+        end
+
+        private
+
+        def give(device, action, inputs)
+          others = public_send(device).transform_values { |names| names - inputs }
+
+          with(device => { **others, action => inputs })
+        end
+
+        # Only those of the actions that do not have their defaults, or nil when all have.
+        def chosen_inputs(device)
+          chosen = public_send(device).reject { |action, inputs| inputs == DEFAULT_INPUTS.dig(device, action) }
+
+          chosen.transform_keys(&:to_s) unless chosen.empty?
         end
       end
     end
   end
 end
+
+require_relative 'config/bindings'
+require_relative 'config/entry'
+require_relative 'config/setting'
+require_relative 'config/settings'
