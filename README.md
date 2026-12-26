@@ -66,7 +66,11 @@ cp SameBoy/build/bin/BootROMs/{dmg,cgb}_boot.bin ~/.local/share/ruby-gbc/boot-ro
 ```
 
 From then on every game in a window starts with the logo. With `--no-boot-rom` it starts at once, and `--boot-rom FILE`
-runs another. On the Color, hold a direction while the logo is there to give other colours to a game of the original.
+runs another. If you set `$XDG_DATA_HOME`, the folder is `ruby-gbc/boot-roms` inside it.
+
+On the Color, hold a direction while the logo is there to give other colours to a game of the original. Do it only with
+those: with a game made for the Color, SameBoy's boot ROM makes the console behave like the original, and most of these
+games then only say that they need a Color.
 
 ### The compilers of Ruby
 

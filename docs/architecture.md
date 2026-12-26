@@ -376,7 +376,8 @@ is the **hand-over**.
 The Color is turned on in CGB mode whatever the game is, and its boot ROM chooses the mode in the register `SYS`. If the
 game is of the original, `Console` replaces at the hand-over the parts that are not the same in `Cgb::NonCgbMode`: the
 renderer, the picture, with the palettes that the boot ROM wrote, and the registers. The memories, the clock and the
-place in the frame stay (decision 48).
+place in the frame stay (decision 48). An HDMA that did not end is lost. The rest is for a boot ROM that leaves the
+normal speed, the first bank of each memory and no transfer in the serial port, as SameBoy's does.
 
 SameBoy's boot ROMs leave the state that the models describe, registers of the CPU and video RAM included, and a slow
 example of `console_spec.rb` compares them when they are in `roms/`. These are the differences, and why:
@@ -567,4 +568,4 @@ the plan in the last column.
 | 45 | The CPU can hold an opcode that it has read and not run, and only a copy to video RAM and the defect of `HALT` make it do so | Elsewhere an instruction still starts by reading its opcode, so the hot path is the same, and the two odd cases became one | settled, 29 |
 | 46 | The clock of a cartridge counts the time of the game; the calendar comes in only outside the core, when a save is loaded or written, and in a window at each frame, to give the clock the time that the game lost | A run with no window gives the same pictures on any day, and the core still knows nothing of files or of the computer | settled, 30; the frames of a window, after M8 |
 | 47 | The channels of the Color are those of the CPU CGB E, though the moments of its picture are those of the C | It is our console, SameSuite judges it dot by dot, and Gambatte's ROMs for the C differ only where SameBoy says that the two do | settled, 31 |
-| 48 | A boot ROM stands in the place of the mapper until it unmaps itself. If it chooses the mode of a game of the original, the console replaces the parts that are not the same in it, once | A game costs what it did, no part asks for the mode, and what the boot ROM leaves is kept, the colours chosen with the buttons too. Two consoles, one for the logo and another for the game, would lose it | settled, 33 |
+| 48 | A boot ROM stands in the place of the mapper until it unmaps itself. If it chooses the mode of a game of the original, the console replaces the parts that are not the same in it, once | No part asks for the mode, and what the boot ROM leaves is kept, the colours chosen with the buttons too. A game of the original on the Color is 11% to 12% slower after the logo ([benchmarks](benchmarks.md#after-the-logo-plan-33)); the others are as fast. Two consoles, one for the logo and another for the game, would lose it | settled, 33 |

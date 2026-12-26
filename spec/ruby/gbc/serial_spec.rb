@@ -163,7 +163,6 @@ RSpec.describe Ruby::Gbc::Serial do
     end
   end
 
-  # When something will happen that the CPU has to know about, in dots of the clock.
   # The boot ROM of the Color chose the compatibility mode, where the port has no fast clock
   # (https://gbdev.io/pandocs/Serial_Data_Transfer_(Link_Cable).html).
   describe '#model=' do
@@ -185,6 +184,7 @@ RSpec.describe Ruby::Gbc::Serial do
     end
   end
 
+  # When something will happen that the CPU has to know about, in dots of the clock.
   describe '#deadline' do
     subject(:serial) { described_class.new(clock: bus, system_counter:, interrupts:) }
 

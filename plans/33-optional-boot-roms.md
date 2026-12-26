@@ -73,19 +73,22 @@ the first two, which the user chose.
    `Cgb`, whatever the game. When the boot ROM unmaps itself with the compatibility mode chosen, the console replaces
    what draws, and connects the registers of `Cgb::NonCgbMode`. The memories, the clock and the place in the frame stay.
    So the rule that no hot path asks for the model still holds. The other way, a console for the logo and another for
-   the game, would lose what the boot ROM leaves and the colours chosen with the buttons.
+   the game, would lose what the boot ROM leaves and the colours chosen with the buttons. A change in the middle of an
+   HDMA drops it. Double speed, another bank or a serial transfer at that moment are not handled, because the boot ROMs
+   that we know leave none of them.
 3. **The folder is `~/.local/share/ruby-gbc/boot-roms`**, beside that of the saves, with `dmg_boot.bin` and
    `cgb_boot.bin`, the names that SameBoy's build gives them.
 4. **`ruby-gbc run` uses a boot ROM only when it is named**, because its digests should not depend on the files that a
    computer has.
 5. **The boot ROM stands in front of the mapper**, in its place in the bus, and leaves when it is unmapped. The reads of
-   a game cost what they did.
+   a game go straight to the mapper again. After the logo, a game of the original on the Color is still 11% to 12%
+   slower, because YJIT has met the classes of both modes ([benchmarks](../docs/benchmarks.md#after-the-logo-plan-33)).
+   It is 13 times the real time, so we accept it.
 6. **When the console is turned on, everything is 0, with the LCD and the sound off**, but for what no boot ROM writes,
    which already has its value of after the boot: the palettes of the objects and the register of the OAM DMA. No
    document says it, and it is what SameBoy does.
 7. **A file of the wrong size is refused with a sentence**, and nothing else is checked: any program of the right size
    may be a boot ROM.
-
 8. **What the comparison found in our own state was corrected.** On the Color the boot ROM fills the wave of the third
    channel with $00 and $FF in turns, and unpacks the logo in video RAM, as
    [the old wiki](https://gbdev.gg8.se/wiki/articles/Gameboy_sound_hardware) and Pan Docs say. Ours had zeros in both.

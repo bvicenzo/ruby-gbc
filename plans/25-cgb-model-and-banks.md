@@ -78,8 +78,7 @@ timing of the picture (plan 26), the colours of DMG games (plan 27), speed and t
    ([OAM DMA](https://gbdev.io/pandocs/OAM_DMA_Transfer.html#oam-dma-bus-conflicts)). What happens in a conflict differs
    in ways that no document describes, and that wait for plan 28, with the DMA at both speeds.
 10. **Video RAM starts empty.** The boot ROM of the Color leaves tiles of its logo there. No program that we know counts
-    on them, and plan 33 can use a real boot ROM.
-
+    on them, and plan 33 can use a real boot ROM. **Plan 33 overturned this:** the tiles are there now.
 11. **RP reads `$3E` with nothing at the other end**, as Pan Docs says. SameBoy reads `$2E` in the revision E. No test
     ROM that we have judges it.
 12. **SYS reads `$FF`**, as an address with no register does. Only the boot ROM can use it, and Pan Docs does not say

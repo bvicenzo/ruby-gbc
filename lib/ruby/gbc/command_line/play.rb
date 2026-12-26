@@ -26,7 +26,7 @@ module Ruby
 
         USUAL_BOOT_ROM_HELP = [
           'If nobody says, that of the folder boot-roms, if there',
-          'is one (README, Playing)'
+          'is one (README, The logo)'
         ].freeze
 
         def initialize(...)

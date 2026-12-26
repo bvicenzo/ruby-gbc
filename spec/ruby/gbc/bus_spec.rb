@@ -144,7 +144,6 @@ RSpec.describe Ruby::Gbc::Bus do
     end
   end
 
-  # https://gbdev.io/pandocs/CGB_Registers.html#ff4d--spd-cgb-mode-only-prepare-speed-switch
   describe '#disconnect' do
     subject(:bus) { described_class.new(mapper: instance_double(Ruby::Gbc::Mappers::RomAndRam)) }
 
@@ -169,6 +168,7 @@ RSpec.describe Ruby::Gbc::Bus do
     end
   end
 
+  # https://gbdev.io/pandocs/CGB_Registers.html#ff4d--spd-cgb-mode-only-prepare-speed-switch
   describe '#speed_changed' do
     subject(:bus) { described_class.new(mapper: instance_double(Ruby::Gbc::Mappers::RomAndRam)) }
 

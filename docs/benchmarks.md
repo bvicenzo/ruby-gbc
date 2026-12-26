@@ -963,3 +963,20 @@ ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [x86_64-linux]; 11th Gen Inte
 | interpreter | baseline | 2.72 | 260% | 1.0% |  |  |
 | yjit | baseline | 20.79 | 1983% | 0.8% |  |  |
 | zjit | baseline | 17.35 | 1655% | 0.7% |  |  |
+
+### After the logo, plan 33
+
+How fast a game is after a boot ROM, against the same game started without one: 1200 frames, from the frame 400 of the
+game on, with YJIT, in 3 rounds in turns. The number is the median, in frames a second. The table was made by a script
+that is not kept.
+
+| Game | Console | No boot ROM | After SameBoy's | Change |
+|---|---|---:|---:|---:|
+| pokemon-red | DMG | 1014.1 | 991.4 | -2.2% |
+| pokemon-crystal | Color | 517.9 | 507.3 | -2.0% |
+| pokemon-red | Color, Non-CGB mode | 935.9 | 825.9 | -11.8% |
+| king-of-fighters-95 | Color, Non-CGB mode | 911.2 | 806.9 | -11.4% |
+
+A game of the original on the Color loses 11% to 12%. YJIT compiles the drawing while the logo is there, with the
+classes of CGB mode, and then the same lines of code meet those of Non-CGB mode too. Starting YJIT only at the hand-over
+would give it back, but the logo would run with no JIT. It is still 13 times the real time, so nothing was done.

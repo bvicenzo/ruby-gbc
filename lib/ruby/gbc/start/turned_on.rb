@@ -4,7 +4,8 @@ module Ruby
   module Gbc
     module Start
       # The console is turned on, and its boot ROM is about to run. No document says what the parts have then, so
-      # everything is 0 and off, as in SameBoy (GB_reset_internal, https://github.com/LIJI32/SameBoy/blob/master/Core/gb.c).
+      # everything is 0 and off, as in SameBoy (GB_reset_internal, https://github.com/LIJI32/SameBoy/blob/master/Core/gb.c),
+      # where only the system counter is not, and starts at 8. No program can tell: the boot ROM does not look at it.
       # Only what no boot ROM writes has already what it will have after it: the palettes of the objects, here, and the
       # registers of the OAM DMA and of the serial port, which their parts take from the model.
       class TurnedOn

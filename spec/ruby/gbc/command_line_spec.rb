@@ -32,7 +32,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
       it 'explains itself, and does not fail', :aggregate_failures do
         expect(command_line.call).to eq(0)
         expect(output.string).to include('Usage: ruby-gbc ROM [options]', 'ruby-gbc run', '--scale NUMBER')
-        expect(output.string).to include('--[no-]colour-correction', '--model', '--jit', 'Keys:')
+        expect(output.string).to include('--[no-]colour-correction', '--[no-]boot-rom', '--model', '--jit', 'Keys:')
       end
     end
 
@@ -49,7 +49,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
         expect(command_line.call).to eq(0)
         expect(output.string).to include('--frames NUMBER', '--input FILE', '--save FILE', '--screenshot FILE')
         expect(output.string).to include('--wav FILE')
-        expect(output.string).to include('--model MODEL', '--jit JIT')
+        expect(output.string).to include('--model MODEL', '--[no-]boot-rom FILE', '--jit JIT')
       end
 
       it 'has an example of the buttons, in lines of their own' do
@@ -429,8 +429,6 @@ RSpec.describe Ruby::Gbc::CommandLine do
       end
     end
 
-    # What the program writes in the cartridge: LD A, $0A; LD ($0000), A enables the RAM, and INC ($A000) counts the
-    # times that the game was played.
     # Plan 33: a boot ROM in the folder runs by itself, but not in a run whose digests somebody compares.
     context 'when the user has a boot ROM in the folder' do
       let(:window) do
@@ -513,6 +511,8 @@ RSpec.describe Ruby::Gbc::CommandLine do
       end
     end
 
+    # What the program writes in the cartridge: LD A, $0A; LD ($0000), A enables the RAM, and INC ($A000) counts the
+    # times that the game was played.
     context 'when it plays a game with a battery in a window' do
       let(:arguments) { %w[game.gb] }
       let(:window) do
