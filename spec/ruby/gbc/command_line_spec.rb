@@ -14,6 +14,8 @@ RSpec.describe Ruby::Gbc::CommandLine do
     let(:output) { StringIO.new }
     let(:errors) { StringIO.new }
     let(:usage) { described_class::USAGE }
+    # Of a window in which nobody touches anything.
+    let(:window_answers) { { buttons: 0, paused?: false, play: nil, close: nil, keep_states_in: nil } }
 
     around { |example| Dir.mktmpdir { |folder| Dir.chdir(folder) { example.run } } }
 
@@ -247,7 +249,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
 
     # The window has specs of its own (spec/ruby/gbc/frontends/window_spec.rb).
     context 'when it is asked to play in a window' do
-      let(:window) { instance_double(Ruby::Gbc::Frontends::Window, buttons: 0, paused?: false, play: nil, close: nil) }
+      let(:window) { instance_double(Ruby::Gbc::Frontends::Window, **window_answers) }
       let(:sound) { instance_double(Ruby::Gbc::Frontends::Window::SoundStream, close: nil) }
 
       before do
@@ -431,9 +433,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
 
     # Plan 33: a boot ROM in the folder runs by itself, but not in a run whose digests somebody compares.
     context 'when the user has a boot ROM in the folder' do
-      let(:window) do
-        instance_double(Ruby::Gbc::Frontends::Window, buttons: 0, paused?: false, play: nil, present: nil, close: nil)
-      end
+      let(:window) { instance_double(Ruby::Gbc::Frontends::Window, **window_answers, present: nil) }
 
       before do
         File.binwrite('game.gb', RomImage.build)
@@ -515,9 +515,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
     # times that the game was played.
     context 'when it plays a game with a battery in a window' do
       let(:arguments) { %w[game.gb] }
-      let(:window) do
-        instance_double(Ruby::Gbc::Frontends::Window, buttons: 0, paused?: false, play: nil, present: nil, close: nil)
-      end
+      let(:window) { instance_double(Ruby::Gbc::Frontends::Window, **window_answers, present: nil) }
       let(:save) { File.expand_path('data/ruby-gbc/saves/game.sav') }
 
       before do
@@ -589,13 +587,36 @@ RSpec.describe Ruby::Gbc::CommandLine do
       end
     end
 
+    # The one who plays presses the keys of the states in the third frame of the first game, and in the first of the next.
+    context 'when it plays a game in a window and somebody keeps a state of it' do
+      let(:arguments) { %w[game.gb] }
+      let(:window) { instance_double(Ruby::Gbc::Frontends::Window, **window_answers, present: nil) }
+
+      before do
+        File.binwrite('game.gb', RomImage.counting_in_its_ram)
+        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data')))
+        allow(window).to receive(:closed?).and_return(false, true, false, true)
+        allow(Ruby::Gbc::Frontends::Window).to receive(:new).and_return(window)
+        allow(Ruby::Gbc::Frontends::Window::SoundStream).to receive(:open).and_return(nil)
+      end
+
+      it 'goes back to it in another run, and the save too', :aggregate_failures do
+        allow(window).to receive(:keep_states_in) { |slots| expect(slots.save).to eq('saved in slot 0') }
+        expect(command_line.call).to eq(0)
+        File.binwrite('data/ruby-gbc/saves/game.sav', "\x09".b * 8192)
+        allow(window).to receive(:keep_states_in) { |slots| expect(slots.load).to eq('loaded slot 0') }
+        expect(described_class.new(arguments, output:, errors:).call).to eq(0)
+
+        expect(File).to exist('data/ruby-gbc/states/game/0.state')
+        expect(File.binread('data/ruby-gbc/saves/game.sav').bytes).to eq([1, *Array.new(8191, 0)])
+      end
+    end
+
     # Its save is only the clock: ten numbers of 4 bytes, which start with the seconds and the minutes, and the time of
     # the file.
     context 'when it plays a game with a clock in a window, twice, ten minutes apart' do
       let(:arguments) { %w[game.gb] }
-      let(:window) do
-        instance_double(Ruby::Gbc::Frontends::Window, buttons: 0, paused?: false, play: nil, present: nil, close: nil)
-      end
+      let(:window) { instance_double(Ruby::Gbc::Frontends::Window, **window_answers, present: nil) }
       # It starts the clock, so its save is written each time: LD A, $0A; LD ($0000), A; LD A, $0C; LD ($4000), A;
       # XOR A; LD ($A000), A; JR to itself.
       let(:program) do

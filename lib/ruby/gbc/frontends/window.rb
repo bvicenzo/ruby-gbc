@@ -4,6 +4,7 @@ require_relative 'frame_pacing'
 require_relative 'frame_rate'
 require_relative 'jit'
 require_relative 'keyboard'
+require_relative 'notice'
 require_relative 'sound_pacing'
 
 module Ruby
@@ -32,6 +33,8 @@ module Ruby
           open_window(scale, hidden:)
           @screenshots = screenshots
           @messages = messages
+          @state_slots = nil
+          @notice = Notice.new
           @paused = false
           @quit = false
           @rate_shown = true
@@ -42,6 +45,11 @@ module Ruby
 
         # From now on, the colours are as the screen of the Color shows them. Raises NotAvailable.
         def correct_colours = @picture.correct_colours
+
+        # From now on the keys of the states work, with the Saves::StateSlots of the game.
+        def keep_states_in(state_slots)
+          @state_slots = state_slots
+        end
 
         def closed? = @quit || ::Raylib.WindowShouldClose
 
@@ -110,6 +118,17 @@ module Ruby
           @rate_shown = !@rate_shown if pressed?(Keyboard::FRAME_RATE)
           @sound&.toggle_mute if pressed?(Keyboard::MUTE)
           save(frame_buffer) if pressed?(Keyboard::SCREENSHOT)
+          obey_keys_of_states
+        end
+
+        # The picture of a state that is loaded comes in the next frame.
+        def obey_keys_of_states
+          return unless @state_slots
+
+          @notice.show(@state_slots.save) if pressed?(Keyboard::SAVE_STATE)
+          @notice.show(@state_slots.load) if pressed?(Keyboard::LOAD_STATE)
+          @notice.show(@state_slots.choose_previous) if pressed?(Keyboard::PREVIOUS_SLOT)
+          @notice.show(@state_slots.choose_next) if pressed?(Keyboard::NEXT_SLOT)
         end
 
         # Since the last frame, however long it is held.
@@ -126,7 +145,9 @@ module Ruby
           ::Raylib.BeginDrawing
           ::Raylib.ClearBackground(::Raylib::BLACK)
           @picture.draw(frame_buffer, scale: @scale)
-          write(text) if text
+          write(text, line: 0) if text
+          notice = @notice.next_text
+          write(notice, line: 1) if notice
           ::Raylib.EndDrawing
         end
 
@@ -144,7 +165,9 @@ module Ruby
           "gaps in the sound: #{@pacing.gaps}" if @sound && @pacing.gaps.positive?
         end
 
-        def write(text) = ::Raylib.DrawText(text, TEXT_MARGIN, TEXT_MARGIN, TEXT_SIZE, ::Raylib::GREEN)
+        def write(text, line:)
+          ::Raylib.DrawText(text, TEXT_MARGIN, TEXT_MARGIN + (line * TEXT_SIZE), TEXT_SIZE, ::Raylib::GREEN)
+        end
       end
     end
   end

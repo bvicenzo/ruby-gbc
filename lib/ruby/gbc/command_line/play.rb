@@ -53,14 +53,17 @@ module Ruby
           raise InvalidUsage, "the scale cannot be #{@scale}" unless @scale.positive?
         end
 
-        # The window opens last, so that nothing that is wrong with the ROM makes it flash on the screen.
+        # The window opens last, so that nothing that is wrong with the ROM makes it flash on the screen. The format of
+        # the states comes before the console (`Saves::StateFormat#initialize`).
         def play
+          format = Saves::StateFormat.new(cartridge:, model:)
           game = console
           chosen_jit = jit
-          battery_keeper = battery_keeper_of(game) if game.battery_ram
+          battery_keeper = game.battery_ram ? battery_keeper_of(game) : Saves::NoBattery
           screenshots = Frontends::Screenshots.new(name: File.basename(@rom_path, '.*'))
           sound = Frontends::Window::SoundStream.open
           window = Frontends::Window.new(screenshots:, messages: @output, scale: @scale, sound:)
+          window.keep_states_in(state_slots_of(game, format:, battery_keeper:))
           window.correct_colours if @colour_correction && on_the_color?
           drive(game, frontend: window, jit: chosen_jit, battery_keeper:)
         ensure
@@ -68,10 +71,16 @@ module Ruby
           sound&.close
         end
 
-        def usual_boot_rom_path = BootRomFolder.new.find(@model)
+        def usual_boot_rom_path = BootRomFolder.new.find(model)
 
         # The original has a screen of its own, with greys and nothing to correct.
-        def on_the_color? = @model != Dmg
+        def on_the_color? = model != Dmg
+
+        def state_slots_of(game, **)
+          files = Saves::StateFiles.new(directory: Saves::Directory.new, rom_path: @rom_path)
+
+          Saves::StateSlots.new(console: game, files:, **)
+        end
 
         def battery_keeper_of(game)
           path = Saves::Directory.new.path_for(@rom_path)

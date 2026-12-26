@@ -78,34 +78,33 @@ module Ruby
         end
 
         def console
-          cartridge = Cartridge::Loader.from_file(@rom_path)
-          @model = Models.choose(cartridge.header, @model_name)
-
-          Console.new(cartridge:, model: @model, colours: palettes, boot_rom:)
+          Console.new(cartridge:, model:, colours: palettes, boot_rom:)
         end
+
+        def cartridge = @cartridge ||= Cartridge::Loader.from_file(@rom_path)
+
+        def model = @model ||= Models.choose(cartridge.header, @model_name)
 
         # The path is false when somebody asked for none, and nil when nobody said anything. Raises
         # BootRom::InvalidImage.
         def boot_rom
           path = @boot_rom_path.nil? ? usual_boot_rom_path : @boot_rom_path
 
-          BootRom.from_file(path, @model) if path
+          BootRom.from_file(path, model) if path
         end
 
         def palettes
           return unless @palette_name
-          return Cgb::CompatibilityPalettes.named(@palette_name) if @model == Cgb::NonCgbMode
+          return Cgb::CompatibilityPalettes.named(@palette_name) if model == Cgb::NonCgbMode
 
           raise NoPaletteToChoose, 'only a game of the original has palettes to choose, and only with --model cgb'
         end
 
-        # Plays until the frontend closes. The RAM of the cartridge goes to its file however the game ends.
+        # Plays until the frontend closes. `battery_keeper` is a Saves::BatteryKeeper, or Saves::NoBattery. The RAM of the cartridge goes to its file however the game ends.
         def drive(console, frontend:, jit:, battery_keeper:)
-          follower = battery_keeper || Frontends::Driver::NobodyFollows.new
-
-          Frontends::Driver.new(console:, frontend:, jit:, follower:).run
+          Frontends::Driver.new(console:, frontend:, jit:, follower: battery_keeper).run
         ensure
-          battery_keeper&.finish
+          battery_keeper.finish
         end
 
         # What keeps the RAM and the clock of the cartridge in a file, once they have what the file had. `time` is what

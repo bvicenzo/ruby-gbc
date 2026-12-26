@@ -5,6 +5,7 @@ require 'open3'
 require 'ruby/gbc/frontends/png'
 require 'ruby/gbc/frontends/screenshots'
 require 'ruby/gbc/frontends/window'
+require 'ruby/gbc/saves'
 require 'stringio'
 
 # The keys are simulated inside raylib, and the window is hidden.
@@ -322,6 +323,55 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
         before { SimulatedKeyboard.hold('KEY_M') }
 
         it('goes on, with no sound to take away') { expect { window.present(frame_buffer) }.not_to raise_error }
+      end
+
+      context 'and a key of the states is pressed, but nobody keeps them' do
+        before { SimulatedKeyboard.hold('KEY_F5') }
+
+        it('goes on') { expect { window.present(frame_buffer) }.not_to raise_error }
+      end
+
+      context 'and a key of the states is pressed, and somebody keeps them' do
+        let(:state_slots) do
+          instance_double(
+            Ruby::Gbc::Saves::StateSlots,
+            save: 'saved',
+            load: 'loaded',
+            choose_previous: 'slot 1',
+            choose_next: 'slot 3'
+          )
+        end
+
+        before { window.keep_states_in(state_slots) }
+
+        it 'saves with F5, and shows what came of it, below the other text', :aggregate_failures do
+          SimulatedKeyboard.hold('KEY_F5')
+          2.times { window.present(frame_buffer) }
+
+          expect(state_slots).to have_received(:save).once
+          expect(Raylib).to have_received(:DrawText).with('saved', 8, 28, any_args).twice
+        end
+
+        it 'goes back with F7' do
+          SimulatedKeyboard.hold('KEY_F7')
+          window.present(frame_buffer)
+
+          expect(Raylib).to have_received(:DrawText).with('loaded', any_args)
+        end
+
+        it 'chooses the slot before with F6' do
+          SimulatedKeyboard.hold('KEY_F6')
+          window.present(frame_buffer)
+
+          expect(Raylib).to have_received(:DrawText).with('slot 1', any_args)
+        end
+
+        it 'chooses the slot after with F8' do
+          SimulatedKeyboard.hold('KEY_F8')
+          window.present(frame_buffer)
+
+          expect(Raylib).to have_received(:DrawText).with('slot 3', any_args)
+        end
       end
 
       context 'and S is pressed and the picture can be saved' do

@@ -22,6 +22,10 @@ module Ruby
         SCREENSHOT = 'KEY_S'
         FRAME_RATE = 'KEY_F'
         MUTE = 'KEY_M'
+        SAVE_STATE = 'KEY_F5'
+        PREVIOUS_SLOT = 'KEY_F6'
+        LOAD_STATE = 'KEY_F7'
+        NEXT_SLOT = 'KEY_F8'
         QUIT = 'KEY_ESCAPE'
 
         HELP = <<~TEXT
@@ -35,6 +39,9 @@ module Ruby
               S             save the picture as a PNG file, in the current folder
               F             hide the frames per second and the JIT, or show them
               M             take the sound away, or give it back
+              F5            save the game as it is now, in the slot that is chosen
+              F7            go back to what the slot has
+              F6, F8        choose the slot before, or the one after: there are 10
               Escape        quit
         TEXT
 

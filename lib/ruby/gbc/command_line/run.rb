@@ -64,8 +64,7 @@ module Ruby
           buttons = script
           game = console
           chosen_jit = jit
-          ensure_battery(game) if @save_path
-          battery_keeper = battery_keeper_with(@save_path, game, time: Saves::NoTimeOfDay) if @save_path
+          battery_keeper = @save_path ? battery_keeper_of(game) : Saves::NoBattery
           make_room_for_picture if @picture_path
           recording = recording_of_sound if @sound_path
           frontend = Frontends::Headless.new(frames: @frames, script: buttons, recording:)
@@ -84,10 +83,10 @@ module Ruby
           Frontends::WavFile.new(@sound_path)
         end
 
-        def ensure_battery(game)
-          return if game.battery_ram
+        def battery_keeper_of(game)
+          raise NothingToSave, 'this cartridge has no battery, so there is nothing to save' unless game.battery_ram
 
-          raise NothingToSave, 'this cartridge has no battery, so there is nothing to save'
+          battery_keeper_with(@save_path, game, time: Saves::NoTimeOfDay)
         end
 
         def script
