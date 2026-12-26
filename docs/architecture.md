@@ -91,7 +91,8 @@ compiles ([plan 39](../plans/39-ruby-4-1.md#why-yjit-stays-the-default)).
 | `Frontends::WavFile` | the sound of a run in a file | 23 |
 | `Saves` | the RAM and the clock that the battery of a cartridge keeps, in a file: where it is, how it is written, and when | 20, 30 |
 | `Saves::StateSlots` and the other parts of the states | the whole console in a file, and the way back to it | 34 |
-| `DataFolder` | the folder of the desktop where the saves and the boot ROMs of the user are | 33 |
+| `DataFolder`, `ConfigFolder` | the folders of the desktop where the saves and the boot ROMs of the user are, and the config file | 33, 35 |
+| `CommandLine::ConfigFile` | reads that file, or the one that the command line names | 35 |
 | `CommandLine` | what `ruby-gbc` does with its arguments; every failure ends in one sentence | 16 |
 
 **The APU raises no interrupt.** The five sources are VBlank, STAT, timer, serial and joypad
@@ -417,7 +418,7 @@ accepted: a state is for going on soon, and the save of the game is for keeping.
 | `lib/ruby/gbc/<component>.rb`, `<component>/` | the component and what is nested in it |
 | `lib/ruby/gbc/frontends/` | frontends; never required by `lib/ruby/gbc.rb` |
 | `lib/ruby/gbc/saves.rb`, `saves/` | what stays on the disk between two games; never required by `lib/ruby/gbc.rb` either |
-| `lib/ruby/gbc/data_folder.rb` | the folder of the user's files; never required by `lib/ruby/gbc.rb` either |
+| `lib/ruby/gbc/user_folder.rb`, `data_folder.rb`, `config_folder.rb` | the folders of the user's files; never required by `lib/ruby/gbc.rb` either |
 | `lib/ruby/gbc/command_line.rb`, `exe/ruby-gbc` | the command line, which loads the core and the frontends; the program only calls it |
 | `bench/`, `rakelib/` | benchmarks, and rake tasks with the classes that only they use (plan 00 on) |
 | `bench/cpu_benchmark/`, `bench/frame_benchmark/` | `CpuBenchmark` measures the CPU alone, and `FrameBenchmark` whole frames of games, compares two commits and profiles; `BenchmarkTools` is what they share ([benchmarks](benchmarks.md)) |

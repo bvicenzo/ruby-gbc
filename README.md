@@ -3,9 +3,9 @@
 A Game Boy and Game Boy Color emulator written in pure Ruby.
 
 **Status: under construction.** It reads cartridges and tells what is in them, and its CPU passes the community's tests
-of instructions and interrupts. It plays games of the original Game Boy in a window, with the keyboard. It keeps what
-you save inside a game, and plays the sound. The Game Boy Color is under way: its games play in colour, and can double
-the speed of the processor and copy to video RAM fast. They have the sound of the Color's own chip.
+of instructions and interrupts. It plays games of the original Game Boy in a window, with the keyboard or a gamepad. It
+keeps what you save inside a game, and plays the sound. The Game Boy Color is under way: its games play in colour, and
+can double the speed of the processor and copy to video RAM fast. They have the sound of the Color's own chip.
 
 It is a study project. It explores how the Game Boy works, and how fast an accurate emulator in modern Ruby can get,
 while the code stays readable for people who do not know the hardware. On a laptop with an i7-1185G7 and Ruby 4.1.0, the
@@ -58,11 +58,13 @@ may refuse the states of an older one, so do not leave in them what you do not w
 
 ### The controls
 
-A USB or Bluetooth gamepad plays too, together with the keyboard. It can be connected and pulled out while a game runs.
+A USB or Bluetooth gamepad plays too, together with the keyboard, and so does a second one, for the same player. They
+can be connected and pulled out while a game runs.
 The buttons go by their letters, as on a gamepad of Nintendo: A is the one on the right, and B the lowest. The other two
 repeat them, and the left stick is the directions.
 
-The file `~/.config/ruby-gbc/config.yml`, or the one that `--config` names, changes the keys and the buttons:
+The file `~/.config/ruby-gbc/config.yml`, or `ruby-gbc/config.yml` of the folder in `$XDG_CONFIG_HOME`, or the one that
+`--config` names, changes the keys and the buttons:
 
 ```yaml
 keys:
@@ -79,14 +81,22 @@ Both sections take `a`, `b`, `select`, `start`, `up`, `down`, `left`, `right`, `
 key that you give to one action leaves the one that had it: with `a: z`, B needs another. If something is wrong, the
 program says the line and does not start.
 
-The names are those of [raylib](https://github.com/raysan5/raylib/blob/5.5/src/raylib.h), in small letters: of its
-`KEY_SPACE` write `space`, and of `GAMEPAD_BUTTON_LEFT_TRIGGER_1`, `left_trigger_1`. They stand for places: `z` is the
-key at the bottom left of an American keyboard, and `right_face_down` the lowest of the four buttons on the right. The
-stick has `left_stick_up`, `left_stick_down`, `left_stick_left` and `left_stick_right`.
+The names are those of
+[raylib](https://github.com/raysan5/raylib/blob/e9ada7551588220bfa2ad18e85a48e162b897138/src/raylib.h), in small
+letters: of its `KEY_SPACE` write `space`, and of `GAMEPAD_BUTTON_LEFT_TRIGGER_1`, `left_trigger_1`. They stand for
+places: `z` is the key at the bottom left of an American keyboard, and `right_face_down` the lowest of the four buttons
+on the right. The stick has `left_stick_up`, `left_stick_down`, `left_stick_left` and `left_stick_right`.
 
 If a gamepad does nothing, or its buttons are mixed up, raylib does not know it well. Look for its line in
-[SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) and give it, between quotes, as
-`gamepad_mappings:`. raylib does not say when it cannot read the line, so try the buttons after that.
+[SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB), the one that ends with your system, such as
+`platform:Linux,`, and give it like this:
+
+```yaml
+gamepad_mappings: |
+  03000000790000001100000010010000,Retrolink SNES Controller,a:b2,b:b1,back:b8,platform:Linux,
+```
+
+The program checks only the form of the line, and not whether it is right, so try the buttons after that.
 
 ### The logo
 
