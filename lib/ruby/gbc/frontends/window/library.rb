@@ -4,8 +4,8 @@ module Ruby
   module Gbc
     module Frontends
       class Window
-        # raylib, a library written in C that opens windows, draws with the graphics card and reads the keyboard
-        # (https://www.raylib.com). The gem raylib-bindings has it ready for each system.
+        # raylib, a library written in C that opens windows, draws with the graphics card and reads the keyboard and
+        # gamepads (https://www.raylib.com). The gem raylib-bindings has it ready for each system.
         module Library
           GEM = 'raylib-bindings'
           # One of the functions that the gem has only after the library opens.
@@ -15,10 +15,15 @@ module Ruby
           def self.load
             return if @loaded
 
-            require 'raylib'
+            load_gem
             name = file_name(system: RbConfig::CONFIG['host_os'], processor: RbConfig::CONFIG['host_cpu'])
             attach(File.join(Gem.loaded_specs.fetch(GEM).full_gem_path, 'lib', name), bindings: ::Raylib)
             @loaded = true
+          end
+
+          # Its constants are then there, but none of its functions. Raises NotAvailable.
+          def self.load_gem
+            require 'raylib'
           rescue LoadError
             raise NotAvailable, "the window needs the gem #{GEM}: run `bundle install`"
           end

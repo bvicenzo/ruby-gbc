@@ -69,8 +69,8 @@ each says what it depends on. New to emulators? Start with [`how-a-game-boy-work
 | 32 | [CGB performance pass](32-cgb-performance-pass.md) | 27, 29, 30, 31 | done |
 | 33 | [Optional boot ROMs](33-optional-boot-roms.md) | 27 | done |
 | 34 | [Save states](34-save-states.md) | 24 | done |
-| 35 | [Gamepad](35-gamepad.md) | 18 | pending |
-| 36 | [ROM browser](36-rom-browser.md) | 20, 35 | pending |
+| 35 | [Gamepad](35-gamepad.md) | 18 | in progress |
+| 36 | [ROM browser](36-rom-browser.md) | 20, 35 | in progress |
 | 37 | [Menus and settings](37-menus-and-settings.md) | 34, 36 | pending |
 | 38 | [Spinel](38-spinel.md) | 32 | pending |
 | 39 | [Ruby 4.1](39-ruby-4-1.md) | 32 | done |
