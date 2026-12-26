@@ -1,6 +1,6 @@
 # 33 — Optional boot ROMs
 
-**Status:** in progress (base 3936a3c)
+**Status:** done (2026-12-26)
 **Depends on:** [27](27-dmg-games-on-cgb.md)
 **Loop:** plan loop
 
@@ -99,6 +99,18 @@ the first two, which the user chose.
 After SameBoy's boot ROMs, the registers of the CPU, the I/O registers and video RAM are those that our models have, but
 for the list in [`docs/architecture.md`](../docs/architecture.md#boot-and-revisions). A slow example compares them when
 the two files are in `roms/`, so it does not run in CI.
+
+## What was done
+
+- `Start` tells the console the state that it starts from: `AfterBoot`, or `TurnedOn` with a boot ROM.
+- `BootRom` reads the file, and `BootRom::Overlay` stands in the place of the mapper until the hand-over.
+- `Console` replaces the parts that depend on the mode, once, for a game of the original on the Color.
+- The window looks for the file in the folder of the user, which `DataFolder` finds for the saves too.
+- The Color starts with the wave and the tiles that its boot ROM leaves.
+- The independent review found that an HDMA still running at the hand-over could hang the console, and that a game of
+  the original on the Color is slower after the logo. The first is corrected, and the second is recorded.
+
+Still to be done by somebody with a screen and speakers: the manual test in the window.
 
 ## References
 

@@ -153,9 +153,9 @@ module Ruby
 
       # The Color goes to the mode of the games of the original, for good. The parts that are not the same in it are
       # replaced here, once, so that nobody asks for the mode while the game runs (docs/architecture.md, Boot and
-      # revisions). All its registers are in CGB mode too, and keep their values. An HDMA that did not end is lost. The rest is for
-      # a boot ROM that leaves the normal speed, the first bank of each memory and no transfer in the serial port, as
-      # SameBoy's does.
+      # revisions). All its registers are in CGB mode too, and keep their values. An HDMA that did not end is
+      # lost. The rest is for a boot ROM that leaves the normal speed, the first bank of each memory and no transfer in
+      # the serial port, as SameBoy's does.
       def change_mode(model)
         last_registers = @own_registers
         @model = model

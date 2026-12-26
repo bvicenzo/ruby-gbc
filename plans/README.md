@@ -67,7 +67,7 @@ each says what it depends on. New to emulators? Start with [`how-a-game-boy-work
 | 30 | [MBC3 clock](30-mbc3-clock.md) | 20 | done |
 | 31 | [CGB sound](31-cgb-sound.md) | 22, 28 | done |
 | 32 | [CGB performance pass](32-cgb-performance-pass.md) | 27, 29, 30, 31 | done |
-| 33 | [Optional boot ROMs](33-optional-boot-roms.md) | 27 | in progress |
+| 33 | [Optional boot ROMs](33-optional-boot-roms.md) | 27 | done |
 | 34 | [Save states](34-save-states.md) | 24 | pending |
 | 35 | [Gamepad](35-gamepad.md) | 18 | pending |
 | 36 | [ROM browser](36-rom-browser.md) | 20, 35 | pending |
