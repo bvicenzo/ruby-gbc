@@ -1,6 +1,6 @@
 # 34 — Save states
 
-**Status:** in progress (base b9c2eb5)
+**Status:** done (2026-12-26)
 **Depends on:** [24](24-dmg-performance-pass.md)
 **Loop:** plan loop
 
@@ -55,6 +55,15 @@ Out: rewind (backlog), compatibility between versions, the pictures of the slots
       on.
 - [x] A game is as fast after a state is loaded as before: 1% slower, which is noise, once YJIT compiled again what it
   needs, in the first seconds.
+
+## What was done
+
+- `Console#snapshot` and `#restore`, and four small classes of the Color in the place of blocks.
+- `Saves::StateFormat`, `StateFiles` and `StateSlots`: the header, the files and what the keys ask for.
+- The clock of the cartridge and the file of the save follow a state that is loaded. The independent review found two
+  mistakes there, corrected with specs: a state saved in a pause lost the time of the pause, and closing soon after a
+  load could leave the old save in the file.
+- Not done by hand yet: the manual test below, with the keys in a real window.
 
 ## Decisions
 
