@@ -1,6 +1,6 @@
 # 35 — Gamepad
 
-**Status:** in progress
+**Status:** in progress (base 0cbbce6)
 **Depends on:** [18](18-raylib-window-and-cli.md)
 **Loop:** plan loop
 
