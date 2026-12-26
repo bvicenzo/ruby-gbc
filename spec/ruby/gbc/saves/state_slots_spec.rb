@@ -117,4 +117,31 @@ RSpec.describe Ruby::Gbc::Saves::StateSlots do
       it('goes to the one before') { expect(slots.choose_previous).to eq('slot 7') }
     end
   end
+
+  describe '#choose' do
+    subject(:slots) { described_class.new(console: nil, format: nil, files:, battery_keeper: nil) }
+
+    let(:files) { instance_double(Ruby::Gbc::Saves::StateFiles, last_written: nil) }
+
+    it 'says the slot, which is the current one from then on', :aggregate_failures do
+      expect(slots.choose(4)).to eq('slot 4')
+      expect(slots.current).to eq(4)
+    end
+  end
+
+  describe '#all' do
+    subject(:slots) { described_class.new(console: nil, format: nil, files:, battery_keeper: nil) }
+
+    let(:files) { instance_double(Ruby::Gbc::Saves::StateFiles, last_written: nil) }
+
+    it('has ten') { expect(slots.all).to eq([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) }
+  end
+
+  describe '#written' do
+    subject(:slots) { described_class.new(console: nil, format: nil, files:, battery_keeper: nil) }
+
+    let(:files) { instance_double(Ruby::Gbc::Saves::StateFiles, last_written: nil, written: [3]) }
+
+    it('is what the files say') { expect(slots.written).to eq([3]) }
+  end
 end

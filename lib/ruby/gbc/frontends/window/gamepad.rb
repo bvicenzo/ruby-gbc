@@ -27,7 +27,10 @@ module Ruby
           # number is our choice.
           DEAD_ZONE = 0.5
 
-          def self.names = InputNames.gamepad_buttons.keys + STICK.keys
+          # Buttons that count as one when all of them are held.
+          TOGETHER = { 'both_triggers_1' => %w[left_trigger_1 right_trigger_1] }.freeze
+
+          def self.names = InputNames.gamepad_buttons.keys + STICK.keys + TOGETHER.keys
 
           # Teaches raylib gamepads that it does not know (Config#gamepad_mappings). Its answer says nothing of what it
           # could not read. The window has to be open.
@@ -35,21 +38,21 @@ module Ruby
 
           def initialize
             @numbers_of_buttons = InputNames.gamepad_buttons
-            @sides_held = Hash.new(false)
+            @held_before = Hash.new(false)
           end
 
           def held?(name) = connected.any? { |gamepad| held_on?(gamepad, name) }
 
-          # raylib does not say it of a stick, so this remembers how each side was when somebody asked. While there is
-          # no gamepad it remembers what was before, so a stick that comes back as it went is not pressed again.
+          # raylib says it only of its own buttons, so this remembers how the other names were when somebody asked. While
+          # there is no gamepad it remembers what was before, so a stick that comes back as it went is not pressed again.
           def pressed?(name)
             gamepads = connected
             return false if gamepads.empty?
-            return gamepads.any? { |gamepad| button_pressed?(gamepad, name) } unless STICK.has_key?(name)
+            return gamepads.any? { |gamepad| button_pressed?(gamepad, name) } if @numbers_of_buttons.has_key?(name)
 
-            before = @sides_held[name]
-            @sides_held[name] = held?(name)
-            @sides_held[name] && !before
+            before = @held_before[name]
+            @held_before[name] = held?(name)
+            @held_before[name] && !before
           end
 
           private
@@ -57,6 +60,7 @@ module Ruby
           def connected = NUMBERS.select { |gamepad| ::Raylib.IsGamepadAvailable(gamepad) }
 
           def held_on?(gamepad, name)
+            return TOGETHER[name].all? { |button| held_on?(gamepad, button) } if TOGETHER.has_key?(name)
             return ::Raylib.IsGamepadButtonDown(gamepad, @numbers_of_buttons.fetch(name)) unless STICK.has_key?(name)
 
             axis, side = STICK.fetch(name)

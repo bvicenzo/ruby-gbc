@@ -204,7 +204,7 @@ RSpec.describe Ruby::Gbc::Frontends::Config do
       let(:text) { "keys:\n  start: space\n" }
 
       it 'has it, and the others keep theirs' do
-        expect(described_class.parse(text, **names).keys).to include(start: %w[space], a: %w[x], quit: %w[escape])
+        expect(described_class.parse(text, **names).keys).to include(start: %w[space], a: %w[x], menu: %w[escape])
       end
     end
 

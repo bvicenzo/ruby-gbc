@@ -40,11 +40,13 @@ module Ruby
           previous_slot: %w[f6],
           load_state: %w[f7],
           next_slot: %w[f8],
-          quit: %w[escape]
+          menu: %w[escape],
+          quit: []
         }.freeze
 
         # The names of raylib too, for places on a gamepad. On those of Nintendo A is on the right and B is the lowest.
-        # The actions of the window have none, because it is easy to press one by mistake.
+        # The actions of the window have none, because it is easy to press one by mistake, but for the menu, which needs
+        # two at once.
         DEFAULT_GAMEPAD_BUTTONS = {
           a: %w[right_face_right right_face_up],
           b: %w[right_face_down right_face_left],
@@ -62,6 +64,7 @@ module Ruby
           previous_slot: [],
           load_state: [],
           next_slot: [],
+          menu: %w[both_triggers_1],
           quit: []
         }.freeze
 
@@ -85,8 +88,8 @@ module Ruby
               F5            save the game as it is now, in the slot that is chosen
               F7            go back to what the slot has
               F6, F8        choose the slot before, or the one after: there are 10
-              Escape        quit, or back to the list of games
-          A gamepad plays too, with the keyboard or alone.
+              Escape        open the menu, where you can quit, or close it
+          A gamepad plays too, with the keyboard or alone. L and R together open the menu.
         TEXT
 
         # Reads the text of the file. The names are those that exist, of keys and of gamepad buttons. Raises
