@@ -59,7 +59,8 @@ A useful check: after SameBoy's boot ROM, the state should equal our documented 
 - [x] The logo appears and the game starts, on both models.
 - [x] A game of the original on the Color starts too, with the colours of the buttons held during the logo.
 - [x] The differences between the two states are listed and explained.
-- [ ] With no boot ROM, the digests and the speed are as before.
+- [x] With no boot ROM, the digests and the speed are as before: in 5 rounds against the commit before the plan, the six
+  workloads changed by -1.0% to +2.1%, which is noise, and gave the same pictures and the same sound.
 
 ## Decisions
 
