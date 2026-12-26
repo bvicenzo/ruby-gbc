@@ -5,6 +5,8 @@ module Ruby
     module Frontends
       class Window
         # The window of the system: how large it is, whether it fills the monitor, and where the picture goes in it.
+        # What raylib does with it is in the file of that name
+        # (https://github.com/raysan5/raylib/blob/e9ada7551588220bfa2ad18e85a48e162b897138/src/platforms/rcore_desktop_glfw.c).
         class Display
           # How many times larger than the console's the picture is, when the window does not fill the monitor.
           attr_reader :scale
@@ -34,8 +36,8 @@ module Ruby
 
           def full_screen? = @full_screen
 
-          # Fills the monitor, with no border and no mouse pointer, or goes back to its size. raylib does not say when
-          # it cannot, but the window stays as it was.
+          # Fills the monitor, with no border and no mouse pointer, or goes back to its size. When raylib finds no
+          # monitor it only logs that, and the window stays as it was (its `ToggleBorderlessWindowed`).
           def full_screen=(wanted)
             return if wanted == @full_screen
 
@@ -47,8 +49,9 @@ module Ruby
           end
 
           # The Fit::Placement of the picture. The system has the last word on the size of a window, so this looks at
-          # the one that it has now.
-          def placement = Fit.place(@fit, width: ::Raylib.GetScreenWidth, height: ::Raylib.GetScreenHeight)
+          # the one that it has now. `GetScreenWidth` would give the one that was asked for, even when the system
+          # refused it (the `SetWindowSize` of raylib).
+          def placement = Fit.place(@fit, width: ::Raylib.GetRenderWidth, height: ::Raylib.GetRenderHeight)
 
           def close = ::Raylib.CloseWindow
 
@@ -59,7 +62,7 @@ module Ruby
             ::Raylib.HideCursor
           end
 
-          # raylib brings back the size that the window had.
+          # raylib brings back the size that the window had (its `ToggleBorderlessWindowed` too).
           def leave_monitor
             ::Raylib.ShowCursor
             take_size unless @scale == @scale_before

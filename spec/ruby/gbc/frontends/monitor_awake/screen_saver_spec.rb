@@ -77,13 +77,25 @@ RSpec.describe Ruby::Gbc::Frontends::MonitorAwake::ScreenSaver do
     context 'when the service refuses' do
       before { bus.serve(FakeScreenSaver.new(refusing: %i[Inhibit])) }
 
-      it { expect { way.start }.to raise_error(unavailable, /\Athe desktop does not answer: /) }
+      it 'says so, with the name of the error' do
+        message = 'the desktop refused it, with org.freedesktop.DBus.Error.Failed'
+
+        expect { way.start }.to raise_error(unavailable, message)
+      end
     end
 
     context 'when the service does not answer' do
       before { bus.serve(FakeScreenSaver.new(silent: %i[Inhibit])) }
 
-      it { expect { way.start }.to raise_error(unavailable, /\Athe desktop does not answer: /) }
+      it { expect { way.start }.to raise_error(unavailable, 'the desktop does not answer') }
+
+      # A late answer would keep the monitor on, with nobody to take it back.
+      it 'leaves the bus', :aggregate_failures do
+        before = bus.clients
+        expect { way.start }.to raise_error(unavailable)
+
+        expect(bus.clients).to eq(before)
+      end
     end
 
     context 'when the bus went away' do
@@ -93,7 +105,7 @@ RSpec.describe Ruby::Gbc::Frontends::MonitorAwake::ScreenSaver do
         bus.close
       end
 
-      it { expect { way.start }.to raise_error(unavailable, /\Athe desktop does not answer: /) }
+      it { expect { way.start }.to raise_error(unavailable, 'the desktop does not answer') }
     end
   end
 
@@ -119,12 +131,28 @@ RSpec.describe Ruby::Gbc::Frontends::MonitorAwake::ScreenSaver do
 
     after { bus.close }
 
-    it 'gives the number back' do
-      service = bus.serve(FakeScreenSaver.new)
-      way.start
-      way.stop
+    context 'when the service answers' do
+      it 'gives the number back' do
+        service = bus.serve(FakeScreenSaver.new)
+        way.start
+        way.stop
 
-      expect(service.calls.last).to eq([:UnInhibit, 7])
+        expect(service.calls.last).to eq([:UnInhibit, 7])
+      end
+    end
+
+    # As one that started again meanwhile, and does not know the number.
+    context 'when the service refuses' do
+      it 'leaves the bus, which does the same, and can start again', :aggregate_failures do
+        service = bus.serve(FakeScreenSaver.new(refusing: %i[UnInhibit]))
+        before = bus.clients
+        way.start
+        way.stop
+        expect(bus.clients).to eq(before)
+        way.start
+
+        expect(service.calls.map(&:first)).to eq(%i[Inhibit UnInhibit Inhibit])
+      end
     end
   end
 end

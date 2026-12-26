@@ -83,9 +83,18 @@ RSpec.describe Ruby::Gbc::Frontends::Window::Display, :window do
       it { expect(display.placement).to have_attributes(left: 0, top: 0, width: 320, height: 288) }
     end
 
+    # raylib then gives the size that was asked for as that of the screen.
+    context 'when the system refused the size that was asked for' do
+      before { allow(Raylib).to receive_messages(GetScreenWidth: 800, GetScreenHeight: 720) }
+
+      it('is by the size that it has') do
+        expect(display.placement).to have_attributes(left: 0, top: 0, width: 320, height: 288)
+      end
+    end
+
     # As when it fills the monitor, or when a desktop puts the windows side by side.
     context 'when the system gave it another' do
-      before { allow(Raylib).to receive_messages(GetScreenWidth: 1920, GetScreenHeight: 1080) }
+      before { allow(Raylib).to receive_messages(GetRenderWidth: 1920, GetRenderHeight: 1080) }
 
       it('is as large as it can be there') do
         expect(display.placement).to have_attributes(left: 360, top: 0, width: 1200, height: 1080)
@@ -93,7 +102,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window::Display, :window do
     end
 
     context 'when it is to fit in another way' do
-      before { allow(Raylib).to receive_messages(GetScreenWidth: 1920, GetScreenHeight: 1080) }
+      before { allow(Raylib).to receive_messages(GetRenderWidth: 1920, GetRenderHeight: 1080) }
 
       it 'does' do
         display.fit = 'stretch'

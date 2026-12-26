@@ -33,6 +33,16 @@ class PrivateSessionBus
     service
   end
 
+  # How many programs are connected to it, but for the one that asks. The bus takes a moment to notice that one left.
+  def clients
+    sleep 0.05
+    asking = DBus::RemoteBus.new(address)
+    names = asking.proxy.ListNames.first
+    asking.message_queue.socket.close
+
+    names.count { |name| name.start_with?(':') } - 1
+  end
+
   # As when the session ends. Doing it again does nothing.
   def close
     return if @daemon.closed?

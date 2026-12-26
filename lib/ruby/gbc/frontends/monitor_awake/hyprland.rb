@@ -16,7 +16,9 @@ module Ruby
           INSTANCE = 'HYPRLAND_INSTANCE_SIGNATURE'
           RUNTIME_DIRECTORY = 'XDG_RUNTIME_DIR'
 
-          # In seconds. No monitor goes off so soon.
+          # In seconds, as the library SDL does for its games
+          # (https://github.com/libsdl-org/SDL/blob/release-2.30.0/src/video/x11/SDL_x11events.c, `X11_PumpEvents`). A
+          # monitor that goes off sooner still does.
           INTERVAL = 30
           # In seconds. It answers in less than a thousandth of one, so one that takes this long has stopped.
           LONGEST_ANSWER = 1
