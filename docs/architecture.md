@@ -86,6 +86,8 @@ compiles ([plan 39](../plans/39-ruby-4-1.md#why-yjit-stays-the-default)).
 | `Frontends::Config` | which keys and buttons do what, as the file of the user says; a mistake has its line | 35 |
 | `Frontends::Screens` | what a menu is drawn with, at the size of the console: letters, colours, a cursor; and the presses of the buttons | 36 |
 | `Frontends::Browser` | the list of the games of a folder, and the preview of the one in focus | 36 |
+| `Frontends::Pausable` | the window of a game, with the menu that opens over it | 37 |
+| `Frontends::Pause` | that menu, and the choice of a slot by its picture | 37 |
 | `Frontends::Window::Picture` | the frame on the graphics card, whose shader turns the colours into those of the monitor | 18 |
 | `Frontends::FramePacing` | waits, so that the game has the pace of the console, by the clock | 18 |
 | `Frontends::SoundPacing` | the same, by the sound card: hands it the samples, and waits until it has room | 23 |
@@ -608,3 +610,5 @@ the plan in the last column.
 | 53 | A menu is a picture of 160 × 144 in the colours of the console, and is driven by its eight buttons | It takes the same way to the window as a game, so the gamepad and the config file work in it, and its specs read the text from the picture, with no window | settled, 36 |
 | 54 | One window lasts the whole session, and goes between a menu and a game; each game has a console of its own | Nothing flashes on the screen, and nothing of a game is left for the next. The second game is slower if it plays on the other console, and still much faster than it needs ([benchmarks](benchmarks.md#a-second-game-in-the-same-window-plan-36)) | settled, 36 |
 | 55 | A preview is the game itself, on the console that the options choose, from a state that is made the first time | No pictures to look for or to keep, and it costs no code but the search for the moment; the price is a tenth of a second when it starts | settled, 36 |
+| 56 | The menu of a game stands between the driver and the window, as a frontend that says it is paused | The driver, the console and their hot path do not know that there is a menu, and nothing is asked of them for it | settled, 37 |
+| 57 | To start a game again builds another console, after the save is written | A console is turned off and on the same way, and no part needs to know how to go back to its start | settled, 37 |

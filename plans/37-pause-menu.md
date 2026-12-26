@@ -37,9 +37,9 @@ Out: everything that changes how the program works, which is plan 41.
 
 ## Tasks
 
-- [ ] The menu and its pictures
-- [ ] Choosing a slot by its picture
-- [ ] The menu over a game and over the list, from the keyboard and the gamepad
+- [x] The menu and its pictures
+- [x] Choosing a slot by its picture
+- [x] The menu over a game and over the list, from the keyboard and the gamepad
 
 ## Acceptance criteria
 
