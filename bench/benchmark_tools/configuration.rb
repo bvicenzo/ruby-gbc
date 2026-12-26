@@ -11,11 +11,16 @@ module BenchmarkTools
   # A JIT normally starts after the emulator has run interpreted for a while. With YJIT on from the start, a method that
   # reads a constant, and is called for the first time by code already compiled, may stay interpreted for good
   # (docs/benchmarks.md, "The JIT starts late"). The configurations "at start" are there to show how much that costs.
+  #
+  # ZJIT looks at how a method runs a few times before it compiles it, 5 if nobody says, and with 50 it makes faster code
+  # (docs/benchmarks.md, "ZJIT with more profiles"). Ruby takes this option only when it starts, so it starts with ZJIT
+  # off, and `start_jit` turns it on later, as in the others.
   module Configuration
     FLAGS = {
       'interpreter' => [],
       'yjit' => [],
       'zjit' => [],
+      'zjit with 50 profiles' => ['--zjit-disable', '--zjit-num-profiles=50'],
       'yjit at start' => ['--yjit'],
       'zjit at start' => ['--zjit']
     }.freeze
@@ -30,9 +35,10 @@ module BenchmarkTools
 
     # Starts the JIT, if it is one that starts now, and makes sure that Ruby runs as it was asked to.
     def self.start_jit(name)
-      Ruby::Gbc::Frontends::Jit.compiler(name)&.enable
+      jit = Ruby::Gbc::Frontends::Jit::COMPILERS.keys.find { |compiler_name| name.start_with?(compiler_name) }
+      Ruby::Gbc::Frontends::Jit.compiler(jit)&.enable unless flags(name).include?("--#{jit}")
       running = Ruby::Gbc::Frontends::Jit.running
-      return if running == Ruby::Gbc::Frontends::Jit::COMPILERS.keys.find { |jit| name.start_with?(jit) }
+      return if running == jit
 
       raise FailedRun, "asked for #{name}, and Ruby runs with #{running || 'no JIT'}"
     end

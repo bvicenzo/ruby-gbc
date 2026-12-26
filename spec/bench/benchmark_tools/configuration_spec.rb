@@ -1,15 +1,17 @@
 # frozen_string_literal: true
 
+require 'ruby/gbc/frontends/jit'
 require_relative '../../../bench/benchmark_tools'
 
 RSpec.describe BenchmarkTools::Configuration do
   describe '.flags' do
     context 'when there is no configuration with the name' do
       it 'raises UnknownConfiguration, with the names that there are' do
-        expect { described_class.flags('turbo') }.to raise_error(
-          BenchmarkTools::UnknownConfiguration,
-          'there is no configuration "turbo"; there are interpreter, yjit, zjit, yjit at start, zjit at start'
-        )
+        unknown_name_message = 'there is no configuration "turbo"; there are interpreter, yjit, zjit, ' \
+                               'zjit with 50 profiles, yjit at start, zjit at start'
+
+        expect { described_class.flags('turbo') }
+          .to raise_error(BenchmarkTools::UnknownConfiguration, unknown_name_message)
       end
     end
 
@@ -18,7 +20,15 @@ RSpec.describe BenchmarkTools::Configuration do
     end
 
     context 'when the JIT starts later' do
-      it { expect(described_class.flags('yjit')).to eq([]) }
+      context 'and it takes no option' do
+        it { expect(described_class.flags('yjit')).to eq([]) }
+      end
+
+      context 'and it takes an option, which Ruby reads only when it starts' do
+        it 'gives the option and leaves the JIT off' do
+          expect(described_class.flags('zjit with 50 profiles')).to eq(%w[--zjit-disable --zjit-num-profiles=50])
+        end
+      end
     end
   end
 
@@ -51,12 +61,24 @@ RSpec.describe BenchmarkTools::Configuration do
     end
 
     context 'when the configuration starts the JIT with Ruby' do
-      let(:yjit_enabled) { true }
+      context 'but it is not running' do
+        let(:yjit_enabled) { false }
 
-      it 'leaves it as it is' do
-        described_class.start_jit('yjit at start')
+        it 'raises FailedRun, and does not start it late', :aggregate_failures do
+          expect { described_class.start_jit('yjit at start') }
+            .to raise_error(BenchmarkTools::FailedRun, 'asked for yjit at start, and Ruby runs with no JIT')
+          expect(RubyVM::YJIT).not_to have_received(:enable)
+        end
+      end
 
-        expect(RubyVM::YJIT).not_to have_received(:enable)
+      context 'and it is running' do
+        let(:yjit_enabled) { true }
+
+        it 'leaves it as it is' do
+          described_class.start_jit('yjit at start')
+
+          expect(RubyVM::YJIT).not_to have_received(:enable)
+        end
       end
     end
 
@@ -82,12 +104,26 @@ RSpec.describe BenchmarkTools::Configuration do
       end
 
       context 'and it starts' do
-        let(:yjit_enabled) { true }
+        context 'and it takes no option' do
+          let(:yjit_enabled) { true }
 
-        it 'has started it' do
-          described_class.start_jit('yjit')
+          it 'has started it' do
+            described_class.start_jit('yjit')
 
-          expect(RubyVM::YJIT).to have_received(:enable)
+            expect(RubyVM::YJIT).to have_received(:enable)
+          end
+        end
+
+        context 'and it takes an option' do
+          let(:yjit_enabled) { false }
+
+          before { allow(RubyVM::ZJIT).to receive(:enabled?).and_return(true) }
+
+          it 'has started it' do
+            described_class.start_jit('zjit with 50 profiles')
+
+            expect(RubyVM::ZJIT).to have_received(:enable)
+          end
         end
       end
     end
