@@ -30,6 +30,22 @@ RSpec.describe Ruby::Gbc::Frontends::MonitorAwake do
       end
     end
 
+    # As on Omarchy 4.6.3.
+    context 'when the desktop is Hyprland, and the session has the service of the others', :session_bus do
+      let(:hyprland) { FakeHyprland.new(answer: 'ok') }
+      let(:bus) { PrivateSessionBus.new }
+
+      after { [hyprland, bus].each(&:close) }
+
+      it 'asks only that service', :aggregate_failures do
+        service = bus.serve(FakeScreenSaver.new)
+        described_class.for(environment: { **hyprland.environment, **bus.environment }, messages:).playing(true)
+
+        expect(service.calls.size).to eq(1)
+        expect(hyprland.requests).to be_empty
+      end
+    end
+
     context 'when the desktop has the service of the others', :session_bus do
       let(:bus) { PrivateSessionBus.new }
 

@@ -24,9 +24,10 @@ module Ruby
         end
 
         # The way that the desktop of this `environment`, such as ENV, has. `messages` gets why it did not work, if it
-        # did not.
+        # did not. The service that desktops share comes first, on Hyprland too: there, what turns the monitor off may
+        # have it, as Omarchy does, and then it knows that somebody plays, instead of being told to count again.
         def self.for(environment:, messages:)
-          new(Hyprland.find(environment) || ScreenSaver.find(environment) || NoWay, messages:)
+          new(ScreenSaver.find(environment) || Hyprland.find(environment) || NoWay, messages:)
         end
 
         def initialize(way = NoWay, messages: $stderr)
