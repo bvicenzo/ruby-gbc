@@ -72,8 +72,12 @@ jobs:
       - name: Fetch the test ROMs
         run: bundle exec rake 'test_roms:fetch[roms]'
 
+      # Each example closes its window, and with the last one the display starts again from zero, unless it is told not
+      # to (`man Xserver`, -noreset). A window that opened just then failed now and then. The screen is the usual one.
       - name: Window tests
-        run: xvfb-run --auto-servernum bundle exec rspec --tag window
+        run: >-
+          xvfb-run --auto-servernum --server-args='-screen 0 1280x1024x24 -noreset'
+          bundle exec rspec --tag window
         env:
           WINDOW: '1'
           SPEC_OPTS: --format progress
