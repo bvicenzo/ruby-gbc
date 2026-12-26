@@ -6,10 +6,18 @@ RSpec.describe Ruby::Gbc::CommandLine::Preferences do
   describe '#rule' do
     subject(:preferences) { described_class.new(config_file, options: { colour_correction: false }) }
 
-    let(:config) { Ruby::Gbc::Frontends::Config.new.with_setting(:volume, 30) }
+    let(:config) { Ruby::Gbc::Frontends::Config.new.with_setting(:volume, 30).with_setting(:full_screen, true) }
     let(:config_file) { instance_double(Ruby::Gbc::CommandLine::ConfigFile, read: config) }
     let(:window) do
-      instance_double(Ruby::Gbc::Frontends::Window, follow: nil, 'volume=': nil, 'colour_correction=': nil)
+      instance_double(
+        Ruby::Gbc::Frontends::Window,
+        follow: nil,
+        'volume=': nil,
+        'colour_correction=': nil,
+        'fit=': nil,
+        'full_screen=': nil,
+        full_screen?: true
+      )
     end
 
     it 'makes the window as the file and the command line say', :aggregate_failures do
@@ -18,6 +26,8 @@ RSpec.describe Ruby::Gbc::CommandLine::Preferences do
       expect(window).to have_received(:follow).with(config)
       expect(window).to have_received(:volume=).with(have_attributes(percent: 30, muted: false))
       expect(window).to have_received(:colour_correction=).with(false)
+      expect(window).to have_received(:fit=).with('largest')
+      expect(window).to have_received(:full_screen=).with(true)
     end
   end
 
@@ -48,6 +58,9 @@ RSpec.describe Ruby::Gbc::CommandLine::Preferences do
         follow: nil,
         'volume=': nil,
         'colour_correction=': nil,
+        'fit=': nil,
+        'full_screen=': nil,
+        full_screen?: false,
         scale: 3,
         volume: Ruby::Gbc::Frontends::Volume.new(percent: 10)
       )
@@ -61,6 +74,10 @@ RSpec.describe Ruby::Gbc::CommandLine::Preferences do
 
     context 'when it is the size' do
       it('is that of the window, which may be smaller') { expect(preferences.value(:scale)).to eq(3) }
+    end
+
+    context 'when it is the full screen' do
+      it('is that of the window, which the keys change') { expect(preferences.value(:full_screen)).to be(false) }
     end
 
     context 'when the window has nothing to do with it' do
@@ -80,6 +97,9 @@ RSpec.describe Ruby::Gbc::CommandLine::Preferences do
         follow: nil,
         'volume=': nil,
         'colour_correction=': nil,
+        'fit=': nil,
+        'full_screen=': nil,
+        full_screen?: false,
         largest_scale: 3,
         scale: 2
       )
@@ -121,6 +141,9 @@ RSpec.describe Ruby::Gbc::CommandLine::Preferences do
         follow: nil,
         'volume=': nil,
         'colour_correction=': nil,
+        'fit=': nil,
+        'full_screen=': nil,
+        full_screen?: false,
         'scale=': nil,
         scale: 2,
         volume: Ruby::Gbc::Frontends::Volume.new
@@ -142,6 +165,22 @@ RSpec.describe Ruby::Gbc::CommandLine::Preferences do
         preferences.change(:scale, 3)
 
         expect(window).to have_received(:scale=).with(3).once
+      end
+    end
+
+    context 'when it is the full screen' do
+      it 'tells the window' do
+        preferences.change(:full_screen, true)
+
+        expect(window).to have_received(:full_screen=).with(true).once
+      end
+    end
+
+    context 'when it is how the picture fits' do
+      it 'tells the window' do
+        preferences.change(:fit, 'whole')
+
+        expect(window).to have_received(:fit=).with('whole').once
       end
     end
 
@@ -192,7 +231,15 @@ RSpec.describe Ruby::Gbc::CommandLine::Preferences do
     let(:config) { Ruby::Gbc::Frontends::Config.new }
     let(:config_file) { instance_double(Ruby::Gbc::CommandLine::ConfigFile, read: config) }
     let(:window) do
-      instance_double(Ruby::Gbc::Frontends::Window, follow: nil, 'volume=': nil, 'colour_correction=': nil)
+      instance_double(
+        Ruby::Gbc::Frontends::Window,
+        follow: nil,
+        'volume=': nil,
+        'colour_correction=': nil,
+        'fit=': nil,
+        'full_screen=': nil,
+        full_screen?: false
+      )
     end
 
     it 'tells the window' do
@@ -215,6 +262,9 @@ RSpec.describe Ruby::Gbc::CommandLine::Preferences do
         follow: nil,
         'volume=': nil,
         'colour_correction=': nil,
+        'fit=': nil,
+        'full_screen=': nil,
+        full_screen?: false,
         volume: Ruby::Gbc::Frontends::Volume.new
       )
     end
@@ -236,6 +286,29 @@ RSpec.describe Ruby::Gbc::CommandLine::Preferences do
         expect(Array.new(2) { preferences.save }).to eq([nil, nil])
         expect(config_file)
           .to have_received(:write).with(config.with_setting(:model, 'cgb').with_setting(:volume, 60)).once
+      end
+    end
+
+    context 'when a key made the window fill the monitor' do
+      it 'keeps that, and later that it does not any more', :aggregate_failures do
+        allow(window).to receive(:full_screen?).and_return(true)
+        preferences.save
+        allow(window).to receive(:full_screen?).and_return(false)
+        preferences.save
+
+        expect(config_file).to have_received(:write).with(config.with_setting(:full_screen, true)).ordered
+        expect(config_file).to have_received(:write).with(config).ordered
+      end
+    end
+
+    context 'when the window fills the monitor only because the command line asked for it' do
+      it 'does not keep that' do
+        allow(window).to receive(:full_screen?).and_return(true)
+        ordered = described_class.new(config_file, options: { full_screen: true })
+        ordered.rule(window)
+        ordered.save
+
+        expect(config_file).not_to have_received(:write)
       end
     end
 

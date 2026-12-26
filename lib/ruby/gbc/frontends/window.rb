@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
+require 'forwardable'
 require_relative '../error_sentence'
 require_relative 'config'
 require_relative 'controls'
 require_relative 'frame_pacing'
 require_relative 'frame_rate'
 require_relative 'jit'
+require_relative 'monitor_awake'
 require_relative 'notice'
 require_relative 'sound_pacing'
 require_relative 'text_rows'
@@ -17,6 +19,8 @@ module Ruby
       # Plays in a window, with the keyboard and a gamepad, at the pace of the real console. The sound card gives the
       # pace, if there is one.
       class Window
+        extend Forwardable
+
         # There is no window to play in. The message says why.
         class NotAvailable < Gbc::Error; end
 
@@ -31,17 +35,22 @@ module Ruby
         # As long as a frame.
         SILENCE = Array.new(SoundPacing::CHUNK_SIZE, 0).freeze
 
-        # How many times larger than the console's the picture is.
-        attr_reader :scale
         # A Volume. It changes with the keys too.
         attr_reader :volume
 
-        # `messages` gets what there is to say to who plays. `sound` is a SoundStream, or nil when nobody hears it. A
-        # window that is `hidden` is for the specs. It shows a menu until a game starts. Raises NotAvailable.
-        def initialize(messages: $stdout, scale: Scale::DEFAULT, sound: nil, hidden: false)
+        # How large the window is, and how the picture fills it (Display).
+        def_delegators :@display, :scale, :scale=, :largest_scale, :fit=, :full_screen?, :full_screen=
+
+        # `messages` gets what there is to say to who plays. `sound` is a SoundStream, or nil when nobody hears it.
+        # `monitor_awake` is a MonitorAwake. A window that is `hidden` is for the specs. It shows a menu until a game
+        # starts. Raises NotAvailable.
+        def initialize(
+          messages: $stdout, scale: Scale::DEFAULT, sound: nil, monitor_awake: MonitorAwake.new, hidden: false
+        )
           Library.load
           open_window(scale, hidden:)
           @messages = messages
+          @monitor_awake = monitor_awake
           follow(Config.new)
           # Others than those of the controls, because each remembers how its inputs were when somebody asked.
           @listeners = { keys: Keyboard.new, gamepad_buttons: Gamepad.new }
@@ -86,16 +95,6 @@ module Ruby
           @sound&.gain = volume.gain
         end
 
-        # The largest scale that fits the monitor.
-        def largest_scale = fitting(Scale::CHOICES.last)
-
-        # The size of the window changes too, if the system lets it, and it goes to the middle of the monitor.
-        def scale=(wanted_scale)
-          @scale = fitting(wanted_scale)
-          ::Raylib.SetWindowSize(width, height)
-          go_to_the_middle
-        end
-
         # Shows a sentence for a while.
         def say(text) = @notice.show(text)
 
@@ -137,6 +136,7 @@ module Ruby
           @pacing.play(SILENCE) if @paused
           asked = obey
           obey_about_game(asked, frame_buffer)
+          @monitor_awake.playing(!@paused && ::Raylib.IsWindowFocused)
           show(frame_buffer, text)
         end
 
@@ -146,6 +146,7 @@ module Ruby
         def present_menu(picture, listening: false)
           @pacing.play(SILENCE)
           listening ? @menu_asked = asked.include?(:menu) : obey
+          @monitor_awake.playing(false)
           show(picture, nil)
         end
 
@@ -158,8 +159,9 @@ module Ruby
         end
 
         def close
+          @monitor_awake.playing(false)
           @picture.close
-          ::Raylib.CloseWindow
+          @display.close
         end
 
         private
@@ -172,64 +174,16 @@ module Ruby
 
         # Whatever stops this half way, Ctrl+C too, leaves no window behind.
         def open_window(wanted_scale, hidden:)
-          @scale = scale_of_monitor(wanted_scale)
-          create_window(@scale)
+          @display = Display.new(scale: wanted_scale)
           @picture = Picture.new
-          ::Raylib.ClearWindowState(::Raylib::FLAG_WINDOW_HIDDEN) unless hidden
+          @display.show unless hidden
           opened = true
         ensure
           ::Raylib.CloseWindow if !opened && ::Raylib.IsWindowReady
         end
 
-        # raylib knows the size of the monitor only while a window is open, so this opens one that nobody sees. To
-        # change its size would take longer: the system does that when it can, and the first pictures would come out
-        # small.
-        def scale_of_monitor(wanted_scale)
-          create_window(Scale::SMALLEST)
-          fitting(wanted_scale)
-        ensure
-          ::Raylib.CloseWindow if ::Raylib.IsWindowReady
-        end
-
-        def fitting(wanted_scale)
-          monitor = ::Raylib.GetCurrentMonitor
-
-          Scale.fitting(
-            wanted_scale,
-            width: ::Raylib.GetMonitorWidth(monitor),
-            height: ::Raylib.GetMonitorHeight(monitor)
-          )
-        end
-
-        # The top left corner stays on the monitor, even when the window is larger.
-        def go_to_the_middle
-          monitor = ::Raylib.GetCurrentMonitor
-          origin = ::Raylib.GetMonitorPosition(monitor)
-          left = (::Raylib.GetMonitorWidth(monitor) - width) / 2
-          top = (::Raylib.GetMonitorHeight(monitor) - height) / 2
-
-          ::Raylib.SetWindowPosition(origin[:x].to_i + [left, 0].max, origin[:y].to_i + [top, 0].max)
-        end
-
-        def width = Ppu::Picture::WIDTH * @scale
-
-        def height = Ppu::Picture::HEIGHT * @scale
-
         def correct_colours
           @picture.correct_colours(@of_the_color && @colour_correction)
-        end
-
-        # It is hidden, and raylib puts it in the middle of the monitor.
-        def create_window(scale)
-          ::Raylib.SetTraceLogLevel(::Raylib::LOG_ERROR)
-          # raylib stops the program while its window is minimised, and then not even Ctrl+C ends it, unless it is told
-          # to run always.
-          ::Raylib.SetConfigFlags(::Raylib::FLAG_WINDOW_HIDDEN | ::Raylib::FLAG_WINDOW_ALWAYS_RUN)
-          ::Raylib.InitWindow(Ppu::Picture::WIDTH * scale, Ppu::Picture::HEIGHT * scale, TITLE)
-          raise NotAvailable, 'no window could be opened: is there a display?' unless ::Raylib.IsWindowReady
-
-          # raylib would close the window at Escape by itself. We look at that key with the others.
-          ::Raylib.SetExitKey(::Raylib::KEY_NULL)
         end
 
         # Every action is asked about in every frame, because a device may remember how it was for the next one.
@@ -240,6 +194,7 @@ module Ruby
           asked_now = asked
           @quit = true if asked_now.include?(:quit)
           @menu_asked = asked_now.include?(:menu)
+          @display.full_screen = !@display.full_screen? if asked_now.include?(:full_screen)
           obey_about_volume(asked_now)
 
           asked_now
@@ -285,23 +240,25 @@ module Ruby
         end
 
         def draw(picture, text)
+          placement = @display.placement
           ::Raylib.BeginDrawing
           ::Raylib.ClearBackground(::Raylib::BLACK)
-          @picture.draw(picture, scale: @scale)
-          write(text, line: 0) if text
-          write_notice
+          @picture.draw(picture, placement)
+          write(text, placement, line: 0) if text
+          write_notice(placement)
           ::Raylib.EndDrawing
         end
 
-        def write_notice
+        def write_notice(placement)
           notice = @notice.next_text
           return unless notice
 
-          TextRows.of(notice, columns: columns_of_text).each.with_index(1) { |row, line| write(row, line:) }
+          rows = TextRows.of(notice, columns: columns_of_text(placement))
+          rows.each.with_index(1) { |row, line| write(row, placement, line:) }
         end
 
-        def columns_of_text
-          (width - (2 * TEXT_MARGIN)) / ::Raylib.MeasureText(WIDEST_LETTER * 10, TEXT_SIZE).fdiv(10).ceil
+        def columns_of_text(placement)
+          (placement.width - (2 * TEXT_MARGIN)) / ::Raylib.MeasureText(WIDEST_LETTER * 10, TEXT_SIZE).fdiv(10).ceil
         end
 
         def text
@@ -318,14 +275,19 @@ module Ruby
           "gaps in the sound: #{@pacing.gaps}" if @sound && @pacing.gaps.positive?
         end
 
-        def write(text, line:)
-          ::Raylib.DrawText(text, TEXT_MARGIN, TEXT_MARGIN + (line * TEXT_SIZE), TEXT_SIZE, ::Raylib::GREEN)
+        def write(text, placement, line:)
+          left = placement.left + TEXT_MARGIN
+          top = placement.top + TEXT_MARGIN + (line * TEXT_SIZE)
+
+          ::Raylib.DrawText(text, left, top, TEXT_SIZE, ::Raylib::GREEN)
         end
       end
     end
   end
 end
 
+require_relative 'window/display'
+require_relative 'window/fit'
 require_relative 'window/gamepad'
 require_relative 'window/input_names'
 require_relative 'window/keyboard'

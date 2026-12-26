@@ -33,6 +33,8 @@ module Ruby
           'yes if nobody says'
         ].freeze
 
+        FULL_SCREEN_HELP = 'fill the monitor; no if nobody says'
+
         CONFIG_HELP = [
           'the file that says which keys and buttons do what;',
           'ruby-gbc/config.yml in $XDG_CONFIG_HOME, or in ~/.config,',
@@ -49,6 +51,7 @@ module Ruby
         def define_options(options)
           options.on('--scale NUMBER', OptionParser::DecimalInteger, *SCALE_HELP) { |scale| @scale = scale }
           options.on('--[no-]colour-correction', *COLOUR_CORRECTION_HELP) { |wanted| @colour_correction = wanted }
+          options.on('--[no-]full-screen', FULL_SCREEN_HELP) { |wanted| @full_screen = wanted }
           options.on('--config FILE', *CONFIG_HELP) { |path| @config_path = path }
         end
 
@@ -72,7 +75,13 @@ module Ruby
         end
 
         def chosen_options
-          { scale: @scale, colour_correction: @colour_correction, model: @model_name, palette: @palette_name }.compact
+          {
+            scale: @scale,
+            full_screen: @full_screen,
+            colour_correction: @colour_correction,
+            model: @model_name,
+            palette: @palette_name
+          }.compact
         end
 
         # Or nil, when the command line names a ROM.
@@ -132,7 +141,9 @@ module Ruby
 
         def in_window
           sound = Frontends::Window::SoundStream.open
-          window = Frontends::Window.new(messages: @output, scale: @preferences.chosen(:scale), sound:)
+          monitor_awake = Frontends::MonitorAwake.for(environment: ENV, messages: @errors)
+          window = Frontends::Window
+            .new(messages: @output, scale: @preferences.chosen(:scale), sound:, monitor_awake:)
           @preferences.rule(window)
           yield window
         ensure

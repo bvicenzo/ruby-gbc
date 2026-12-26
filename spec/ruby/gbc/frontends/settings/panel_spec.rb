@@ -67,6 +67,8 @@ RSpec.describe Ruby::Gbc::Frontends::Settings::Panel do
         allow(preferences).to receive(:muted?).and_return(false)
         allow(preferences).to receive(:value).with(:volume).and_return(70)
         allow(preferences).to receive(:value).with(:scale).and_return(4)
+        allow(preferences).to receive(:value).with(:full_screen).and_return(false)
+        allow(preferences).to receive(:value).with(:fit).and_return('largest')
         allow(preferences).to receive(:value).with(:colour_correction).and_return(true)
         allow(preferences).to receive(:value).with(:model).and_return(nil)
         allow(preferences).to receive(:value).with(:palette).and_return(nil)
@@ -77,9 +79,11 @@ RSpec.describe Ruby::Gbc::Frontends::Settings::Panel do
           0 => ' SETTINGS',
           4 => '▶VOLUME     70%',
           5 => ' SIZE       4X',
-          6 => ' COLOURS    SOFT',
-          7 => ' CONSOLE    AUTO',
-          8 => ' PALETTE    AUTO'
+          6 => ' FULLSCREEN OFF',
+          7 => ' FIT        LARGEST',
+          8 => ' COLOURS    SOFT',
+          9 => ' CONSOLE    AUTO',
+          10 => ' PALETTE    AUTO'
         )
       end
     end
@@ -89,6 +93,8 @@ RSpec.describe Ruby::Gbc::Frontends::Settings::Panel do
         allow(preferences).to receive(:muted?).and_return(true)
         allow(preferences).to receive(:value).with(:volume).and_return(70)
         allow(preferences).to receive(:value).with(:scale).and_return(12)
+        allow(preferences).to receive(:value).with(:full_screen).and_return(true)
+        allow(preferences).to receive(:value).with(:fit).and_return('stretch')
         allow(preferences).to receive(:value).with(:colour_correction).and_return(false)
         allow(preferences).to receive(:value).with(:model).and_return('dmg')
         allow(preferences).to receive(:value).with(:palette).and_return('right+a')
@@ -100,9 +106,11 @@ RSpec.describe Ruby::Gbc::Frontends::Settings::Panel do
         expect(WrittenText.rows_of(panel.picture)).to include(
           4 => ' VOLUME     MUTED',
           5 => '▶SIZE       12X',
-          6 => ' COLOURS    RAW',
-          7 => ' CONSOLE    GREYS',
-          8 => ' PALETTE    RIGHT+A',
+          6 => ' FULLSCREEN ON',
+          7 => ' FIT        STRETCH',
+          8 => ' COLOURS    RAW',
+          9 => ' CONSOLE    GREYS',
+          10 => ' PALETTE    RIGHT+A',
           14 => 'TIMES THE SIZE OF'
         )
       end

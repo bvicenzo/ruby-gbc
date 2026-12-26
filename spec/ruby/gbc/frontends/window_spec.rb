@@ -177,9 +177,10 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
   end
 
   describe '#present_menu' do
-    subject(:window) { described_class.new(sound:, scale: 1, hidden: true) }
+    subject(:window) { described_class.new(sound:, monitor_awake:, scale: 1, hidden: true) }
 
     let(:sound) { instance_double(described_class::SoundStream, room?: true, submit: nil, 'gain=': nil) }
+    let(:monitor_awake) { instance_double(Ruby::Gbc::Frontends::MonitorAwake, playing: nil) }
     let(:screenshots) { instance_double(Ruby::Gbc::Frontends::Screenshots, save: 'red.png') }
     let(:state_slots) { instance_double(Ruby::Gbc::Saves::StateSlots, save: 'saved') }
 
@@ -191,6 +192,13 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
       window.present_menu([0] * 23_040)
 
       expect(sound).to have_received(:submit).with(all(eq(0))).at_least(:once)
+    end
+
+    it 'lets the monitor turn off, even with the focus' do
+      allow(Raylib).to receive(:IsWindowFocused).and_return(true)
+      window.present_menu(Array.new(23_040, 0))
+
+      expect(monitor_awake).to have_received(:playing).with(false).once
     end
 
     it 'does nothing of what is asked for the game', :aggregate_failures do
@@ -567,8 +575,9 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
   end
 
   describe '#present' do
-    subject(:window) { described_class.new(messages:, scale:, sound:, hidden: true) }
+    subject(:window) { described_class.new(messages:, scale:, sound:, monitor_awake:, hidden: true) }
 
+    let(:monitor_awake) { instance_double(Ruby::Gbc::Frontends::MonitorAwake, playing: nil) }
     let(:screenshots) { instance_double(Ruby::Gbc::Frontends::Screenshots, save: 'red.png') }
     let(:messages) { StringIO.new }
     let(:state_slots) do
@@ -604,6 +613,52 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
         white = Array.new(23_040, 0x7FFF)
 
         expect(shown_pixels { window.present(white) }).to eq([[[255, 255, 255]] * 320] * 288)
+      end
+    end
+
+    context 'when who plays is looking at the window' do
+      let(:scale) { 1 }
+      let(:sound) { nil }
+
+      before { allow(Raylib).to receive(:IsWindowFocused).and_return(true) }
+
+      it 'keeps the monitor on' do
+        window.present(Array.new(23_040, 0))
+
+        expect(monitor_awake).to have_received(:playing).with(true).once
+      end
+
+      it 'lets it turn off when the game is paused' do
+        SimulatedKeyboard.hold('KEY_P')
+        window.present(Array.new(23_040, 0))
+
+        expect(monitor_awake).to have_received(:playing).with(false).once
+      end
+    end
+
+    context 'when another window has the focus' do
+      let(:scale) { 1 }
+      let(:sound) { nil }
+
+      before { allow(Raylib).to receive(:IsWindowFocused).and_return(false) }
+
+      it 'lets the monitor turn off' do
+        window.present(Array.new(23_040, 0))
+
+        expect(monitor_awake).to have_received(:playing).with(false).once
+      end
+    end
+
+    context 'when the window is larger than the picture' do
+      let(:scale) { 1 }
+      let(:sound) { nil }
+
+      before { allow(Raylib).to receive_messages(GetScreenWidth: 1920, GetScreenHeight: 1080) }
+
+      it 'writes at the corner of the picture' do
+        window.present(Array.new(23_040, 0))
+
+        expect(Raylib).to have_received(:DrawText).with(/fps/, 368, 8, any_args)
       end
     end
 
@@ -712,6 +767,32 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
           window.present(frame_buffer)
 
           expect(Raylib).to have_received(:DrawText).once
+        end
+      end
+
+      context 'and F11 is pressed' do
+        let(:full_screen) { FakeFullScreen.new }
+
+        before do
+          allow(Raylib).to receive(:ToggleBorderlessWindowed) { full_screen.toggle }
+          allow(Raylib).to receive(:IsWindowState) { |flag| full_screen.state?(flag) }
+          SimulatedKeyboard.hold('KEY_F11')
+        end
+
+        it 'fills the monitor, and still does while the key is held' do
+          2.times { window.present(frame_buffer) }
+
+          expect(window).to be_full_screen
+        end
+
+        it 'is a window again when it is pressed again' do
+          window.present(frame_buffer)
+          SimulatedKeyboard.release('KEY_F11')
+          window.present(frame_buffer)
+          SimulatedKeyboard.hold('KEY_F11')
+          window.present(frame_buffer)
+
+          expect(window).not_to be_full_screen
         end
       end
 
@@ -838,10 +919,18 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
   end
 
   describe '#close' do
-    subject(:window) { described_class.new(hidden: true) }
+    subject(:window) { described_class.new(monitor_awake:, hidden: true) }
+
+    let(:monitor_awake) { instance_double(Ruby::Gbc::Frontends::MonitorAwake, playing: nil) }
 
     before { window }
 
     it('closes the window') { expect { window.close }.to change(Raylib, :IsWindowReady).from(true).to(false) }
+
+    it 'lets the monitor turn off' do
+      window.close
+
+      expect(monitor_awake).to have_received(:playing).with(false).once
+    end
   end
 end

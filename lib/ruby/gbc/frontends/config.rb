@@ -3,6 +3,7 @@
 require 'psych'
 require_relative 'controls'
 require_relative 'volume'
+require_relative 'window/fit'
 require_relative 'window/scale'
 
 module Ruby
@@ -48,6 +49,7 @@ module Ruby
           mute: %w[m],
           volume_down: %w[minus],
           volume_up: %w[equal],
+          full_screen: %w[f11],
           save_state: %w[f5],
           previous_slot: %w[f6],
           load_state: %w[f7],
@@ -74,6 +76,7 @@ module Ruby
           mute: [],
           volume_down: [],
           volume_up: [],
+          full_screen: [],
           save_state: [],
           previous_slot: [],
           load_state: [],
@@ -108,6 +111,7 @@ module Ruby
               F             hide the frames per second and the JIT, or show them
               M             take the sound away, or give it back
               -, =          less or more volume
+              F11           fill the monitor, or go back to the window
               F5            save the game as it is now, in the slot that is chosen
               F7            go back to what the slot has
               F6, F8        choose the slot before, or the one after: there are 10

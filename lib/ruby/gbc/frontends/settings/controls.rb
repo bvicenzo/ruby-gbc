@@ -23,6 +23,7 @@ module Ruby
             mute: 'MUTE',
             volume_down: 'VOLUME -',
             volume_up: 'VOLUME +',
+            full_screen: 'FULLSCREEN',
             save_state: 'SAVE STATE',
             previous_slot: 'SLOT -',
             load_state: 'LOAD STATE',

@@ -9,6 +9,8 @@ module Ruby
           LABELS = {
             volume: 'VOLUME',
             scale: 'SIZE',
+            full_screen: 'FULLSCREEN',
+            fit: 'FIT',
             colour_correction: 'COLOURS',
             model: 'CONSOLE',
             palette: 'PALETTE'
@@ -16,11 +18,14 @@ module Ruby
           NOTES = {
             volume: [],
             scale: ['TIMES THE SIZE OF', 'THE CONSOLE\'S SCREEN'],
+            full_screen: ['THE GAME FILLS', 'THE MONITOR'],
+            fit: ['HOW THE PICTURE', 'FILLS THE MONITOR'],
             colour_correction: ['SOFT, AS THE SCREEN', 'OF THE COLOR, OR RAW'],
             model: ['FOR THE NEXT GAME', 'THAT YOU CHOOSE'],
             palette: ['OF OLD GAMES ON THE', 'COLOR, THE NEXT TIME']
           }.freeze
           VALUES = {
+            full_screen: { true => 'ON', false => 'OFF' },
             colour_correction: { true => 'SOFT', false => 'RAW' },
             model: { Models::DMG => 'GREYS', Models::CGB => 'COLOR' }
           }.freeze
