@@ -1,8 +1,21 @@
 # frozen_string_literal: true
 
+require 'open3'
 require 'ruby/gbc/saves'
 
 RSpec.describe Ruby::Gbc::Saves::StateFormat do
+  describe 'OUTSIDE_THE_CORE' do
+    context 'when the whole program is loaded, and not only the core' do
+      it 'has all that the core does not have, so that a change there keeps the states good', :aggregate_failures do
+        added = 'core = Ruby::Gbc.constants; require "ruby/gbc/command_line"; puts Ruby::Gbc.constants - core'
+        names, = Open3.capture2('ruby', '-Ilib', '-rruby/gbc', '-e', added)
+
+        expect(names.split.map(&:to_sym)).to include(:ConfigFolder)
+        expect(names.split.map(&:to_sym) - described_class::OUTSIDE_THE_CORE).to eq([])
+      end
+    end
+  end
+
   describe '#encode' do
     subject(:format) { described_class.new(cartridge:, model: Ruby::Gbc::Dmg) }
 

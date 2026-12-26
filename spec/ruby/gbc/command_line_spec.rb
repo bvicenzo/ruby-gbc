@@ -15,7 +15,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
     let(:errors) { StringIO.new }
     let(:usage) { described_class::USAGE }
     # Of a window in which nobody touches anything.
-    let(:window_answers) { { buttons: 0, paused?: false, play: nil, close: nil, keep_states_in: nil } }
+    let(:window_answers) { { buttons: 0, paused?: false, play: nil, close: nil, keep_states_in: nil, follow: nil } }
 
     around { |example| Dir.mktmpdir { |folder| Dir.chdir(folder) { example.run } } }
 
@@ -34,7 +34,8 @@ RSpec.describe Ruby::Gbc::CommandLine do
       it 'explains itself, and does not fail', :aggregate_failures do
         expect(command_line.call).to eq(0)
         expect(output.string).to include('Usage: ruby-gbc ROM [options]', 'ruby-gbc run', '--scale NUMBER')
-        expect(output.string).to include('--[no-]colour-correction', '--[no-]boot-rom', '--model', '--jit', 'Keys:')
+        expect(output.string).to include('--[no-]colour-correction', '--[no-]boot-rom', '--model', '--jit')
+        expect(output.string).to include('--config FILE', 'Keys, if')
       end
     end
 
@@ -253,7 +254,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
       let(:sound) { instance_double(Ruby::Gbc::Frontends::Window::SoundStream, close: nil) }
 
       before do
-        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data')))
+        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data'), 'XDG_CONFIG_HOME' => Dir.pwd))
         allow(Ruby::Gbc::Frontends::Window::SoundStream).to receive(:open).and_return(sound)
         allow(window).to receive(:closed?).and_return(false, true)
         allow(window).to receive(:present)
@@ -440,7 +441,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
         FileUtils.mkdir_p('data/ruby-gbc/boot-roms')
         File.binwrite('data/ruby-gbc/boot-roms/dmg_boot.bin', "\x18\xFE".b * 128)
         File.binwrite('other.bin', "\x00".b * 256)
-        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data')))
+        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data'), 'XDG_CONFIG_HOME' => Dir.pwd))
         allow(window).to receive(:closed?).and_return(false, true)
         allow(Ruby::Gbc::Frontends::Window).to receive(:new).and_return(window)
         allow(Ruby::Gbc::Frontends::Window::SoundStream).to receive(:open).and_return(nil)
@@ -520,7 +521,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
 
       before do
         File.binwrite('game.gb', RomImage.counting_in_its_ram)
-        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data')))
+        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data'), 'XDG_CONFIG_HOME' => Dir.pwd))
         allow(window).to receive(:closed?).and_return(false, true)
         allow(Ruby::Gbc::Frontends::Window).to receive(:new).and_return(window)
         allow(Ruby::Gbc::Frontends::Window::SoundStream).to receive(:open).and_return(nil)
@@ -593,7 +594,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
 
       before do
         File.binwrite('game.gb', RomImage.counting_in_its_ram)
-        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data')))
+        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data'), 'XDG_CONFIG_HOME' => Dir.pwd))
         allow(window).to receive(:closed?).and_return(false, true, false, true)
         allow(Ruby::Gbc::Frontends::Window).to receive(:new).and_return(window)
         allow(Ruby::Gbc::Frontends::Window::SoundStream).to receive(:open).and_return(nil)
@@ -617,6 +618,41 @@ RSpec.describe Ruby::Gbc::CommandLine do
       end
     end
 
+    context 'when it plays a game in a window and there is a config file' do
+      let(:window) { instance_double(Ruby::Gbc::Frontends::Window, **window_answers, present: nil) }
+
+      before do
+        File.binwrite('game.gb', RomImage.build)
+        FileUtils.mkdir_p('ruby-gbc')
+        File.write('ruby-gbc/config.yml', "keys:\n  a: space\n")
+        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data'), 'XDG_CONFIG_HOME' => Dir.pwd))
+        allow(window).to receive(:closed?).and_return(true)
+        allow(Ruby::Gbc::Frontends::Window).to receive(:new).and_return(window)
+        allow(Ruby::Gbc::Frontends::Window::SoundStream).to receive(:open).and_return(nil)
+      end
+
+      context 'and it has a mistake' do
+        let(:arguments) { %w[game.gb --config other.yml] }
+
+        before { File.write('other.yml', "keys:\n  a: spacebar\n") }
+
+        it 'fails with one sentence that has the line, and opens no window', :aggregate_failures do
+          expect(command_line.call).to eq(1)
+          expect(errors.string).to eq(%(ruby-gbc: other.yml, line 2: "spacebar" is not the name of a key\n))
+          expect(Ruby::Gbc::Frontends::Window).not_to have_received(:new)
+        end
+      end
+
+      context 'and it is right' do
+        let(:arguments) { %w[game.gb] }
+
+        it 'plays with its keys', :aggregate_failures do
+          expect(command_line.call).to eq(0)
+          expect(window).to have_received(:follow).with(have_attributes(keys: include(a: %w[space])))
+        end
+      end
+    end
+
     # Its save is only the clock: ten numbers of 4 bytes, which start with the seconds and the minutes, and the time of
     # the file.
     context 'when it plays a game with a clock in a window, twice, ten minutes apart' do
@@ -630,7 +666,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
 
       before do
         File.binwrite('game.gb', RomImage.with_program(program, type: 0x0F))
-        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data')))
+        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data'), 'XDG_CONFIG_HOME' => Dir.pwd))
         allow(window).to receive(:closed?).and_return(false, true, false, true)
         allow(Ruby::Gbc::Frontends::Window).to receive(:new).and_return(window)
         allow(Ruby::Gbc::Frontends::Window::SoundStream).to receive(:open).and_return(nil)
@@ -663,7 +699,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
     context 'when `run` plays a game with a battery' do
       before do
         File.binwrite('game.gb', RomImage.counting_in_its_ram)
-        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data')))
+        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data'), 'XDG_CONFIG_HOME' => Dir.pwd))
       end
 
       context 'and nobody names a save' do

@@ -159,6 +159,50 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
 
       it { expect(window.buttons).to eq(0) }
     end
+
+    context 'when a key and a gamepad button are held' do
+      before do
+        SimulatedKeyboard.hold('KEY_X')
+        SimulatedGamepad.connect
+        SimulatedGamepad.hold('GAMEPAD_BUTTON_LEFT_FACE_UP')
+      end
+
+      it('is both') { expect(window.buttons).to eq(Ruby::Gbc::Joypad::A | Ruby::Gbc::Joypad::UP) }
+    end
+  end
+
+  describe '#follow' do
+    subject(:window) { described_class.new(screenshots: nil, hidden: true) }
+
+    let(:keys) { Ruby::Gbc::Frontends::Config::DEFAULT_KEYS.merge(a: %w[space]) }
+
+    before { window }
+
+    after { window.close }
+
+    context 'when the config has no mappings of gamepads' do
+      let(:config) { Ruby::Gbc::Frontends::Config.new(keys:) }
+
+      it 'changes the keys', :aggregate_failures do
+        window.follow(config)
+        SimulatedKeyboard.hold('KEY_X')
+        expect(window.buttons).to eq(0)
+
+        SimulatedKeyboard.hold('KEY_SPACE')
+        expect(window.buttons).to eq(Ruby::Gbc::Joypad::A)
+      end
+    end
+
+    context 'when the config has mappings of gamepads' do
+      let(:config) { Ruby::Gbc::Frontends::Config.new(gamepad_mappings: '0300,Some Gamepad,a:b2,') }
+
+      it 'gives them to raylib' do
+        allow(Raylib).to receive(:SetGamepadMappings)
+        window.follow(config)
+
+        expect(Raylib).to have_received(:SetGamepadMappings).with('0300,Some Gamepad,a:b2,')
+      end
+    end
   end
 
   describe '#play' do
