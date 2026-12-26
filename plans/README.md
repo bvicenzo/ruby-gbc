@@ -27,7 +27,7 @@ each says what it depends on. New to emulators? Start with [`how-a-game-boy-work
 | M6: The King of Fighters '95 and '96 | 24 | both, and Pokémon Red, at real speed with sound |
 | M7: colour | 26 | cgb-acid2 matches, pixel by pixel |
 | M8: Pokémon Crystal | 32 | the Color game at real speed with sound |
-| M9: like a console | 37 | a whole session with only the gamepad |
+| M9: like a console | 42 | a whole session with only the gamepad |
 | M10: ahead of time | 38 | the Spinel experiment, documented |
 
 ## Index
@@ -71,10 +71,12 @@ each says what it depends on. New to emulators? Start with [`how-a-game-boy-work
 | 34 | [Save states](34-save-states.md) | 24 | done |
 | 35 | [Gamepad](35-gamepad.md) | 18 | in progress |
 | 36 | [ROM browser](36-rom-browser.md) | 20, 35 | in progress |
-| 37 | [Menus and settings](37-menus-and-settings.md) | 34, 36 | pending |
+| 37 | [Pause menu](37-pause-menu.md) | 34, 36 | in progress |
 | 38 | [Spinel](38-spinel.md) | 32 | pending |
 | 39 | [Ruby 4.1](39-ruby-4-1.md) | 32 | done |
 | 40 | [ZJIT as the default](40-zjit-as-the-default.md) | 39 | pending |
+| 41 | [Settings](41-settings.md) | 37 | pending |
+| 42 | [Full screen](42-full-screen.md) | 41 | pending |
 
 ## Backlog
 
