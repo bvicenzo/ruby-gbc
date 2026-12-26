@@ -89,7 +89,7 @@ module Ruby
 
         # The moments are those of the Color, and the rules those of the DMG
         # (https://gbdev.io/pandocs/CGB_Registers.html#unlocking-enhancements--compatibility-mode). No tile has
-        # attributes, because no program reaches the second bank, which has only zeros.
+        # attributes, because no game reaches the second bank, and the boot ROM leaves only zeros there.
         def self.renderer(video_bytes:, object_bytes:, picture:)
           fetcher = BackgroundFetcher.new(video_bytes)
           object_line = Ppu::ObjectLine.new
@@ -110,8 +110,8 @@ module Ruby
         # SPD is out of reach, so the speed is always the normal one.
         def self.speed_switch(**) = Cpu::NoSpeedSwitch.new
 
-        # The registers of this DMA are out of reach too.
-        def self.video_dma(**) = Cpu::NoVideoDma.new
+        # The registers of this DMA are out of reach too. The clock of the PPU may have had one while a boot ROM ran.
+        def self.video_dma(ppu:, **) = ppu.timing.video_dma = Cpu::NoVideoDma.new
 
         def self.oam_dma(...) = Cgb.oam_dma(...)
 

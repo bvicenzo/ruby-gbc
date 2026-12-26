@@ -122,11 +122,12 @@ module Ruby
         @dots_until_look_at_rest = @model::DOTS_UNTIL_LOOK_AT_REST
         parts = { bus: @bus, interrupts: @interrupts, ppu: @ppu, oam_dma: @oam_dma }
         @video_dma = @model.video_dma(**parts)
-        speed_switch = @model
+        @speed_switch = @model
           .speed_switch(**parts, system_counter: @system_counter, cpu: @cpu, video_dma: @video_dma)
-        @cpu.speed_switch = speed_switch
+        @cpu.speed_switch = @speed_switch
         @cpu.video_dma = @video_dma
-        @own_registers = @model.own_registers(bus: @bus, ppu: @ppu, apu: @apu, speed_switch:, video_dma: @video_dma)
+        devices = { speed_switch: @speed_switch, video_dma: @video_dma }
+        @own_registers = @model.own_registers(bus: @bus, ppu: @ppu, apu: @apu, **devices)
         connect_registers(@own_registers)
       end
 
@@ -152,7 +153,9 @@ module Ruby
 
       # The Color goes to the mode of the games of the original, for good. The parts that are not the same in it are
       # replaced here, once, so that nobody asks for the mode while the game runs (docs/architecture.md, Boot and
-      # revisions). The registers that both modes have keep their values.
+      # revisions). The registers that both modes have keep their values. An HDMA that did not end is lost. The rest is for
+      # a boot ROM that leaves the normal speed, the first bank of each memory and no transfer in the serial port, as
+      # SameBoy's does.
       def change_mode(model)
         last_registers = @own_registers
         @model = model
@@ -160,6 +163,7 @@ module Ruby
         @ppu.draw_with(model:, picture:)
         @serial.model = model
         @bus.disconnect(last_registers.keys)
+        [@video_dma, @speed_switch].each { |device| @interrupts.detach(device) }
         connect_what_depends_on_mode
         @own_registers.each do |address, register|
           register.write(address, last_registers[address].read(address)) if last_registers.has_key?(address)

@@ -138,7 +138,6 @@ RSpec.describe Ruby::Gbc::Cgb::NonCgbMode do
     end
   end
 
-  # Mooneye's `bits/unused_hwio-C` and `boot_hwio-C`: https://github.com/Gekkio/mooneye-test-suite/tree/main/misc
   # https://gbdev.io/pandocs/Power_Up_Sequence.html#compatibility-palettes
   describe '.palettes_in' do
     let(:registers) { { 0xFF69 => background, 0xFF6B => objects } }
@@ -158,6 +157,7 @@ RSpec.describe Ruby::Gbc::Cgb::NonCgbMode do
     end
   end
 
+  # Mooneye's `bits/unused_hwio-C` and `boot_hwio-C`: https://github.com/Gekkio/mooneye-test-suite/tree/main/misc
   describe '.own_registers' do
     let(:registers) { described_class.own_registers(bus:, ppu:, apu:) }
 
@@ -214,6 +214,15 @@ RSpec.describe Ruby::Gbc::Cgb::NonCgbMode do
 
   # Its registers are only of CGB mode (https://gbdev.io/pandocs/VDMA.html).
   describe '.video_dma' do
-    it('never has a copy to make') { expect(described_class.video_dma).not_to be_requested }
+    let(:ppu) { instance_double(Ruby::Gbc::Ppu, timing:) }
+    let(:timing) { instance_double(Ruby::Gbc::Cgb::FrameTiming, :video_dma= => nil) }
+
+    it('never has a copy to make') { expect(described_class.video_dma(ppu:)).not_to be_requested }
+
+    it 'takes the place of the one that the timing of the picture had' do
+      video_dma = described_class.video_dma(ppu:)
+
+      expect(timing).to have_received(:video_dma=).with(video_dma)
+    end
   end
 end

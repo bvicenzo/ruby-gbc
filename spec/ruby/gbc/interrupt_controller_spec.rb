@@ -309,6 +309,27 @@ RSpec.describe Ruby::Gbc::InterruptController do
     end
   end
 
+  describe '#detach' do
+    subject(:interrupts) { described_class.new }
+
+    let(:timer) { instance_double(Ruby::Gbc::Timer, deadline: 300, catch_up: nil) }
+    let(:serial) { instance_double(Ruby::Gbc::Serial, deadline: 200, catch_up: nil) }
+
+    before do
+      interrupts.attach(timer)
+      interrupts.attach(serial)
+      interrupts.detach(serial)
+    end
+
+    it('waits for the others alone') { expect(interrupts.next_deadline).to eq(300) }
+
+    it 'no longer lets the device catch up' do
+      interrupts.catch_up_devices(250)
+
+      expect(serial).not_to have_received(:catch_up)
+    end
+  end
+
   describe '#deadline_changed' do
     subject(:interrupts) { Ruby::Gbc::Console.new(cartridge:).interrupts }
 

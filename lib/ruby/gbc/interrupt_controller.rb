@@ -60,6 +60,12 @@ module Ruby
         deadline_changed
       end
 
+      # The device is not in the console any more, and nobody waits for what it would request.
+      def detach(device)
+        @devices.delete(device)
+        deadline_changed
+      end
+
       def deadline_changed
         @next_deadline = NEVER
         @devices.each { |device| @next_deadline = device.deadline if device.deadline < @next_deadline }
