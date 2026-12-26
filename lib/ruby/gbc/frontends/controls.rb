@@ -34,9 +34,14 @@ module Ruby
           OPPOSITE_DIRECTIONS.reduce(held) { |buttons, both| buttons.allbits?(both) ? buttons - both : buttons }
         end
 
-        # Whether somebody asks for the action in this frame, and did not in the last one.
+        # Whether somebody asks for the action in this frame, and did not in the last one. Every input is asked, even
+        # after one said yes: a device may remember how it was for the next frame.
         def asked?(action)
-          @inputs_of_devices.any? { |device, inputs| inputs.fetch(action).any? { |name| device.pressed?(name) } }
+          pressed = @inputs_of_devices.flat_map do |device, inputs|
+            inputs.fetch(action).map { |name| device.pressed?(name) }
+          end
+
+          pressed.any?
         end
 
         private

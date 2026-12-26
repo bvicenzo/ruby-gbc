@@ -4,8 +4,8 @@ module Ruby
   module Gbc
     module Frontends
       class Window
-        # raylib, a library written in C that opens windows, draws with the graphics card and reads the keyboard
-        # (https://www.raylib.com). The gem raylib-bindings has it ready for each system.
+        # raylib, a library written in C that opens windows, draws with the graphics card and reads the keyboard and
+        # gamepads (https://www.raylib.com). The gem raylib-bindings has it ready for each system.
         module Library
           GEM = 'raylib-bindings'
           # One of the functions that the gem has only after the library opens.

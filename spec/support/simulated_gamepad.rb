@@ -6,20 +6,17 @@ module SimulatedGamepad
   # The numbers of raylib's AutomationEventType.
   CONNECT = 9
   DISCONNECT = 10
-  BUTTON_UP = 11
   BUTTON_DOWN = 12
   AXIS_MOTION = 13
 
   # raylib keeps an axis as a number of this size, for the whole way.
   WHOLE_WAY = 32_768.0
 
-  def self.connect = play(CONNECT, 0)
+  def self.connect(number = 0) = play(CONNECT, number)
 
   def self.disconnect = play(DISCONNECT, 0)
 
-  def self.hold(button) = play(BUTTON_DOWN, 0, Raylib.const_get(button))
-
-  def self.release(button) = play(BUTTON_UP, 0, Raylib.const_get(button))
+  def self.hold(button, number: 0) = play(BUTTON_DOWN, number, Raylib.const_get(button))
 
   # From -1.0 to 1.0.
   def self.push_stick(axis, distance)

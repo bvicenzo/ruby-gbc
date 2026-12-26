@@ -31,6 +31,8 @@ module Ruby
 
           # `owners` has the action of each input that the file gave until now, and gets those of this one.
           def inputs_of(entry, action, owners)
+            entry.wrong("#{action} has nothing: write [] if it should have no #{@kind}") if entry.empty?
+
             entry.list.map do |input|
               name = input.text
               input.wrong("#{name.inspect} is not the name of a #{@kind}") unless @names.include?(name)

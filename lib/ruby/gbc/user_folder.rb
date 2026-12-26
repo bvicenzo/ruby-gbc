@@ -2,9 +2,9 @@
 
 module Ruby
   module Gbc
-    # A folder of the user for the files of this program, inside one that the desktop has for a kind of file. Who inherits
-    # from it names the VARIABLE of the environment that says where that one is, and the USUAL place in the home folder,
-    # for when the variable is not there, is empty, or is not an absolute path
+    # A folder of the user for the files of this program, inside one that the desktop has for a kind of file. Who
+    # inherits from it names the VARIABLE of the environment that says where that one is, and the USUAL place in the
+    # home folder, for when the variable is not there, is empty, or is not an absolute path
     # (https://specifications.freedesktop.org/basedir/latest/). It is outside the core, as all that knows the disk.
     class UserFolder
       NAME = 'ruby-gbc'

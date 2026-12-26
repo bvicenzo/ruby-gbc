@@ -64,6 +64,10 @@ module Ruby
           quit: []
         }.freeze
 
+        # A line of the list of gamepads that programs share: the number of the gamepad, its name, and which of its
+        # buttons is which (https://github.com/mdqinc/SDL_GameControllerDB). Lines that start with # are comments.
+        MAPPING = /\A(?:\h{32},[^,]+,.+|#.*|)\z/
+
         SECTIONS = %w[keys gamepad gamepad_mappings].freeze
 
         HELP = <<~TEXT
@@ -93,9 +97,18 @@ module Ruby
           new(
             keys: Bindings.new(DEFAULT_KEYS, names: key_names, kind: 'key').read(keys),
             gamepad_buttons: gamepad_bindings.read(gamepad),
-            gamepad_mappings: mappings&.text
+            gamepad_mappings: (mappings_in(mappings) if mappings)
           )
         end
+
+        # raylib does not say when it cannot read them, so at least their form is checked here.
+        def self.mappings_in(entry)
+          broken = entry.text.lines(chomp: true).find { |line| !line.match?(MAPPING) }
+          entry.wrong("#{broken.inspect} is not a line of SDL_GameControllerDB") if broken
+
+          entry.text
+        end
+        private_class_method :mappings_in
 
         # For each action, the names of its keys and of its gamepad buttons.
         attr_reader :keys, :gamepad_buttons

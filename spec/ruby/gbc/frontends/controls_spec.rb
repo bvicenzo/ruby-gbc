@@ -109,5 +109,17 @@ RSpec.describe Ruby::Gbc::Frontends::Controls do
 
       it { expect(controls).to be_asked(:pause) }
     end
+
+    context 'when two of its inputs were pressed' do
+      let(:keys_pressed) { %w[p] }
+      let(:gamepad_buttons_pressed) { %w[1 2] }
+
+      it 'is asked, and no input goes without a look', :aggregate_failures do
+        expect(controls).to be_asked(:pause)
+        expect(keyboard).to have_received(:pressed?).with('p')
+        expect(gamepad).to have_received(:pressed?).with('1')
+        expect(gamepad).to have_received(:pressed?).with('2')
+      end
+    end
   end
 end

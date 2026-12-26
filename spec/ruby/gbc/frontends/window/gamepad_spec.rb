@@ -48,6 +48,17 @@ RSpec.describe Ruby::Gbc::Frontends::Window::Gamepad do
       end
     end
 
+    # Something else took the first number.
+    context 'when a button of the second gamepad is held' do
+      before do
+        SimulatedGamepad.connect(0)
+        SimulatedGamepad.connect(1)
+        SimulatedGamepad.hold('GAMEPAD_BUTTON_LEFT_FACE_UP', number: 1)
+      end
+
+      it { expect(gamepad).to be_held('left_face_up') }
+    end
+
     context 'when the gamepad is there, and the stick is half of the way to the right' do
       before do
         SimulatedGamepad.connect
@@ -101,6 +112,19 @@ RSpec.describe Ruby::Gbc::Frontends::Window::Gamepad do
 
     context 'when no button is held' do
       it { expect(gamepad).not_to be_pressed('middle') }
+    end
+
+    context 'when the gamepad is pulled out with the stick on one side, and comes back like that' do
+      it 'is not pressed again', :aggregate_failures do
+        SimulatedGamepad.push_stick('GAMEPAD_AXIS_LEFT_X', -1.0)
+        expect(gamepad).to be_pressed('left_stick_left')
+
+        SimulatedGamepad.disconnect
+        expect(gamepad).not_to be_pressed('left_stick_left')
+
+        SimulatedGamepad.connect
+        expect(gamepad).not_to be_pressed('left_stick_left')
+      end
     end
 
     context 'when the stick stays on one side, goes back, and comes again' do

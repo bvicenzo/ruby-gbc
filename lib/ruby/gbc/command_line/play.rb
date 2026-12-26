@@ -27,7 +27,8 @@ module Ruby
 
         CONFIG_HELP = [
           'the file that says which keys and buttons do what;',
-          '~/.config/ruby-gbc/config.yml if nobody says'
+          'ruby-gbc/config.yml in $XDG_CONFIG_HOME, or in ~/.config,',
+          'if nobody says'
         ].freeze
 
         USUAL_BOOT_ROM_HELP = [
@@ -60,8 +61,8 @@ module Ruby
           raise InvalidUsage, "the scale cannot be #{@scale}" unless @scale.positive?
         end
 
-        # The window opens last, so that nothing that is wrong with the files makes it flash on the screen. The format of
-        # the states comes before the console (`Saves::StateFormat#initialize`).
+        # The window opens last, so that nothing that is wrong with the files makes it flash on the screen. The format
+        # of the states comes before the console (`Saves::StateFormat#initialize`).
         def play
           config = ConfigFile.new(@config_path).read
           format = Saves::StateFormat.new(cartridge:, model:)

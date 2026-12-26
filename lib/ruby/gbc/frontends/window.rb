@@ -11,8 +11,8 @@ require_relative 'sound_pacing'
 module Ruby
   module Gbc
     module Frontends
-      # Plays in a window, with the keyboard and a gamepad, at the pace of the real console. The sound card gives the pace, if there is
-      # one.
+      # Plays in a window, with the keyboard and a gamepad, at the pace of the real console. The sound card gives the
+      # pace, if there is one.
       class Window
         # There is no window to play in. The message says why.
         class NotAvailable < Gbc::Error; end
@@ -67,7 +67,8 @@ module Ruby
 
         def play(samples) = @pacing.play(samples)
 
-        # Shows the picture, does what was asked for with the keys or the gamepad, and waits for the time of the next frame.
+        # Shows the picture, does what was asked for with the keys or the gamepad, and waits for the time of the next
+        # frame.
         def present(frame_buffer)
           # While it is paused the driver hands over no sound, so the card gets silence.
           @pacing.play(SILENCE) if @paused
@@ -95,8 +96,9 @@ module Ruby
           ::Raylib.CloseWindow if !opened && ::Raylib.IsWindowReady
         end
 
-        # raylib knows the size of the monitor only while a window is open, so this opens one that nobody sees. To change
-        # its size would take longer: the system does that when it can, and the first pictures would come out small.
+        # raylib knows the size of the monitor only while a window is open, so this opens one that nobody sees. To
+        # change its size would take longer: the system does that when it can, and the first pictures would come out
+        # small.
         def scale_of_monitor(wanted_scale)
           create_window(Scale::SMALLEST)
           monitor = ::Raylib.GetCurrentMonitor
