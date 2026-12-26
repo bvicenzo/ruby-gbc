@@ -11,8 +11,8 @@ module Ruby
         class Setting
           def self.numbers(numbers, default:, takes:) = new(default:, by_text: numbers.to_h { [it.to_s, it] }, takes:)
 
-          # Names, or none of them when nobody says.
-          def self.names(names) = new(default: nil, by_text: names.to_h { [it, it] }, takes: names.join(', '))
+          # Names, or none of them when nobody says, unless one is the default.
+          def self.names(names, default: nil) = new(default:, by_text: names.to_h { [it, it] }, takes: names.join(', '))
 
           # To choose nothing is a choice too, when that is the default.
           def values = (default.nil? ? [nil] : []) + by_text.values.uniq

@@ -26,7 +26,7 @@ RSpec.describe Ruby::Gbc::Frontends::Settings::Controls do
     end
 
     context 'when what opens the menu is chosen' do
-      before { 18.times { controls.choice(Ruby::Gbc::Joypad::DOWN) } }
+      before { 19.times { controls.choice(Ruby::Gbc::Joypad::DOWN) } }
 
       it 'changes nothing, because it is the way out', :aggregate_failures do
         expect(WrittenText.rows_of(controls.picture)).to include(12 => '▶MENU       ESCAPE ▼')
@@ -39,7 +39,7 @@ RSpec.describe Ruby::Gbc::Frontends::Settings::Controls do
 
     context 'when all is to be reset' do
       it 'brings back what every action had' do
-        20.times { controls.choice(Ruby::Gbc::Joypad::DOWN) }
+        21.times { controls.choice(Ruby::Gbc::Joypad::DOWN) }
         controls.choice(Ruby::Gbc::Joypad::A)
 
         expect(preferences).to have_received(:config=).with(Ruby::Gbc::Frontends::Config.new).once
@@ -112,7 +112,7 @@ RSpec.describe Ruby::Gbc::Frontends::Settings::Controls do
 
     context 'when an action with no key asks for the only one of a button of the console' do
       before do
-        19.times { controls.choice(Ruby::Gbc::Joypad::DOWN) }
+        20.times { controls.choice(Ruby::Gbc::Joypad::DOWN) }
         controls.choice(Ruby::Gbc::Joypad::A)
         allow(window).to receive(:pressed_inputs).with(:keys).and_return(%w[z])
       end
@@ -168,9 +168,9 @@ RSpec.describe Ruby::Gbc::Frontends::Settings::Controls do
 
     context 'when the last entry is in focus' do
       it 'is the one that brings back everything' do
-        20.times { controls.choice(Ruby::Gbc::Joypad::DOWN) }
+        21.times { controls.choice(Ruby::Gbc::Joypad::DOWN) }
 
-        expect(WrittenText.rows_of(controls.picture)).to include(4 => ' VOLUME -   MINUS  ▲', 12 => '▶RESET ALL')
+        expect(WrittenText.rows_of(controls.picture)).to include(4 => ' VOLUME +   EQUAL  ▲', 12 => '▶RESET ALL')
       end
     end
   end

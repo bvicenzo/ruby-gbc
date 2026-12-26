@@ -19,6 +19,9 @@ RSpec.describe Ruby::Gbc::CommandLine do
       {
         buttons: 0,
         paused?: false,
+        'fit=': nil,
+        'full_screen=': nil,
+        full_screen?: false,
         menu_asked?: false,
         play: nil,
         close: nil,
@@ -268,10 +271,12 @@ RSpec.describe Ruby::Gbc::CommandLine do
     context 'when it is asked to play in a window' do
       let(:window) { instance_double(Ruby::Gbc::Frontends::Window, **window_answers) }
       let(:sound) { instance_double(Ruby::Gbc::Frontends::Window::SoundStream, close: nil) }
+      let(:monitor_awake) { Ruby::Gbc::Frontends::MonitorAwake.new }
 
       before do
         stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data'), 'XDG_CONFIG_HOME' => Dir.pwd))
         allow(Ruby::Gbc::Frontends::Window::SoundStream).to receive(:open).and_return(sound)
+        allow(Ruby::Gbc::Frontends::MonitorAwake).to receive(:for).and_return(monitor_awake)
         allow(window).to receive(:closed?).and_return(false, true)
         allow(window).to receive(:present)
         allow(Ruby::Gbc::Frontends::Window).to receive(:new).and_return(window)
@@ -370,7 +375,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
           expect(command_line.call).to eq(0)
           expect(Ruby::Gbc::Frontends::Window)
             .to have_received(:new)
-            .with(messages: output, scale: 4, sound:)
+            .with(messages: output, scale: 4, sound:, monitor_awake:)
           expect(Ruby::Gbc::Frontends::Screenshots).to have_received(:new).with(name: 'The Game')
           expect(window).to have_received(:present).once
           expect(window).to have_received(:close).once
@@ -426,6 +431,18 @@ RSpec.describe Ruby::Gbc::CommandLine do
       end
 
       # Only the Color has the screen that the correction imitates. The original has greys.
+      context 'and it is asked to fill the monitor' do
+        let(:arguments) { %w[game.gb --full-screen] }
+
+        before { File.binwrite('game.gb', RomImage.build) }
+
+        it 'does' do
+          command_line.call
+
+          expect(window).to have_received(:full_screen=).with(true)
+        end
+      end
+
       context 'and the console is the original' do
         let(:arguments) { %w[game.gb --colour-correction] }
 

@@ -59,6 +59,7 @@ module Ruby
             }
           GLSL
 
+          WHOLE_PICTURE = [0, 0, Ppu::Picture::WIDTH, Ppu::Picture::HEIGHT].freeze
           TOP_LEFT = [0, 0].freeze
           NO_ROTATION = 0.0
 
@@ -76,12 +77,20 @@ module Ruby
             @shader = wanted ? shader_of_the_color : @plain_shader
           end
 
-          def draw(frame_buffer, scale:)
+          # `placement` is a Fit::Placement.
+          def draw(frame_buffer, placement)
             @memory.put_array_of_uint16(0, frame_buffer)
             ::Raylib.UpdateTexture(@texture, @memory)
 
             ::Raylib.BeginShaderMode(@shader)
-            ::Raylib.DrawTextureEx(@texture, ::Raylib::Vector2.create(*TOP_LEFT), NO_ROTATION, scale, ::Raylib::WHITE)
+            ::Raylib.DrawTexturePro(
+              @texture,
+              ::Raylib::Rectangle.create(*WHOLE_PICTURE),
+              ::Raylib::Rectangle.create(placement.left, placement.top, placement.width, placement.height),
+              ::Raylib::Vector2.create(*TOP_LEFT),
+              NO_ROTATION,
+              ::Raylib::WHITE
+            )
             ::Raylib.EndShaderMode
           end
 

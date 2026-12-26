@@ -300,17 +300,41 @@ RSpec.describe Ruby::Gbc::Frontends::Config do
       let(:text) { "volume:\n" }
 
       it 'has the defaults' do
-        expect(described_class.parse(text, **names).settings)
-          .to eq(volume: 100, scale: 4, colour_correction: true, model: nil, palette: nil)
+        expect(described_class.parse(text, **names).settings).to eq(
+          volume: 100,
+          scale: 4,
+          full_screen: false,
+          fit: 'largest',
+          colour_correction: true,
+          model: nil,
+          palette: nil
+        )
       end
     end
 
     context 'when the file has settings' do
-      let(:text) { "volume: 70\nscale: 2\ncolour_correction: no\nmodel: cgb\npalette: up+a\n" }
+      let(:text) do
+        <<~YAML
+          volume: 70
+          scale: 2
+          full_screen: yes
+          fit: whole
+          colour_correction: no
+          model: cgb
+          palette: up+a
+        YAML
+      end
 
       it 'has them' do
-        expect(described_class.parse(text, **names).settings)
-          .to eq(volume: 70, scale: 2, colour_correction: false, model: 'cgb', palette: 'up+a')
+        expect(described_class.parse(text, **names).settings).to eq(
+          volume: 70,
+          scale: 2,
+          full_screen: true,
+          fit: 'whole',
+          colour_correction: false,
+          model: 'cgb',
+          palette: 'up+a'
+        )
       end
     end
 

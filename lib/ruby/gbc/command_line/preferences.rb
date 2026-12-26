@@ -10,6 +10,9 @@ module Ruby
       # What who plays chose, on the command line and in the config file, and what they change meanwhile on the screens.
       # A choice of the command line wins over the file, but only for this run: it is not written in the file.
       class Preferences
+        # Those that the window shows at once.
+        OF_THE_WINDOW = %i[scale fit colour_correction].freeze
+
         # The Frontends::Config, with the changes.
         attr_reader :config
 
@@ -28,6 +31,9 @@ module Ruby
           @window = window
           window.follow(@config)
           window.colour_correction = chosen(:colour_correction)
+          window.fit = chosen(:fit)
+          window.full_screen = chosen(:full_screen)
+          @full_screen_written = window.full_screen?
           window.volume = Frontends::Volume.new(percent: chosen(:volume))
         end
 
@@ -37,11 +43,13 @@ module Ruby
         # it asked for was for the console that it asked for.
         def ordered?(setting) = @orders.include?(setting)
 
-        # What is on now. The keys change the volume too, and a size that does not fit the monitor is made smaller.
+        # What is on now. The keys change the volume and the full screen too, and a size that does not fit the monitor
+        # is made smaller.
         def value(setting)
           case setting
           when :volume then @window.volume.percent
           when :scale then @window.scale
+          when :full_screen then @window.full_screen?
           else chosen(setting)
           end
         end
@@ -58,13 +66,13 @@ module Ruby
 
         def change(setting, value)
           return @window.volume = Frontends::Volume.new(percent: value) if setting == :volume
+          return @window.full_screen = value if setting == :full_screen
           return if value == self.value(setting)
 
           @options = @options.except(setting)
           @orders -= setting == :model ? %i[model palette] : [setting]
           @config = @config.with_setting(setting, value)
-          @window.scale = value if setting == :scale
-          @window.colour_correction = value if setting == :colour_correction
+          @window.public_send(:"#{setting}=", value) if OF_THE_WINDOW.include?(setting)
         end
 
         # For the keys and the buttons.
@@ -76,14 +84,26 @@ module Ruby
         # Writes the file, if something changed. Gives nil, or a sentence that says why it could not. The file is read
         # again, because somebody may have changed it meanwhile.
         def save
-          changed = @config.with_setting(:volume, @window.volume.percent)
+          changed = with_what_the_keys_change
           return if changed == @written
 
           @config_file.write(@config_file.read.with_changes(before: @written, after: changed))
           @config = @written = changed
+          @full_screen_written = @window.full_screen?
           nil
         rescue Frontends::Config::InvalidConfig, SystemCallError => error
           "the settings were not saved: #{ErrorSentence.reason(error)}"
+        end
+
+        private
+
+        # The full screen is written only if somebody changed it: it may have come from the command line, or the system
+        # may not have let the window fill the monitor.
+        def with_what_the_keys_change
+          full_screen = @window.full_screen?
+          config = @config.with_setting(:volume, @window.volume.percent)
+
+          full_screen == @full_screen_written ? config : config.with_setting(:full_screen, full_screen)
         end
       end
     end
