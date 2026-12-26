@@ -13,8 +13,9 @@ module Ruby
       #     b: [z, left_control]
       #   gamepad:
       #     save_state: left_trigger_1
+      #   roms_directory: ~/games/game-boy
       #
-      # Both sections have the same actions. What the file does not name is as in the defaults.
+      # The first two sections have the same actions. What the file does not name is as in the defaults.
       class Config
         # The file has a mistake. The message says where.
         class InvalidConfig < Gbc::Error; end
@@ -68,7 +69,7 @@ module Ruby
         # buttons is which (https://github.com/mdqinc/SDL_GameControllerDB). Lines that start with # are comments.
         MAPPING = /\A(?:\h{32},[^,]+,.+|#.*|)\z/
 
-        SECTIONS = %w[keys gamepad gamepad_mappings].freeze
+        SECTIONS = %w[keys gamepad gamepad_mappings roms_directory].freeze
 
         HELP = <<~TEXT
           Keys, if the file config.yml says no others (README, The controls):
@@ -91,13 +92,14 @@ module Ruby
         # Reads the text of the file. The names are those that exist, of keys and of gamepad buttons. Raises
         # InvalidConfig.
         def self.parse(text, key_names:, gamepad_button_names:)
-          keys, gamepad, mappings = Entry.of_file(text).pairs(SECTIONS).values_at(*SECTIONS)
+          keys, gamepad, mappings, roms_directory = Entry.of_file(text).pairs(SECTIONS).values_at(*SECTIONS)
           gamepad_bindings = Bindings.new(DEFAULT_GAMEPAD_BUTTONS, names: gamepad_button_names, kind: 'gamepad button')
 
           new(
             keys: Bindings.new(DEFAULT_KEYS, names: key_names, kind: 'key').read(keys),
             gamepad_buttons: gamepad_bindings.read(gamepad),
-            gamepad_mappings: (mappings_in(mappings) if mappings)
+            gamepad_mappings: (mappings_in(mappings) if mappings),
+            roms_directory: roms_directory&.text
           )
         end
 
@@ -115,11 +117,19 @@ module Ruby
         # What raylib should learn of gamepads that it does not know, as text, or nil
         # (https://github.com/mdqinc/SDL_GameControllerDB).
         attr_reader :gamepad_mappings
+        # The folder with the games, as it was written, or nil.
+        attr_reader :roms_directory
 
-        def initialize(keys: DEFAULT_KEYS, gamepad_buttons: DEFAULT_GAMEPAD_BUTTONS, gamepad_mappings: nil)
+        def initialize(
+          keys: DEFAULT_KEYS,
+          gamepad_buttons: DEFAULT_GAMEPAD_BUTTONS,
+          gamepad_mappings: nil,
+          roms_directory: nil
+        )
           @keys = keys
           @gamepad_buttons = gamepad_buttons
           @gamepad_mappings = gamepad_mappings
+          @roms_directory = roms_directory
         end
       end
     end
