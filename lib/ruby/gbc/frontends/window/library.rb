@@ -15,10 +15,15 @@ module Ruby
           def self.load
             return if @loaded
 
-            require 'raylib'
+            load_gem
             name = file_name(system: RbConfig::CONFIG['host_os'], processor: RbConfig::CONFIG['host_cpu'])
             attach(File.join(Gem.loaded_specs.fetch(GEM).full_gem_path, 'lib', name), bindings: ::Raylib)
             @loaded = true
+          end
+
+          # Its constants are then there, but none of its functions. Raises NotAvailable.
+          def self.load_gem
+            require 'raylib'
           rescue LoadError
             raise NotAvailable, "the window needs the gem #{GEM}: run `bundle install`"
           end

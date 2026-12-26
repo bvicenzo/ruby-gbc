@@ -1,16 +1,17 @@
 # frozen_string_literal: true
 
+require_relative 'config'
+require_relative 'controls'
 require_relative 'frame_pacing'
 require_relative 'frame_rate'
 require_relative 'jit'
-require_relative 'keyboard'
 require_relative 'notice'
 require_relative 'sound_pacing'
 
 module Ruby
   module Gbc
     module Frontends
-      # Plays in a window, with the keyboard, at the pace of the real console. The sound card gives the pace, if there is
+      # Plays in a window, with the keyboard and a gamepad, at the pace of the real console. The sound card gives the pace, if there is
       # one.
       class Window
         # There is no window to play in. The message says why.
@@ -34,6 +35,7 @@ module Ruby
           @screenshots = screenshots
           @messages = messages
           @state_slots = nil
+          follow(Config.new)
           @notice = Notice.new
           @paused = false
           @quit = false
@@ -46,24 +48,30 @@ module Ruby
         # From now on, the colours are as the screen of the Color shows them. Raises NotAvailable.
         def correct_colours = @picture.correct_colours
 
-        # From now on the keys of the states work, with the Saves::StateSlots of the game.
+        # From now on the states can be asked for, with the Saves::StateSlots of the game.
         def keep_states_in(state_slots)
           @state_slots = state_slots
+        end
+
+        # From now on, the keys and the buttons of the gamepad are those of a Config.
+        def follow(config)
+          Gamepad.learn(config.gamepad_mappings) if config.gamepad_mappings
+          @controls = Controls.new(Keyboard.new => config.keys, Gamepad.new => config.gamepad_buttons)
         end
 
         def closed? = @quit || ::Raylib.WindowShouldClose
 
         def paused? = @paused
 
-        def buttons = Keyboard.buttons { |key| ::Raylib.IsKeyDown(::Raylib.const_get(key)) }
+        def buttons = @controls.buttons
 
         def play(samples) = @pacing.play(samples)
 
-        # Shows the picture, does what the keys that were pressed ask for, and waits for the time of the next frame.
+        # Shows the picture, does what was asked for with the keys or the gamepad, and waits for the time of the next frame.
         def present(frame_buffer)
           # While it is paused the driver hands over no sound, so the card gets silence.
           @pacing.play(SILENCE) if @paused
-          obey_keys(frame_buffer)
+          obey(frame_buffer)
           draw(frame_buffer)
           @frame_rate.tick
           @pacing.wait
@@ -112,27 +120,24 @@ module Ruby
           ::Raylib.SetExitKey(::Raylib::KEY_NULL)
         end
 
-        def obey_keys(frame_buffer)
-          @quit = true if pressed?(Keyboard::QUIT)
-          @paused = !@paused if pressed?(Keyboard::PAUSE)
-          @rate_shown = !@rate_shown if pressed?(Keyboard::FRAME_RATE)
-          @sound&.toggle_mute if pressed?(Keyboard::MUTE)
-          save(frame_buffer) if pressed?(Keyboard::SCREENSHOT)
-          obey_keys_of_states
+        def obey(frame_buffer)
+          @quit = true if @controls.asked?(:quit)
+          @paused = !@paused if @controls.asked?(:pause)
+          @rate_shown = !@rate_shown if @controls.asked?(:frame_rate)
+          @sound&.toggle_mute if @controls.asked?(:mute)
+          save(frame_buffer) if @controls.asked?(:screenshot)
+          obey_about_states
         end
 
         # The picture of a state that is loaded comes in the next frame.
-        def obey_keys_of_states
+        def obey_about_states
           return unless @state_slots
 
-          @notice.show(@state_slots.save) if pressed?(Keyboard::SAVE_STATE)
-          @notice.show(@state_slots.load) if pressed?(Keyboard::LOAD_STATE)
-          @notice.show(@state_slots.choose_previous) if pressed?(Keyboard::PREVIOUS_SLOT)
-          @notice.show(@state_slots.choose_next) if pressed?(Keyboard::NEXT_SLOT)
+          @notice.show(@state_slots.save) if @controls.asked?(:save_state)
+          @notice.show(@state_slots.load) if @controls.asked?(:load_state)
+          @notice.show(@state_slots.choose_previous) if @controls.asked?(:previous_slot)
+          @notice.show(@state_slots.choose_next) if @controls.asked?(:next_slot)
         end
-
-        # Since the last frame, however long it is held.
-        def pressed?(key) = ::Raylib.IsKeyPressed(::Raylib.const_get(key))
 
         # A picture that cannot be saved is no reason to lose the game.
         def save(frame_buffer)
@@ -173,6 +178,9 @@ module Ruby
   end
 end
 
+require_relative 'window/gamepad'
+require_relative 'window/input_names'
+require_relative 'window/keyboard'
 require_relative 'window/library'
 require_relative 'window/picture'
 require_relative 'window/scale'
