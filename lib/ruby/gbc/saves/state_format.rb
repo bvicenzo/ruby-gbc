@@ -25,7 +25,7 @@ module Ruby
         COLOR = 1
 
         # What the core does not have, and so no state does.
-        OUTSIDE_THE_CORE = %i[Frontends Saves CommandLine DataFolder Debug].freeze
+        OUTSIDE_THE_CORE = %i[Frontends Saves CommandLine UserFolder DataFolder ConfigFolder Debug].freeze
 
         # It builds a console of its own, to see what one is made of. Build it before the console that will be played:
         # Ruby only learns how large the objects of a class are from the first one, so those of a first console are kept
