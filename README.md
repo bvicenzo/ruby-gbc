@@ -8,10 +8,10 @@ you save inside a game, and plays the sound. The Game Boy Color is under way: it
 the speed of the processor and copy to video RAM fast. They have the sound of the Color's own chip.
 
 It is a study project. It explores how the Game Boy works, and how fast an accurate emulator in modern Ruby can get,
-while the code stays readable for people who do not know the hardware. On a laptop with an i7-1185G7, the games tried
-so far run at 7 to 27 times the speed of the console with YJIT, 3.4 to 11.6 times with ZJIT, and 1.35 to 4.2 times with
-no JIT ([benchmarks](docs/benchmarks.md)). It follows [ruby-nes](https://github.com/bvicenzo/ruby-nes), a NES emulator
-built the same way.
+while the code stays readable for people who do not know the hardware. On a laptop with an i7-1185G7 and Ruby 4.1.0, the
+games tried so far run at 9 to 28 times the speed of the console with YJIT, 9.6 to 36 times with ZJIT, and 1.36 to 4.1
+times with no JIT ([benchmarks](docs/benchmarks.md)). It follows [ruby-nes](https://github.com/bvicenzo/ruby-nes), a
+NES emulator built the same way.
 
 ## Documentation
 
@@ -51,6 +51,14 @@ of the cartridge and, for games with a clock, the time after it, in the form tha
 here, and ours there. The clock goes on while the game is closed, and while the window is paused, as the battery of a
 real cartridge keeps it going. Two ROMs whose names differ only in the folder or the ending share a save.
 
+YJIT and ZJIT are the two compilers of Ruby that make the program faster while it runs. The game plays with YJIT. Since
+Ruby 4.1 ZJIT is faster on average, but it stops the game for longer when it compiles, and that is heard
+([why YJIT stays](plans/39-ruby-4-1.md#why-yjit-stays-the-default)). To try it at its best:
+
+```sh
+RUBYOPT='--zjit-disable --zjit-num-profiles=50' bundle exec exe/ruby-gbc roms/game.gb --jit zjit
+```
+
 The window uses [raylib](https://www.raylib.com), which comes with `bundle install`. On Linux it needs OpenGL; if the
 program says that the library cannot be opened, install the package that has `libOpenGL.so.0` (`libopengl0` on Debian
 and Ubuntu, `libglvnd` on Arch). It draws through X11, so a Wayland desktop needs XWayland, which most of them bring.
@@ -62,7 +70,7 @@ and F tells how many gaps it had. With no sound card the game plays all the same
 
 ## Development
 
-The Ruby version is in `mise.toml`; with [mise](https://mise.jdx.dev/) installed:
+The project needs Ruby 4.1. The exact version is in `mise.toml`; with [mise](https://mise.jdx.dev/) installed:
 
 ```sh
 mise install

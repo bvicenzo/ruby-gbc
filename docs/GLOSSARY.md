@@ -196,7 +196,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | Warm-up | what runs before a measurement, so that the JIT has compiled and the game is where it is worth measuring |
 | Workload | the piece of work that a benchmark always repeats |
 | Worktree | a second copy of a git repository, at another commit |
-| YJIT, ZJIT | the two JITs of CRuby; YJIT is this project's target |
+| YJIT, ZJIT | the two JITs of CRuby; YJIT, the older, is this project's target |
 
 ## Bit operations
 

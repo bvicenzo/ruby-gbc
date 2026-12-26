@@ -21,7 +21,9 @@ with a measured gain, confined to a hot path, with its intent documented.
 **Speed target:** real time under YJIT, in a window with crackle-free audio, for DMG games and for CGB games in
 double-speed mode. Real time is 4 194 304 dots a second over 70 224 dots a frame, **59.73 frames per second**
 ([Rendering](https://gbdev.io/pandocs/Rendering.html), [Specifications](https://gbdev.io/pandocs/Specifications.html)).
-After that, the highest multiple of real time. ZJIT and the interpreter are measured and reported, with no target.
+After that, the highest multiple of real time. ZJIT and the interpreter are measured and reported, with no target. On
+Ruby 4.1 ZJIT is the faster on average, and YJIT is still the target, because it stops the game for less time when it
+compiles ([plan 39](../plans/39-ruby-4-1.md#why-yjit-stays-the-default)).
 
 ## Truth and reuse
 
@@ -350,8 +352,9 @@ at a time, or else raylib fills what is missing with silence and the game is slo
 asks PipeWire and PulseAudio for 4 thousandths of a second. Whoever has another value in `PULSE_LATENCY_MSEC` keeps it.
 With no sound card, or when the sound system stops, the clock of the computer gives the pace.
 
-The first second has one gap, when the JIT starts: compiling the emulator takes some 60 thousandths of a second, more
-than the two chunks last ([benchmarks](benchmarks.md#the-pace-of-the-sound-card)).
+The JIT starts after the first second, and there the sound has one gap: compiling the emulator takes from 30 to 90
+thousandths of a second with YJIT, and up to 160 with ZJIT, and the two chunks last 33.5
+([benchmarks](benchmarks.md#ruby-41-plan-39)).
 
 ## Boot and revisions
 
@@ -525,7 +528,7 @@ the plan in the last column.
 | 29 | `HALT` ends in no time of its own | A Mooneye test verified on the DMG says so for VBlank. TCAGBD's extra 4 clocks are right for the timer, and decision 31 explains them | settled (10) |
 | 30 | The system counter is a component of its own, and tells those that watch its bits when a program resets it | The timer, the serial port and the sound share it | settled |
 | 31 | A CPU that runs sees the interrupts requested until the end of the next fetch; one at rest, those requested until the middle of its machine cycle on the DMG, and until its end on the Color | Mooneye's `rapid_toggle`, Gambatte's `tima` and GBMicrotest's `int_timer` ROMs measure it for the timer; Mooneye's `halt_ime1_timing2-GS` and GBMicrotest's `int_*_halt` for the PPU. SameBoy has the difference of the Color, and Gambatte's `halt` judges it | settled; the Color since 26 |
-| 32 | YJIT is turned on by the program, after some interpreted frames | With the JIT on from the start the CPU alone is about three times slower | settled for benchmarks (09) and frontends (16), after 60 frames; a fight needs 30 (19) |
+| 32 | YJIT is turned on by the program, after some interpreted frames | With the JIT on from the start the CPU alone is about three times slower. YJIT and not ZJIT, because the stalls of ZJIT are longer, though its mean is better on Ruby 4.1 | settled for benchmarks (09) and frontends (16), after 60 frames; a fight needs 30 (19). YJIT confirmed on Ruby 4.1 (39); plan 40 asks again |
 | 33 | The wire of the STAT interrupt is computed from the position and the registers, and looked at only when a selected source starts to hold | Nothing has to run at each dot, and a frame with no source selected costs one event | settled (10) |
 | 34 | The renderer says when mode 3 ends, and no formula does | A formula would repeat all that delays a pixel, and every write in the middle of a line would change it | settled, 14 |
 | 35 | The console gives out a copy of the RAM with a battery, and takes one back; it knows nothing of files | The core stays without the disk, and a run with no window is always the same | settled, 20 |

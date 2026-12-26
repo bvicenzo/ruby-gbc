@@ -164,7 +164,8 @@ Read by the global skill `/implement-plan [NN]`. Do not copy or edit the skill.
   keeps the table in `docs/benchmarks.md`
 - `bundle exec rake bench:variants VARIANTS=a,b CONFIGURATIONS=yjit ROUNDS=3`: compares ways of writing the same code
 - `bundle exec rake bench:frames`: the speed of whole games, with no JIT, YJIT and ZJIT; `WORKLOADS=fairylake`,
-  `CONFIGURATIONS=yjit` and `ROUNDS=3` choose, and `RECORD` keeps the table
+  `CONFIGURATIONS=yjit` and `ROUNDS=3` choose, and `RECORD` keeps the table. `'zjit with 50 profiles'` is measured only
+  when asked for
 - `bundle exec rake 'bench:compare[<commit>]'`: the code as it is against a commit, in turns, in 5 rounds; says whether
   the digests are equal. It decides whether an optimisation is kept
 - `bundle exec rake profile:frames`: where the time of each game goes

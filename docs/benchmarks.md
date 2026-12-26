@@ -15,7 +15,8 @@ what its conditions say, so each table has them. For what ruby-nes had already f
 - **Change** and **By round**: how much faster than the baseline a variant was, in the median and in each round. A
   variant is the same code written another way ([plan 09](../plans/09-cpu-benchmark.md)).
 - **Configuration**: Ruby with no JIT (`interpreter`), or with one of its two JITs, the compilers that turn code into
-  machine code while it runs. `at start` means that the JIT was on from the first instruction; see below.
+  machine code while it runs. `at start` means that the JIT was on from the first instruction, and `with 50 profiles`
+  that ZJIT got the option `--zjit-num-profiles=50`; see below.
 - **Workload**: the piece of work that is always repeated. In the tables of frames, a ROM, the buttons that are pressed
   in it, and which frames are measured ([plan 19](../plans/19-frame-benchmark.md#design-notes)).
 - **99% of the frames within**: the time that all the frames take at most, but for the slowest one in a hundred. The
@@ -29,7 +30,18 @@ compare. A whole game is slower, and has tables of its own.
 
 ## Summary
 
-Plan 32, on 2026-12-25, with the Color too:
+Plan 39, on 2026-12-25, the same emulator on Ruby 4.1.0, which came out that day:
+
+- **With YJIT the games run at 9 to 28 times the speed of the console**, 9.6 to 36 times with ZJIT, and 1.36 to 4.1
+  times with no JIT ([the table](#whole-frames-plan-39)).
+- **ZJIT is now faster than YJIT on average.** It runs about three times as fast as on Ruby 4.0.10. In the games it
+  leads by 5% to 28%, and with 50 profiles by 13% to 28%. In `cpu-instructions`, which is no game, it loses by 5%, and
+  wins by 2% with the 50 profiles.
+- **YJIT stays the default**, because ZJIT stops the game for longer when it compiles, and that is heard
+  ([what was measured](#ruby-41-plan-39)).
+- **YJIT gained too**: 15% to 41% in the four commercial games.
+
+Plan 32, on 2026-12-25, on Ruby 4.0.10, with the Color too:
 
 - **With YJIT the games run at 7 to 27 times the speed of the console**, 3.4 to 11.6 times with ZJIT, and 1.35 to 4.2
   times with no JIT. Pokémon Crystal is at 7.9 times with YJIT, a little faster than both King of Fighters.
@@ -40,7 +52,7 @@ Plan 32, on 2026-12-25, with the Color too:
 - **The games of the original lost 1% to 2% since plan 24**
   ([the numbers](#frames-the-games-of-the-original-against-plan-24)).
 
-Plan 24, on 2026-12-25, whole games with their sound and no window:
+Plan 24, on 2026-12-25, on Ruby 4.0.10, whole games with their sound and no window:
 
 - **With YJIT the games run at 7.5 to 28 times the speed of the console**, 3.5 to 12 times with ZJIT, and at least 1.5
   times with no JIT. The slowest are both King of Fighters.
@@ -50,7 +62,7 @@ Plan 24, on 2026-12-25, whole games with their sound and no window:
   the cartridge are a quarter of it in The King of Fighters.
 - **YJIT stays the default**, at about twice the speed of ZJIT as it comes ([the numbers](#zjit-with-more-profiles)).
 
-Plan 09, on 2026-12-24, the CPU alone:
+Plan 09, on 2026-12-24, on Ruby 4.0.10, the CPU alone:
 
 - **With YJIT it runs at about 30 times the speed of the console**, 9 times with ZJIT and 4 times with no JIT.
 - **YJIT must start late.** Turned on together with Ruby, it gives less than a third of that speed.
@@ -462,7 +474,7 @@ where the usual is 2. With no window, two kinds were seen:
 ### ZJIT with more profiles
 
 ZJIT looks at how a method runs a few times before it compiles it. `--zjit-num-profiles` says how many. In frames a
-second, in 3 rounds, with the JIT started late:
+second, in 3 rounds, with the JIT started late, on Ruby 4.0.10:
 
 | Profiles | king-of-fighters-96 | pokemon-red |
 |---|---|---|
@@ -472,14 +484,69 @@ second, in 3 rounds, with the JIT started late:
 | 50 | 275, 284, 283 | 684, 682, 685 |
 | 200 | 267, 283, 278 | 661, 685, 660 |
 
-So 50 gives +30% and +13%, and more gives nothing. YJIT runs the same games at 454 and 1133, so it stays the default.
+So 50 gives +30% and +13%, and more gives nothing. YJIT ran the same games at 454 and 1133, so it stayed the default.
+On Ruby 4.1.0 the 50 profiles still give 17% in both King of Fighters and 7% in Pokémon Crystal and
+`cpu-instructions`, and nothing clear in the two fastest ([the table](#whole-frames-plan-39)).
 Ruby takes this option only when it starts. Whoever wants to play with ZJIT can write
 `RUBYOPT='--zjit-disable --zjit-num-profiles=50'` before the command, and `--jit zjit` after it.
 
+### Ruby 4.1, plan 39
+
+Ruby 4.1.0 came out on 2026-12-25, and its notes say that ZJIT got much faster. So the same code of the emulator ran on
+both Rubies, in turns, in one session. Frames a second, the median of 3 rounds on 4.1.0, of 2 for YJIT on 4.0.10, and a
+single run for ZJIT on 4.0.10:
+
+| Workload | YJIT 4.0.10 | YJIT 4.1.0 | Change | ZJIT 4.0.10 | ZJIT 4.1.0 | Change |
+|---|---:|---:|---:|---:|---:|---:|
+| fairylake | 1760 | 1717 | -2% | 749 | 2173 | +190% |
+| pokemon-red | 1138 | 1363 | +20% | 609 | 1583 | +160% |
+| king-of-fighters-95 | 464 | 619 | +33% | 212 | 682 | +221% |
+| king-of-fighters-96 | 456 | 641 | +41% | 216 | 689 | +219% |
+| pokemon-crystal | 484 | 556 | +15% | 216 | 585 | +171% |
+| cpu-instructions | 533 | 556 | +4% | 189 | 506 | +167% |
+
+The 2% of fairylake is within its spread. The pictures and the sound were the same in every run.
+
+**The stalls.** A mean says nothing of the frames in which the JIT compiles. This is the slowest frame from the start of
+the JIT on, in thousandths of a second, over 3 rounds on 4.1.0. A frame has 16.7, and the sound that waits for the card
+lasts 33.5:
+
+| Workload | YJIT | ZJIT | ZJIT with 50 profiles |
+|---|---:|---:|---:|
+| fairylake | 64 to 69 | 70 to 77 | 71 to 77 |
+| pokemon-red | 41 to 44 | 120 to 123 | 120 to 122 |
+| king-of-fighters-95 | 47 to 48 | 156 to 162 | 146 to 155 |
+| king-of-fighters-96 | 47 to 51 | 144 to 146 | 144 to 150 |
+| pokemon-crystal | 79 to 91 | 150 to 153 | 153 to 154 |
+| cpu-instructions | 29 to 30 | 92 to 93 | 88 to 89 |
+
+In all the runs but one it is the frame 60, in which the JIT starts.
+
+**In the window**, hidden and muted, Pokémon Crystal at the pace of the sound card, one run each:
+
+| JIT | Time | Frames a second | Gaps in the sound | At the frames |
+|---|---:|---:|---:|---|
+| YJIT | 5 minutes | 59.72 | 1 | 60 |
+| ZJIT | 45 seconds | 59.53 | 2 | 60, 179 |
+| ZJIT with 50 profiles | 45 seconds | 59.52 | 2 | 60, 179 |
+
+On 4.0.10 YJIT had 3 and 4 gaps in the same five minutes. With ZJIT there is one gap more, and the first is longer.
+Nobody listened to them, and only this game was tried.
+
+These two tables and the one above came from scripts that are not in the repository. What `rake bench:frames` gives is
+[below](#whole-frames-plan-39).
+
+**The helpers with names for bytes and words**, `bits_helpers`, cost 7% to 9% on 4.0.10. On 4.1.0, for the CPU alone in
+3 rounds, the median cost is 0.4% under YJIT and 2% under ZJIT, with single rounds of up to 5% and 6%. It has to be
+measured on whole games before the hot paths change.
+
+Why YJIT stays the default is in [plan 39](../plans/39-ruby-4-1.md#why-yjit-stays-the-default), and what may change
+it in [plan 40](../plans/40-zjit-as-the-default.md).
+
 ### Verdicts on the variants
 
-Against the code with that change already in. "Kept" needs 3% under YJIT; what also makes the code harder to read, or
-changes the architecture, is the user's to decide.
+On Ruby 4.0.10, against the code with that change already in. "Kept" needs 3% under YJIT; what also makes the code
+harder to read, or changes the architecture, is the user's to decide.
 
 | Variant | YJIT | ZJIT | No JIT | Verdict |
 |---|---:|---:|---:|---|
@@ -831,3 +898,51 @@ ruby 4.0.10 (2026-11-19 revision a704b7cd95) +PRISM [x86_64-linux]; 11th Gen Int
 | cpu-instructions | interpreter | 78.2 | 131% | 0.3% | 13.1 ms | `754cbf8d6666` | `61c029fc45da` |
 | cpu-instructions | yjit | 518.6 | 868% | 2.1% | 2.2 ms | `754cbf8d6666` | `61c029fc45da` |
 | cpu-instructions | zjit | 173.7 | 291% | 2.0% | 6.9 ms | `754cbf8d6666` | `61c029fc45da` |
+
+### Whole frames, plan 39
+
+ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 1.53 at the start; rounds: 3
+
+| Workload | Configuration | Frames a second | Real time | Spread | 99% of the frames within | Pictures | Sound |
+|---|---|---:|---:|---:|---:|---|---|
+| fairylake | yjit | 1703.7 | 2852% | 3.9% | 0.7 ms | `2527e2dfd41b` | `998eb2507be0` |
+| fairylake | zjit | 2172.3 | 3637% | 4.1% | 0.5 ms | `2527e2dfd41b` | `998eb2507be0` |
+| fairylake | zjit with 50 profiles | 2136.5 | 3577% | 6.1% | 0.5 ms | `2527e2dfd41b` | `998eb2507be0` |
+| pokemon-red | yjit | 1323.3 | 2216% | 3.8% | 1.2 ms | `1c17e6bf655d` | `b0ba049725d6` |
+| pokemon-red | zjit | 1538.2 | 2575% | 3.3% | 1.2 ms | `1c17e6bf655d` | `b0ba049725d6` |
+| pokemon-red | zjit with 50 profiles | 1567.9 | 2625% | 2.9% | 1.2 ms | `1c17e6bf655d` | `b0ba049725d6` |
+| king-of-fighters-95 | yjit | 616.4 | 1032% | 3.1% | 2.1 ms | `cf5300cd1efe` | `62caab29a9b4` |
+| king-of-fighters-95 | zjit | 672.5 | 1126% | 3.6% | 2.1 ms | `cf5300cd1efe` | `62caab29a9b4` |
+| king-of-fighters-95 | zjit with 50 profiles | 786.3 | 1317% | 3.0% | 1.6 ms | `cf5300cd1efe` | `62caab29a9b4` |
+| king-of-fighters-96 | yjit | 617.4 | 1034% | 4.2% | 2.0 ms | `3dee93e9b51e` | `2deab8306c8b` |
+| king-of-fighters-96 | zjit | 655.5 | 1098% | 2.6% | 2.6 ms | `3dee93e9b51e` | `2deab8306c8b` |
+| king-of-fighters-96 | zjit with 50 profiles | 763.9 | 1279% | 2.1% | 1.9 ms | `3dee93e9b51e` | `2deab8306c8b` |
+| pokemon-crystal | yjit | 543.9 | 911% | 1.0% | 2.4 ms | `b4be5661bd06` | `8c6c30d50a58` |
+| pokemon-crystal | zjit | 573.7 | 960% | 3.5% | 2.3 ms | `b4be5661bd06` | `8c6c30d50a58` |
+| pokemon-crystal | zjit with 50 profiles | 615.8 | 1031% | 4.4% | 2.1 ms | `b4be5661bd06` | `8c6c30d50a58` |
+| cpu-instructions | yjit | 544.5 | 912% | 4.9% | 2.1 ms | `754cbf8d6666` | `61c029fc45da` |
+| cpu-instructions | zjit | 517.6 | 867% | 2.0% | 2.1 ms | `754cbf8d6666` | `61c029fc45da` |
+| cpu-instructions | zjit with 50 profiles | 553.4 | 926% | 3.4% | 2.0 ms | `754cbf8d6666` | `61c029fc45da` |
+
+### Whole frames with no JIT, plan 39
+
+ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 1.15 at the start; rounds: 1
+
+| Workload | Configuration | Frames a second | Real time | Spread | 99% of the frames within | Pictures | Sound |
+|---|---|---:|---:|---:|---:|---|---|
+| fairylake | interpreter | 244.0 | 409% | 0.0% | 4.3 ms | `2527e2dfd41b` | `998eb2507be0` |
+| pokemon-red | interpreter | 209.8 | 351% | 0.0% | 8.1 ms | `1c17e6bf655d` | `b0ba049725d6` |
+| king-of-fighters-95 | interpreter | 86.0 | 144% | 0.0% | 14.1 ms | `cf5300cd1efe` | `62caab29a9b4` |
+| king-of-fighters-96 | interpreter | 87.3 | 146% | 0.0% | 14.2 ms | `3dee93e9b51e` | `2deab8306c8b` |
+| pokemon-crystal | interpreter | 81.1 | 136% | 0.0% | 15.6 ms | `b4be5661bd06` | `8c6c30d50a58` |
+| cpu-instructions | interpreter | 79.3 | 133% | 0.0% | 14.1 ms | `754cbf8d6666` | `61c029fc45da` |
+
+### The CPU, plan 39
+
+ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 1.01 at the start; rounds: 1, runs in each: 5
+
+| Configuration | Variant | Million machine cycles a second | Real time | Spread | Change | By round |
+|---|---|---:|---:|---:|---:|---|
+| interpreter | baseline | 2.72 | 260% | 1.0% |  |  |
+| yjit | baseline | 20.79 | 1983% | 0.8% |  |  |
+| zjit | baseline | 17.35 | 1655% | 0.7% |  |  |
