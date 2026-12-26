@@ -54,9 +54,17 @@ The user said to go on up to M9 with no approval of each decision, so these are 
 5. **The monitor stays on only while a game runs.** Paused, in a menu, in the list, or with another window in focus, it
    may turn off.
 6. **When a desktop has a way but it fails, the program says so once in the terminal, and does not ask again.** When
-   there is no way, it says nothing.
+   there is no way, it says nothing. When the desktop fails to take the request back, the program leaves the bus, which
+   does the same, and asks again in the next game.
 7. **GNOME and KDE are asked through the gem ruby-dbus**, which is in Ruby and is only for the window. Without the gem
    it is as if there were no way.
+
+## Known gaps
+
+- GNOME and KDE were tried only with a service made for the specs. A real one was not at hand.
+- A service that starts only when somebody asks for it is not found, and then the monitor may turn off.
+- If the service starts again in the middle of a game, the monitor may turn off until the next pause.
+- A Hyprland so old that it knows neither command gives a message, and the other way is not tried.
 
 ## References
 

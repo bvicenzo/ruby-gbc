@@ -200,6 +200,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | Revision | of the hardware, one of the versions of its chips, such as DMG-CPU C; of the code, in the benchmarks, the version that a commit has |
 | Shader | a small program that the graphics card runs for each pixel |
 | SHA-256 | the hash used for checksums and digests |
+| Socket | a point where two programs connect and talk; on Linux it can have the name of a file |
 | Spinel | matz's ahead-of-time Ruby compiler |
 | Stall | a frame that takes much longer than the others, for instance because the JIT is compiling |
 | TDD | test-driven development: the test is written, and seen failing, before the code |
