@@ -35,6 +35,18 @@ RSpec.describe Ruby::Gbc::Frontends::Config do
     end
   end
 
+  describe 'DEFAULT_KEYS' do
+    it 'opens the menu with Escape, and quits with none' do
+      expect(described_class::DEFAULT_KEYS).to include(menu: %w[escape], quit: [])
+    end
+  end
+
+  describe 'DEFAULT_GAMEPAD_BUTTONS' do
+    it 'opens the menu with L and R together, so that a gamepad is enough to leave a game' do
+      expect(described_class::DEFAULT_GAMEPAD_BUTTONS).to include(menu: %w[both_triggers_1])
+    end
+  end
+
   describe '.parse' do
     let(:names) { { key_names: %w[x z space n], gamepad_button_names: %w[one two] } }
 

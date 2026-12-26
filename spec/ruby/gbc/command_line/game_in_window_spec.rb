@@ -1,20 +1,30 @@
 # frozen_string_literal: true
 
+require 'fileutils'
 require 'ruby/gbc/command_line'
 require 'stringio'
 require 'tmpdir'
 
 RSpec.describe Ruby::Gbc::CommandLine::GameInWindow do
   describe '#play_in' do
-    subject(:game_in_window) { described_class.new(game, jit:, colour_correction: false, messages: StringIO.new) }
+    subject(:game_in_window) { described_class.new(game, jit:, colour_correction: false, messages:) }
 
     let(:game) do
       Ruby::Gbc::CommandLine::Game
         .new('game.gb', model_name: nil, palette_name: nil, boot_rom_path: false, boot_rom_folder: nil)
     end
+    let(:messages) { StringIO.new }
     let(:jit) { instance_double(Ruby::Gbc::Frontends::Jit, start: nil) }
     let(:window) do
-      instance_double(Ruby::Gbc::Frontends::Window, show_game: nil, present: nil, present_menu: nil, play: nil)
+      instance_double(
+        Ruby::Gbc::Frontends::Window,
+        show_game: nil,
+        present: nil,
+        present_menu: nil,
+        play: nil,
+        go_on: nil,
+        say: nil
+      )
     end
 
     around { |example| Dir.mktmpdir { |folder| Dir.chdir(folder) { example.run } } }
@@ -56,6 +66,40 @@ RSpec.describe Ruby::Gbc::CommandLine::GameInWindow do
 
         expect(window).to have_received(:show_game).twice
         expect(File.binread('ruby-gbc/saves/game.sav').getbyte(0)).to eq(2)
+      end
+
+      it 'keeps the slot that was chosen, though nothing was saved in it' do
+        slots = []
+        allow(window).to receive(:show_game) do |state_slots:, **|
+          slots << state_slots.current
+          state_slots.choose(3)
+        end
+        game_in_window.play_in(window, ways_out: [])
+
+        expect(slots).to eq([0, 3])
+      end
+    end
+
+    context 'when who plays chooses to start again or to go back, but the save cannot be written' do
+      let(:down) { Ruby::Gbc::Joypad::DOWN }
+      let(:to_the_last_entry) { [down, 0, down, 0, down, 0, down, 0, Ruby::Gbc::Joypad::A] }
+
+      before do
+        allow(window).to receive(:menu_asked?).and_return(true, false)
+        allow(window).to receive(:closed?).and_return(*[false] * 12, true)
+        allow(window).to receive(:buttons).and_return(0, 0, 0, *to_the_last_entry, 0)
+        # While the menu is open, something takes the place of the save, and it goes away in the next frame.
+        allow(window).to receive(:present_menu) { FileUtils.mkdir_p('ruby-gbc/saves/game.sav/x') }
+        allow(window).to receive(:say) { FileUtils.rm_rf('ruby-gbc/saves/game.sav') }
+      end
+
+      it 'says why, and goes on with the same game, so that nothing is lost', :aggregate_failures do
+        game_in_window.play_in(window, ways_out: %i[back_to_list])
+
+        expect(window).to have_received(:say).with(/game\.sav.*: \w/).once
+        expect(messages.string).to include('game.sav')
+        expect(window).to have_received(:show_game).twice
+        expect(File.binread('ruby-gbc/saves/game.sav').getbyte(0)).to eq(1)
       end
     end
   end

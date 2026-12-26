@@ -10,7 +10,7 @@ RSpec.describe Ruby::Gbc::Frontends::Pausable do
 
     let(:state_pictures) { instance_double(Ruby::Gbc::Saves::StatePictures, picture_of: nil) }
     let(:window) do
-      instance_double(Ruby::Gbc::Frontends::Window, present: nil, present_menu: nil, say: nil, shut: nil)
+      instance_double(Ruby::Gbc::Frontends::Window, present: nil, present_menu: nil, say: nil, shut: nil, go_on: nil)
     end
     let(:picture) { [0] * 23_040 }
 
@@ -45,10 +45,11 @@ RSpec.describe Ruby::Gbc::Frontends::Pausable do
         expect(window).to have_received(:present_menu).once
       end
 
-      it 'closes the menu when it is asked for again', :aggregate_failures do
+      it 'closes the menu when it is asked for again, and ends the pause of the window too', :aggregate_failures do
         allow(window).to receive(:menu_asked?).and_return(true)
         pausable.present(picture)
 
+        expect(window).to have_received(:go_on).once
         expect(pausable).not_to be_paused
         expect(pausable).not_to be_closed
       end
@@ -175,6 +176,14 @@ RSpec.describe Ruby::Gbc::Frontends::Pausable do
 
     # The A that chose the game in the list.
     it('leaves out what was held before the game') { expect(pausable.buttons).to eq(0) }
+  end
+
+  describe '#paused?' do
+    subject(:pausable) { described_class.new(window, state_slots: nil, state_pictures: nil, entries: []) }
+
+    let(:window) { instance_double(Ruby::Gbc::Frontends::Window, buttons: 0, paused?: true) }
+
+    it('is, when the window is, with no menu') { expect(pausable).to be_paused }
   end
 
   describe '#closed?' do

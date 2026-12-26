@@ -17,8 +17,8 @@ module Ruby
           TITLE = 'MENU'
 
           # `entries` are some of LABELS, and `background` the picture that was there before. `presses` is a
-          # Screens::ButtonPresses. When the entries have states, `state_slots` is the Saves::StateSlots of the game, and
-          # `state_pictures` its Saves::StatePictures.
+          # Screens::ButtonPresses. When the entries have states, `state_slots` is the Saves::StateSlots of the game,
+          # and `state_pictures` its Saves::StatePictures.
           def initialize(entries:, background:, presses:, state_slots: nil, state_pictures: nil)
             @presses = presses
             @state_slots = state_slots
@@ -38,10 +38,9 @@ module Ruby
 
             entry = @choices.choice(pressed)
             return :resume if entry == Screens::Choices::BACK
-            return entry unless SlotPicker::TITLES.has_key?(entry)
+            return entry unless SlotPicker::ACTIONS.include?(entry)
 
-            @slot_picker = SlotPicker.new(entry, @state_slots, @state_pictures)
-            nil
+            open_slot_picker(entry)
           end
 
           def picture
@@ -51,6 +50,12 @@ module Ruby
           end
 
           private
+
+          def open_slot_picker(action)
+            title = LABELS.fetch(action)
+            @slot_picker = SlotPicker.new(action, title:, state_slots: @state_slots, state_pictures: @state_pictures)
+            nil
+          end
 
           # Back from the slots is the menu again, on the same entry.
           def choose_slot(pressed)

@@ -2,6 +2,7 @@
 
 require 'ruby/gbc'
 require 'ruby/gbc/frontends/pause'
+require 'ruby/gbc/saves'
 
 RSpec.describe Ruby::Gbc::Frontends::Pause::Menu do
   describe '#choice' do
@@ -81,6 +82,21 @@ RSpec.describe Ruby::Gbc::Frontends::Pause::Menu do
       expect(WrittenText.rows_of(picture)).to include(7 => '    MENU', 9 => '   ▶RESUME', 10 => '    QUIT')
       expect(picture.first).to eq(0x3DEF)
       expect(picture[(6 * 8 * 160) + 16]).to eq(Ruby::Gbc::Frontends::Screens::Colours::BACKGROUND)
+    end
+
+    it 'has the entries that cannot be chosen in another colour' do
+      state_slots = instance_double(Ruby::Gbc::Saves::StateSlots, written: [])
+      menu_of_states = described_class.new(
+        entries: %i[resume load_state],
+        background: [0] * 23_040,
+        presses: Ruby::Gbc::Frontends::Screens::ButtonPresses.new,
+        state_slots:
+      )
+      # The row of LOAD STATE, in lines of pixels.
+      colours = menu_of_states.picture.each_slice(160).to_a[(10 * 8)...(11 * 8)].flat_map { |line| line[32, 80] }
+
+      expect(colours.uniq - [Ruby::Gbc::Frontends::Screens::Colours::BACKGROUND])
+        .to eq([Ruby::Gbc::Frontends::Screens::Colours::QUIET])
     end
   end
 end

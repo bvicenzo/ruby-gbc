@@ -90,6 +90,11 @@ module Ruby
 
         def paused? = @paused
 
+        # Ends the pause.
+        def go_on
+          @paused = false
+        end
+
         def buttons = @controls.buttons
 
         def play(samples) = @pacing.play(samples)

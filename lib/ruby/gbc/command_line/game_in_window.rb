@@ -26,9 +26,16 @@ module Ruby
         end
 
         # Until who plays wants out. `ways_out` are the entries of the menu for that. To start again is to turn the
-        # console off and on. Raises Ruby's own SystemCallError when the save cannot be written at the end.
+        # console off and on. When the save cannot be written, the menu does not take the game away: it goes on, and the
+        # window says why. If the window was closed, or the key to quit was pressed, this raises Ruby's own
+        # SystemCallError.
         def play_in(window, ways_out:)
-          turn_on while play_once(window, ways_out) == :restart
+          loop do
+            what_next = play_once(window, ways_out)
+            return unless %i[restart go_on].include?(what_next)
+
+            turn_on if what_next == :restart
+          end
         end
 
         private
@@ -39,9 +46,11 @@ module Ruby
           @format ||= Saves::StateFormat.new(cartridge: @game.cartridge, model: @game.model)
           @console = @game.console
           @battery_keeper = battery_keeper(directory.path_for(@game.rom_path))
+          slot = @state_slots&.current
           files = Saves::StateFiles.new(directory:, rom_path: @game.rom_path)
           @state_slots = Saves::StateSlots
             .new(console: @console, format: @format, files:, battery_keeper: @battery_keeper)
+          @state_slots.choose(slot) if slot
           @state_pictures = Saves::StatePictures.new(format: @format, files:, new_console: @game.method(:console))
         end
 
@@ -51,7 +60,7 @@ module Ruby
           Saves::BatteryKeeper.open(@console, path:, messages: @messages, time: Saves::TimeOfDay)
         end
 
-        # Gives what the menu said that comes next, if it did.
+        # Gives what the menu said that comes next, if it did, or `:go_on` when that would lose the save.
         def play_once(window, ways_out)
           window.show_game(screenshots: @screenshots, state_slots: @state_slots, corrected: @corrected)
           entries = MENU + ways_out
@@ -60,6 +69,13 @@ module Ruby
           Frontends::Driver.new(console: @console, frontend:, jit: @jit, follower: @battery_keeper).run
 
           frontend.what_next
+        rescue SystemCallError => error
+          raise unless frontend&.what_next
+
+          sentence = ErrorSentence.of(error)
+          @messages.puts sentence
+          window.say(sentence)
+          :go_on
         end
       end
     end

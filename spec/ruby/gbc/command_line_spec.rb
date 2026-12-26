@@ -364,6 +364,15 @@ RSpec.describe Ruby::Gbc::CommandLine do
           expect(window).to have_received(:present).once
           expect(window).to have_received(:close).once
         end
+
+        it 'has a menu that can quit, and with no list to go back to' do
+          allow(Ruby::Gbc::Frontends::Pausable).to receive(:new).and_call_original
+          command_line.call
+
+          expect(Ruby::Gbc::Frontends::Pausable)
+            .to have_received(:new)
+            .with(window, hash_including(entries: %i[resume save_state load_state restart quit]))
+        end
       end
 
       context 'and it gets a JIT' do

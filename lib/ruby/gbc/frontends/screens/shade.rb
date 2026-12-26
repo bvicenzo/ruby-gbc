@@ -11,7 +11,7 @@ module Ruby
           FALLEN_BITS = 0b10000_10000_10000
 
           # A new picture.
-          def self.darken(picture) = picture.map { |colour| (colour >> 1) & ~FALLEN_BITS }
+          def self.darken(picture) = picture.map { |colour| Bits.replace_bits(colour >> 1, FALLEN_BITS, 0) }
         end
       end
     end

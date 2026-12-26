@@ -130,6 +130,46 @@ RSpec.describe Ruby::Gbc::Frontends::Window::Gamepad do
       end
     end
 
+    # `save_state: left_trigger_1` should not save when who plays only wants the menu.
+    context 'when L goes down first, then R, and both are let go' do
+      it 'presses neither alone', :aggregate_failures do
+        SimulatedGamepad.hold('GAMEPAD_BUTTON_LEFT_TRIGGER_1')
+        expect(%w[left_trigger_1 right_trigger_1].map { |name| gamepad.pressed?(name) }).to eq([false, false])
+
+        SimulatedGamepad.hold('GAMEPAD_BUTTON_RIGHT_TRIGGER_1')
+        expect(%w[left_trigger_1 right_trigger_1].map { |name| gamepad.pressed?(name) }).to eq([false, false])
+
+        SimulatedGamepad.release('GAMEPAD_BUTTON_RIGHT_TRIGGER_1')
+        expect(%w[left_trigger_1 right_trigger_1].map { |name| gamepad.pressed?(name) }).to eq([false, false])
+
+        SimulatedGamepad.release('GAMEPAD_BUTTON_LEFT_TRIGGER_1')
+        expect(%w[left_trigger_1 right_trigger_1].map { |name| gamepad.pressed?(name) }).to eq([false, false])
+      end
+    end
+
+    context 'when L alone is held and let go' do
+      it 'is pressed once, when it is let go', :aggregate_failures do
+        SimulatedGamepad.hold('GAMEPAD_BUTTON_LEFT_TRIGGER_1')
+        expect(gamepad).not_to be_pressed('left_trigger_1')
+
+        SimulatedGamepad.release('GAMEPAD_BUTTON_LEFT_TRIGGER_1')
+        expect(Array.new(2) { gamepad.pressed?('left_trigger_1') }).to eq([true, false])
+      end
+    end
+
+    context 'when the gamepad is pulled out with L held' do
+      it 'is not pressed, then or later', :aggregate_failures do
+        SimulatedGamepad.hold('GAMEPAD_BUTTON_LEFT_TRIGGER_1')
+        gamepad.pressed?('left_trigger_1')
+        SimulatedGamepad.disconnect
+        expect(gamepad).not_to be_pressed('left_trigger_1')
+
+        SimulatedGamepad.connect
+        SimulatedGamepad.release('GAMEPAD_BUTTON_LEFT_TRIGGER_1')
+        expect(gamepad).not_to be_pressed('left_trigger_1')
+      end
+    end
+
     context 'when the button went down in this frame' do
       before { SimulatedGamepad.hold('GAMEPAD_BUTTON_MIDDLE') }
 

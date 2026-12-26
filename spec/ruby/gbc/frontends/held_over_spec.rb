@@ -5,18 +5,31 @@ require 'ruby/gbc/frontends/held_over'
 
 RSpec.describe Ruby::Gbc::Frontends::HeldOver do
   describe '#filter' do
-    subject(:held_over) { described_class.new(0b0011) }
+    subject(:held_over) { described_class.new(before) }
 
-    context 'when the buttons are still held' do
-      it('leaves them out, and has the others') { expect(held_over.filter(0b0111)).to eq(0b0100) }
+    context 'when a button is still held' do
+      let(:before) { Ruby::Gbc::Joypad::A }
+
+      it 'leaves it out, and has the others' do
+        expect(held_over.filter(Ruby::Gbc::Joypad::A | Ruby::Gbc::Joypad::B)).to eq(Ruby::Gbc::Joypad::B)
+      end
     end
 
-    context 'when one of them was let go, and is held again' do
-      it 'has that one' do
-        held_over.filter(0b0001)
+    context 'when a button was let go, and is held again' do
+      let(:before) { Ruby::Gbc::Joypad::A | Ruby::Gbc::Joypad::B }
 
-        expect(held_over.filter(0b0011)).to eq(0b0010)
+      it 'has that one' do
+        held_over.filter(Ruby::Gbc::Joypad::B)
+
+        expect(held_over.filter(Ruby::Gbc::Joypad::A | Ruby::Gbc::Joypad::B)).to eq(Ruby::Gbc::Joypad::A)
       end
+    end
+
+    # Held through the logo, it chooses the colours of the game.
+    context 'when a direction is still held' do
+      let(:before) { Ruby::Gbc::Joypad::LEFT }
+
+      it('has it') { expect(held_over.filter(Ruby::Gbc::Joypad::LEFT)).to eq(Ruby::Gbc::Joypad::LEFT) }
     end
   end
 end

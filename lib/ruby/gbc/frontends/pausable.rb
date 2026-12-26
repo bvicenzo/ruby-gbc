@@ -6,8 +6,8 @@ require_relative 'pause'
 module Ruby
   module Gbc
     module Frontends
-      # The window of a game, with the menu that opens over it. For the Driver it is a frontend like any other: while the
-      # menu is open it is paused, and shows the menu in the place of the picture that it is given.
+      # The window of a game, with the menu that opens over it. For the Driver it is a frontend like any other: while
+      # the menu is open it is paused, and shows the menu in the place of the picture that it is given.
       class Pausable
         # What to do when it is closed: `:restart`, `:back_to_list`, or nil when nobody chose either.
         attr_reader :what_next
@@ -64,6 +64,7 @@ module Ruby
 
         def close_menu(entry)
           @menu = nil
+          @window.go_on
           @held_over = HeldOver.new(@window.buttons)
 
           case entry
