@@ -77,6 +77,16 @@ module Ruby
           Ppu::Picture.new(shades: palettes.background, object_shades:, blank: Cgb::WHITE)
         end
 
+        # The palettes that the boot ROM of the Color left for the game, for the registers of `Cgb`, by address: the first
+        # of the background, and the first two of the objects
+        # (https://gbdev.io/pandocs/Power_Up_Sequence.html#compatibility-palettes).
+        def self.palettes_in(registers)
+          objects = registers.fetch(OBJECT_COLOUR)
+          background = registers.fetch(BACKGROUND_COLOUR).palette(0)
+
+          CompatibilityPalettes.new(first_objects: objects.palette(0), second_objects: objects.palette(1), background:)
+        end
+
         # The moments are those of the Color, and the rules those of the DMG
         # (https://gbdev.io/pandocs/CGB_Registers.html#unlocking-enhancements--compatibility-mode). No tile has
         # attributes, because no program reaches the second bank, which has only zeros.
@@ -104,6 +114,9 @@ module Ruby
         def self.video_dma(**) = Cpu::NoVideoDma.new
 
         def self.oam_dma(...) = Cgb.oam_dma(...)
+
+        # The boot ROM runs in CGB Mode, and chooses this one at its end.
+        def self.when_turned_on = Cgb
 
         def self.sound_after_boot(...) = Cgb.sound_after_boot(...)
 

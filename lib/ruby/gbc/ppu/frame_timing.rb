@@ -56,6 +56,9 @@ module Ruby
           @short_line_end = 0
         end
 
+        # Another renderer says it from now on.
+        attr_writer :renderer
+
         def running? = @running
 
         # The LCD was turned on at some dot. The first line is 4 dots shorter, and has no mode 2.

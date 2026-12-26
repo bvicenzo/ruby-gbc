@@ -242,6 +242,50 @@ RSpec.describe Ruby::Gbc::Ppu do
     end
   end
 
+  # The boot ROM of the Color chose the mode of the game (plans/33-optional-boot-roms.md, decision 2).
+  describe '#draw_with' do
+    subject(:ppu) { described_class.new(clock:, interrupts:, picture:, state:, model: Ruby::Gbc::Cgb) }
+
+    let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 0) }
+    let(:interrupts) { Ruby::Gbc::InterruptController.new }
+    let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 0, 0, 0]) }
+    let(:other_picture) { Ruby::Gbc::Ppu::Picture.new(shades: [4, 5, 6, 7], blank: 9) }
+
+    before { (0x8000..0x800F).each { |address| ppu.video_memory.write(address, 0xFF) } }
+
+    context 'when the LCD is on' do
+      let(:state) { described_class::State.new(position: 0, registers: { 0xFF40 => 0x91, 0xFF47 => 0b11_10_01_00 }) }
+
+      before do
+        allow(clock).to receive(:elapsed_dots).and_return((100 * 456) + 300)
+        ppu.draw_with(model: Ruby::Gbc::Cgb::NonCgbMode, picture: other_picture)
+      end
+
+      it 'draws the whole frame as the other model does, with the memory and the registers that it had' do
+        ppu.catch_up((144 * 456) + 4)
+
+        expect(ppu.frame_buffer).to all(eq(7)).and have_attributes(size: 160 * 144)
+      end
+
+      it 'is in the same place of the frame, and knows that its line was drawn', :aggregate_failures do
+        expect(ppu.read(0xFF44)).to eq(100)
+        expect(ppu.read(0xFF41) & 0b11).to eq(0)
+      end
+    end
+
+    context 'when the LCD is off' do
+      let(:state) { described_class::State.new(position: 0, registers: { 0xFF47 => 0b11_10_01_00 }) }
+
+      before { ppu.draw_with(model: Ruby::Gbc::Cgb::NonCgbMode, picture: other_picture) }
+
+      it 'still shows nothing' do
+        ppu.catch_up(70_224)
+
+        expect(ppu.frame_buffer).to all(eq(9))
+      end
+    end
+  end
+
   # A frame ends when VBlank starts, 2 dots after the line 144 does. The background is all of the tile 0, which here
   # goes from the colour number 0 to the 3.
   describe '#frame_buffer' do

@@ -139,6 +139,25 @@ RSpec.describe Ruby::Gbc::Cgb::NonCgbMode do
   end
 
   # Mooneye's `bits/unused_hwio-C` and `boot_hwio-C`: https://github.com/Gekkio/mooneye-test-suite/tree/main/misc
+  # https://gbdev.io/pandocs/Power_Up_Sequence.html#compatibility-palettes
+  describe '.palettes_in' do
+    let(:registers) { { 0xFF69 => background, 0xFF6B => objects } }
+
+    let(:background) { instance_double(Ruby::Gbc::Cgb::PaletteMemory) }
+    let(:objects) { instance_double(Ruby::Gbc::Cgb::PaletteMemory) }
+
+    before do
+      allow(background).to receive(:palette).with(0).and_return([1, 2, 3, 4])
+      allow(objects).to receive(:palette).with(0).and_return([5, 6, 7, 8])
+      allow(objects).to receive(:palette).with(1).and_return([9, 10, 11, 12])
+    end
+
+    it 'has the first palette of the background, and the first two of the objects' do
+      expect(described_class.palettes_in(registers))
+        .to have_attributes(background: [1, 2, 3, 4], first_objects: [5, 6, 7, 8], second_objects: [9, 10, 11, 12])
+    end
+  end
+
   describe '.own_registers' do
     let(:registers) { described_class.own_registers(bus:, ppu:, apu:) }
 

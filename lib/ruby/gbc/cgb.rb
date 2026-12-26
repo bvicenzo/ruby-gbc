@@ -67,6 +67,13 @@ module Ruby
       SERIAL_CONTROL_BITS = Serial::TRANSFER_ENABLE | Serial::CLOCK_SPEED | Serial::CLOCK_SELECT
       SERIAL_CONTROL_AFTER_BOOT = Serial::CLOCK_SPEED | Serial::CLOCK_SELECT
 
+      # The register SYS, with which the boot ROM chooses the mode of the game, by the header
+      # (https://gbdev.io/pandocs/CGB_Registers.html#ff4c--sys-cgb-mode-only-cpu-mode-select). The bit 2 is Non-CGB Mode.
+      # What the bit 3 does is not well known, and for SameBoy it takes the CGB Mode away too (GB_IO_KEY0,
+      # https://github.com/LIJI32/SameBoy/blob/master/Core/memory.c).
+      MODE = 0xFF4C
+      NON_CGB_MODE_BITS = 0b0000_1100
+
       # The register SPD (https://gbdev.io/pandocs/CGB_Registers.html#ff4d--spd-cgb-mode-only-prepare-speed-switch).
       SPEED = 0xFF4D
       VIDEO_MEMORY_BANK = 0xFF4F
@@ -164,8 +171,24 @@ module Ruby
           .tap { |apu| apu.go_on_from(**SOUND_POSITION_AFTER_BOOT) }
       end
 
+      # With the power of the sound off.
+      def self.sound_when_turned_on(clock:, system_counter:)
+        Apu.new(clock:, system_counter:, registers: {}, channels: Sound::CHANNELS)
+      end
+
+      # The boot ROM runs in CGB Mode, and so in this model.
+      def self.when_turned_on = self
+
+      # SYS, by its address. It is locked when the boot ROM ends.
+      def self.boot_registers = { MODE => Register.new(writable: Bits::BYTE_MASK) }
+
+      # The model that runs the game, by what the boot ROM left in those registers.
+      def self.mode_chosen_in(boot_registers)
+        boot_registers.fetch(MODE).read(MODE).anybits?(NON_CGB_MODE_BITS) ? NonCgbMode : self
+      end
+
       # The devices of the I/O registers that the original does not have, by address
-      # (https://gbdev.io/pandocs/CGB_Registers.html). SYS, at $FF4C, is not among them: only the boot ROM can use it.
+      # (https://gbdev.io/pandocs/CGB_Registers.html). SYS is not among them: only the boot ROM can use it.
       def self.own_registers(bus:, ppu:, apu:, speed_switch:, video_dma:)
         {
           **palette_registers(bus, ppu),

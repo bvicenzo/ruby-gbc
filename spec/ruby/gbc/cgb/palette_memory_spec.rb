@@ -103,4 +103,20 @@ RSpec.describe Ruby::Gbc::Cgb::PaletteMemory do
       end
     end
   end
+
+  describe '#palette' do
+    subject(:palettes) { described_class.new(clock:, timing:, index_address: 0xFF68, first_byte: 0xFF) { nil } }
+
+    let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 1000) }
+    let(:timing) { instance_double(Ruby::Gbc::Cgb::FrameTiming, palettes_accessible?: true) }
+
+    before do
+      palettes.write(0xFF68, 0b1000_0000 | 8)
+      [0x34, 0x12, 0x78, 0x56, 0x01, 0x80].each { |byte| palettes.write(0xFF69, byte) }
+    end
+
+    it('has the four colours of a palette, of 15 bits each') do
+      expect(palettes.palette(1)).to eq([0x1234, 0x5678, 0x0001, 0x7FFF])
+    end
+  end
 end

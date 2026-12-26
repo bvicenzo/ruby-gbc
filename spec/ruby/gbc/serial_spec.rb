@@ -164,6 +164,27 @@ RSpec.describe Ruby::Gbc::Serial do
   end
 
   # When something will happen that the CPU has to know about, in dots of the clock.
+  # The boot ROM of the Color chose the compatibility mode, where the port has no fast clock
+  # (https://gbdev.io/pandocs/Serial_Data_Transfer_(Link_Cable).html).
+  describe '#model=' do
+    subject(:serial) { described_class.new(clock: bus, system_counter:, interrupts:, model: Ruby::Gbc::Cgb) }
+
+    let(:bus) { Ruby::Gbc::Bus.new(mapper: nil) }
+    let(:system_counter) { Ruby::Gbc::SystemCounter.new(clock: bus) }
+    let(:interrupts) { Ruby::Gbc::InterruptController.new }
+
+    it 'has the control bits that the other model starts with' do
+      expect { serial.model = Ruby::Gbc::Cgb::NonCgbMode }.to change { serial.read(0xFF02) }.from(0x7F).to(0x7E)
+    end
+
+    it 'can no longer choose the fast clock' do
+      serial.model = Ruby::Gbc::Cgb::NonCgbMode
+      serial.write(0xFF02, 0b0000_0011)
+
+      expect(serial.read(0xFF02)).to eq(0b0111_1111)
+    end
+  end
+
   describe '#deadline' do
     subject(:serial) { described_class.new(clock: bus, system_counter:, interrupts:) }
 

@@ -30,6 +30,9 @@ module Ruby
           @transfer_until = 0
         end
 
+        # Another renderer reads the bytes from now on.
+        attr_writer :renderer
+
         def read(address)
           dot = @clock.elapsed_dots
           return LOCKED if transferring?(dot) || !@timing.object_memory_readable?(dot)

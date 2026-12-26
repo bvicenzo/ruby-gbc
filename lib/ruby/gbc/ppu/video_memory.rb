@@ -23,6 +23,9 @@ module Ruby
           select_bank(0)
         end
 
+        # Another renderer reads the bytes from now on.
+        attr_writer :renderer
+
         # Chooses the bank that is seen at these addresses. The renderer sees them all, so the picture does not change
         # (https://gbdev.io/pandocs/CGB_Registers.html#vram-banks).
         def select_bank(bank)

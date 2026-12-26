@@ -48,6 +48,11 @@ module Ruby
           @index = (@index + 1) & INDEX_MASK if @increment.positive? # glossary: low-bits
         end
 
+        # The colours of one of the palettes, from 0 to 7.
+        def palette(number)
+          Array.new(COLOURS_PER_PALETTE) { |place| colour_at((number * COLOURS_PER_PALETTE) + place) }
+        end
+
         private
 
         def choose(value)
@@ -60,10 +65,14 @@ module Ruby
         def keep(byte)
           @bytes[@index] = byte
           place = @index / BYTES_PER_COLOUR
-          low_byte, high_byte = @bytes[place * BYTES_PER_COLOUR, BYTES_PER_COLOUR]
-          colour = ((high_byte << 8) | low_byte) & COLOUR_MASK # glossary: combine-bytes, low-bits
 
-          @on_change.call(@clock.elapsed_dots, place, colour)
+          @on_change.call(@clock.elapsed_dots, place, colour_at(place))
+        end
+
+        def colour_at(place)
+          low_byte, high_byte = @bytes[place * BYTES_PER_COLOUR, BYTES_PER_COLOUR]
+
+          ((high_byte << 8) | low_byte) & COLOUR_MASK # glossary: combine-bytes, low-bits
         end
       end
     end

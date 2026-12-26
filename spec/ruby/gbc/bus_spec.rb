@@ -145,6 +145,30 @@ RSpec.describe Ruby::Gbc::Bus do
   end
 
   # https://gbdev.io/pandocs/CGB_Registers.html#ff4d--spd-cgb-mode-only-prepare-speed-switch
+  describe '#disconnect' do
+    subject(:bus) { described_class.new(mapper: instance_double(Ruby::Gbc::Mappers::RomAndRam)) }
+
+    let(:device) { instance_double(Ruby::Gbc::Bus::Unmapped, read: 0x42, write: nil) }
+
+    before { bus.connect(0xFF04..0xFF07, device) }
+
+    it 'leaves nobody at the addresses, and the others as they were' do
+      bus.disconnect([0xFF05, 0xFF06])
+
+      expect((0xFF04..0xFF07).map { |address| bus.read(address) }).to eq([0x42, 0xFF, 0xFF, 0x42])
+    end
+  end
+
+  describe '#mapper=' do
+    subject(:bus) { described_class.new(mapper: instance_double(Ruby::Gbc::Mappers::RomAndRam, read_rom: 0x12)) }
+
+    let(:other_mapper) { instance_double(Ruby::Gbc::Mappers::RomAndRam, read_rom: 0x34) }
+
+    it 'puts another in the place of the cartridge' do
+      expect { bus.mapper = other_mapper }.to change { bus.read(0x0000) }.from(0x12).to(0x34)
+    end
+  end
+
   describe '#speed_changed' do
     subject(:bus) { described_class.new(mapper: instance_double(Ruby::Gbc::Mappers::RomAndRam)) }
 

@@ -138,6 +138,30 @@ RSpec.describe Ruby::Gbc::Cgb do
     end
   end
 
+  # https://gbdev.io/pandocs/CGB_Registers.html#ff4c--sys-cgb-mode-only-cpu-mode-select, and for the bit 3
+  # https://github.com/LIJI32/SameBoy/blob/master/Core/memory.c, GB_IO_KEY0.
+  describe '.mode_chosen_in' do
+    let(:registers) { described_class.boot_registers.each_value { |register| register.write(0xFF4C, mode) } }
+
+    context 'when the boot ROM wrote the flag of a game of the Color' do
+      let(:mode) { 0xC0 }
+
+      it { expect(described_class.mode_chosen_in(registers)).to eq(described_class) }
+    end
+
+    context 'when the boot ROM wrote that the game is of the original' do
+      let(:mode) { 0x04 }
+
+      it { expect(described_class.mode_chosen_in(registers)).to eq(described_class::NonCgbMode) }
+    end
+
+    context 'when the boot ROM wrote the bit of the mode with no name' do
+      let(:mode) { 0x08 }
+
+      it { expect(described_class.mode_chosen_in(registers)).to eq(described_class::NonCgbMode) }
+    end
+  end
+
   describe '.oam_dma' do
     let(:bus) { Ruby::Gbc::Bus.new(mapper: instance_double(Ruby::Gbc::Mappers::RomAndRam)) }
     let(:object_memory) { instance_double(Ruby::Gbc::Ppu::ObjectMemory) }

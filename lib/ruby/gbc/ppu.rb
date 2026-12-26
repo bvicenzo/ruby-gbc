@@ -113,27 +113,43 @@ module Ruby
         find_deadline
       end
 
+      # From now on another model draws, in another picture, with the memories and the registers as they are. The frame is
+      # drawn again from its start, because the renderer is new and knows nothing of its lines.
+      def draw_with(model:, picture:)
+        dot = @clock.elapsed_dots
+        @picture = picture
+        @renderer = model.renderer(video_bytes: @video_bytes, object_bytes: @object_bytes, picture:)
+        [@timing, @video_memory, @object_memory].each { |part| part.renderer = @renderer }
+        tell_renderer_the_registers
+        @renderer.start(dot - @timing.position(dot))
+        @renderer.stop unless @timing.running?
+      end
+
       private
 
       # The two memories start with zeros, so that runs are reproducible. On the hardware OAM is random
       # (https://gbdev.io/pandocs/Power_Up_Sequence.html), and video RAM has what the boot ROM left.
       def build_parts(position, model)
-        video_bytes = Array.new(VideoMemory::SIZE * model::VIDEO_MEMORY_BANKS, 0)
-        object_bytes = Array.new(ObjectMemory::SIZE, 0)
-        @renderer = model.renderer(video_bytes:, object_bytes:, picture: @picture)
+        @video_bytes = Array.new(VideoMemory::SIZE * model::VIDEO_MEMORY_BANKS, 0)
+        @object_bytes = Array.new(ObjectMemory::SIZE, 0)
+        @renderer = model.renderer(video_bytes: @video_bytes, object_bytes: @object_bytes, picture: @picture)
         @timing = model.frame_timing(position:, renderer: @renderer)
         @stat = model.stat_interrupt(timing: @timing, interrupts: @interrupts)
-        @video_memory = VideoMemory.new(bytes: video_bytes, clock: @clock, timing: @timing, renderer: @renderer)
+        @video_memory = VideoMemory.new(bytes: @video_bytes, clock: @clock, timing: @timing, renderer: @renderer)
         area_after = model::AREA_AFTER_OBJECT_MEMORY
         @object_memory = ObjectMemory
-          .new(bytes: object_bytes, clock: @clock, timing: @timing, renderer: @renderer, area_after:)
+          .new(bytes: @object_bytes, clock: @clock, timing: @timing, renderer: @renderer, area_after:)
       end
 
       # When the clock starts in the middle of a frame, the first to be drawn is the next.
       def start_drawing
-        PICTURE_REGISTERS.each { |address| change_picture(address, @registers[address - FIRST_REGISTER]) }
+        tell_renderer_the_registers
         @blank = false
         @renderer.start(@timing.next_dot_at(0, after: @clock.elapsed_dots - 1))
+      end
+
+      def tell_renderer_the_registers
+        PICTURE_REGISTERS.each { |address| change_picture(address, @registers[address - FIRST_REGISTER]) }
       end
 
       # As when the console is turned on, before its boot ROM turns the LCD on.

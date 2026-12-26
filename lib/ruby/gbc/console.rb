@@ -9,23 +9,21 @@ module Ruby
 
       # `model` is which console it is: `Dmg`, `Cgb` or `Cgb::NonCgbMode`. `link` is what is at the other end of the
       # cable of the serial port. `colours` are those of the screen, as the method `picture` of the model takes them, or
-      # nil for its own.
-      def initialize(cartridge:, model: Dmg, link: Serial::NothingConnected.new, colours: nil)
+      # nil for its own. `boot_rom` has the bytes of the program that runs first (`BootRom`); with none, the console
+      # starts in the state that it leaves.
+      def initialize(cartridge:, model: Dmg, link: Serial::NothingConnected.new, colours: nil, boot_rom: nil)
+        @header = cartridge.header
+        @colours = colours
+        start = boot_rom ? Start::TurnedOn.new(model) : Start::AfterBoot.new(model, cartridge)
+        @model = start.model
         @mapper = Mappers.build(cartridge)
-        @bus = Bus.new(mapper: @mapper, work_ram_banks: model::WORK_RAM_BANKS)
-        @interrupts = InterruptController.new(requested: model::INTERRUPTS_REQUESTED_AFTER_BOOT)
-        @system_counter = SystemCounter.new(clock: @bus, start: model::SYSTEM_COUNTER_AFTER_BOOT)
-        @timer = Timer.new(clock: @bus, system_counter: @system_counter, interrupts: @interrupts)
-        @serial = Serial.new(clock: @bus, system_counter: @system_counter, interrupts: @interrupts, link:, model:)
-        @apu = model.sound_after_boot(clock: @bus, system_counter: @system_counter)
-        @ppu = build_ppu(cartridge, model, colours)
-        @joypad = Joypad.new(interrupts: @interrupts, selection: model::JOYPAD_SELECTION_AFTER_BOOT)
-        registers = model.registers_after_boot(cartridge.header)
-        @cpu = Cpu.new(bus: @bus, interrupts: @interrupts, joypad: @joypad, registers:)
+        build_devices(start, link)
         connect_devices
         connect_picture
-        @ppu.video_memory.load(model.video_memory_after_boot(cartridge))
-        connect_what_depends_on(model)
+        @ppu.video_memory.load(start.video_memory)
+        connect_oam_dma
+        connect_what_depends_on_mode
+        connect_boot_rom(boot_rom) if boot_rom
       end
 
       # Runs one instruction, or one machine cycle of a CPU at rest.
@@ -78,10 +76,18 @@ module Ruby
 
       private
 
-      def build_ppu(cartridge, model, colours)
-        picture = model.picture(cartridge.header, colours)
-
-        Ppu.new(clock: @bus, interrupts: @interrupts, picture:, state: model::PICTURE_AFTER_BOOT, model:)
+      def build_devices(start, link)
+        @bus = Bus.new(mapper: @mapper, work_ram_banks: @model::WORK_RAM_BANKS)
+        @interrupts = InterruptController.new(requested: start.interrupts_requested)
+        @system_counter = SystemCounter.new(clock: @bus, start: start.system_counter)
+        clocks = { clock: @bus, system_counter: @system_counter }
+        @timer = Timer.new(**clocks, interrupts: @interrupts)
+        @serial = Serial.new(**clocks, interrupts: @interrupts, link:, model: @model)
+        @apu = start.sound(**clocks)
+        picture = @model.picture(@header, @colours)
+        @ppu = Ppu.new(clock: @bus, interrupts: @interrupts, picture:, state: start.picture, model: @model)
+        @joypad = Joypad.new(interrupts: @interrupts, selection: start.joypad_selection)
+        @cpu = Cpu.new(bus: @bus, interrupts: @interrupts, joypad: @joypad, registers: start.registers)
       end
 
       def connect_devices
@@ -106,18 +112,58 @@ module Ruby
         @interrupts.attach(@ppu)
       end
 
-      def connect_what_depends_on(model)
-        @dots_until_look_at_rest = model::DOTS_UNTIL_LOOK_AT_REST
-        oam_dma = model.oam_dma(bus: @bus, object_memory: @ppu.object_memory)
-        @bus.connect(OamDma::ADDRESSES, oam_dma)
-        clocks = { system_counter: @system_counter, interrupts: @interrupts }
-        @video_dma = model.video_dma(bus: @bus, interrupts: @interrupts, ppu: @ppu, oam_dma:)
-        speed_switch = model.speed_switch(bus: @bus, cpu: @cpu, ppu: @ppu, oam_dma:, video_dma: @video_dma, **clocks)
+      def connect_oam_dma
+        @oam_dma = @model.oam_dma(bus: @bus, object_memory: @ppu.object_memory)
+        @bus.connect(OamDma::ADDRESSES, @oam_dma)
+      end
+
+      # What the two modes of the Color do not have in common.
+      def connect_what_depends_on_mode
+        @dots_until_look_at_rest = @model::DOTS_UNTIL_LOOK_AT_REST
+        parts = { bus: @bus, interrupts: @interrupts, ppu: @ppu, oam_dma: @oam_dma }
+        @video_dma = @model.video_dma(**parts)
+        speed_switch = @model
+          .speed_switch(**parts, system_counter: @system_counter, cpu: @cpu, video_dma: @video_dma)
         @cpu.speed_switch = speed_switch
         @cpu.video_dma = @video_dma
-        model
-          .own_registers(bus: @bus, ppu: @ppu, apu: @apu, speed_switch:, video_dma: @video_dma)
-          .each { |address, register| @bus.connect([address], register) }
+        @own_registers = @model.own_registers(bus: @bus, ppu: @ppu, apu: @apu, speed_switch:, video_dma: @video_dma)
+        connect_registers(@own_registers)
+      end
+
+      def connect_registers(registers)
+        registers.each { |address, register| @bus.connect([address], register) }
+      end
+
+      def connect_boot_rom(boot_rom)
+        overlay = BootRom::Overlay.new(boot_rom:, mapper: @mapper) { hand_over }
+        @boot_registers = @model.boot_registers
+        connect_registers(@boot_registers)
+        @bus.connect(BootRom::Overlay::ADDRESSES, overlay)
+        @bus.mapper = overlay
+      end
+
+      # The boot ROM unmapped itself, and nothing brings it back until the console is turned on again.
+      def hand_over
+        @bus.mapper = @mapper
+        @bus.disconnect([*BootRom::Overlay::ADDRESSES, *@boot_registers.keys])
+        game_model = @model.mode_chosen_in(@boot_registers)
+        change_mode(game_model) unless game_model == @model
+      end
+
+      # The Color goes to the mode of the games of the original, for good. The parts that are not the same in it are
+      # replaced here, once, so that nobody asks for the mode while the game runs (docs/architecture.md, Boot and
+      # revisions). The registers that both modes have keep their values.
+      def change_mode(model)
+        last_registers = @own_registers
+        @model = model
+        picture = model.picture(@header, @colours || model.palettes_in(last_registers))
+        @ppu.draw_with(model:, picture:)
+        @serial.model = model
+        @bus.disconnect(last_registers.keys)
+        connect_what_depends_on_mode
+        @own_registers.each do |address, register|
+          register.write(address, last_registers[address].read(address)) if last_registers.has_key?(address)
+        end
       end
 
       # A CPU that runs looks at the interrupts at the end of the machine cycle that fetches the next instruction, and

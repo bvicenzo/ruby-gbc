@@ -13,55 +13,177 @@ RSpec.describe Ruby::Gbc::Console do
   end
 
   describe '#initialize' do
-    subject(:console) { described_class.new(cartridge:, model:) }
+    context 'when there is no boot ROM' do
+      subject(:console) { described_class.new(cartridge:, model:) }
 
-    # Pan Docs has these registers in https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers; those that it
-    # does not have, and JOYP, are in the decisions 6 to 8 of plans/25-cgb-model-and-banks.md.
-    context 'when the model is the Color' do
-      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(cgb_flag: 0x80)) }
-      let(:model) { Ruby::Gbc::Cgb }
+      # Pan Docs has these registers in https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers; those that it
+      # does not have, and JOYP, are in the decisions 6 to 8 of plans/25-cgb-model-and-banks.md.
+      context 'and the model is the Color' do
+        let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(cgb_flag: 0x80)) }
+        let(:model) { Ruby::Gbc::Cgb }
 
-      it 'starts as its boot ROM leaves it', :aggregate_failures do
-        expect(console.cpu.registers).to eq(Ruby::Gbc::Cgb.registers_after_boot(cartridge.header))
-        expect(console.bus.read(0xFF04)).to eq(0x1E)
-        expect(console.bus.read(0xFF44)).to eq(144)
-        expect([0xFF00, 0xFF02, 0xFF0F, 0xFF40, 0xFF46, 0xFF4D].map { |address| console.bus.read(address) })
-          .to eq([0xFF, 0x7F, 0xE1, 0x91, 0x00, 0x7E])
+        it 'starts as its boot ROM leaves it', :aggregate_failures do
+          expect(console.cpu.registers).to eq(Ruby::Gbc::Cgb.registers_after_boot(cartridge.header))
+          expect(console.bus.read(0xFF04)).to eq(0x1E)
+          expect(console.bus.read(0xFF44)).to eq(144)
+          expect([0xFF00, 0xFF02, 0xFF0F, 0xFF40, 0xFF46, 0xFF4D].map { |address| console.bus.read(address) })
+            .to eq([0xFF, 0x7F, 0xE1, 0x91, 0x00, 0x7E])
+        end
+
+        # Plan 25, decision 10. On the DMG the first tile of the logo is at $8010.
+        it 'has nothing in video RAM' do
+          expect(console.bus.read(0x8010)).to eq(0x00)
+        end
+
+        it 'has two banks of video RAM' do
+          console.bus.write(0x8000, 0x10)
+
+          expect { console.bus.write(0xFF4F, 1) }.to change { console.bus.read(0x8000) }.from(0x10).to(0x00)
+        end
+
+        it 'has eight banks of work RAM' do
+          console.bus.write(0xD000, 0x11)
+
+          expect { console.bus.write(0xFF70, 7) }.to change { console.bus.read(0xD000) }.from(0x11).to(0x00)
+        end
+
+        # https://gbdev.io/pandocs/Memory_Map.html#fea0feff-range, for the revision E.
+        it 'has in the addresses after OAM the high digit of their own, twice' do
+          expect([0xFEA0, 0xFEAF, 0xFEB0, 0xFEFF].map { |address| console.bus.read(address) })
+            .to eq([0xAA, 0xAA, 0xBB, 0xFF])
+        end
       end
 
-      # Plan 25, decision 10. On the DMG the first tile of the logo is at $8010.
-      it 'has nothing in video RAM' do
-        expect(console.bus.read(0x8010)).to eq(0x00)
-      end
+      context 'and the model is the Color with a game of the original' do
+        let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
+        let(:model) { Ruby::Gbc::Cgb::NonCgbMode }
 
-      it 'has two banks of video RAM' do
-        console.bus.write(0x8000, 0x10)
-
-        expect { console.bus.write(0xFF4F, 1) }.to change { console.bus.read(0x8000) }.from(0x10).to(0x00)
-      end
-
-      it 'has eight banks of work RAM' do
-        console.bus.write(0xD000, 0x11)
-
-        expect { console.bus.write(0xFF70, 7) }.to change { console.bus.read(0xD000) }.from(0x11).to(0x00)
-      end
-
-      # https://gbdev.io/pandocs/Memory_Map.html#fea0feff-range, for the revision E.
-      it 'has in the addresses after OAM the high digit of their own, twice' do
-        expect([0xFEA0, 0xFEAF, 0xFEB0, 0xFEFF].map { |address| console.bus.read(address) })
-          .to eq([0xAA, 0xAA, 0xBB, 0xFF])
+        it 'starts as its boot ROM leaves it, with no registers of the Color', :aggregate_failures do
+          expect(console.cpu.registers).to eq(Ruby::Gbc::Cgb::NonCgbMode.registers_after_boot(cartridge.header))
+          expect(console.bus.read(0xFF04)).to eq(0x26)
+          expect([0xFF00, 0xFF02, 0xFF4D, 0xFF4F, 0xFF70].map { |address| console.bus.read(address) })
+            .to eq([0xFF, 0x7E, 0xFF, 0xFE, 0xFF])
+        end
       end
     end
 
-    context 'when the model is the Color with a game of the original' do
-      let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
-      let(:model) { Ruby::Gbc::Cgb::NonCgbMode }
+    # The console is turned on, and what a boot ROM would do is written straight to the bus. No document says what the
+    # registers have before it (plans/33-optional-boot-roms.md, decision 6).
+    context 'when there is a boot ROM' do
+      context 'and the model is the original' do
+        subject(:console) { described_class.new(cartridge:, boot_rom:) }
 
-      it 'starts as its boot ROM leaves it, with no registers of the Color', :aggregate_failures do
-        expect(console.cpu.registers).to eq(Ruby::Gbc::Cgb::NonCgbMode.registers_after_boot(cartridge.header))
-        expect(console.bus.read(0xFF04)).to eq(0x26)
-        expect([0xFF00, 0xFF02, 0xFF4D, 0xFF4F, 0xFF70].map { |address| console.bus.read(address) })
-          .to eq([0xFF, 0x7E, 0xFF, 0xFE, 0xFF])
+        let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(replaced_bytes: { 0 => 0xCA })) }
+        # LD A, 1; NOP until the end, where LDH ($50), A
+        let(:boot_rom) { [0x3E, 0x01, *Array.new(252, 0x00), 0xE0, 0x50] }
+
+        it 'starts at the address 0 of the boot ROM', :aggregate_failures do
+          expect(console.cpu.registers).to eq(Ruby::Gbc::Cpu::Registers.new)
+          expect(console.bus.read(0x0000)).to eq(0x3E)
+          expect(console.bus.read(0xFF50)).to eq(0xFE)
+        end
+
+        it 'has the LCD and the sound off, and nothing in video RAM', :aggregate_failures do
+          expect([0xFF26, 0xFF40, 0xFF44, 0xFF47, 0x8010].map { |address| console.bus.read(address) })
+            .to eq([0x70, 0x00, 0x00, 0x00, 0x00])
+          expect([0xFF00, 0xFF04, 0xFF0F].map { |address| console.bus.read(address) }).to eq([0xCF, 0x00, 0xE0])
+        end
+
+        it 'has already what no boot ROM writes: the palettes of the objects and the page of the OAM DMA' do
+          expect([0xFF46, 0xFF48, 0xFF49].map { |address| console.bus.read(address) }).to eq([0xFF, 0xFF, 0xFF])
+        end
+
+        it 'goes on in the cartridge when the boot ROM unmaps itself', :aggregate_failures do
+          254.times { console.step }
+
+          expect(console.cpu.registers).to have_attributes(program_counter: 0x0100, accumulator: 0x01)
+          expect(console.bus.read(0x0000)).to eq(0xCA)
+          expect(console.bus.read(0xFF50)).to eq(0xFF)
+        end
+      end
+
+      context 'and the model is the Color' do
+        subject(:console) { described_class.new(cartridge:, model: Ruby::Gbc::Cgb, boot_rom: Array.new(0x900, 0x00)) }
+
+        let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(cgb_flag: 0x80)) }
+
+        before do
+          console.bus.write(0xFF4C, 0x80)
+          console.bus.write(0xFF70, 0x03)
+          console.bus.write(0xFF50, 0x11)
+        end
+
+        it 'keeps its registers, but for the one that chose the mode', :aggregate_failures do
+          expect(console.bus.read(0xFF4C)).to eq(0xFF)
+          expect([0xFF02, 0xFF4D, 0xFF70].map { |address| console.bus.read(address) }).to eq([0x7F, 0x7E, 0xFB])
+        end
+      end
+
+      context 'and the model is the Color with a game of the original' do
+        subject(:console) do
+          described_class
+            .new(cartridge:, model: Ruby::Gbc::Cgb::NonCgbMode, boot_rom: Array.new(0x900, 0x00), colours:)
+        end
+
+        let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
+
+        # The first colour of the background is 1, and then the index of the byte is 2.
+        before do
+          console.bus.write(0xFF68, 0x80)
+          console.bus.write(0xFF69, 0x01)
+          console.bus.write(0xFF69, 0x00)
+          console.bus.write(0xFF72, 0x5A)
+          console.bus.write(0x8010, 0xAB)
+          console.bus.write(0xFF40, 0x91)
+        end
+
+        context 'and the boot ROM did not unmap itself yet' do
+          let(:colours) { nil }
+
+          it 'has the registers of the Color' do
+            expect([0xFF4D, 0xFF4F, 0xFF70].map { |address| console.bus.read(address) }).to eq([0x7E, 0xFE, 0xF8])
+          end
+        end
+
+        context 'and the boot ROM chose the compatibility mode' do
+          before do
+            console.bus.write(0xFF4C, 0x04)
+            console.bus.write(0xFF50, 0x11)
+          end
+
+          context 'and nobody chose the colours' do
+            let(:colours) { nil }
+
+            it 'has the registers of the Color no more' do
+              addresses = [0xFF02, 0xFF4C, 0xFF4D, 0xFF51, 0xFF69, 0xFF70, 0xFF74]
+
+              expect(addresses.map { |address| console.bus.read(address) }).to eq([0x7E, *([0xFF] * 6)])
+            end
+
+            it 'keeps the memory, and what the registers of both modes had' do
+              expect([0xFF68, 0xFF72, 0x8010].map { |address| console.bus.read(address) }).to eq([0xC2, 0x5A, 0xAB])
+            end
+
+            it 'shows the game in the colours that the boot ROM left' do
+              2.times { console.run_frame }
+
+              expect(console.frame_buffer).to all(eq(0x0001))
+            end
+          end
+
+          context 'but somebody chose the colours' do
+            let(:colours) do
+              Ruby::Gbc::Cgb::CompatibilityPalettes
+                .new(background: [2, 3, 4, 5], first_objects: [6] * 4, second_objects: [7] * 4)
+            end
+
+            it 'shows the game in those' do
+              2.times { console.run_frame }
+
+              expect(console.frame_buffer).to all(eq(2))
+            end
+          end
+        end
       end
     end
   end

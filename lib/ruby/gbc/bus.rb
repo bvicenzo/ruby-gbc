@@ -47,6 +47,9 @@ module Ruby
       # How long an access takes at the speed that the CPU has.
       attr_reader :dots_per_machine_cycle
 
+      # What answers at the addresses of the cartridge: its mapper, or what stands in front of it.
+      attr_writer :mapper
+
       # The RAM starts with zeros, so that runs are reproducible. On the hardware it is random
       # (https://gbdev.io/pandocs/Power_Up_Sequence.html).
       def initialize(mapper:, work_ram_banks: Dmg::WORK_RAM_BANKS)
@@ -70,6 +73,9 @@ module Ruby
         ensure_registers(addresses)
         addresses.each { |address| @devices[address - REGISTERS_START] = device }
       end
+
+      # From now on nobody answers at these addresses.
+      def disconnect(addresses) = connect(addresses, @unmapped)
 
       # The two memories that the picture is made of, which belong to the PPU. Object memory also answers for the area
       # after it. Each answers `read(address)` and `write(address, value)`.

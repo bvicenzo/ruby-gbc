@@ -127,6 +127,18 @@ module Ruby
           .tap { |apu| apu.go_on_from(**SOUND_POSITION_AFTER_BOOT) }
       end
 
+      # With the power of the sound off.
+      def self.sound_when_turned_on(clock:, system_counter:) = Apu.new(clock:, system_counter:, registers: {})
+
+      # The model that runs the boot ROM: this one.
+      def self.when_turned_on = self
+
+      # The registers that only the boot ROM can use: none.
+      def self.boot_registers = {}
+
+      # The model that runs the game, by what the boot ROM left in those registers. This console has only one mode.
+      def self.mode_chosen_in(_boot_registers) = self
+
       # What the boot ROM leaves in the CPU when it hands over to the game
       # (https://gbdev.io/pandocs/Power_Up_Sequence.html#cpu-registers, the column DMG).
       def self.registers_after_boot(header)

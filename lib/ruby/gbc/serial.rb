@@ -45,11 +45,16 @@ module Ruby
         @link = link
         @data = 0
         @received = 0
+        self.model = model
+        @deadline = NEVER
+      end
+
+      # The console is of this model from now on, and SC is as its boot ROM leaves it. It is for a port at rest.
+      def model=(model)
         @control_bits = model::SERIAL_CONTROL_BITS
         # They read 1 (https://gbdev.io/pandocs/Power_Up_Sequence.html#hardware-registers).
         @unused_control_bits = Bits::BYTE_MASK & ~@control_bits
         choose_clock(model::SERIAL_CONTROL_AFTER_BOOT)
-        @deadline = NEVER
       end
 
       def read(address)
