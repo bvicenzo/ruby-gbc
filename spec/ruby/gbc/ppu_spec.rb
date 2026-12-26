@@ -4,6 +4,50 @@
 # VBlank starts at the line 144: https://gbdev.io/pandocs/Rendering.html. The dots within a line are those of the table
 # of plans/10-ppu-registers-and-timing.md.
 RSpec.describe Ruby::Gbc::Ppu do
+  # A console that is turned on, before its boot ROM turns the LCD on (plans/33-optional-boot-roms.md, decision 6).
+  describe '#initialize' do
+    context 'when the LCD is off in the state that it starts from' do
+      subject(:ppu) { described_class.new(clock:, interrupts:, picture:, state:) }
+
+      let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 0) }
+      let(:interrupts) { Ruby::Gbc::InterruptController.new }
+      let(:picture) { Ruby::Gbc::Ppu::Picture.new(shades: [0, 1, 2, 3], blank: 7) }
+      let(:state) { described_class::State.new(position: 0, registers: { 0xFF48 => 0xFF }) }
+
+      # https://gbdev.io/pandocs/LCDC.html#lcdc7--lcd-enable
+      it 'is in no line and in no mode, and the CPU reaches video RAM', :aggregate_failures do
+        ppu
+        allow(clock).to receive(:elapsed_dots).and_return((2 * 456) + 100)
+        ppu.video_memory.write(0x8000, 0xAB)
+
+        expect(ppu.read(0xFF44)).to eq(0)
+        expect(ppu.read(0xFF41) & 0b11).to eq(0)
+        expect(ppu.video_memory.read(0x8000)).to eq(0xAB)
+      end
+
+      it 'has a blank frame at the end of the time of one, with no VBlank', :aggregate_failures do
+        ppu
+        allow(clock).to receive(:elapsed_dots).and_return(70_224)
+        ppu.catch_up
+
+        expect(ppu.frames).to eq(1)
+        expect(ppu.frame_buffer).to all(eq(7))
+        expect(interrupts.read(0xFF0F)).to eq(0xE0)
+      end
+
+      it 'has a VBlank after a program turns the LCD on', :aggregate_failures do
+        ppu
+        allow(clock).to receive(:elapsed_dots).and_return(1000)
+        ppu.write(0xFF40, 0x80)
+        allow(clock).to receive(:elapsed_dots).and_return(1000 + (145 * 456))
+        ppu.catch_up
+
+        expect(ppu.frames).to eq(1)
+        expect(interrupts.read(0xFF0F)).to eq(0xE1)
+      end
+    end
+  end
+
   describe '#read' do
     subject(:ppu) { described_class.new(clock:, interrupts:, picture:) }
 

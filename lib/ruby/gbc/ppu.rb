@@ -73,6 +73,7 @@ module Ruby
         @frames = 0
         @last_frame_end = clock.elapsed_dots
         wait_for_vblank(clock.elapsed_dots)
+        start_with_lcd_off unless @registers[LCD_CONTROL - FIRST_REGISTER].anybits?(LCD_ENABLE)
       end
 
       def frame_buffer = @picture.frame_buffer
@@ -133,6 +134,12 @@ module Ruby
         PICTURE_REGISTERS.each { |address| change_picture(address, @registers[address - FIRST_REGISTER]) }
         @blank = false
         @renderer.start(@timing.next_dot_at(0, after: @clock.elapsed_dots - 1))
+      end
+
+      # As when the console is turned on, before its boot ROM turns the LCD on.
+      def start_with_lcd_off
+        turn_off
+        find_deadline
       end
 
       # The renderer knows what each of these changes, and from which dot on.
