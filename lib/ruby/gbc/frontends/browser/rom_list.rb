@@ -18,14 +18,19 @@ module Ruby
 
           # By title. Raises Ruby's own SystemCallError when the folder cannot be read.
           def roms
-            paths = Dir.children(@folder).select { |name| game?(name) }.map { |name| File.join(@folder, name) }
+            names = Dir.children(@folder, encoding: Encoding::UTF_8).select { |name| game?(name) }
+            paths = names.map { |name| File.join(@folder, name) }.select { |path| readable_kind?(path) }
 
-            paths.select { |path| File.file?(path) }.map { |path| rom(path) }.sort_by { |rom| [rom.title, rom.path] }
+            paths.map { |path| rom(path) }.sort_by { |rom| [rom.title, rom.path] }
           end
 
           private
 
-          def game?(name) = EXTENSIONS.include?(File.extname(name).downcase) && !name.start_with?(HIDDEN)
+          # A name may have bytes that are no letters.
+          def game?(name) = EXTENSIONS.include?(File.extname(name).scrub.downcase) && !name.start_with?(HIDDEN)
+
+          # A link to a file that is not there any more stays, and the preview says what is wrong with it.
+          def readable_kind?(path) = File.file?(path) || !File.exist?(path)
 
           def rom(path)
             header = header_of(path)

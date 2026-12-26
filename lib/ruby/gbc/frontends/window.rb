@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative '../error_sentence'
 require_relative 'config'
 require_relative 'controls'
 require_relative 'frame_pacing'
@@ -7,6 +8,7 @@ require_relative 'frame_rate'
 require_relative 'jit'
 require_relative 'notice'
 require_relative 'sound_pacing'
+require_relative 'text_rows'
 
 module Ruby
   module Gbc
@@ -21,6 +23,9 @@ module Ruby
         # Of the text over the picture, in pixels of the monitor.
         TEXT_MARGIN = 8
         TEXT_SIZE = 20
+        WIDEST_LETTER = 'W'
+        # What can be asked for besides the buttons of the console.
+        ACTIONS = (Config::DEFAULT_KEYS.keys - Controls::BUTTONS.keys).freeze
         # As long as a frame.
         SILENCE = Array.new(SoundPacing::CHUNK_SIZE, 0).freeze
 
@@ -57,6 +62,7 @@ module Ruby
         # Raises NotAvailable.
         def show_game(screenshots:, state_slots:, corrected: false)
           start_over
+          @pacing.start_over if @sound
           @playing = true
           @screenshots = screenshots
           @state_slots = state_slots
@@ -144,32 +150,34 @@ module Ruby
           ::Raylib.SetExitKey(::Raylib::KEY_NULL)
         end
 
+        # Every action is asked about in every frame, because a device may remember how it was for the next one.
         def obey(frame_buffer)
-          @quit = true if @controls.asked?(:quit)
-          @sound&.toggle_mute if @controls.asked?(:mute)
-          obey_about_game(frame_buffer) if @playing
+          asked = ACTIONS.select { |action| @controls.asked?(action) }
+          @quit = true if asked.include?(:quit)
+          @sound&.toggle_mute if asked.include?(:mute)
+          obey_about_game(asked, frame_buffer) if @playing
         end
 
-        def obey_about_game(frame_buffer)
-          @paused = !@paused if @controls.asked?(:pause)
-          @rate_shown = !@rate_shown if @controls.asked?(:frame_rate)
-          save(frame_buffer) if @controls.asked?(:screenshot)
-          obey_about_states
+        def obey_about_game(asked, frame_buffer)
+          @paused = !@paused if asked.include?(:pause)
+          @rate_shown = !@rate_shown if asked.include?(:frame_rate)
+          save(frame_buffer) if asked.include?(:screenshot)
+          obey_about_states(asked)
         end
 
         # The picture of a state that is loaded comes in the next frame.
-        def obey_about_states
-          @notice.show(@state_slots.save) if @controls.asked?(:save_state)
-          @notice.show(@state_slots.load) if @controls.asked?(:load_state)
-          @notice.show(@state_slots.choose_previous) if @controls.asked?(:previous_slot)
-          @notice.show(@state_slots.choose_next) if @controls.asked?(:next_slot)
+        def obey_about_states(asked)
+          @notice.show(@state_slots.save) if asked.include?(:save_state)
+          @notice.show(@state_slots.load) if asked.include?(:load_state)
+          @notice.show(@state_slots.choose_previous) if asked.include?(:previous_slot)
+          @notice.show(@state_slots.choose_next) if asked.include?(:next_slot)
         end
 
         # A picture that cannot be saved is no reason to lose the game.
         def save(frame_buffer)
           @messages.puts "saved #{@screenshots.save(frame_buffer)}"
         rescue SystemCallError => error
-          @messages.puts "the picture was not saved: #{error.class.new.message}"
+          @messages.puts "the picture was not saved: #{ErrorSentence.reason(error)}"
         end
 
         def draw(frame_buffer)
@@ -177,9 +185,21 @@ module Ruby
           ::Raylib.ClearBackground(::Raylib::BLACK)
           @picture.draw(frame_buffer, scale: @scale)
           write(text, line: 0) if text
-          notice = @notice.next_text
-          write(notice, line: 1) if notice
+          write_notice
           ::Raylib.EndDrawing
+        end
+
+        def write_notice
+          notice = @notice.next_text
+          return unless notice
+
+          TextRows.of(notice, columns: columns_of_text).each.with_index(1) { |row, line| write(row, line:) }
+        end
+
+        def columns_of_text
+          width = (Ppu::Picture::WIDTH * @scale) - (2 * TEXT_MARGIN)
+
+          width / ::Raylib.MeasureText(WIDEST_LETTER * 10, TEXT_SIZE).fdiv(10).ceil
         end
 
         def text

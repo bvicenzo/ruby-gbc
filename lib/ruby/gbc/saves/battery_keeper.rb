@@ -106,7 +106,7 @@ module Ruby
         def try_to_keep(state_now)
           keep(state_now)
         rescue SystemCallError => error
-          @messages.puts "the game could not be saved in #{@file.path}: #{error.class.new.message}" unless @failing
+          @messages.puts "the game could not be saved in #{@file.path}: #{ErrorSentence.reason(error)}" unless @failing
           @failing = true
         end
       end

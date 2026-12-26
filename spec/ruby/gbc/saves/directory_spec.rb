@@ -22,7 +22,7 @@ RSpec.describe Ruby::Gbc::Saves::Directory do
   describe '#preview_path_for' do
     subject(:directory) { described_class.new({ 'XDG_DATA_HOME' => '/data' }) }
 
-    it 'is in the folder of the previews, with what identifies the ROM' do
+    it 'is in the folder of the previews, with the name' do
       expect(directory.preview_path_for('0a1b')).to eq('/data/ruby-gbc/previews/0a1b.state')
     end
   end

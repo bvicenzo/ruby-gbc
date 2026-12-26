@@ -2,6 +2,7 @@
 
 require_relative '../saves'
 require_relative 'screens'
+require_relative 'text_rows'
 
 module Ruby
   module Gbc

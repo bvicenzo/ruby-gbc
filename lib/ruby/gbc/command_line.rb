@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative '../gbc'
+require_relative 'error_sentence'
 
 module Ruby
   module Gbc
@@ -41,10 +42,8 @@ module Ruby
         SUCCESS
       rescue InvalidUsage => error
         fail_with("#{error.message}\n#{USAGE}")
-      rescue Gbc::Error => error
-        fail_with(error.message)
-      rescue SystemCallError => error
-        fail_with(sentence_of(error))
+      rescue Gbc::Error, SystemCallError => error
+        fail_with(ErrorSentence.of(error))
       rescue Interrupt
         INTERRUPTED
       end
@@ -67,13 +66,6 @@ module Ruby
       def fail_with(message)
         @errors.puts "ruby-gbc: #{message}"
         FAILURE
-      end
-
-      # Ruby writes "No such file or directory @ rb_sysopen - game.gb", with the name of its own function in the middle.
-      def sentence_of(error)
-        path = error.message[/ - (.+)\z/m, 1]
-
-        [path, error.class.new.message].compact.join(': ')
       end
     end
   end

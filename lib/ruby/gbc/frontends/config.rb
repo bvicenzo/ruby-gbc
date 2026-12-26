@@ -85,7 +85,7 @@ module Ruby
               F5            save the game as it is now, in the slot that is chosen
               F7            go back to what the slot has
               F6, F8        choose the slot before, or the one after: there are 10
-              Escape        quit
+              Escape        quit, or back to the list of games
           A gamepad plays too, with the keyboard or alone.
         TEXT
 
@@ -99,7 +99,7 @@ module Ruby
             keys: Bindings.new(DEFAULT_KEYS, names: key_names, kind: 'key').read(keys),
             gamepad_buttons: gamepad_bindings.read(gamepad),
             gamepad_mappings: (mappings_in(mappings) if mappings),
-            roms_directory: roms_directory&.text
+            roms_directory: (roms_directory.text if roms_directory && !roms_directory.text.empty?)
           )
         end
 

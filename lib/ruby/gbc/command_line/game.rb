@@ -26,6 +26,9 @@ module Ruby
 
         def model = @model ||= Models.choose(cartridge.header, @model_name)
 
+        # What makes the same ROM look different: the console, and the palette that was asked for.
+        def way_to_play = [model.name[/\w+\z/], @palette_name].compact.join('-')
+
         # A new one, just turned on. Raises what `cartridge` raises, NoPaletteToChoose and BootRom::InvalidImage.
         def console = Console.new(cartridge:, model:, colours: palettes, boot_rom:)
 

@@ -269,5 +269,19 @@ RSpec.describe Ruby::Gbc::Frontends::Config do
 
       it('keeps it as it is') { expect(described_class.parse(text, **names).roms_directory).to eq('~/games') }
     end
+
+    context 'when the folder with the games is only the home' do
+      let(:text) { 'roms_directory: ~' }
+
+      it('keeps it, though it means nothing in YAML') do
+        expect(described_class.parse(text, **names).roms_directory).to eq('~')
+      end
+    end
+
+    context 'when the folder with the games has no value' do
+      let(:text) { 'roms_directory:' }
+
+      it { expect(described_class.parse(text, **names).roms_directory).to be_nil }
+    end
   end
 end

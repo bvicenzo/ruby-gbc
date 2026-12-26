@@ -23,11 +23,13 @@ module Ruby
         end
 
         # Until who plays wants out of the list, or closes the window. Raises Ruby's own SystemCallError when the folder
-        # cannot be read.
+        # cannot be read, or when the window was closed and the save of the game cannot be written.
         def run
           played = nil
           until @window.shut?
             @window.show_menu
+            # What is held since before the menu was not pressed in it.
+            @presses.pressed(@window.buttons)
             played = choice(menu(played))
             return unless played
 
@@ -57,12 +59,15 @@ module Ruby
           end
         end
 
+        # Once the window is closed it cannot say anything, and the failure is that of the program.
         def play(rom)
           GameInWindow.new(@new_game.call(rom.path), **@play_options).play_in(@window)
         rescue Gbc::Error, SystemCallError => error
-          message = error.is_a?(SystemCallError) ? error.class.new.message : error.message
-          @messages.puts "#{rom.path}: #{message}"
-          @window.say(message)
+          raise if @window.shut?
+
+          sentence = ErrorSentence.of(error)
+          @messages.puts "#{rom.title}: #{sentence}"
+          @window.say(sentence)
         end
       end
     end

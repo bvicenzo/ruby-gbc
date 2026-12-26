@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'digest'
 require 'ruby/gbc'
 require 'ruby/gbc/command_line'
 require 'ruby/gbc/frontends/browser'
@@ -45,7 +46,8 @@ RSpec.describe Ruby::Gbc::Frontends::Browser::Preview do
     end
 
     context 'when the game can be played' do
-      let(:new_game) { ->(_path) { instance_double(Ruby::Gbc::CommandLine::Game, cartridge:, model:, console:) } }
+      let(:new_game) { ->(_path) { game } }
+      let(:game) { instance_double(Ruby::Gbc::CommandLine::Game, cartridge:, model:, console:, way_to_play: 'Dmg') }
       let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build) }
       let(:model) { Ruby::Gbc::Dmg }
       let(:console) { Ruby::Gbc::Console.new(cartridge:) }
@@ -66,7 +68,10 @@ RSpec.describe Ruby::Gbc::Frontends::Browser::Preview do
 
           3.times { preview.tick }
           expect(console).to have_received(:run_frame).exactly(4).times
-          expect(files).to have_received(:write).once
+          expect(files)
+            .to have_received(:write)
+            .with("#{Digest::SHA256.hexdigest(RomImage.build)}-Dmg", an_instance_of(String))
+            .once
         end
       end
 
@@ -76,7 +81,7 @@ RSpec.describe Ruby::Gbc::Frontends::Browser::Preview do
         before do
           other = Ruby::Gbc::Console.new(cartridge:)
           3.times { other.run_frame }
-          allow(files).to receive(:read).with(format.rom_digest).and_return(format.encode(other, saved_at: 0))
+          allow(files).to receive(:read).with("#{format.rom_digest}-Dmg").and_return(format.encode(other, saved_at: 0))
         end
 
         it 'goes on from there, and looks for nothing', :aggregate_failures do

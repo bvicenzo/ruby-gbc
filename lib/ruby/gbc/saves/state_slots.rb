@@ -28,7 +28,7 @@ module Ruby
           @files.write(@slot, @format.encode(@console, saved_at: @time.timestamp))
           "slot #{@slot}: saved"
         rescue SystemCallError => error
-          "slot #{@slot}: #{error.class.new.message}"
+          "slot #{@slot}: #{ErrorSentence.reason(error)}"
         end
 
         def load
@@ -40,7 +40,7 @@ module Ruby
         rescue InvalidState => error
           "slot #{@slot}: #{error.message}"
         rescue SystemCallError => error
-          "slot #{@slot}: #{error.class.new.message}"
+          "slot #{@slot}: #{ErrorSentence.reason(error)}"
         end
 
         def choose_next = choose(@slot + 1)
