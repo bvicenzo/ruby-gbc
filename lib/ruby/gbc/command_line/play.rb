@@ -3,6 +3,7 @@
 require_relative '../frontends/keyboard'
 require_relative '../frontends/screenshots'
 require_relative '../frontends/window'
+require_relative 'boot_rom_folder'
 require_relative 'command'
 
 module Ruby
@@ -21,6 +22,11 @@ module Ruby
         COLOUR_CORRECTION_HELP = [
           'on the Color, show the colours as its screen does;',
           'yes if nobody says'
+        ].freeze
+
+        USUAL_BOOT_ROM_HELP = [
+          'If nobody says, that of the folder boot-roms, if there',
+          'is one (README, Playing)'
         ].freeze
 
         def initialize(...)
@@ -61,6 +67,8 @@ module Ruby
           window&.close
           sound&.close
         end
+
+        def usual_boot_rom_path = BootRomFolder.new.find(@model)
 
         # The original has a screen of its own, with greys and nothing to correct.
         def on_the_color? = @model != Dmg

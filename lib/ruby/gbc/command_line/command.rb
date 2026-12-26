@@ -9,7 +9,8 @@ module Ruby
   module Gbc
     class CommandLine
       # What the ways of playing a ROM have in common: one ROM, the console that runs it, and the JIT. Each of them has
-      # a BANNER, the first lines of its help, and adds its options in `define_options(options)`.
+      # a BANNER, the first lines of its help, and adds its options in `define_options(options)`. When nobody chooses a
+      # boot ROM, `usual_boot_rom_path` names one, or is nil, and USUAL_BOOT_ROM_HELP explains it.
       class Command
         MODEL_HELP = [
           "#{Models::DMG}, the original Game Boy, or #{Models::CGB}, the Color;",
@@ -25,6 +26,11 @@ module Ruby
         JIT_HELP = [
           "the compiler that makes Ruby faster: #{Frontends::Jit::NAMES.join(', ')};",
           "#{Frontends::Jit::PREFERRED} if nobody says"
+        ].freeze
+
+        BOOT_ROM_HELP = [
+          'the program that shows the logo before the game, of the',
+          'console that plays it; --no-boot-rom starts in the game.'
         ].freeze
 
         # The game has its own colours, or the console has none.
@@ -64,6 +70,8 @@ module Ruby
         def define_common_options(options)
           options.on('--model MODEL', Models::NAMES, *MODEL_HELP) { |name| @model_name = name }
           options.on('--palette BUTTONS', PALETTE_NAMES, *PALETTE_HELP) { |name| @palette_name = name }
+          boot_rom_help = BOOT_ROM_HELP + self.class::USUAL_BOOT_ROM_HELP
+          options.on('--[no-]boot-rom FILE', *boot_rom_help) { |path| @boot_rom_path = path }
           options.on('--jit JIT', Frontends::Jit::NAMES, *JIT_HELP) { |name| @jit_name = name }
           options.on('-h', '--help', 'show this help') { @answer = options.help }
           options.on('-v', '--version', 'show the version') { @answer = VERSION_TEXT }
@@ -73,7 +81,15 @@ module Ruby
           cartridge = Cartridge::Loader.from_file(@rom_path)
           @model = Models.choose(cartridge.header, @model_name)
 
-          Console.new(cartridge:, model: @model, colours: palettes)
+          Console.new(cartridge:, model: @model, colours: palettes, boot_rom:)
+        end
+
+        # The path is false when somebody asked for none, and nil when nobody said anything. Raises
+        # BootRom::InvalidImage.
+        def boot_rom
+          path = @boot_rom_path.nil? ? usual_boot_rom_path : @boot_rom_path
+
+          BootRom.from_file(path, @model) if path
         end
 
         def palettes

@@ -36,6 +36,8 @@ module Ruby
           'forgets when the game was last played in a window'
         ].freeze
 
+        USUAL_BOOT_ROM_HELP = ['If nobody says, it starts in the game'].freeze
+
         # The cartridge has no battery.
         class NothingToSave < Gbc::Error; end
 
@@ -73,6 +75,9 @@ module Ruby
         ensure
           recording&.close
         end
+
+        # The digests should not depend on the files that a computer has.
+        def usual_boot_rom_path = nil
 
         def recording_of_sound
           FileUtils.mkdir_p(File.dirname(@sound_path))

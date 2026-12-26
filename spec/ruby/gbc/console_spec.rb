@@ -185,6 +185,59 @@ RSpec.describe Ruby::Gbc::Console do
           end
         end
       end
+
+      # SameBoy's own, built as the README says and copied to roms/. They leave the documented state, but for what depends
+      # on how long they take: DIV, STAT and LY (docs/architecture.md, Boot and revisions).
+      context 'and it is a real one, which runs to its end', :slow do
+        context 'and it is that of the DMG', local_rom: 'dmg_boot.bin' do
+          let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(title: 'TETRIS')) }
+          let(:model) { Ruby::Gbc::Dmg }
+          let(:boot_rom) { Ruby::Gbc::BootRom.from_file(local_rom_path('dmg_boot.bin'), model) }
+          let(:addresses) { [*0x8000..0x9FFF, *0xFE00..0xFF7F] - [0xFF04, 0xFF41, 0xFF44] }
+
+          it 'leaves the state that the console starts from without it', :aggregate_failures do
+            unbooted = described_class.new(cartridge:, model:)
+            booted = described_class.new(cartridge:, model:, boot_rom:)
+            booted.step until booted.bus.peek(0xFF50) == 0xFF
+
+            expect(booted.cpu.registers).to eq(unbooted.cpu.registers)
+            expect(addresses.reject { |address| booted.bus.peek(address) == unbooted.bus.peek(address) }).to be_empty
+          end
+        end
+
+        context 'and it is that of the Color, with a game of the original', local_rom: 'cgb_boot.bin' do
+          let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(title: 'TETRIS')) }
+          let(:model) { Ruby::Gbc::Cgb::NonCgbMode }
+          let(:boot_rom) { Ruby::Gbc::BootRom.from_file(local_rom_path('cgb_boot.bin'), model) }
+          let(:addresses) { [*0x8000..0x9FFF, *0xFE00..0xFF7F] - [0xFF04, 0xFF41, 0xFF44] }
+
+          it 'leaves the state that the console starts from without it', :aggregate_failures do
+            unbooted = described_class.new(cartridge:, model:)
+            booted = described_class.new(cartridge:, model:, boot_rom:)
+            booted.step until booted.bus.peek(0xFF50) == 0xFF
+
+            expect(booted.cpu.registers).to eq(unbooted.cpu.registers)
+            expect(addresses.reject { |address| booted.bus.peek(address) == unbooted.bus.peek(address) }).to be_empty
+          end
+        end
+
+        context 'and it is that of the Color, with a game made for it', local_rom: 'cgb_boot.bin' do
+          let(:cartridge) { Ruby::Gbc::Cartridge::Loader.from_bytes(RomImage.build(cgb_flag: 0x80)) }
+          let(:model) { Ruby::Gbc::Cgb }
+          let(:boot_rom) { Ruby::Gbc::BootRom.from_file(local_rom_path('cgb_boot.bin'), model) }
+          # The index of the palettes too, which no document gives in CGB Mode.
+          let(:addresses) { [*0x8000..0x9FFF, *0xFE00..0xFF7F] - [0xFF04, 0xFF41, 0xFF44, 0xFF68] }
+
+          it 'leaves the state that the console starts from without it', :aggregate_failures do
+            unbooted = described_class.new(cartridge:, model:)
+            booted = described_class.new(cartridge:, model:, boot_rom:)
+            booted.step until booted.bus.peek(0xFF50) == 0xFF
+
+            expect(booted.cpu.registers).to eq(unbooted.cpu.registers)
+            expect(addresses.reject { |address| booted.bus.peek(address) == unbooted.bus.peek(address) }).to be_empty
+          end
+        end
+      end
     end
   end
 

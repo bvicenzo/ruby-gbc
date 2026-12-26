@@ -251,6 +251,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
       let(:sound) { instance_double(Ruby::Gbc::Frontends::Window::SoundStream, close: nil) }
 
       before do
+        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data')))
         allow(Ruby::Gbc::Frontends::Window::SoundStream).to receive(:open).and_return(sound)
         allow(window).to receive(:closed?).and_return(false, true)
         allow(window).to receive(:present)
@@ -430,6 +431,88 @@ RSpec.describe Ruby::Gbc::CommandLine do
 
     # What the program writes in the cartridge: LD A, $0A; LD ($0000), A enables the RAM, and INC ($A000) counts the
     # times that the game was played.
+    # Plan 33: a boot ROM in the folder runs by itself, but not in a run whose digests somebody compares.
+    context 'when the user has a boot ROM in the folder' do
+      let(:window) do
+        instance_double(Ruby::Gbc::Frontends::Window, buttons: 0, paused?: false, play: nil, present: nil, close: nil)
+      end
+
+      before do
+        File.binwrite('game.gb', RomImage.build)
+        FileUtils.mkdir_p('data/ruby-gbc/boot-roms')
+        File.binwrite('data/ruby-gbc/boot-roms/dmg_boot.bin', "\x18\xFE".b * 128)
+        File.binwrite('other.bin', "\x00".b * 256)
+        stub_const('ENV', ENV.to_h.merge('XDG_DATA_HOME' => File.expand_path('data')))
+        allow(window).to receive(:closed?).and_return(false, true)
+        allow(Ruby::Gbc::Frontends::Window).to receive(:new).and_return(window)
+        allow(Ruby::Gbc::Frontends::Window::SoundStream).to receive(:open).and_return(nil)
+        allow(Ruby::Gbc::Console).to receive(:new).and_call_original
+      end
+
+      context 'and it plays in a window' do
+        context 'but it is asked for no boot ROM' do
+          let(:arguments) { %w[game.gb --no-boot-rom] }
+
+          it 'starts in the game', :aggregate_failures do
+            expect(command_line.call).to eq(0)
+            expect(Ruby::Gbc::Console).to have_received(:new).with(hash_including(boot_rom: nil))
+          end
+        end
+
+        context 'but another boot ROM is named' do
+          let(:arguments) { %w[game.gb --boot-rom other.bin] }
+
+          it 'starts with that', :aggregate_failures do
+            expect(command_line.call).to eq(0)
+            expect(Ruby::Gbc::Console).to have_received(:new).with(hash_including(boot_rom: [0x00] * 256))
+          end
+        end
+
+        context 'and nobody says anything about it' do
+          let(:arguments) { %w[game.gb] }
+
+          it 'starts with it', :aggregate_failures do
+            expect(command_line.call).to eq(0)
+            expect(Ruby::Gbc::Console).to have_received(:new).with(hash_including(boot_rom: [0x18, 0xFE] * 128))
+          end
+        end
+      end
+
+      context 'and it plays with no window' do
+        let(:arguments) { %w[run game.gb --frames 1] }
+
+        it 'starts in the game, so that every run is the same', :aggregate_failures do
+          expect(command_line.call).to eq(0)
+          expect(Ruby::Gbc::Console).to have_received(:new).with(hash_including(boot_rom: nil))
+        end
+      end
+    end
+
+    context 'when a boot ROM is named' do
+      before { File.binwrite('game.gb', RomImage.build) }
+
+      context 'but it does not exist' do
+        let(:arguments) { %w[run game.gb --boot-rom boot.bin] }
+
+        it 'fails with a sentence', :aggregate_failures do
+          expect(command_line.call).to eq(1)
+          expect(errors.string).to eq("ruby-gbc: boot.bin: No such file or directory\n")
+        end
+      end
+
+      context 'but it is not of this console' do
+        let(:arguments) { %w[run game.gb --boot-rom boot.bin] }
+
+        before { File.binwrite('boot.bin', "\x00".b * 2304) }
+
+        it 'fails with a sentence', :aggregate_failures do
+          expect(command_line.call).to eq(1)
+          expect(errors.string)
+            .to eq("ruby-gbc: boot.bin is not a boot ROM of this console: it has 2304 bytes, and should have 256\n")
+        end
+      end
+    end
+
     context 'when it plays a game with a battery in a window' do
       let(:arguments) { %w[game.gb] }
       let(:window) do
@@ -641,7 +724,8 @@ RSpec.describe Ruby::Gbc::CommandLine do
         command_line.call
 
         expect(Ruby::Gbc::Console)
-          .to have_received(:new).with(cartridge: anything, model: Ruby::Gbc::Cgb::NonCgbMode, colours: nil)
+          .to have_received(:new)
+          .with(cartridge: anything, model: Ruby::Gbc::Cgb::NonCgbMode, colours: nil, boot_rom: nil)
       end
     end
 
@@ -714,7 +798,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
           command_line.call
 
           expect(Ruby::Gbc::Console)
-            .to have_received(:new).with(cartridge: anything, model: Ruby::Gbc::Cgb, colours: nil)
+            .to have_received(:new).with(cartridge: anything, model: Ruby::Gbc::Cgb, colours: nil, boot_rom: nil)
         end
       end
 
@@ -725,7 +809,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
           command_line.call
 
           expect(Ruby::Gbc::Console)
-            .to have_received(:new).with(cartridge: anything, model: Ruby::Gbc::Dmg, colours: nil)
+            .to have_received(:new).with(cartridge: anything, model: Ruby::Gbc::Dmg, colours: nil, boot_rom: nil)
         end
       end
     end
