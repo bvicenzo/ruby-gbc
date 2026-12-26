@@ -36,7 +36,8 @@ module BenchmarkTools
     # Starts the JIT, if it is one that starts now, and makes sure that Ruby runs as it was asked to.
     def self.start_jit(name)
       jit = Ruby::Gbc::Frontends::Jit::COMPILERS.keys.find { |compiler_name| name.start_with?(compiler_name) }
-      Ruby::Gbc::Frontends::Jit.compiler(jit)&.enable unless flags(name).include?("--#{jit}")
+      started_with_ruby = flags(name).include?("--#{jit}")
+      Ruby::Gbc::Frontends::Jit.compiler(jit)&.enable unless started_with_ruby
       running = Ruby::Gbc::Frontends::Jit.running
       return if running == jit
 

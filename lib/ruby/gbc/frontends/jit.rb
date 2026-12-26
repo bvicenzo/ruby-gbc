@@ -13,7 +13,8 @@ module Ruby
         COMPILERS = { 'yjit' => :YJIT, 'zjit' => :ZJIT }.freeze
         NONE = 'none'
         NAMES = [*COMPILERS.keys, NONE].freeze
-        # The fastest for this emulator (docs/benchmarks.md).
+        # Since Ruby 4.1 ZJIT is faster on average, but it stops the game for longer when it compiles
+        # (docs/benchmarks.md, "Ruby 4.1, plan 39").
         PREFERRED = 'yjit'
 
         # The module of a JIT, or nil if this Ruby does not have it.

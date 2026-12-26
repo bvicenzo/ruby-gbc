@@ -37,8 +37,8 @@ Plan 39, on 2026-12-25, the same emulator on Ruby 4.1.0, which came out that day
 - **ZJIT is now faster than YJIT on average.** It runs about three times as fast as on Ruby 4.0.10. In the games it
   leads by 5% to 28%, and with 50 profiles by 13% to 28%. In `cpu-instructions`, which is no game, it loses by 5%, and
   wins by 2% with the 50 profiles.
-- **YJIT stays the default**, because ZJIT stops the game for longer when it compiles, and that is heard
-  ([what was measured](#ruby-41-plan-39)).
+- **YJIT stays the default**, because ZJIT stops the game for longer when it compiles, and does it again in the middle
+  of the game, which leaves more holes in the sound ([what was measured](#ruby-41-plan-39)).
 - **YJIT gained too**: 15% to 41% in the four commercial games.
 
 Plan 32, on 2026-12-25, on Ruby 4.0.10, with the Color too:
@@ -492,8 +492,8 @@ Ruby takes this option only when it starts. Whoever wants to play with ZJIT can 
 
 ### Ruby 4.1, plan 39
 
-Ruby 4.1.0 came out on 2026-12-25, and its notes say that ZJIT got much faster. So the same code of the emulator ran on
-both Rubies, in turns, in one session. Frames a second, the median of 3 rounds on 4.1.0, of 2 for YJIT on 4.0.10, and a
+Ruby 4.1.0 came out on 2026-12-25, and its notes say that ZJIT got faster. So the same code of the emulator ran on both
+Rubies, in turns, in one session. Frames a second, the median of 3 rounds on 4.1.0, of 2 for YJIT on 4.0.10, and a
 single run for ZJIT on 4.0.10:
 
 | Workload | YJIT 4.0.10 | YJIT 4.1.0 | Change | ZJIT 4.0.10 | ZJIT 4.1.0 | Change |
@@ -520,7 +520,23 @@ lasts 33.5:
 | pokemon-crystal | 79 to 91 | 150 to 153 | 153 to 154 |
 | cpu-instructions | 29 to 30 | 92 to 93 | 88 to 89 |
 
-In all the runs but one it is the frame 60, in which the JIT starts.
+In all the runs but one it is the frame 60, in which the JIT starts. There ZJIT was better on 4.0.10: 58 to 102
+thousandths of a second in the commercial games, in a single run.
+
+**Later stalls.** With YJIT no frame after the 60 took more than 32 thousandths of a second, so the sound in store
+covers them. ZJIT stops again in the middle of the game, always in the same frames, in all 3 rounds. These are the
+frames after the 60 that took more than 33.5, and how long:
+
+| Workload | ZJIT | ZJIT with 50 profiles |
+|---|---|---|
+| fairylake | 105: 46 to 49 | none |
+| pokemon-red | 407: 75 to 76 | 407: 71 to 73 |
+| king-of-fighters-95 | 381: 68 to 70 | 488: 84 to 95 |
+| king-of-fighters-96 | 483: 73 to 75 | 483: 73 to 77 |
+| pokemon-crystal | 179: 71 to 77 | 179: 71 to 80 |
+| cpu-instructions | 155: 59 to 60; 728: 85 to 86 | 155: 55 to 56; 728: 85 to 88 |
+
+These runs had no window, so a gap in the sound is expected there, and was seen only in the game below.
 
 **In the window**, hidden and muted, Pokémon Crystal at the pace of the sound card, one run each:
 
@@ -530,10 +546,11 @@ In all the runs but one it is the frame 60, in which the JIT starts.
 | ZJIT | 45 seconds | 59.53 | 2 | 60, 179 |
 | ZJIT with 50 profiles | 45 seconds | 59.52 | 2 | 60, 179 |
 
-On 4.0.10 YJIT had 3 and 4 gaps in the same five minutes. With ZJIT there is one gap more, and the first is longer.
-Nobody listened to them, and only this game was tried.
+On 4.0.10 YJIT had 3 and 4 gaps in the same five minutes. The second gap of ZJIT is at the frame 179, the one of the
+table above. The first should be longer than that of YJIT, by the table of the stalls; the length of the gaps was not
+measured. Nobody listened to them, and only this game was tried.
 
-These two tables and the one above came from scripts that are not in the repository. What `rake bench:frames` gives is
+The four tables of this section came from scripts that are not in the repository. What `rake bench:frames` gives is
 [below](#whole-frames-plan-39).
 
 **The helpers with names for bytes and words**, `bits_helpers`, cost 7% to 9% on 4.0.10. On 4.1.0, for the CPU alone in

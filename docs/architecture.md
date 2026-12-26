@@ -353,8 +353,8 @@ asks PipeWire and PulseAudio for 4 thousandths of a second. Whoever has another 
 With no sound card, or when the sound system stops, the clock of the computer gives the pace.
 
 The JIT starts after the first second, and there the sound has one gap: compiling the emulator takes from 30 to 90
-thousandths of a second with YJIT, and up to 160 with ZJIT, and the two chunks last 33.5
-([benchmarks](benchmarks.md#ruby-41-plan-39)).
+thousandths of a second with YJIT, and up to 162 with ZJIT, and the two chunks last 33.5. ZJIT has more such frames
+later ([benchmarks](benchmarks.md#ruby-41-plan-39)).
 
 ## Boot and revisions
 
@@ -528,7 +528,7 @@ the plan in the last column.
 | 29 | `HALT` ends in no time of its own | A Mooneye test verified on the DMG says so for VBlank. TCAGBD's extra 4 clocks are right for the timer, and decision 31 explains them | settled (10) |
 | 30 | The system counter is a component of its own, and tells those that watch its bits when a program resets it | The timer, the serial port and the sound share it | settled |
 | 31 | A CPU that runs sees the interrupts requested until the end of the next fetch; one at rest, those requested until the middle of its machine cycle on the DMG, and until its end on the Color | Mooneye's `rapid_toggle`, Gambatte's `tima` and GBMicrotest's `int_timer` ROMs measure it for the timer; Mooneye's `halt_ime1_timing2-GS` and GBMicrotest's `int_*_halt` for the PPU. SameBoy has the difference of the Color, and Gambatte's `halt` judges it | settled; the Color since 26 |
-| 32 | YJIT is turned on by the program, after some interpreted frames | With the JIT on from the start the CPU alone is about three times slower. YJIT and not ZJIT, because the stalls of ZJIT are longer, though its mean is better on Ruby 4.1 | settled for benchmarks (09) and frontends (16), after 60 frames; a fight needs 30 (19). YJIT confirmed on Ruby 4.1 (39); plan 40 asks again |
+| 32 | YJIT is turned on by the program, after some interpreted frames | With the JIT on from the start the CPU alone was about three times slower, on Ruby 4.0.10. YJIT and not ZJIT, because ZJIT stops the game for longer when it compiles, though its mean is better on Ruby 4.1 | settled for benchmarks (09) and frontends (16), after 60 frames; a fight needs 30 (19). YJIT confirmed on Ruby 4.1 (39); plan 40 asks again |
 | 33 | The wire of the STAT interrupt is computed from the position and the registers, and looked at only when a selected source starts to hold | Nothing has to run at each dot, and a frame with no source selected costs one event | settled (10) |
 | 34 | The renderer says when mode 3 ends, and no formula does | A formula would repeat all that delays a pixel, and every write in the middle of a line would change it | settled, 14 |
 | 35 | The console gives out a copy of the RAM with a battery, and takes one back; it knows nothing of files | The core stays without the disk, and a run with no window is always the same | settled, 20 |

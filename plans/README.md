@@ -89,7 +89,7 @@ Ideas without a plan. One becomes a plan when the user asks for it.
 - **More mappers**: MBC2, MBC30, and the rarer ones ([Pan Docs](https://gbdev.io/pandocs/MBCs.html)).
 - **Infrared** ([Pan Docs](https://gbdev.io/pandocs/IR.html)).
 - **Other revisions** of each model, if a test or a game asks for one.
-- **Readable code on hot paths**, measured again on whole games: on Ruby 4.1 the `Bits` helpers cost the CPU almost
-  nothing ([plan 39](39-ruby-4-1.md#a-first-measure-on-2026-12-25)), and `anybits?` and shifts by a varying amount were
-  not measured on it yet ([inherited findings](../docs/inherited-findings.md)).
+- **Readable code on hot paths**, measured again on whole games: on Ruby 4.1 the `Bits` helpers cost the CPU alone 0.4%
+  with YJIT and 2% with ZJIT, in noisy rounds ([plan 39](39-ruby-4-1.md#a-first-measure-on-2026-12-25)), and `anybits?`
+  and shifts by a varying amount were not measured on it yet ([inherited findings](../docs/inherited-findings.md)).
 - **Ractors**: not planned. The components are coupled at cycle granularity (architecture decision 20).

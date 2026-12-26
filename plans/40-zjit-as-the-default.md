@@ -20,6 +20,9 @@ we write down why.
 - The sound that waits for the card lasts 33.5 thousandths of a second
   ([benchmarks](../docs/benchmarks.md#the-pace-of-the-sound-card)). A longer frame is a gap.
 - In the commercial games, the slowest frame took 120 to 162 thousandths of a second with ZJIT and 41 to 91 with YJIT.
+  It is the frame 60, in which the JIT starts.
+- ZJIT stops again later, for 46 to 95 thousandths, always in the same frames of each game, and YJIT does not
+  ([benchmarks](../docs/benchmarks.md#ruby-41-plan-39)). So hiding the start is not enough.
 
 ## Scope
 
@@ -28,14 +31,14 @@ Out: anything that changes the picture or the sound.
 
 ## Design notes
 
-Paths to try, none of them tried yet:
+Paths to try. None was tried against the stalls:
 
 - **Spread the compilation.** Ruby 4.1 has `RubyVM::ZJIT.max_compile_time_ns=`: ZJIT stops compiling when it reaches
-  that total, until it is raised ([NEWS](https://github.com/ruby/ruby/blob/v4.1.0/NEWS.md)). Raised a little at each frame,
-  no frame pays for all of it. YJIT has the same, and may gain as well.
-- **Compile where nobody hears**: start ZJIT with the first frame, or later than the frame 60. The JIT starts late
-  because of a defect seen in YJIT. In a single run of fairylake on 4.1.0, ZJIT from the start gave 2249 frames a
-  second, against 2285.
+  that total, until it is raised ([NEWS](https://github.com/ruby/ruby/blob/v4.1.0/NEWS.md)). Raised a little at each
+  frame, no frame pays for all of it. YJIT has the same, and may gain as well.
+- **Compile where nobody hears**: start ZJIT with the first frame, or later than the frame 60. By itself this does not
+  touch the later stalls. The JIT starts late because of a defect seen in YJIT. In a single run of fairylake on 4.1.0,
+  ZJIT from the start gave 2249 frames a second, against 2285.
 - **Give it the 50 profiles without asking the user.** Ruby takes the option only when it starts, so the program could
   start Ruby again with it. Or find why they matter, with `--zjit-stats`, and change the code so that they do not.
 - **Look at what ZJIT gives up on** in `cpu-instructions`, the one workload where it loses without the 50 profiles, with

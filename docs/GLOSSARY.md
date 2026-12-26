@@ -184,13 +184,14 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | OpenGL | the interface through which programs draw with the graphics card |
 | Pending | an RSpec example that is reported but not run, with the reason |
 | PNG, ZIP | an image format and an archive format; both compress with zlib |
-| Profile | a record of where the processor was, taken thousands of times a second, which says where the time goes |
+| Profile | a record of where the processor was, taken thousands of times a second, which says where the time goes; for ZJIT, a look at how a method is used, taken before compiling it |
 | raylib | the library, written in C, that opens the window, draws and reads the keyboard |
 | RGB555 | a colour of 15 bits, 5 for each of red, green and blue |
 | Revision | of the hardware, one of the versions of its chips, such as DMG-CPU C; of the code, in the benchmarks, the version that a commit has |
 | Shader | a small program that the graphics card runs for each pixel |
 | SHA-256 | the hash used for checksums and digests |
 | Spinel | matz's ahead-of-time Ruby compiler |
+| Stall | a frame that takes much longer than the others, for instance because the JIT is compiling |
 | TDD | test-driven development: the test is written, and seen failing, before the code |
 | Variant | the same code written another way, only to compare speeds |
 | Warm-up | what runs before a measurement, so that the JIT has compiled and the game is where it is worth measuring |

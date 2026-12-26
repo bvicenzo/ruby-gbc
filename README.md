@@ -52,8 +52,8 @@ here, and ours there. The clock goes on while the game is closed, and while the 
 real cartridge keeps it going. Two ROMs whose names differ only in the folder or the ending share a save.
 
 YJIT and ZJIT are the two compilers of Ruby that make the program faster while it runs. The game plays with YJIT. Since
-Ruby 4.1 ZJIT is faster on average, but it stops the game for longer when it compiles, and that is heard
-([why YJIT stays](plans/39-ruby-4-1.md#why-yjit-stays-the-default)). To try it at its best:
+Ruby 4.1 ZJIT is faster on average, but it stops the game for longer when it compiles, and leaves more holes in the
+sound ([why YJIT stays](plans/39-ruby-4-1.md#why-yjit-stays-the-default)). To try it at its best:
 
 ```sh
 RUBYOPT='--zjit-disable --zjit-num-profiles=50' bundle exec exe/ruby-gbc roms/game.gb --jit zjit
