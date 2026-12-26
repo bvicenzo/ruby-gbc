@@ -83,6 +83,7 @@ finds out what is wrong with a ROM.
 1. Run `bundle exec exe/ruby-gbc`. Expected: the list of the games in `roms`.
 2. Rest on a game. Expected: it plays beside the list, with no sound.
 3. Choose it with A, play, and press Escape. Expected: the list again, on that game. Escape once more ends the program.
+   Since plan 37, Escape opens a menu, with BACK TO LIST and QUIT.
 
 ## Jargon
 

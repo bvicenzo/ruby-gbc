@@ -66,9 +66,10 @@ here, and ours there. The clock goes on while the game is closed, and while the 
 real cartridge keeps it going. Two ROMs whose names differ only in the folder or the ending share a save.
 
 You can also keep the whole game as it is at any moment, even where the game does not let you save, and go back to it:
-F5 keeps it, and F7 goes back. There are 10 slots for each game, and F6 and F8 choose one. They are in
-`~/.local/share/ruby-gbc/states`. After you go back, the save of the game is that of then too. A new version of ruby-gbc
-may refuse the states of an older one, so do not leave in them what you do not want to lose: save in the game.
+F5 keeps it, and F7 goes back. There are 10 slots for each game, and F6 and F8 choose one. The menu does the same, and
+shows the picture of each slot. They are in `~/.local/share/ruby-gbc/states`. After you go back, the save of the game is
+that of then too. A new version of ruby-gbc may refuse the states of an older one, so do not leave in them what you do
+not want to lose: save in the game.
 
 ### The controls
 
@@ -84,7 +85,7 @@ The file `~/.config/ruby-gbc/config.yml`, or `ruby-gbc/config.yml` of the folder
 keys:
   a: space                  # one key
   b: [z, left_control]      # or more
-  quit: []                  # or none
+  mute: []                  # or none
 gamepad:
   save_state: left_trigger_1
   load_state: right_trigger_1
@@ -93,8 +94,10 @@ roms_directory: ~/games     # the games of the list
 
 `keys` and `gamepad` take `a`, `b`, `select`, `start`, `up`, `down`, `left`, `right`, `pause`, `screenshot`,
 `frame_rate`, `mute`, `save_state`, `load_state`, `previous_slot`, `next_slot`, `menu` and `quit`, which has none until
-you choose one. What you do not name stays as it was, but a key that you give to one action leaves the one that had it:
-with `a: z`, B needs another. If something is wrong, the program says the line and does not start.
+you choose one, and goes from a game to the list, or ends the program where there is no list. What you do not name stays
+as it was, but a key that you give to one action leaves the one that had it: with `a: z`, B needs another. If something
+is wrong, the program says the line and does not start. L and R alone act when you let them go, so that both together
+only open the menu.
 
 The names are those of
 [raylib](https://github.com/raysan5/raylib/blob/e9ada7551588220bfa2ad18e85a48e162b897138/src/raylib.h), in small
