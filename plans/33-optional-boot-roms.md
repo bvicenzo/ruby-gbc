@@ -1,6 +1,6 @@
 # 33 — Optional boot ROMs
 
-**Status:** pending
+**Status:** in progress (base 3936a3c)
 **Depends on:** [27](27-dmg-games-on-cgb.md)
 **Loop:** plan loop
 
@@ -10,18 +10,30 @@ Start through a boot ROM when the user has one, with the logo and the sound, usi
 
 ## In plain words
 
-Some people miss the falling logo. With this option the emulator runs a free version of the program that shows it.
+A real Game Boy does not start in the game. It first runs a tiny program of its own, the boot ROM: the logo falls, two
+notes play, and the game starts. Nintendo's program cannot be given away, but the SameBoy project wrote a free one. Who
+builds it and leaves it in a folder sees the logo at each start; who does not, starts in the game, as before.
 
 ## Context
 
 - What the boot ROMs do and how they unmap themselves:
-  [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html).
+  [Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html). That of the DMG has 256 bytes, from $0000 on.
+  That of the Color has two parts, at $0000-$00FF and $0200-$08FF, with the header of the cartridge visible between
+  them.
+- The register `BANK`, at $FF50, has one bit, 0 while the boot ROM is mapped. A 1 unmaps it until the console is turned
+  on again, and a 0 never does anything. The other bits read 1. While the boot ROM is mapped, a write to its addresses
+  is ignored and the cartridge does not see it ([gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 8 and 8.1).
+- The boot ROM of the Color runs in CGB mode and chooses the mode of the game in the register `SYS`, at $FF4C, which
+  the write to `BANK` locks ([CGB Registers](https://gbdev.io/pandocs/CGB_Registers.html#ff4c--sys-cgb-mode-only-cpu-mode-select)).
+  Its bit 2 is the compatibility mode, and SameBoy takes the bit 3 for it too
+  ([`GB_IO_KEY0`](https://github.com/LIJI32/SameBoy/blob/master/Core/memory.c)).
 - [SameBoy's boot ROMs](https://github.com/LIJI32/SameBoy/tree/master/BootROMs) are under the Expat licence and need
   RGBDS to be built. Nintendo's are copyrighted and never committed.
 
 ## Scope
 
-In: `--boot-rom`, the mapping and unmapping, instructions to build SameBoy's.
+In: `--boot-rom` and `--no-boot-rom`, the folder where a boot ROM is found with no option, the mapping and unmapping, the
+change of mode of the Color, instructions to build SameBoy's.
 Out: shipping any boot ROM.
 
 ## Design notes
@@ -33,28 +45,61 @@ A useful check: after SameBoy's boot ROM, the state should equal our documented 
 
 ## Tasks
 
+- [ ] The state that a console starts from: after the boot ROM, or when it is turned on
+- [ ] A PPU that starts with the LCD off
 - [ ] The mapping over ROM and its register
-- [ ] Power-on state before the boot ROM
+- [ ] The change of mode, for a game of the original on the Color
 - [ ] The comparison of states
+- [ ] The folder and the options
+- [ ] How to build SameBoy's boot ROMs, in the README
 
 ## Acceptance criteria
 
 - [ ] The logo appears and the game starts, on both models.
+- [ ] A game of the original on the Color starts too, with the colours of the buttons held during the logo.
 - [ ] The differences between the two states are listed and explained.
+- [ ] With no boot ROM, the digests and the speed are as before.
 
-## Open decisions
+## Decisions
 
-None yet.
+The user said to go on up to M9 with no approval of each plan or decision, so these are the recommended answers, but for
+the first two, which the user chose.
+
+1. **The logo shows by itself** (the user's). A boot ROM in the agreed folder runs with no option. `--boot-rom FILE`
+   names another, and `--no-boot-rom` starts in the game. With no file there, everything is as before.
+2. **The Color changes its mode in the middle of a run by changing its parts, once** (the user's). It is turned on as
+   `Cgb`, whatever the game. When the boot ROM unmaps itself with the compatibility mode chosen, the console replaces
+   what draws, and connects the registers of `Cgb::NonCgbMode`. The memories, the clock and the place in the frame stay.
+   So the rule that no hot path asks for the model still holds. The other way, a console for the logo and another for the
+   game, would lose what the boot ROM leaves and the colours chosen with the buttons.
+3. **The folder is `~/.local/share/ruby-gbc/boot-roms`**, beside that of the saves, with `dmg_boot.bin` and
+   `cgb_boot.bin`, the names that SameBoy's build gives them.
+4. **`ruby-gbc run` uses a boot ROM only when it is named**, because its digests should not depend on the files that a
+   computer has.
+5. **The boot ROM stands in front of the mapper**, in its place in the bus, and leaves when it is unmapped. The reads of
+   a game cost what they did.
+6. **When the console is turned on, everything is 0, with the LCD and the sound off**, but for what no boot ROM writes,
+   which already has its value of after the boot: the palettes of the objects and the register of the OAM DMA. No document
+   says it, and it is what SameBoy does.
+7. **A file of the wrong size is refused with a sentence**, and nothing else is checked: any program of the right size
+   may be a boot ROM.
 
 ## References
 
-[Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html)
+[Power-Up Sequence](https://gbdev.io/pandocs/Power_Up_Sequence.html),
+[gb-ctr](https://gekkio.fi/files/gb-docs/gbctr.pdf), 8
 
 ## Manual test
 
-1. Build SameBoy's boot ROMs as the README says and run a game with `--boot-rom <file>`. Expected: the logo, then the
-   game.
+1. Build SameBoy's boot ROMs as the README says and leave them in the folder. Run a game. Expected: the logo falls, two
+   notes play, and the game starts.
+2. Run a game of the original with `--model cgb`, and hold a direction while the logo is there. Expected: the game has
+   other colours.
+3. Run it with `--no-boot-rom`. Expected: the game starts at once.
 
 ## Jargon
 
 - **Boot ROM**: the program inside the console that starts the cartridge.
+- **Mapped**: that answers at some addresses. The boot ROM is mapped over the start of the cartridge until it unmaps
+  itself.
+- **Hand-over**: the moment in which the boot ROM unmaps itself and the game starts.
