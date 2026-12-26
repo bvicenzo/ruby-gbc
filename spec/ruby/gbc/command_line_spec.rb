@@ -663,6 +663,18 @@ RSpec.describe Ruby::Gbc::CommandLine do
         end
       end
 
+      context 'and the folder of the config file is of somebody who does not exist' do
+        let(:arguments) { %w[--config mine.yml] }
+
+        before { File.write('mine.yml', "roms_directory: ~nobody-at-all/roms\n") }
+
+        it 'fails with one sentence' do
+          command_line.call
+
+          expect(errors.string).to match(/\Aruby-gbc: roms_directory: .*nobody-at-all.*\n\z/)
+        end
+      end
+
       context 'and the folder of the config file is not there' do
         let(:arguments) { %w[--config mine.yml] }
 

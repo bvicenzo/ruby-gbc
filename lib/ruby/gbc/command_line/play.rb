@@ -80,10 +80,17 @@ module Ruby
         # Or nil, when the command line names a ROM.
         def folder_with(config)
           return (@rom_path if File.directory?(@rom_path)) if @rom_path
-          return File.expand_path(config.roms_directory) if config.roms_directory
+          return expanded(config.roms_directory) if config.roms_directory
           return ROMS_DIRECTORY if File.directory?(ROMS_DIRECTORY)
 
           raise InvalidUsage, "which ROM? There is no folder called #{ROMS_DIRECTORY} here to choose one from"
+        end
+
+        # `~` is the home of who plays, and `~ana` that of somebody else, who may not exist.
+        def expanded(path)
+          File.expand_path(path)
+        rescue ArgumentError => error
+          raise Frontends::Config::InvalidConfig, "roms_directory: #{error.message}"
         end
 
         # The window opens last, so that nothing that is wrong with the files makes it flash on the screen.
