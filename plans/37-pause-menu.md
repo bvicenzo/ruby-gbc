@@ -55,13 +55,18 @@ The user said to go on up to M9 with no approval of each decision, so these are 
 2. **No key quits at once any more.** Escape opens the menu, where QUIT is. The action `quit` still exists, for who
    gives it a key.
 3. **The buttons that are held when a menu closes do not reach the game** until they are let go: the A that chose RESUME
-   would make the character jump. The same goes for the A that chose the game in the list.
+   would make the character jump. The same goes for the A that chose the game in the list. The directions do reach it,
+   because held through the logo they choose the colours of a game of the original.
 4. **To start again is to turn the console off and on**: the save is written, and a new console reads it, with its boot
-   ROM if it has one. The console has no button for it either.
+   ROM if it has one. The console has no button for it either. If the save cannot be written, the game goes on instead,
+   and says why. The same goes for BACK TO LIST.
 5. **QUIT ends the program**, from a game too, and BACK TO LIST is there only when there is a list.
 6. **The picture of a state is the state itself**, loaded in another console that never runs. Nothing more is kept in
    the file, so the states of before have pictures too.
-7. **The keys of the window do nothing while the menu is open**, except the one for the sound.
+7. **The keys of the window do nothing while the menu is open**, except the ones for the sound and to quit.
+8. **L and R alone act when they are let go**, and not at all if both were held. Otherwise, with a state on each, to
+   open the menu would save over a slot, or lose the game.
+9. **A menu that closes ends the pause of the key P too**: who chose RESUME wants to play.
 
 ## References
 
@@ -69,7 +74,8 @@ The user said to go on up to M9 with no approval of each decision, so these are 
 
 ## Manual test
 
-1. In a game, press L and R together. Expected: the menu over the paused picture.
+1. Run `bundle exec exe/ruby-gbc`, choose a game, and press L and R together. Expected: the menu over the paused
+   picture.
 2. Choose SAVE STATE and a slot with A. Expected: the game goes on, and says that the slot was saved.
 3. Play a little, open the menu, and choose LOAD STATE. Expected: the picture of that moment beside the slot, and the
    game goes back to it.
