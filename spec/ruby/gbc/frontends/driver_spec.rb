@@ -81,7 +81,7 @@ RSpec.describe Ruby::Gbc::Frontends::Driver do
       subject(:followed_driver) { described_class.new(console:, frontend:, jit:, follower:) }
 
       let(:frontend) { instance_double(Ruby::Gbc::Frontends::Headless, buttons: 0, play: nil, present: nil) }
-      let(:follower) { instance_double(Ruby::Gbc::Saves::BatteryKeeper, frame_ended: nil) }
+      let(:follower) { instance_double(Ruby::Gbc::Saves::BatteryKeeper, frame_ended: nil, finish: nil) }
 
       before do
         allow(frontend).to receive(:closed?).and_return(false, false, false, true)
@@ -93,6 +93,14 @@ RSpec.describe Ruby::Gbc::Frontends::Driver do
 
         expect(console).to have_received(:run_frame).twice
         expect(follower).to have_received(:frame_ended).twice
+        expect(follower).to have_received(:finish).once
+      end
+
+      it 'tells them of the end when something stops it half way', :aggregate_failures do
+        allow(console).to receive(:run_frame).and_raise(Interrupt)
+
+        expect { followed_driver.run }.to raise_error(Interrupt)
+        expect(follower).to have_received(:finish).once
       end
     end
 

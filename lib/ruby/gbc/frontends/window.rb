@@ -27,31 +27,44 @@ module Ruby
         # How many times larger than the console's the picture is.
         attr_reader :scale
 
-        # `screenshots` answers `save(frame_buffer)`, and `messages` gets what there is to say to who plays. `sound` is
-        # a SoundStream, or nil when nobody hears it. A window that is `hidden` is for the specs. Raises NotAvailable.
-        def initialize(screenshots:, messages: $stdout, scale: Scale::DEFAULT, sound: nil, hidden: false)
+        # `messages` gets what there is to say to who plays. `sound` is a SoundStream, or nil when nobody hears it. A
+        # window that is `hidden` is for the specs. It shows a menu until a game starts. Raises NotAvailable.
+        def initialize(messages: $stdout, scale: Scale::DEFAULT, sound: nil, hidden: false)
           Library.load
           open_window(scale, hidden:)
-          @screenshots = screenshots
           @messages = messages
-          @state_slots = nil
           follow(Config.new)
           @notice = Notice.new
-          @paused = false
-          @quit = false
+          @shut = false
           @rate_shown = true
           @sound = sound
           @pacing = sound ? SoundPacing.new(stream: sound) : FramePacing.new
           @frame_rate = FrameRate.new
+          show_menu
         end
 
-        # From now on, the colours are as the screen of the Color shows them. Raises NotAvailable.
-        def correct_colours = @picture.correct_colours
+        # From now on the pictures are those of a menu, which has no sound, cannot be paused, and has nothing to save.
+        def show_menu
+          start_over
+          @playing = false
+          @screenshots = nil
+          @state_slots = nil
+          @picture.correct_colours(false)
+        end
 
-        # From now on the states can be asked for, with the Saves::StateSlots of the game.
-        def keep_states_in(state_slots)
+        # From now on the pictures are those of a game. `screenshots` answers `save(frame_buffer)`, and `state_slots`
+        # are the Saves::StateSlots of the game. The colours may be `corrected`, as the screen of the Color shows them.
+        # Raises NotAvailable.
+        def show_game(screenshots:, state_slots:, corrected: false)
+          start_over
+          @playing = true
+          @screenshots = screenshots
           @state_slots = state_slots
+          @picture.correct_colours(corrected)
         end
+
+        # Shows a sentence for a while.
+        def say(text) = @notice.show(text)
 
         # From now on, the keys and the buttons of the gamepad are those of a Config.
         def follow(config)
@@ -59,7 +72,11 @@ module Ruby
           @controls = Controls.new(Keyboard.new => config.keys, Gamepad.new => config.gamepad_buttons)
         end
 
-        def closed? = @quit || ::Raylib.WindowShouldClose
+        # Whether who plays wants out of what the window shows, with the key for that or by closing the window.
+        def closed? = shut? || @quit
+
+        # Whether somebody closed the window itself. raylib says it only once.
+        def shut? = @shut ||= ::Raylib.WindowShouldClose
 
         def paused? = @paused
 
@@ -70,8 +87,8 @@ module Ruby
         # Shows the picture, does what was asked for with the keys or the gamepad, and waits for the time of the next
         # frame.
         def present(frame_buffer)
-          # While it is paused the driver hands over no sound, so the card gets silence.
-          @pacing.play(SILENCE) if @paused
+          # While it is paused, and in a menu, nobody hands over any sound, so the card gets silence.
+          @pacing.play(SILENCE) if @paused || !@playing
           obey(frame_buffer)
           draw(frame_buffer)
           @frame_rate.tick
@@ -84,6 +101,11 @@ module Ruby
         end
 
         private
+
+        def start_over
+          @paused = false
+          @quit = false
+        end
 
         # Whatever stops this half way, Ctrl+C too, leaves no window behind.
         def open_window(wanted_scale, hidden:)
@@ -124,17 +146,19 @@ module Ruby
 
         def obey(frame_buffer)
           @quit = true if @controls.asked?(:quit)
+          @sound&.toggle_mute if @controls.asked?(:mute)
+          obey_about_game(frame_buffer) if @playing
+        end
+
+        def obey_about_game(frame_buffer)
           @paused = !@paused if @controls.asked?(:pause)
           @rate_shown = !@rate_shown if @controls.asked?(:frame_rate)
-          @sound&.toggle_mute if @controls.asked?(:mute)
           save(frame_buffer) if @controls.asked?(:screenshot)
           obey_about_states
         end
 
         # The picture of a state that is loaded comes in the next frame.
         def obey_about_states
-          return unless @state_slots
-
           @notice.show(@state_slots.save) if @controls.asked?(:save_state)
           @notice.show(@state_slots.load) if @controls.asked?(:load_state)
           @notice.show(@state_slots.choose_previous) if @controls.asked?(:previous_slot)
@@ -160,6 +184,7 @@ module Ruby
 
         def text
           return 'paused' if @paused
+          return unless @playing
 
           [@frame_rate, jit, *gaps].join(', ') if @rate_shown
         end

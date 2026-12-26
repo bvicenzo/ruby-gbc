@@ -8,7 +8,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window::Keyboard, :window do
   describe '#held?' do
     subject(:keyboard) { described_class.new }
 
-    let(:window) { Ruby::Gbc::Frontends::Window.new(screenshots: nil, scale: 1, hidden: true) }
+    let(:window) { Ruby::Gbc::Frontends::Window.new(scale: 1, hidden: true) }
 
     before { window }
 
@@ -31,7 +31,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window::Keyboard, :window do
   describe '#pressed?' do
     subject(:keyboard) { described_class.new }
 
-    let(:window) { Ruby::Gbc::Frontends::Window.new(screenshots: nil, scale: 1, hidden: true) }
+    let(:window) { Ruby::Gbc::Frontends::Window.new(scale: 1, hidden: true) }
 
     before { window }
 

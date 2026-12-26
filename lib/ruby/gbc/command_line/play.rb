@@ -1,18 +1,26 @@
 # frozen_string_literal: true
 
 require_relative '../frontends/config'
-require_relative '../frontends/screenshots'
 require_relative '../frontends/window'
 require_relative 'boot_rom_folder'
+require_relative 'browser'
 require_relative 'command'
 require_relative 'config_file'
+require_relative 'game_in_window'
 
 module Ruby
   module Gbc
     class CommandLine
-      # `ruby-gbc ROM`: plays a ROM in a window, until it is closed.
+      # `ruby-gbc ROM`: plays a ROM in a window, until it is closed. `ruby-gbc FOLDER`, or nothing more, lets who plays
+      # choose among those of a folder.
       class Play < Command
-        BANNER = "#{USAGE}\nPlays a ROM in a window.\n".freeze
+        BANNER = <<~TEXT.freeze
+          #{USAGE}
+          Plays a ROM in a window. With a folder, or with nothing, it shows a list of games to choose
+          from: those of that folder, of the one that the config file names, or of the folder roms, here.
+        TEXT
+        ROMS_DIRECTORY = 'roms'
+        BOOT_ROM_FOLDER = BootRomFolder
         SCALE_HELP = [
           'how many times larger the picture is;',
           "#{Frontends::Window::Scale::DEFAULT} if nobody says, or what fits the monitor"
@@ -61,46 +69,59 @@ module Ruby
           raise InvalidUsage, "the scale cannot be #{@scale}" unless @scale.positive?
         end
 
-        # The window opens last, so that nothing that is wrong with the files makes it flash on the screen. The format
-        # of the states comes before the console (`Saves::StateFormat#initialize`).
+        # A folder, or nothing, is the list of its games.
         def play
           config = ConfigFile.new(@config_path).read
-          format = Saves::StateFormat.new(cartridge:, model:)
-          game = console
-          chosen_jit = jit
-          battery_keeper = game.battery_ram ? battery_keeper_of(game) : Saves::NoBattery
+          folder = folder_with(config)
+
+          folder ? browse(folder, config) : play_one(config)
+        end
+
+        # Or nil, when the command line names a ROM.
+        def folder_with(config)
+          return (@rom_path if File.directory?(@rom_path)) if @rom_path
+          return File.expand_path(config.roms_directory) if config.roms_directory
+          return ROMS_DIRECTORY if File.directory?(ROMS_DIRECTORY)
+
+          raise InvalidUsage, "which ROM? There is no folder called #{ROMS_DIRECTORY} here to choose one from"
+        end
+
+        # The window opens last, so that nothing that is wrong with the files makes it flash on the screen.
+        def play_one(config)
+          game = GameInWindow.new(game_of(@rom_path), **play_options)
+
+          in_window(config) { |window| game.play_in(window) }
+        end
+
+        def browse(folder, config)
+          Dir.children(folder)
+          options = play_options
+
+          in_window(config) do |window|
+            browser = Browser.new(
+              folder:,
+              window:,
+              new_game: method(:game_of),
+              new_preview: method(:preview_of),
+              play_options: options
+            )
+            browser.run
+          end
+        end
+
+        # A preview has no use for the logo.
+        def preview_of(rom_path) = game_of(rom_path, boot_rom_path: false)
+
+        def play_options = { jit:, colour_correction: @colour_correction, messages: @errors }
+
+        def in_window(config)
           sound = Frontends::Window::SoundStream.open
-          window = open_window(sound:)
+          window = Frontends::Window.new(messages: @output, scale: @scale, sound:)
           window.follow(config)
-          window.keep_states_in(state_slots_of(game, format:, battery_keeper:))
-          window.correct_colours if @colour_correction && on_the_color?
-          drive(game, frontend: window, jit: chosen_jit, battery_keeper:)
+          yield window
         ensure
           window&.close
           sound&.close
-        end
-
-        def open_window(sound:)
-          screenshots = Frontends::Screenshots.new(name: File.basename(@rom_path, '.*'))
-
-          Frontends::Window.new(screenshots:, messages: @output, scale: @scale, sound:)
-        end
-
-        def usual_boot_rom_path = BootRomFolder.new.find(model)
-
-        # The original has a screen of its own, with greys and nothing to correct.
-        def on_the_color? = model != Dmg
-
-        def state_slots_of(game, **)
-          files = Saves::StateFiles.new(directory: Saves::Directory.new, rom_path: @rom_path)
-
-          Saves::StateSlots.new(console: game, files:, **)
-        end
-
-        def battery_keeper_of(game)
-          path = Saves::Directory.new.path_for(@rom_path)
-
-          battery_keeper_with(path, game, time: Saves::TimeOfDay)
         end
       end
     end

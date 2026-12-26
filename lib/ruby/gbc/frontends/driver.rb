@@ -21,9 +21,12 @@ module Ruby
         # Follows a run and does nothing.
         class NobodyFollows
           def frame_ended = nil
+
+          def finish = nil
         end
 
-        # `jit` answers `start`, and `follower` answers `frame_ended`, which it is told after each frame that runs.
+        # `jit` answers `start`. `follower` answers `frame_ended`, which it is told after each frame that runs, and
+        # `finish`, which it is told once, however the run ends.
         def initialize(console:, frontend:, jit:, follower: NobodyFollows.new)
           @console = console
           @frontend = frontend
@@ -42,6 +45,8 @@ module Ruby
             end
             @frontend.present(@console.frame_buffer)
           end
+        ensure
+          @follower.finish
         end
 
         private

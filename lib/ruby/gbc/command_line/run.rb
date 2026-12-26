@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'fileutils'
+require_relative '../frontends/driver'
 require_relative '../frontends/headless'
 require_relative '../frontends/png'
 require_relative '../frontends/wav_file'
@@ -36,6 +37,12 @@ module Ruby
           'forgets when the game was last played in a window'
         ].freeze
 
+        # The digests should not depend on the files that a computer has.
+        class NoBootRoms
+          def find(_model) = nil
+        end
+
+        BOOT_ROM_FOLDER = NoBootRoms
         USUAL_BOOT_ROM_HELP = ['If nobody says, it starts in the game'].freeze
 
         # The cartridge has no battery.
@@ -57,26 +64,24 @@ module Ruby
         end
 
         def check_options
+          raise InvalidUsage, 'which ROM?' unless @rom_path
           raise InvalidUsage, "it cannot play #{@frames} frames" unless @frames.positive?
         end
 
         def play
           buttons = script
-          game = console
+          game = game_of(@rom_path).console
           chosen_jit = jit
           battery_keeper = @save_path ? battery_keeper_of(game) : Saves::NoBattery
           make_room_for_picture if @picture_path
           recording = recording_of_sound if @sound_path
           frontend = Frontends::Headless.new(frames: @frames, script: buttons, recording:)
-          drive(game, frontend:, jit: chosen_jit, battery_keeper:)
+          Frontends::Driver.new(console: game, frontend:, jit: chosen_jit, follower: battery_keeper).run
           @output.puts "frames: #{@frames}", "pictures: #{frontend.digest}", "sound: #{frontend.sound_digest}"
           save_picture(frontend.last_frame) if @picture_path
         ensure
           recording&.close
         end
-
-        # The digests should not depend on the files that a computer has.
-        def usual_boot_rom_path = nil
 
         def recording_of_sound
           FileUtils.mkdir_p(File.dirname(@sound_path))
@@ -86,7 +91,7 @@ module Ruby
         def battery_keeper_of(game)
           raise NothingToSave, 'this cartridge has no battery, so there is nothing to save' unless game.battery_ram
 
-          battery_keeper_with(@save_path, game, time: Saves::NoTimeOfDay)
+          Saves::BatteryKeeper.open(game, path: @save_path, messages: @errors, time: Saves::NoTimeOfDay)
         end
 
         def script

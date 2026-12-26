@@ -25,9 +25,16 @@ RSpec.describe Ruby::Gbc::Frontends::Window::Picture, :window do
 
     after { picture.close }
 
+    it 'draws again the colours as they are, when they are not wanted corrected any more' do
+      [true, false].each { |wanted| picture.correct_colours(wanted) }
+      rows = DrawnPixels.new(width: 160, height: 144).rows { picture.draw([0x7C00] * 23_040, scale: 1) }
+
+      expect(rows).to eq([[[0, 0, 255]] * 160] * 144)
+    end
+
     it 'draws from then on what the screen of a Color would show' do
       colours = [0x7FFF, 0x0000, 0x001F, 0x03E0, 0x7C00, 0x4210]
-      picture.correct_colours
+      picture.correct_colours(true)
       rows = DrawnPixels.new(width: 160, height: 144).rows { picture.draw(colours + ([0] * 23_034), scale: 1) }
 
       expect(rows.first.first(6))

@@ -15,7 +15,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window::Gamepad do
   describe '#held?', :window do
     subject(:gamepad) { described_class.new }
 
-    let(:window) { Ruby::Gbc::Frontends::Window.new(screenshots: nil, scale: 1, hidden: true) }
+    let(:window) { Ruby::Gbc::Frontends::Window.new(scale: 1, hidden: true) }
 
     before { window }
 
@@ -95,7 +95,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window::Gamepad do
   describe '#pressed?', :window do
     subject(:gamepad) { described_class.new }
 
-    let(:window) { Ruby::Gbc::Frontends::Window.new(screenshots: nil, scale: 1, hidden: true) }
+    let(:window) { Ruby::Gbc::Frontends::Window.new(scale: 1, hidden: true) }
 
     before do
       window
