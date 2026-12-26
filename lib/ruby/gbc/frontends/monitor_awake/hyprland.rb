@@ -7,10 +7,10 @@ module Ruby
   module Gbc
     module Frontends
       class MonitorAwake
-        # The way of Hyprland, which has no service like that of the other desktops. It counts the time since somebody
-        # did something, and `force_idle(0)` makes it count from the start again, for whatever turns the monitor off
-        # (https://github.com/hyprwm/Hyprland/blob/v0.56.2/src/protocols/IdleNotify.cpp, `setTimers`). So this asks for
-        # it from time to time, and when the game stops there is nothing to undo.
+        # The way of Hyprland when no program of the session has the service that other desktops have. It counts the
+        # time since somebody did something, and `force_idle(0)` makes it count from the start again, for whatever turns
+        # the monitor off (https://github.com/hyprwm/Hyprland/blob/v0.56.2/src/protocols/IdleNotify.cpp, `setTimers`).
+        # So this asks for it from time to time, and when the game stops there is nothing to undo.
         class Hyprland
           # The names of the variables that say which Hyprland is running, and where its socket is.
           INSTANCE = 'HYPRLAND_INSTANCE_SIGNATURE'

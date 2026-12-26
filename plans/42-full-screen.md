@@ -56,7 +56,9 @@ The user said to go on up to M9 with no approval of each decision, so these are 
 6. **When a desktop has a way but it fails, the program says so once in the terminal, and does not ask again.** When
    there is no way, it says nothing. When the desktop fails to take the request back, the program leaves the bus, which
    does the same, and asks again in the next game.
-7. **GNOME and KDE are asked through the gem ruby-dbus**, which is in Ruby and is only for the window. Without the gem
+7. **The service that desktops share is asked first, and Hyprland itself only when there is none.** In ruby-nes it is
+   the other way round, because then nobody had that service on Omarchy. The shell of Omarchy 4.6.3 has it.
+8. **That service is asked through the gem ruby-dbus**, which is in Ruby and is only for the window. Without the gem
    it is as if there were no way.
 
 ## Known gaps
@@ -64,7 +66,7 @@ The user said to go on up to M9 with no approval of each decision, so these are 
 - GNOME and KDE were tried only with a service made for the specs. A real one was not at hand.
 - A service that starts only when somebody asks for it is not found, and then the monitor may turn off.
 - If the service starts again in the middle of a game, the monitor may turn off until the next pause.
-- A Hyprland so old that it knows neither command gives a message, and the other way is not tried.
+- A Hyprland so old that it knows neither command, in a session with no such service, only gives a message.
 
 ## References
 
