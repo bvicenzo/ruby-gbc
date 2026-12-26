@@ -21,13 +21,20 @@ module Ruby
           @boot_rom_folder = boot_rom_folder
         end
 
+        # A palette for a game that can have one. With `palette_name`, a game that cannot is a mistake, and with this it
+        # plays as it is. Gives the Game itself.
+        def prefer_palette(name)
+          @preferred_palette_name = name
+          self
+        end
+
         # Raises a Gbc::Error, or Ruby's own SystemCallError.
         def cartridge = @cartridge ||= Cartridge::Loader.from_file(@rom_path)
 
         def model = @model ||= Models.choose(cartridge.header, @model_name)
 
         # What makes the same ROM look different: the console, and the palette that was asked for.
-        def way_to_play = [model.name[/\w+\z/], @palette_name].compact.join('-')
+        def way_to_play = [model.name[/\w+\z/], palette_name].compact.join('-')
 
         # A new one, just turned on. Raises what `cartridge` raises, NoPaletteToChoose and BootRom::InvalidImage.
         def console = Console.new(cartridge:, model:, colours: palettes, boot_rom:)
@@ -40,9 +47,13 @@ module Ruby
           BootRom.from_file(path, model) if path
         end
 
+        def takes_palettes? = model == Cgb::NonCgbMode
+
+        def palette_name = @palette_name || (@preferred_palette_name if takes_palettes?)
+
         def palettes
-          return unless @palette_name
-          return Cgb::CompatibilityPalettes.named(@palette_name) if model == Cgb::NonCgbMode
+          return unless palette_name
+          return Cgb::CompatibilityPalettes.named(palette_name) if takes_palettes?
 
           raise NoPaletteToChoose, 'only a game of the original has palettes to choose, and only with --model cgb'
         end

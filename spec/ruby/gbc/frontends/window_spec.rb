@@ -116,10 +116,21 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
       end
     end
 
-    context 'when the colours are corrected' do
+    context 'when the colours should be corrected, but the game has the greys of the original' do
+      it 'shows the pictures as the game has them' do
+        window.colour_correction = true
+        window.show_game(screenshots: nil, state_slots: nil)
+        rows = DrawnPixels.new(width: 160, height: 144).rows { window.present([0x7C00] * 23_040) }
+
+        expect(rows).to eq([[[0, 0, 255]] * 160] * 144)
+      end
+    end
+
+    context 'when the colours of a game of the Color should be corrected' do
       # Blue, which is less pure on the screen of the Color.
       it 'shows the pictures as the screen of the Color does' do
-        window.show_game(screenshots: nil, state_slots: nil, corrected: true)
+        window.show_game(screenshots: nil, state_slots: nil, of_the_color: true)
+        window.colour_correction = true
         rows = DrawnPixels.new(width: 160, height: 144).rows { window.present([0x7C00] * 23_040) }
 
         expect(rows).to eq([[[0, 107, 255]] * 160] * 144)
@@ -143,7 +154,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
   describe '#show_menu' do
     subject(:window) { described_class.new(scale: 1, hidden: true) }
 
-    before { window.show_game(screenshots: nil, state_slots: nil, corrected: true) }
+    before { window.show_game(screenshots: nil, state_slots: nil, of_the_color: true) }
 
     after { window.close }
 
@@ -157,6 +168,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
     end
 
     it 'shows the colours as they are, whatever the game had' do
+      window.colour_correction = true
       window.show_menu
       rows = DrawnPixels.new(width: 160, height: 144).rows { window.present_menu([0x7C00] * 23_040) }
 
@@ -167,7 +179,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
   describe '#present_menu' do
     subject(:window) { described_class.new(sound:, scale: 1, hidden: true) }
 
-    let(:sound) { instance_double(described_class::SoundStream, room?: true, submit: nil, toggle_mute: nil) }
+    let(:sound) { instance_double(described_class::SoundStream, room?: true, submit: nil, 'gain=': nil) }
     let(:screenshots) { instance_double(Ruby::Gbc::Frontends::Screenshots, save: 'red.png') }
     let(:state_slots) { instance_double(Ruby::Gbc::Saves::StateSlots, save: 'saved') }
 
@@ -194,7 +206,25 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
       SimulatedKeyboard.hold('KEY_M')
       window.present_menu([0] * 23_040)
 
-      expect(sound).to have_received(:toggle_mute).once
+      expect(sound).to have_received(:gain=).with(0.0).once
+    end
+
+    it 'changes the volume when asked, and says so', :aggregate_failures do
+      allow(Raylib).to receive(:DrawText).and_call_original
+      SimulatedKeyboard.hold('KEY_MINUS')
+      window.present_menu([0] * 23_040)
+
+      expect(window.volume.percent).to eq(90)
+      expect(Raylib).to have_received(:DrawText).with(/90%/, any_args)
+    end
+
+    # A menu that waits for a key would otherwise do what that key does now.
+    it 'hears only the way into the menu while it listens', :aggregate_failures do
+      %w[KEY_M KEY_ESCAPE].each { |key| SimulatedKeyboard.hold(key) }
+      window.present_menu([0] * 23_040, listening: true)
+
+      expect(window.volume.muted).to be(false)
+      expect(window).to be_menu_asked
     end
 
     it 'makes no gaps in the sound of the game that comes next' do
@@ -263,6 +293,84 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
 
         expect(window).not_to be_menu_asked
       end
+    end
+  end
+
+  describe '#volume=' do
+    context 'when there is no sound card' do
+      subject(:window) { described_class.new(scale: 1, hidden: true) }
+
+      after { window.close }
+
+      it 'keeps it' do
+        window.volume = Ruby::Gbc::Frontends::Volume.new(percent: 50)
+
+        expect(window.volume.percent).to eq(50)
+      end
+    end
+
+    context 'when there is one' do
+      subject(:window) { described_class.new(sound:, scale: 1, hidden: true) }
+
+      let(:sound) { instance_double(described_class::SoundStream, 'gain=': nil) }
+
+      after { window.close }
+
+      it 'tells it' do
+        window.volume = Ruby::Gbc::Frontends::Volume.new(percent: 50)
+
+        expect(sound).to have_received(:gain=).with(0.25)
+      end
+    end
+  end
+
+  describe '#scale=' do
+    subject(:window) { described_class.new(scale: 1, hidden: true) }
+
+    after { window.close }
+
+    context 'when it fits the monitor' do
+      it 'changes the size of the window', :aggregate_failures do
+        window.scale = 2
+
+        expect(window.scale).to eq(2)
+        expect([Raylib.GetScreenWidth, Raylib.GetScreenHeight]).to eq([320, 288])
+      end
+    end
+
+    context 'when it does not' do
+      it 'has the largest that does' do
+        window.scale = 48
+
+        expect(window.scale).to eq(window.largest_scale)
+      end
+    end
+  end
+
+  describe '#pressed_inputs' do
+    subject(:window) { described_class.new(scale: 1, hidden: true) }
+
+    before { window }
+
+    after { window.close }
+
+    context 'when nothing is pressed' do
+      it { expect(window.pressed_inputs(:keys)).to be_empty }
+    end
+
+    context 'when a key is' do
+      before { SimulatedKeyboard.hold('KEY_K') }
+
+      it('has its name') { expect(window.pressed_inputs(:keys)).to eq(%w[k]) }
+    end
+
+    context 'when a button of a gamepad is' do
+      before do
+        SimulatedGamepad.connect
+        SimulatedGamepad.hold('GAMEPAD_BUTTON_MIDDLE')
+      end
+
+      it('has its name') { expect(window.pressed_inputs(:gamepad_buttons)).to eq(%w[middle]) }
     end
   end
 
@@ -671,7 +779,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
     # The sound card gives the pace.
     context 'when there is a sound card' do
       let(:scale) { 1 }
-      let(:sound) { instance_double(described_class::SoundStream, room?: true, submit: nil, toggle_mute: nil) }
+      let(:sound) { instance_double(described_class::SoundStream, room?: true, submit: nil, 'gain=': nil) }
       let(:frame_buffer) { Array.new(23_040, 0) }
 
       context 'and no key is pressed' do
@@ -705,7 +813,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
         it 'takes the sound away, once' do
           2.times { window.present(frame_buffer) }
 
-          expect(sound).to have_received(:toggle_mute).once
+          expect(sound).to have_received(:gain=).with(0.0).once
         end
       end
 

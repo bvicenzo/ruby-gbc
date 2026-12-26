@@ -13,6 +13,8 @@ module Ruby
           end
 
           def choice(_buttons) = nil
+
+          def look_again = nil
         end
       end
     end

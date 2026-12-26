@@ -16,7 +16,18 @@ RSpec.describe Ruby::Gbc::CommandLine do
     let(:usage) { described_class::USAGE }
     # Of a window in which nobody touches anything.
     let(:window_answers) do
-      { buttons: 0, paused?: false, menu_asked?: false, play: nil, close: nil, show_game: nil, follow: nil }
+      {
+        buttons: 0,
+        paused?: false,
+        menu_asked?: false,
+        play: nil,
+        close: nil,
+        show_game: nil,
+        follow: nil,
+        'colour_correction=': nil,
+        'volume=': nil,
+        volume: Ruby::Gbc::Frontends::Volume.new
+      }
     end
 
     around { |example| Dir.mktmpdir { |folder| Dir.chdir(folder) { example.run } } }
@@ -371,7 +382,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
 
           expect(Ruby::Gbc::Frontends::Pausable)
             .to have_received(:new)
-            .with(window, hash_including(entries: %i[resume save_state load_state restart quit]))
+            .with(window, hash_including(entries: %i[resume save_state load_state settings controls restart quit]))
         end
       end
 
@@ -411,7 +422,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
         it 'leaves its greys as they are' do
           command_line.call
 
-          expect(window).to have_received(:show_game).with(hash_including(corrected: false))
+          expect(window).to have_received(:show_game).with(hash_including(of_the_color: false))
         end
       end
 
@@ -424,17 +435,18 @@ RSpec.describe Ruby::Gbc::CommandLine do
           it 'shows them as the game has them' do
             command_line.call
 
-            expect(window).to have_received(:show_game).with(hash_including(corrected: false))
+            expect(window).to have_received(:colour_correction=).with(false).once
           end
         end
 
         context 'and nobody says how to show the colours' do
           let(:arguments) { %w[game.gb --model cgb] }
 
-          it 'shows them as its screen does' do
+          it 'shows them as its screen does', :aggregate_failures do
             command_line.call
 
-            expect(window).to have_received(:show_game).with(hash_including(corrected: true))
+            expect(window).to have_received(:colour_correction=).with(true).once
+            expect(window).to have_received(:show_game).with(hash_including(of_the_color: true))
           end
         end
       end
@@ -628,7 +640,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
 
     # The list is that of `Browser`, which has its own specs. Here somebody closes the window at once.
     context 'when it gets no ROM, but there is a folder with games' do
-      let(:window) { instance_double(Ruby::Gbc::Frontends::Window, close: nil, follow: nil, shut?: true) }
+      let(:window) { instance_double(Ruby::Gbc::Frontends::Window, **window_answers, shut?: true) }
 
       before do
         FileUtils.mkdir_p(%w[roms other chosen/ruby-gbc])
@@ -730,6 +742,54 @@ RSpec.describe Ruby::Gbc::CommandLine do
         it 'plays with its keys', :aggregate_failures do
           expect(command_line.call).to eq(0)
           expect(window).to have_received(:follow).with(have_attributes(keys: include(a: %w[space])))
+        end
+      end
+
+      context 'and it has settings' do
+        let(:arguments) { %w[game.gb --config other.yml] }
+
+        before { File.write('other.yml', "volume: 30\nscale: 2\nmodel: cgb\npalette: up\n") }
+
+        it 'plays with them', :aggregate_failures do
+          allow(Ruby::Gbc::Console).to receive(:new).and_call_original
+
+          expect(command_line.call).to eq(0)
+          expect(Ruby::Gbc::Frontends::Window).to have_received(:new).with(hash_including(scale: 2))
+          expect(window).to have_received(:volume=).with(have_attributes(percent: 30))
+          expect(Ruby::Gbc::Console)
+            .to have_received(:new)
+            .with(hash_including(model: Ruby::Gbc::Cgb::NonCgbMode, colours: Ruby::Gbc::Cgb::CompatibilityPalettes))
+        end
+      end
+
+      context 'and it has a palette, but the game cannot have one' do
+        let(:arguments) { %w[game.gb --config other.yml] }
+
+        before { File.write('other.yml', "palette: up\n") }
+
+        it('plays it as it is') { expect(command_line.call).to eq(0) }
+      end
+
+      context 'and the volume changed while it was playing' do
+        let(:arguments) { %w[game.gb] }
+
+        before { allow(window).to receive(:volume).and_return(Ruby::Gbc::Frontends::Volume.new(percent: 40)) }
+
+        it 'keeps it for the next time, with the rest of the file' do
+          command_line.call
+
+          expect(File.read('ruby-gbc/config.yml')).to include("volume: 40\n", "- space\n")
+        end
+
+        it 'says why, when it cannot', :aggregate_failures do
+          allow(window).to receive(:close) { FileUtils.rm_rf('ruby-gbc') }
+          allow(window).to receive(:show_game) do
+            FileUtils.rm_rf('ruby-gbc')
+            File.write('ruby-gbc', '')
+          end
+
+          expect(command_line.call).to eq(0)
+          expect(errors.string).to match(/\Athe settings were not saved: \w/)
         end
       end
     end

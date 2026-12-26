@@ -6,34 +6,40 @@ require 'ruby/gbc/saves'
 
 RSpec.describe Ruby::Gbc::Frontends::Pause::SlotPicker do
   describe '#choice' do
-    let(:state_slots) { instance_double(Ruby::Gbc::Saves::StateSlots, written: [1], all: [0, 1], current: 0) }
     let(:state_pictures) { instance_double(Ruby::Gbc::Saves::StatePictures, picture_of: nil) }
+    let(:state_slots) do
+      instance_double(Ruby::Gbc::Saves::StateSlots, written: [1], all: [0, 1], current: 0, choose: 'slot')
+    end
 
     context 'when it is to save, and the slot is empty' do
-      subject(:slot_picker) { described_class.new(:save_state, title: 'SAVE STATE', state_slots:, state_pictures:) }
+      subject(:slot_picker) { described_class.new(:save_state, state_slots:, state_pictures:) }
 
-      it('is the slot') { expect(slot_picker.choice(Ruby::Gbc::Joypad::A)).to eq(0) }
+      it 'is settled, and that slot is the current one', :aggregate_failures do
+        expect(slot_picker.choice(Ruby::Gbc::Joypad::A)).to eq(:save_state)
+        expect(state_slots).to have_received(:choose).with(0).once
+      end
     end
 
     context 'when it is to load, and the slot is empty' do
-      subject(:slot_picker) { described_class.new(:load_state, title: 'LOAD STATE', state_slots:, state_pictures:) }
+      subject(:slot_picker) { described_class.new(:load_state, state_slots:, state_pictures:) }
 
       it { expect(slot_picker.choice(Ruby::Gbc::Joypad::A)).to be_nil }
     end
 
     context 'when it is to load, and the slot has a state' do
-      subject(:slot_picker) { described_class.new(:load_state, title: 'LOAD STATE', state_slots:, state_pictures:) }
+      subject(:slot_picker) { described_class.new(:load_state, state_slots:, state_pictures:) }
 
-      it 'is the slot' do
+      it 'is settled, and that slot is the current one', :aggregate_failures do
         slot_picker.choice(Ruby::Gbc::Joypad::DOWN)
 
-        expect(slot_picker.choice(Ruby::Gbc::Joypad::A)).to eq(1)
+        expect(slot_picker.choice(Ruby::Gbc::Joypad::A)).to eq(:load_state)
+        expect(state_slots).to have_received(:choose).with(1).once
       end
     end
   end
 
   describe '#picture' do
-    subject(:slot_picker) { described_class.new(:load_state, title: 'LOAD STATE', state_slots:, state_pictures:) }
+    subject(:slot_picker) { described_class.new(:load_state, state_slots:, state_pictures:) }
 
     let(:state_pictures) { instance_double(Ruby::Gbc::Saves::StatePictures) }
 

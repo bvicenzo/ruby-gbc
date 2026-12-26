@@ -89,11 +89,9 @@ module Ruby
           end
 
           def write_entry(text, entry, choices:, column:, row:)
-            in_focus = entry == choices.focus
-            colour = in_focus ? Colours::HIGHLIGHT : Colours::TEXT
-            colour = Colours::QUIET unless choices.available?(entry)
+            colour = choices.colour_of(entry)
 
-            @canvas.write(PixelFont::CURSOR, column:, row:, colour:) if in_focus
+            @canvas.write(PixelFont::CURSOR, column:, row:, colour:) if entry == choices.focus
             @canvas.write(text, column: column + 1, row:, colour:)
           end
         end

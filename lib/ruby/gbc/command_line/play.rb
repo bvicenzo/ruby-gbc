@@ -7,6 +7,7 @@ require_relative 'browser'
 require_relative 'command'
 require_relative 'config_file'
 require_relative 'game_in_window'
+require_relative 'preferences'
 
 module Ruby
   module Gbc
@@ -23,11 +24,10 @@ module Ruby
         BOOT_ROM_FOLDER = BootRomFolder
         SCALE_HELP = [
           'how many times larger the picture is;',
-          "#{Frontends::Window::Scale::DEFAULT} if nobody says, or what fits the monitor"
+          "#{Frontends::Window::Scale::DEFAULT} if nobody says, not even the config file,",
+          'or what fits the monitor'
         ].freeze
 
-        # What happens when nobody says, and what the help says about it.
-        COLOUR_CORRECTION = true
         COLOUR_CORRECTION_HELP = [
           'on the Color, show the colours as its screen does;',
           'yes if nobody says'
@@ -43,12 +43,6 @@ module Ruby
           'If nobody says, that of the folder boot-roms, if there',
           'is one (README, The logo)'
         ].freeze
-
-        def initialize(...)
-          @scale = Frontends::Window::Scale::DEFAULT
-          @colour_correction = COLOUR_CORRECTION
-          super
-        end
 
         private
 
@@ -66,21 +60,27 @@ module Ruby
 
         def check_options
           raise InvalidUsage, '`run` comes before the options' if @rom_path == 'run'
-          raise InvalidUsage, "the scale cannot be #{@scale}" unless @scale.positive?
+          raise InvalidUsage, "the scale cannot be #{@scale}" if @scale && !@scale.positive?
         end
 
         # A folder, or nothing, is the list of its games.
         def play
-          config = ConfigFile.new(@config_path).read
-          folder = folder_with(config)
+          @preferences = Preferences.new(ConfigFile.new(@config_path), options: chosen_options)
+          folder = folder_to_browse
 
-          folder ? browse(folder, config) : play_one(config)
+          folder ? browse(folder) : play_one
+        end
+
+        def chosen_options
+          { scale: @scale, colour_correction: @colour_correction, model: @model_name, palette: @palette_name }.compact
         end
 
         # Or nil, when the command line names a ROM.
-        def folder_with(config)
+        def folder_to_browse
           return (@rom_path if File.directory?(@rom_path)) if @rom_path
-          return expanded(config.roms_directory) if config.roms_directory
+
+          roms_directory = @preferences.config.roms_directory
+          return expanded(roms_directory) if roms_directory
           return ROMS_DIRECTORY if File.directory?(ROMS_DIRECTORY)
 
           raise InvalidUsage, "which ROM? There is no folder called #{ROMS_DIRECTORY} here to choose one from"
@@ -94,17 +94,17 @@ module Ruby
         end
 
         # The window opens last, so that nothing that is wrong with the files makes it flash on the screen.
-        def play_one(config)
+        def play_one
           game = GameInWindow.new(game_of(@rom_path), **play_options)
 
-          in_window(config) { |window| game.play_in(window, ways_out: %i[quit]) }
+          in_window { |window| game.play_in(window, ways_out: %i[quit]) }
         end
 
-        def browse(folder, config)
+        def browse(folder)
           Dir.children(folder)
           options = play_options
 
-          in_window(config) do |window|
+          in_window do |window|
             browser = Browser.new(
               folder:,
               window:,
@@ -116,19 +116,35 @@ module Ruby
           end
         end
 
+        # With what who plays chose by now. A palette of the command line is an order, and one of the file a wish: that
+        # is for all games, and few can have one.
+        def game_of(rom_path, **others)
+          palette = @preferences.chosen(:palette)
+          palette_name = palette if @preferences.from_command_line?(:palette)
+
+          super(rom_path, model_name: @preferences.chosen(:model), palette_name:, **others).prefer_palette(palette)
+        end
+
         # A preview has no use for the logo.
         def preview_of(rom_path) = game_of(rom_path, boot_rom_path: false)
 
-        def play_options = { jit:, colour_correction: @colour_correction, messages: @errors }
+        def play_options = { jit:, preferences: @preferences, messages: @errors }
 
-        def in_window(config)
+        def in_window
           sound = Frontends::Window::SoundStream.open
-          window = Frontends::Window.new(messages: @output, scale: @scale, sound:)
-          window.follow(config)
+          window = Frontends::Window.new(messages: @output, scale: @preferences.chosen(:scale), sound:)
+          @preferences.rule(window)
           yield window
         ensure
+          keep_preferences if window
           window&.close
           sound&.close
+        end
+
+        # The volume may have changed with the keys.
+        def keep_preferences
+          problem = @preferences.save
+          @errors.puts problem if problem
         end
       end
     end

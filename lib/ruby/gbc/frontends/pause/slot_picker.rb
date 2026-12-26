@@ -8,10 +8,11 @@ module Ruby
         class SlotPicker
           ACTIONS = %i[save_state load_state].freeze
 
-          # `action` is one of ACTIONS, `title` its text, `state_slots` the Saves::StateSlots of the game, and
-          # `state_pictures` its Saves::StatePictures.
-          def initialize(action, title:, state_slots:, state_pictures:)
-            @title = title
+          # `action` is one of ACTIONS, `state_slots` the Saves::StateSlots of the game, and `state_pictures` its
+          # Saves::StatePictures.
+          def initialize(action, state_slots:, state_pictures:)
+            @action = action
+            @state_slots = state_slots
             @written = state_slots.written
             all = state_slots.all
             @choices = Screens::Choices.new(
@@ -24,11 +25,23 @@ module Ruby
             @screen = Screen.new
           end
 
-          # The slot that was chosen, Screens::Choices::BACK, or nil, from the buttons that are pressed in this frame.
-          def choice(pressed) = @choices.choice(pressed)
+          # The action, when a slot was chosen, which is then the current one of the StateSlots. Otherwise
+          # Screens::Choices::BACK, or nil, from the buttons that are pressed in this frame.
+          def choice(pressed)
+            slot = @choices.choice(pressed)
+            return slot if [Screens::Choices::BACK, nil].include?(slot)
+
+            @state_slots.choose(slot)
+            @action
+          end
 
           def picture
-            @screen.slots(title: @title, choices: @choices, written: @written, picture: @pictures[@choices.focus])
+            @screen.slots(
+              title: Menu::LABELS.fetch(@action),
+              choices: @choices,
+              written: @written,
+              picture: @pictures[@choices.focus]
+            )
           end
         end
       end

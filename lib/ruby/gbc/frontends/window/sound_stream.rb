@@ -12,8 +12,6 @@ module Ruby
         # (https://github.com/raysan5/raylib/blob/master/src/raudio.c, UpdateAudioStream and
         # ReadAudioBufferFramesInInternalFormat).
         class SoundStream
-          FULL_VOLUME = 1.0
-          NO_VOLUME = 0.0
           # In seconds, between two looks at the stream.
           NAP = 0.001
           # In seconds. A sound system that plays nothing for so long has stopped. A busy one may take several frames.
@@ -35,7 +33,6 @@ module Ruby
             format = [Apu::SampleBuffer::RATE, Apu::SampleBuffer::BITS_PER_SAMPLE, Apu::SampleBuffer::SIDES]
             @stream = ::Raylib.LoadAudioStream(*format)
             @memory = FFI::MemoryPointer.new(:int16, SoundPacing::CHUNK_SIZE)
-            @muted = false
             ::Raylib.PlayAudioStream(@stream)
           end
 
@@ -57,12 +54,10 @@ module Ruby
             ::Raylib.UpdateAudioStream(@stream, @memory, SoundPacing::CHUNK)
           end
 
-          def muted? = @muted
-
-          # Takes the sound away, or gives it back. The samples go on being played, so the pace is the same.
-          def toggle_mute
-            @muted = !@muted
-            ::Raylib.SetAudioStreamVolume(@stream, @muted ? NO_VOLUME : FULL_VOLUME)
+          # What the card multiplies the samples by, from 0.0 to 1.0. With none they are played too, so the pace is the
+          # same.
+          def gain=(gain)
+            ::Raylib.SetAudioStreamVolume(@stream, gain)
           end
 
           # raylib waits for the sound system to close the device (raudio.c, CloseAudioDevice), and with no end when that
