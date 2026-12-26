@@ -12,7 +12,7 @@ require 'stringio'
 RSpec.describe Ruby::Gbc::Frontends::Window, :window do
   describe '.new' do
     context 'when there is no display' do
-      let(:program) { 'Ruby::Gbc::Frontends::Window.new(screenshots: nil)' }
+      let(:program) { 'Ruby::Gbc::Frontends::Window.new' }
 
       it 'raises NotAvailable', :aggregate_failures do
         no_display = { 'DISPLAY' => nil, 'WAYLAND_DISPLAY' => nil }
@@ -28,7 +28,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
       before { allow(described_class::Picture).to receive(:new).and_raise(Interrupt) }
 
       it 'closes the window, and lets the error go on', :aggregate_failures do
-        expect { described_class.new(screenshots: nil, hidden: true) }.to raise_error(Interrupt)
+        expect { described_class.new(hidden: true) }.to raise_error(Interrupt)
         expect(Raylib.IsWindowReady).to be(false)
       end
     end
@@ -38,7 +38,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
       after { Raylib.CloseWindow }
 
       it 'goes on running' do
-        described_class.new(screenshots: nil, hidden: true)
+        described_class.new(hidden: true)
 
         expect(Raylib.IsWindowState(Raylib::FLAG_WINDOW_ALWAYS_RUN)).to be(true)
       end
@@ -54,7 +54,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
       after { Raylib.CloseWindow }
 
       it 'shows the window' do
-        described_class.new(screenshots: nil)
+        described_class.new
 
         expect(Raylib).to have_received(:ClearWindowState).with(Raylib::FLAG_WINDOW_HIDDEN)
       end
@@ -62,7 +62,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
   end
 
   describe '#scale' do
-    subject(:window) { described_class.new(screenshots: nil, scale:, hidden: true) }
+    subject(:window) { described_class.new(scale:, hidden: true) }
 
     after { window.close }
 
@@ -96,8 +96,8 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
     end
   end
 
-  describe '#correct_colours' do
-    subject(:window) { described_class.new(screenshots: nil, scale: 1, hidden: true) }
+  describe '#show_game' do
+    subject(:window) { described_class.new(scale: 1, hidden: true) }
 
     after { window.close }
 
@@ -107,17 +107,356 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
       SimulatedKeyboard.hold('KEY_F')
     end
 
-    # Blue, which is less pure on the screen of the Color.
-    it 'shows the pictures as the screen of the Color does' do
-      window.correct_colours
-      rows = DrawnPixels.new(width: 160, height: 144).rows { window.present([0x7C00] * 23_040) }
+    context 'when the colours are not corrected' do
+      it 'shows the pictures as the game has them' do
+        window.show_game(screenshots: nil, state_slots: nil)
+        rows = DrawnPixels.new(width: 160, height: 144).rows { window.present([0x7C00] * 23_040) }
 
-      expect(rows).to eq([[[0, 107, 255]] * 160] * 144)
+        expect(rows).to eq([[[0, 0, 255]] * 160] * 144)
+      end
+    end
+
+    context 'when the colours should be corrected, but the game has the greys of the original' do
+      it 'shows the pictures as the game has them' do
+        window.colour_correction = true
+        window.show_game(screenshots: nil, state_slots: nil)
+        rows = DrawnPixels.new(width: 160, height: 144).rows { window.present([0x7C00] * 23_040) }
+
+        expect(rows).to eq([[[0, 0, 255]] * 160] * 144)
+      end
+    end
+
+    context 'when the colours of a game of the Color should be corrected' do
+      # Blue, which is less pure on the screen of the Color.
+      it 'shows the pictures as the screen of the Color does' do
+        window.show_game(screenshots: nil, state_slots: nil, of_the_color: true)
+        window.colour_correction = true
+        rows = DrawnPixels.new(width: 160, height: 144).rows { window.present([0x7C00] * 23_040) }
+
+        expect(rows).to eq([[[0, 107, 255]] * 160] * 144)
+      end
+    end
+
+    context 'when who played wanted out of the game before' do
+      let(:quit_with_q) { { **Ruby::Gbc::Frontends::Config::DEFAULT_KEYS, quit: %w[q] } }
+
+      it 'is not closed any more' do
+        window.follow(Ruby::Gbc::Frontends::Config.new(keys: quit_with_q))
+        SimulatedKeyboard.hold('KEY_Q')
+        window.present([0] * 23_040)
+        window.show_game(screenshots: nil, state_slots: nil)
+
+        expect(window).not_to be_closed
+      end
+    end
+  end
+
+  describe '#show_menu' do
+    subject(:window) { described_class.new(scale: 1, hidden: true) }
+
+    before { window.show_game(screenshots: nil, state_slots: nil, of_the_color: true) }
+
+    after { window.close }
+
+    it 'leaves the pause of the game behind', :aggregate_failures do
+      SimulatedKeyboard.hold('KEY_P')
+      window.present([0] * 23_040)
+      expect(window).to be_paused
+
+      window.show_menu
+      expect(window).not_to be_paused
+    end
+
+    it 'shows the colours as they are, whatever the game had' do
+      window.colour_correction = true
+      window.show_menu
+      rows = DrawnPixels.new(width: 160, height: 144).rows { window.present_menu([0x7C00] * 23_040) }
+
+      expect(rows).to eq([[[0, 0, 255]] * 160] * 144)
+    end
+  end
+
+  describe '#present_menu' do
+    subject(:window) { described_class.new(sound:, scale: 1, hidden: true) }
+
+    let(:sound) { instance_double(described_class::SoundStream, room?: true, submit: nil, 'gain=': nil) }
+    let(:screenshots) { instance_double(Ruby::Gbc::Frontends::Screenshots, save: 'red.png') }
+    let(:state_slots) { instance_double(Ruby::Gbc::Saves::StateSlots, save: 'saved') }
+
+    before { window.show_game(screenshots:, state_slots:) }
+
+    after { window.close }
+
+    it 'gives the sound card silence, which is what makes it wait' do
+      window.present_menu([0] * 23_040)
+
+      expect(sound).to have_received(:submit).with(all(eq(0))).at_least(:once)
+    end
+
+    it 'does nothing of what is asked for the game', :aggregate_failures do
+      %w[KEY_S KEY_F5 KEY_P].each { |key| SimulatedKeyboard.hold(key) }
+      window.present_menu([0] * 23_040)
+
+      expect(screenshots).not_to have_received(:save)
+      expect(state_slots).not_to have_received(:save)
+      expect(window).not_to be_paused
+    end
+
+    it 'takes the sound away when asked' do
+      SimulatedKeyboard.hold('KEY_M')
+      window.present_menu([0] * 23_040)
+
+      expect(sound).to have_received(:gain=).with(0.0).once
+    end
+
+    it 'changes the volume when asked, and says so', :aggregate_failures do
+      allow(Raylib).to receive(:DrawText).and_call_original
+      SimulatedKeyboard.hold('KEY_MINUS')
+      window.present_menu([0] * 23_040)
+
+      expect(window.volume.percent).to eq(90)
+      expect(Raylib).to have_received(:DrawText).with(/90%/, any_args)
+    end
+
+    # A menu that waits for a key would otherwise do what that key does now.
+    it 'hears only the way into the menu while it listens', :aggregate_failures do
+      %w[KEY_M KEY_ESCAPE].each { |key| SimulatedKeyboard.hold(key) }
+      window.present_menu([0] * 23_040, listening: true)
+
+      expect(window.volume.muted).to be(false)
+      expect(window).to be_menu_asked
+    end
+
+    it 'makes no gaps in the sound of the game that comes next' do
+      # The card that this sound stands for always has room, so every chunk after the first is a gap.
+      3.times { window.present_menu([0] * 23_040) }
+      allow(Raylib).to receive(:DrawText).and_call_original
+      window.show_game(screenshots:, state_slots:)
+      window.present([0] * 23_040)
+
+      expect(Raylib).not_to have_received(:DrawText).with(/gaps/, any_args)
+    end
+
+    # The sides of a stick are remembered by us, and not by raylib. One that is held since the menu is no new push.
+    it 'still follows the actions of the game, so that none happens when one goes on' do
+      names = { key_names: [], gamepad_button_names: %w[left_stick_down] }
+      window.follow(Ruby::Gbc::Frontends::Config.parse("gamepad:\n  save_state: left_stick_down\n", **names))
+      SimulatedGamepad.connect
+      SimulatedGamepad.push_stick('GAMEPAD_AXIS_LEFT_Y', 1.0)
+      window.present_menu([0] * 23_040)
+      # At the end of a frame raylib reads the devices of the computer, which hold nothing.
+      SimulatedGamepad.connect
+      SimulatedGamepad.push_stick('GAMEPAD_AXIS_LEFT_Y', 1.0)
+      window.present([0] * 23_040)
+
+      expect(state_slots).not_to have_received(:save)
+    end
+  end
+
+  describe '#menu_asked?' do
+    subject(:window) { described_class.new(scale: 1, hidden: true) }
+
+    before { window.show_game(screenshots: nil, state_slots: nil) }
+
+    after { window.close }
+
+    context 'when nobody asked for it' do
+      it('is not') { expect(window).not_to be_menu_asked }
+    end
+
+    context 'when Escape is pressed in a game' do
+      it 'is, until the next frame', :aggregate_failures do
+        SimulatedKeyboard.hold('KEY_ESCAPE')
+        window.present([0] * 23_040)
+        expect(window).to be_menu_asked
+
+        SimulatedKeyboard.hold('KEY_ESCAPE')
+        window.present([0] * 23_040)
+        expect(window).not_to be_menu_asked
+      end
+    end
+
+    context 'when Escape is pressed in a menu' do
+      it 'is too, to close it' do
+        SimulatedKeyboard.hold('KEY_ESCAPE')
+        window.present_menu([0] * 23_040)
+
+        expect(window).to be_menu_asked
+      end
+    end
+
+    context 'when another game starts after it was asked for' do
+      it 'is not any more' do
+        SimulatedKeyboard.hold('KEY_ESCAPE')
+        window.present([0] * 23_040)
+        window.show_game(screenshots: nil, state_slots: nil)
+
+        expect(window).not_to be_menu_asked
+      end
+    end
+  end
+
+  describe '#volume=' do
+    context 'when there is no sound card' do
+      subject(:window) { described_class.new(scale: 1, hidden: true) }
+
+      after { window.close }
+
+      it 'keeps it' do
+        window.volume = Ruby::Gbc::Frontends::Volume.new(percent: 50)
+
+        expect(window.volume.percent).to eq(50)
+      end
+    end
+
+    context 'when there is one' do
+      subject(:window) { described_class.new(sound:, scale: 1, hidden: true) }
+
+      let(:sound) { instance_double(described_class::SoundStream, 'gain=': nil) }
+
+      after { window.close }
+
+      it 'tells it' do
+        window.volume = Ruby::Gbc::Frontends::Volume.new(percent: 50)
+
+        expect(sound).to have_received(:gain=).with(0.25)
+      end
+    end
+  end
+
+  describe '#scale=' do
+    subject(:window) { described_class.new(scale: 1, hidden: true) }
+
+    after { window.close }
+
+    context 'when it fits the monitor' do
+      it 'changes the size of the window', :aggregate_failures do
+        window.scale = 2
+
+        expect(window.scale).to eq(2)
+        expect([Raylib.GetScreenWidth, Raylib.GetScreenHeight]).to eq([320, 288])
+      end
+    end
+
+    context 'when it does not' do
+      it 'has the largest that does' do
+        window.scale = 48
+
+        expect(window.scale).to eq(window.largest_scale)
+      end
+    end
+  end
+
+  describe '#pressed_inputs' do
+    subject(:window) { described_class.new(scale: 1, hidden: true) }
+
+    before { window }
+
+    after { window.close }
+
+    context 'when nothing is pressed' do
+      it { expect(window.pressed_inputs(:keys)).to be_empty }
+    end
+
+    context 'when a key is' do
+      before { SimulatedKeyboard.hold('KEY_K') }
+
+      it('has its name') { expect(window.pressed_inputs(:keys)).to eq(%w[k]) }
+    end
+
+    context 'when a button of a gamepad is' do
+      before do
+        SimulatedGamepad.connect
+        SimulatedGamepad.hold('GAMEPAD_BUTTON_MIDDLE')
+      end
+
+      it('has its name') { expect(window.pressed_inputs(:gamepad_buttons)).to eq(%w[middle]) }
+    end
+  end
+
+  describe '#go_on' do
+    subject(:window) { described_class.new(scale: 1, hidden: true) }
+
+    after { window.close }
+
+    it 'ends the pause' do
+      window.show_game(screenshots: nil, state_slots: nil)
+      SimulatedKeyboard.hold('KEY_P')
+      window.present([0] * 23_040)
+
+      expect { window.go_on }.to change(window, :paused?).from(true).to(false)
+    end
+  end
+
+  describe '#shut' do
+    subject(:window) { described_class.new(hidden: true) }
+
+    after { window.close }
+
+    it 'counts as if somebody closed the window', :aggregate_failures do
+      window.shut
+
+      expect(window).to be_shut
+      expect(window).to be_closed
+    end
+  end
+
+  describe '#say' do
+    subject(:window) { described_class.new(scale: 2, hidden: true) }
+
+    before do
+      window
+      allow(Raylib).to receive(:DrawText).and_call_original
+    end
+
+    after { window.close }
+
+    it 'shows the sentence' do
+      window.say('no such game')
+      window.present([0] * 23_040)
+
+      expect(Raylib).to have_received(:DrawText).with('no such game', any_args)
+    end
+
+    it 'breaks what is wider than the window into rows', :aggregate_failures do
+      window.say('only a game of the original has palettes to choose')
+      rows = []
+      allow(Raylib).to receive(:DrawText) { |text, _left, top| rows << [text, top] }
+      window.present_menu([0] * 23_040)
+
+      expect(rows.map(&:first).join(' ')).to eq('only a game of the original has palettes to choose')
+      expect(rows.map { |text, _top| Raylib.MeasureText(text, 20) }).to all(be <= 304)
+      expect(rows.map(&:last)).to eq(Array.new(rows.size) { |row| 28 + (row * 20) })
+    end
+  end
+
+  describe '#shut?' do
+    subject(:window) { described_class.new(hidden: true) }
+
+    before { window }
+
+    after { window.close }
+
+    context 'when the key to leave was pressed' do
+      it 'is not, because the window can show something else' do
+        names = { key_names: %w[q], gamepad_button_names: [] }
+        window.follow(Ruby::Gbc::Frontends::Config.parse("keys:\n  quit: q\n", **names))
+        SimulatedKeyboard.hold('KEY_Q')
+        window.present([0] * 23_040)
+
+        expect(window).not_to be_shut
+      end
+    end
+
+    context 'when the system asked the window to close, and raylib said it once' do
+      before { allow(Raylib).to receive(:WindowShouldClose).and_return(true, false) }
+
+      it('is, from then on') { expect(Array.new(3) { window.shut? }).to eq([true, true, true]) }
     end
   end
 
   describe '#closed?' do
-    subject(:window) { described_class.new(screenshots: nil, hidden: true) }
+    subject(:window) { described_class.new(hidden: true) }
 
     before { window }
 
@@ -135,7 +474,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
   end
 
   describe '#buttons' do
-    subject(:window) { described_class.new(screenshots: nil, hidden: true) }
+    subject(:window) { described_class.new(hidden: true) }
 
     before { window }
 
@@ -159,10 +498,54 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
 
       it { expect(window.buttons).to eq(0) }
     end
+
+    context 'when a key and a gamepad button are held' do
+      before do
+        SimulatedKeyboard.hold('KEY_X')
+        SimulatedGamepad.connect
+        SimulatedGamepad.hold('GAMEPAD_BUTTON_LEFT_FACE_UP')
+      end
+
+      it('is both') { expect(window.buttons).to eq(Ruby::Gbc::Joypad::A | Ruby::Gbc::Joypad::UP) }
+    end
+  end
+
+  describe '#follow' do
+    subject(:window) { described_class.new(hidden: true) }
+
+    let(:keys) { Ruby::Gbc::Frontends::Config::DEFAULT_KEYS.merge(a: %w[space]) }
+
+    before { window }
+
+    after { window.close }
+
+    context 'when the config has no mappings of gamepads' do
+      let(:config) { Ruby::Gbc::Frontends::Config.new(keys:) }
+
+      it 'changes the keys', :aggregate_failures do
+        window.follow(config)
+        SimulatedKeyboard.hold('KEY_X')
+        expect(window.buttons).to eq(0)
+
+        SimulatedKeyboard.hold('KEY_SPACE')
+        expect(window.buttons).to eq(Ruby::Gbc::Joypad::A)
+      end
+    end
+
+    context 'when the config has mappings of gamepads' do
+      let(:config) { Ruby::Gbc::Frontends::Config.new(gamepad_mappings: '0300,Some Gamepad,a:b2,') }
+
+      it 'gives them to raylib' do
+        allow(Raylib).to receive(:SetGamepadMappings)
+        window.follow(config)
+
+        expect(Raylib).to have_received(:SetGamepadMappings).with('0300,Some Gamepad,a:b2,')
+      end
+    end
   end
 
   describe '#play' do
-    subject(:window) { described_class.new(screenshots: nil, sound:, hidden: true) }
+    subject(:window) { described_class.new(sound:, hidden: true) }
 
     after { window.close }
 
@@ -184,10 +567,19 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
   end
 
   describe '#present' do
-    subject(:window) { described_class.new(screenshots:, messages:, scale:, sound:, hidden: true) }
+    subject(:window) { described_class.new(messages:, scale:, sound:, hidden: true) }
 
     let(:screenshots) { instance_double(Ruby::Gbc::Frontends::Screenshots, save: 'red.png') }
     let(:messages) { StringIO.new }
+    let(:state_slots) do
+      instance_double(
+        Ruby::Gbc::Saves::StateSlots,
+        save: 'saved',
+        load: 'loaded',
+        choose_previous: 'slot 1',
+        choose_next: 'slot 3'
+      )
+    end
     let(:pacing) { instance_double(Ruby::Gbc::Frontends::FramePacing, play: nil, wait: nil) }
     let(:frame_rate) { instance_double(Ruby::Gbc::Frontends::FrameRate, tick: nil, to_s: '60.0 fps') }
 
@@ -195,7 +587,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
       allow(Ruby::Gbc::Frontends::Jit).to receive(:running).and_return('zjit')
       allow(Ruby::Gbc::Frontends::FramePacing).to receive(:new).and_return(pacing)
       allow(Ruby::Gbc::Frontends::FrameRate).to receive(:new).and_return(frame_rate)
-      window
+      window.show_game(screenshots:, state_slots:)
       allow(Raylib).to receive(:DrawText).and_call_original
     end
 
@@ -272,8 +664,12 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
         end
       end
 
-      context 'and Escape is pressed' do
-        before { SimulatedKeyboard.hold('KEY_ESCAPE') }
+      context 'and the key to leave is pressed' do
+        before do
+          names = { key_names: %w[q], gamepad_button_names: [] }
+          window.follow(Ruby::Gbc::Frontends::Config.parse("keys:\n  quit: q\n", **names))
+          SimulatedKeyboard.hold('KEY_Q')
+        end
 
         it('closes') { expect { window.present(frame_buffer) }.to change(window, :closed?).to(true) }
       end
@@ -325,25 +721,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
         it('goes on, with no sound to take away') { expect { window.present(frame_buffer) }.not_to raise_error }
       end
 
-      context 'and a key of the states is pressed, but nobody keeps them' do
-        before { SimulatedKeyboard.hold('KEY_F5') }
-
-        it('goes on') { expect { window.present(frame_buffer) }.not_to raise_error }
-      end
-
-      context 'and a key of the states is pressed, and somebody keeps them' do
-        let(:state_slots) do
-          instance_double(
-            Ruby::Gbc::Saves::StateSlots,
-            save: 'saved',
-            load: 'loaded',
-            choose_previous: 'slot 1',
-            choose_next: 'slot 3'
-          )
-        end
-
-        before { window.keep_states_in(state_slots) }
-
+      context 'and a key of the states is pressed' do
         it 'saves with F5, and shows what came of it, below the other text', :aggregate_failures do
           SimulatedKeyboard.hold('KEY_F5')
           2.times { window.present(frame_buffer) }
@@ -401,7 +779,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
     # The sound card gives the pace.
     context 'when there is a sound card' do
       let(:scale) { 1 }
-      let(:sound) { instance_double(described_class::SoundStream, room?: true, submit: nil, toggle_mute: nil) }
+      let(:sound) { instance_double(described_class::SoundStream, room?: true, submit: nil, 'gain=': nil) }
       let(:frame_buffer) { Array.new(23_040, 0) }
 
       context 'and no key is pressed' do
@@ -435,7 +813,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
         it 'takes the sound away, once' do
           2.times { window.present(frame_buffer) }
 
-          expect(sound).to have_received(:toggle_mute).once
+          expect(sound).to have_received(:gain=).with(0.0).once
         end
       end
 
@@ -460,7 +838,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
   end
 
   describe '#close' do
-    subject(:window) { described_class.new(screenshots: nil, hidden: true) }
+    subject(:window) { described_class.new(hidden: true) }
 
     before { window }
 

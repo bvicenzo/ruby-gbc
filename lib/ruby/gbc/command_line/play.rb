@@ -1,27 +1,42 @@
 # frozen_string_literal: true
 
-require_relative '../frontends/keyboard'
-require_relative '../frontends/screenshots'
+require_relative '../frontends/config'
 require_relative '../frontends/window'
 require_relative 'boot_rom_folder'
+require_relative 'browser'
 require_relative 'command'
+require_relative 'config_file'
+require_relative 'game_in_window'
+require_relative 'preferences'
 
 module Ruby
   module Gbc
     class CommandLine
-      # `ruby-gbc ROM`: plays a ROM in a window, until it is closed.
+      # `ruby-gbc ROM`: plays a ROM in a window, until it is closed. `ruby-gbc FOLDER`, or nothing more, lets who plays
+      # choose among those of a folder.
       class Play < Command
-        BANNER = "#{USAGE}\nPlays a ROM in a window.\n".freeze
+        BANNER = <<~TEXT.freeze
+          #{USAGE}
+          Plays a ROM in a window. With a folder, or with nothing, it shows a list of games to choose
+          from: those of that folder, of the one that the config file names, or of the folder roms, here.
+        TEXT
+        ROMS_DIRECTORY = 'roms'
+        BOOT_ROM_FOLDER = BootRomFolder
         SCALE_HELP = [
           'how many times larger the picture is;',
-          "#{Frontends::Window::Scale::DEFAULT} if nobody says, or what fits the monitor"
+          "#{Frontends::Window::Scale::DEFAULT} if nobody says, not even the config file,",
+          'or what fits the monitor'
         ].freeze
 
-        # What happens when nobody says, and what the help says about it.
-        COLOUR_CORRECTION = true
         COLOUR_CORRECTION_HELP = [
           'on the Color, show the colours as its screen does;',
           'yes if nobody says'
+        ].freeze
+
+        CONFIG_HELP = [
+          'the file that says which keys and buttons do what;',
+          'ruby-gbc/config.yml in $XDG_CONFIG_HOME, or in ~/.config,',
+          'if nobody says'
         ].freeze
 
         USUAL_BOOT_ROM_HELP = [
@@ -29,63 +44,107 @@ module Ruby
           'is one (README, The logo)'
         ].freeze
 
-        def initialize(...)
-          @scale = Frontends::Window::Scale::DEFAULT
-          @colour_correction = COLOUR_CORRECTION
-          super
-        end
-
         private
 
         def define_options(options)
           options.on('--scale NUMBER', OptionParser::DecimalInteger, *SCALE_HELP) { |scale| @scale = scale }
           options.on('--[no-]colour-correction', *COLOUR_CORRECTION_HELP) { |wanted| @colour_correction = wanted }
+          options.on('--config FILE', *CONFIG_HELP) { |path| @config_path = path }
         end
 
         def define_common_options(options)
           super
           options.separator ''
-          options.separator Frontends::Keyboard::HELP
+          options.separator Frontends::Config::HELP
         end
 
         def check_options
           raise InvalidUsage, '`run` comes before the options' if @rom_path == 'run'
-          raise InvalidUsage, "the scale cannot be #{@scale}" unless @scale.positive?
+          raise InvalidUsage, "the scale cannot be #{@scale}" if @scale && !@scale.positive?
         end
 
-        # The window opens last, so that nothing that is wrong with the ROM makes it flash on the screen. The format of
-        # the states comes before the console (`Saves::StateFormat#initialize`).
+        # A folder, or nothing, is the list of its games.
         def play
-          format = Saves::StateFormat.new(cartridge:, model:)
-          game = console
-          chosen_jit = jit
-          battery_keeper = game.battery_ram ? battery_keeper_of(game) : Saves::NoBattery
-          screenshots = Frontends::Screenshots.new(name: File.basename(@rom_path, '.*'))
+          @preferences = Preferences.new(ConfigFile.new(@config_path), options: chosen_options)
+          folder = folder_to_browse
+
+          folder ? browse(folder) : play_one
+        end
+
+        def chosen_options
+          { scale: @scale, colour_correction: @colour_correction, model: @model_name, palette: @palette_name }.compact
+        end
+
+        # Or nil, when the command line names a ROM.
+        def folder_to_browse
+          return (@rom_path if File.directory?(@rom_path)) if @rom_path
+
+          roms_directory = @preferences.config.roms_directory
+          return expanded(roms_directory) if roms_directory
+          return ROMS_DIRECTORY if File.directory?(ROMS_DIRECTORY)
+
+          raise InvalidUsage, "which ROM? There is no folder called #{ROMS_DIRECTORY} here to choose one from"
+        end
+
+        # `~` is the home of who plays, and `~ana` that of somebody else, who may not exist.
+        def expanded(path)
+          File.expand_path(path)
+        rescue ArgumentError => error
+          raise Frontends::Config::InvalidConfig, "roms_directory: #{error.message}"
+        end
+
+        # The window opens last, so that nothing that is wrong with the files makes it flash on the screen.
+        def play_one
+          game = GameInWindow.new(game_of(@rom_path), **play_options)
+
+          in_window { |window| game.play_in(window, ways_out: %i[quit]) }
+        end
+
+        def browse(folder)
+          Dir.children(folder)
+          options = play_options
+
+          in_window do |window|
+            browser = Browser.new(
+              folder:,
+              window:,
+              new_game: method(:game_of),
+              new_preview: method(:preview_of),
+              play_options: options
+            )
+            browser.run
+          end
+        end
+
+        # With what who plays chose by now. A palette of the command line is an order, and one of the file a wish: that
+        # is for all games, and few can have one.
+        def game_of(rom_path, **others)
+          palette = @preferences.chosen(:palette)
+          palette_name = palette if @preferences.ordered?(:palette)
+
+          super(rom_path, model_name: @preferences.chosen(:model), palette_name:, **others).prefer_palette(palette)
+        end
+
+        # A preview has no use for the logo.
+        def preview_of(rom_path) = game_of(rom_path, boot_rom_path: false)
+
+        def play_options = { jit:, preferences: @preferences, messages: @errors }
+
+        def in_window
           sound = Frontends::Window::SoundStream.open
-          window = Frontends::Window.new(screenshots:, messages: @output, scale: @scale, sound:)
-          window.keep_states_in(state_slots_of(game, format:, battery_keeper:))
-          window.correct_colours if @colour_correction && on_the_color?
-          drive(game, frontend: window, jit: chosen_jit, battery_keeper:)
+          window = Frontends::Window.new(messages: @output, scale: @preferences.chosen(:scale), sound:)
+          @preferences.rule(window)
+          yield window
         ensure
+          keep_preferences if window
           window&.close
           sound&.close
         end
 
-        def usual_boot_rom_path = BootRomFolder.new.find(model)
-
-        # The original has a screen of its own, with greys and nothing to correct.
-        def on_the_color? = model != Dmg
-
-        def state_slots_of(game, **)
-          files = Saves::StateFiles.new(directory: Saves::Directory.new, rom_path: @rom_path)
-
-          Saves::StateSlots.new(console: game, files:, **)
-        end
-
-        def battery_keeper_of(game)
-          path = Saves::Directory.new.path_for(@rom_path)
-
-          battery_keeper_with(path, game, time: Saves::TimeOfDay)
+        # The volume may have changed with the keys.
+        def keep_preferences
+          problem = @preferences.save
+          @errors.puts problem if problem
         end
       end
     end

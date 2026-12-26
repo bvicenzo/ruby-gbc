@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative 'error_sentence'
 require_relative '../gbc'
 
 module Ruby
@@ -29,4 +30,5 @@ require_relative 'saves/shape'
 require_relative 'saves/constants_digest'
 require_relative 'saves/state_format'
 require_relative 'saves/state_files'
+require_relative 'saves/state_pictures'
 require_relative 'saves/state_slots'

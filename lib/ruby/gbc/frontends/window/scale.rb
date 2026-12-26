@@ -9,6 +9,8 @@ module Ruby
         module Scale
           DEFAULT = 4
           SMALLEST = 1
+          # Those of the config file. The last one fills the width of a monitor of 8K, 7680 pixels.
+          CHOICES = (SMALLEST..48)
 
           # The one wanted, or the largest that fits a monitor of this size. raylib gives 0 for a size that it does not
           # know.

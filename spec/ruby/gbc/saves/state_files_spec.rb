@@ -44,4 +44,18 @@ RSpec.describe Ruby::Gbc::Saves::StateFiles do
       it('is that of the newest file') { expect(files.last_written).to eq(4) }
     end
   end
+
+  describe '#written' do
+    subject(:files) { described_class.new(directory:, rom_path: 'roms/game.gb') }
+
+    let(:directory) { Ruby::Gbc::Saves::Directory.new({ 'XDG_DATA_HOME' => Dir.pwd }) }
+
+    around { |example| Dir.mktmpdir { |folder| Dir.chdir(folder) { example.run } } }
+
+    it 'is the slots that have a state, in order' do
+      [9, 3].each { |slot| files.write(slot, '') }
+
+      expect(files.written).to eq([3, 9])
+    end
+  end
 end

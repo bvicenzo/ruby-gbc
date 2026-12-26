@@ -1,16 +1,16 @@
 # frozen_string_literal: true
 
 require 'optparse'
-require_relative '../frontends/driver'
 require_relative '../frontends/jit'
 require_relative '../saves'
+require_relative 'game'
 
 module Ruby
   module Gbc
     class CommandLine
       # What the ways of playing a ROM have in common: one ROM, the console that runs it, and the JIT. Each of them has
       # a BANNER, the first lines of its help, and adds its options in `define_options(options)`. When nobody chooses a
-      # boot ROM, `usual_boot_rom_path` names one, or is nil, and USUAL_BOOT_ROM_HELP explains it.
+      # boot ROM, its BOOT_ROM_FOLDER may have one, and USUAL_BOOT_ROM_HELP explains it.
       class Command
         MODEL_HELP = [
           "#{Models::DMG}, the original Game Boy, or #{Models::CGB}, the Color;",
@@ -33,17 +33,12 @@ module Ruby
           'console that plays it; --no-boot-rom starts in the game.'
         ].freeze
 
-        # The game has its own colours, or the console has none.
-        class NoPaletteToChoose < Gbc::Error; end
-
         # Raises InvalidUsage.
         def initialize(arguments, output:, errors:)
           @output = output
           @errors = errors
           @rom_path, *others = parser.parse(arguments)
           return if @answer
-
-          raise InvalidUsage, 'which ROM?' unless @rom_path
 
           check_options
           raise InvalidUsage, "only one ROM at a time, and not #{others.first.inspect} too" if others.any?
@@ -77,45 +72,15 @@ module Ruby
           options.on('-v', '--version', 'show the version') { @answer = VERSION_TEXT }
         end
 
-        def console
-          Console.new(cartridge:, model:, colours: palettes, boot_rom:)
-        end
-
-        def cartridge = @cartridge ||= Cartridge::Loader.from_file(@rom_path)
-
-        def model = @model ||= Models.choose(cartridge.header, @model_name)
-
-        # The path is false when somebody asked for none, and nil when nobody said anything. Raises
-        # BootRom::InvalidImage.
-        def boot_rom
-          path = @boot_rom_path.nil? ? usual_boot_rom_path : @boot_rom_path
-
-          BootRom.from_file(path, model) if path
-        end
-
-        def palettes
-          return unless @palette_name
-          return Cgb::CompatibilityPalettes.named(@palette_name) if model == Cgb::NonCgbMode
-
-          raise NoPaletteToChoose, 'only a game of the original has palettes to choose, and only with --model cgb'
-        end
-
-        # Plays until the frontend closes. `battery_keeper` is a Saves::BatteryKeeper, or Saves::NoBattery. The RAM of
-        # the cartridge goes to its file however the game ends.
-        def drive(console, frontend:, jit:, battery_keeper:)
-          Frontends::Driver.new(console:, frontend:, jit:, follower: battery_keeper).run
-        ensure
-          battery_keeper.finish
-        end
-
-        # What keeps the RAM and the clock of the cartridge in a file, once they have what the file had. `time` is what
-        # the clock goes by while the game is closed. Raises Saves::InvalidSave.
-        def battery_keeper_with(path, console, time:)
-          file = Saves::BatteryFile.new(path)
-          clock = console.real_time_clock
-          clock_record = clock ? Saves::ClockRecord.new(clock:, time:) : Saves::NoClockRecord
-
-          Saves::BatteryKeeper.new(console:, file:, messages: @errors, clock_record:).tap(&:load)
+        # The ROM as a Game, with the options that everybody has.
+        def game_of(rom_path, boot_rom_path: @boot_rom_path, model_name: @model_name, palette_name: @palette_name)
+          Game.new(
+            rom_path,
+            model_name:,
+            palette_name:,
+            boot_rom_path:,
+            boot_rom_folder: self.class::BOOT_ROM_FOLDER
+          )
         end
 
         def jit

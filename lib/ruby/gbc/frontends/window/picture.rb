@@ -13,8 +13,9 @@ module Ruby
           # the low byte first.
           FORMAT = :PIXELFORMAT_UNCOMPRESSED_GRAY_ALPHA
 
-          # The two halves of a shader. Between them goes `shown`, which turns the levels of red, green and blue, 0 to 31,
-          # into what the monitor shows, 0.0 to 1.0. The inputs and the output have the names that raylib gives them.
+          # The two halves of a shader. Between them goes `shown`, which turns the levels of red, green and blue, 0 to
+          # 31, into what the monitor shows, 0.0 to 1.0. The inputs and the output have the names that raylib gives
+          # them.
           SHADER_START = <<~GLSL
             #version 330
             in vec2 fragTexCoord;
@@ -63,16 +64,16 @@ module Ruby
 
           # It needs a window that is open. Raises NotAvailable.
           def initialize(shader: SHADER)
-            @shader = load_shader(shader)
+            @plain_shader = load_shader(shader)
+            @shader = @plain_shader
+            @shader_of_the_color = nil
             @memory = FFI::MemoryPointer.new(:uint16, Ppu::Picture::WIDTH * Ppu::Picture::HEIGHT)
             @texture = load_texture
           end
 
-          # From now on, imitates the screen of the Color. Raises NotAvailable.
-          def correct_colours
-            plain = @shader
-            @shader = load_shader(SHADER_OF_THE_COLOR)
-            ::Raylib.UnloadShader(plain)
+          # From now on, imitates the screen of the Color, or does not. Raises NotAvailable.
+          def correct_colours(wanted)
+            @shader = wanted ? shader_of_the_color : @plain_shader
           end
 
           def draw(frame_buffer, scale:)
@@ -86,10 +87,13 @@ module Ruby
 
           def close
             ::Raylib.UnloadTexture(@texture)
-            ::Raylib.UnloadShader(@shader)
+            [@plain_shader, @shader_of_the_color].compact.each { |shader| ::Raylib.UnloadShader(shader) }
           end
 
           private
+
+          # Most sessions have no use for it, so it is made when somebody asks for it.
+          def shader_of_the_color = @shader_of_the_color ||= load_shader(SHADER_OF_THE_COLOR)
 
           def load_shader(source)
             shader = ::Raylib.LoadShaderFromMemory(nil, source)
