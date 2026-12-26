@@ -48,6 +48,7 @@ require_relative 'support/test_roms'
 require_relative 'support/screen_of_digits'
 require_relative 'support/video_memory_image'
 require_relative 'support/object_line_image'
+require_relative 'support/written_text'
 require_relative 'support/colour_object_line_image'
 require_relative 'support/colour_mixer_builder'
 

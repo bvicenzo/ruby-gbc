@@ -38,6 +38,9 @@ module Ruby
           @fingerprint = Digest::SHA256.digest(shape + ConstantsDigest.of(Gbc, except: OUTSIDE_THE_CORE))
         end
 
+        # What identifies the ROM, as text.
+        def rom_digest = @rom_digest.unpack1('H*')
+
         # The console must not be running its boot ROM.
         def encode(console, saved_at:)
           header = [MARK, VERSION, @console_kind, @rom_digest, @fingerprint, saved_at].pack(HEADER)

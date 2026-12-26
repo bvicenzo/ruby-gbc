@@ -13,6 +13,15 @@ module Ruby
         # Of a clock that starts now, or of a state: the file has to be written, even if the game changes nothing.
         NOTHING_KEPT = nil
 
+        # That of a console whose cartridge has a battery, with what the file at `path` has already given back. `time`
+        # is what the clock of the cartridge goes by while the game is closed. Raises what `load` raises.
+        def self.open(console, path:, messages:, time:)
+          clock = console.real_time_clock
+          clock_record = clock ? ClockRecord.new(clock:, time:) : NoClockRecord
+
+          new(console:, file: BatteryFile.new(path), messages:, clock_record:).tap(&:load)
+        end
+
         # `messages` answers `puts`. `clock_record` is a `ClockRecord` when the cartridge has a clock.
         def initialize(console:, file:, messages:, clock_record: NoClockRecord)
           @console = console

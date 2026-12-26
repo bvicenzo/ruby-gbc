@@ -18,4 +18,12 @@ RSpec.describe Ruby::Gbc::Saves::Directory do
       expect(directory.state_path_for('/any/folder/The Game.gbc', 3)).to eq('/data/ruby-gbc/states/The Game/3.state')
     end
   end
+
+  describe '#preview_path_for' do
+    subject(:directory) { described_class.new({ 'XDG_DATA_HOME' => '/data' }) }
+
+    it 'is in the folder of the previews, with what identifies the ROM' do
+      expect(directory.preview_path_for('0a1b')).to eq('/data/ruby-gbc/previews/0a1b.state')
+    end
+  end
 end
