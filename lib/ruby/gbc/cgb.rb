@@ -200,33 +200,20 @@ module Ruby
           **palette_registers(bus, ppu),
           SPEED => speed_switch,
           **VideoDma::ADDRESSES.to_h { |address| [address, video_dma] },
-          VIDEO_MEMORY_BANK => video_memory_bank_register(bus, ppu),
+          VIDEO_MEMORY_BANK => VideoMemoryBankRegister.new(bus:, video_memory: ppu.video_memory),
           INFRARED => Register.new(writable: INFRARED_CONTROL_BITS),
           OBJECT_PRIORITY => Register.new(writable: OBJECT_PRIORITY_BIT),
-          WORK_RAM_BANK => Register.new(writable: WORK_RAM_BANK_BITS) { |bank| bus.select_work_ram_bank(bank) },
+          WORK_RAM_BANK => WorkRamBankRegister.new(bus:),
           **Hardware.sound_levels(apu),
           **UndocumentedRegisters.in_cgb_mode
         }
       end
 
-      def self.video_memory_bank_register(bus, ppu)
-        Register.new(writable: Bits::BIT_0) do |bank|
-          ppu.video_memory.select_bank(bank)
-          bus.bank_changed
-        end
-      end
-      private_class_method :video_memory_bank_register
-
       # The two palette memories, each with its index at an address and its bytes at the next.
       def self.palette_registers(bus, ppu)
-        parts = { clock: bus, timing: ppu.timing }
-        renderer = ppu.renderer
-        background = PaletteMemory.new(**parts, index_address: BACKGROUND_COLOUR_INDEX, first_byte: 0xFF) do |*change|
-          renderer.change_background_colour(*change)
-        end
-        objects = PaletteMemory.new(**parts, index_address: OBJECT_COLOUR_INDEX, first_byte: 0x00) do |*change|
-          renderer.change_object_colour(*change)
-        end
+        parts = { clock: bus, timing: ppu.timing, renderer: ppu.renderer }
+        background = BackgroundPaletteMemory.new(**parts)
+        objects = ObjectPaletteMemory.new(**parts)
 
         {
           BACKGROUND_COLOUR_INDEX => background,
@@ -247,12 +234,16 @@ require_relative 'cgb/object_line'
 require_relative 'cgb/object_reader'
 require_relative 'cgb/colour_object_reader'
 require_relative 'cgb/palette_memory'
+require_relative 'cgb/background_palette_memory'
+require_relative 'cgb/object_palette_memory'
 require_relative 'cgb/pixel_queue'
 require_relative 'cgb/colour_pixel_queue'
 require_relative 'cgb/pixel_mixer'
 require_relative 'cgb/window_position'
 require_relative 'cgb/renderer'
 require_relative 'cgb/register'
+require_relative 'cgb/work_ram_bank_register'
+require_relative 'cgb/video_memory_bank_register'
 require_relative 'cgb/sound_levels'
 require_relative 'cgb/sound'
 require_relative 'cgb/oam_dma'

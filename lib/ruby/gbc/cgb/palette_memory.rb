@@ -5,7 +5,8 @@ module Ruby
     module Cgb
       # The colours of the background, or those of the objects: 8 palettes of 4 colours, with two bytes each. A program
       # reaches them through two registers, one with the index of a byte and the next with the byte itself
-      # (https://gbdev.io/pandocs/Palettes.html#lcd-color-palettes-cgb-only).
+      # (https://gbdev.io/pandocs/Palettes.html#lcd-color-palettes-cgb-only). Who inherits from it draws with the colours:
+      # `tell` gets each change, with the dot, the place of the colour among the `COLOURS`, and the colour.
       class PaletteMemory
         PALETTES = 8
         COLOURS_PER_PALETTE = 4
@@ -21,13 +22,11 @@ module Ruby
         COLOUR_MASK = 0b0111_1111_1111_1111
 
         # `clock` answers `elapsed_dots`, and `timing` says when the PPU has the memory. The register of the index is at
-        # `index_address`. All the bytes start as `first_byte`. The block gets each change: the dot, the place of the
-        # colour among the `COLOURS`, and the colour.
-        def initialize(clock:, timing:, index_address:, first_byte:, &on_change)
+        # `index_address`. All the bytes start as `first_byte`.
+        def initialize(clock:, timing:, index_address:, first_byte:)
           @clock = clock
           @timing = timing
           @index_address = index_address
-          @on_change = on_change
           @bytes = Array.new(SIZE, first_byte)
           @index = 0
           @increment = 0
@@ -66,7 +65,7 @@ module Ruby
           @bytes[@index] = byte
           place = @index / BYTES_PER_COLOUR
 
-          @on_change.call(@clock.elapsed_dots, place, colour_at(place))
+          tell(@clock.elapsed_dots, place, colour_at(place))
         end
 
         def colour_at(place)

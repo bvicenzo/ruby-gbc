@@ -1,19 +1,19 @@
 # frozen_string_literal: true
 
 # https://gbdev.io/pandocs/Palettes.html#lcd-color-palettes-cgb-only
-RSpec.describe Ruby::Gbc::Cgb::PaletteMemory do
+RSpec.describe Ruby::Gbc::Cgb::ObjectPaletteMemory do
   describe '#read' do
-    subject(:palettes) { described_class.new(clock:, timing:, index_address: 0xFF68, first_byte: 0xAB) }
+    subject(:palettes) { described_class.new(clock:, timing:, renderer: nil) }
 
     let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 1000) }
 
     context 'when the address is that of the index' do
       let(:timing) { instance_double(Ruby::Gbc::Cgb::FrameTiming) }
 
-      before { palettes.write(0xFF68, 0b1010_0001) }
+      before { palettes.write(0xFF6A, 0b1010_0001) }
 
       it('has the index and what follows a write, and 1 in the bit with no use') do
-        expect(palettes.read(0xFF68)).to eq(0b1110_0001)
+        expect(palettes.read(0xFF6A)).to eq(0b1110_0001)
       end
     end
 
@@ -21,17 +21,17 @@ RSpec.describe Ruby::Gbc::Cgb::PaletteMemory do
       context 'but the PPU has the memory' do
         let(:timing) { instance_double(Ruby::Gbc::Cgb::FrameTiming, palettes_accessible?: false) }
 
-        it { expect(palettes.read(0xFF69)).to eq(0xFF) }
+        it { expect(palettes.read(0xFF6B)).to eq(0xFF) }
       end
 
       context 'and the memory is free' do
         let(:timing) { instance_double(Ruby::Gbc::Cgb::FrameTiming, palettes_accessible?: true) }
 
-        before { palettes.write(0xFF68, 0b1000_0000) }
+        before { palettes.write(0xFF6A, 0b1000_0000) }
 
         it 'is the byte of the index, which stays where it is', :aggregate_failures do
-          expect(palettes.read(0xFF69)).to eq(0xAB)
-          expect(palettes.read(0xFF68)).to eq(0b1100_0000)
+          expect(palettes.read(0xFF6B)).to eq(0x00)
+          expect(palettes.read(0xFF6A)).to eq(0b1100_0000)
           expect(timing).to have_received(:palettes_accessible?).with(1000)
         end
       end
@@ -39,11 +39,7 @@ RSpec.describe Ruby::Gbc::Cgb::PaletteMemory do
   end
 
   describe '#write' do
-    subject(:palettes) do
-      described_class.new(clock:, timing:, index_address: 0xFF6A, first_byte: 0x00) do |dot, place, colour|
-        renderer.change_object_colour(dot, place, colour)
-      end
-    end
+    subject(:palettes) { described_class.new(clock:, timing:, renderer:) }
 
     let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 1000) }
     let(:renderer) { instance_double(Ruby::Gbc::Cgb::Renderer, change_object_colour: nil) }
@@ -105,18 +101,19 @@ RSpec.describe Ruby::Gbc::Cgb::PaletteMemory do
   end
 
   describe '#palette' do
-    subject(:palettes) { described_class.new(clock:, timing:, index_address: 0xFF68, first_byte: 0xFF) { nil } }
+    subject(:palettes) { described_class.new(clock:, timing:, renderer:) }
 
+    let(:renderer) { instance_double(Ruby::Gbc::Cgb::Renderer, change_object_colour: nil) }
     let(:clock) { instance_double(Ruby::Gbc::Bus, elapsed_dots: 1000) }
     let(:timing) { instance_double(Ruby::Gbc::Cgb::FrameTiming, palettes_accessible?: true) }
 
     before do
-      palettes.write(0xFF68, 0b1000_0000 | 8)
-      [0x34, 0x12, 0x78, 0x56, 0x01, 0x80].each { |byte| palettes.write(0xFF69, byte) }
+      palettes.write(0xFF6A, 0b1000_0000 | 8)
+      [0x34, 0x12, 0x78, 0x56, 0x01, 0x80].each { |byte| palettes.write(0xFF6B, byte) }
     end
 
     it('has the four colours of a palette, of 15 bits each') do
-      expect(palettes.palette(1)).to eq([0x1234, 0x5678, 0x0001, 0x7FFF])
+      expect(palettes.palette(1)).to eq([0x1234, 0x5678, 0x0001, 0x0000])
     end
   end
 end
