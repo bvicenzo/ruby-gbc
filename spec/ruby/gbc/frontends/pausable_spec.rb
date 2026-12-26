@@ -1,18 +1,20 @@
 # frozen_string_literal: true
 
 require 'ruby/gbc'
+require 'ruby/gbc/command_line'
 require 'ruby/gbc/frontends/pausable'
 require 'ruby/gbc/frontends/window'
 
 RSpec.describe Ruby::Gbc::Frontends::Pausable do
   describe '#present' do
-    subject(:pausable) { described_class.new(window, state_slots:, state_pictures:, entries:) }
+    subject(:pausable) { described_class.new(window, state_slots:, state_pictures:, preferences:, entries:) }
 
     let(:state_pictures) { instance_double(Ruby::Gbc::Saves::StatePictures, picture_of: nil) }
     let(:window) do
       instance_double(Ruby::Gbc::Frontends::Window, present: nil, present_menu: nil, say: nil, shut: nil, go_on: nil)
     end
     let(:picture) { [0] * 23_040 }
+    let(:preferences) { instance_double(Ruby::Gbc::CommandLine::Preferences, save: nil) }
 
     before { allow(window).to receive_messages(buttons: 0, paused?: false, closed?: false, menu_asked?: false) }
 
@@ -124,6 +126,21 @@ RSpec.describe Ruby::Gbc::Frontends::Pausable do
       end
     end
 
+    context 'when the menu closes, and the settings that were changed cannot be written' do
+      let(:entries) { %i[resume] }
+      let(:state_slots) { instance_double(Ruby::Gbc::Saves::StateSlots, written: []) }
+
+      before { allow(preferences).to receive(:save).and_return('the settings were not saved: No space') }
+
+      it 'says so, and goes on', :aggregate_failures do
+        allow(window).to receive(:menu_asked?).and_return(true)
+        2.times { pausable.present(picture) }
+
+        expect(window).to have_received(:say).with('the settings were not saved: No space').once
+        expect(pausable).not_to be_closed
+      end
+    end
+
     context 'when the menu is open, and a state is chosen' do
       let(:state_slots) do
         instance_double(
@@ -170,7 +187,9 @@ RSpec.describe Ruby::Gbc::Frontends::Pausable do
   end
 
   describe '#buttons' do
-    subject(:pausable) { described_class.new(window, state_slots: nil, state_pictures: nil, entries: []) }
+    subject(:pausable) do
+      described_class.new(window, state_slots: nil, state_pictures: nil, preferences: nil, entries: [])
+    end
 
     let(:window) { instance_double(Ruby::Gbc::Frontends::Window, buttons: Ruby::Gbc::Joypad::A) }
 
@@ -179,7 +198,9 @@ RSpec.describe Ruby::Gbc::Frontends::Pausable do
   end
 
   describe '#paused?' do
-    subject(:pausable) { described_class.new(window, state_slots: nil, state_pictures: nil, entries: []) }
+    subject(:pausable) do
+      described_class.new(window, state_slots: nil, state_pictures: nil, preferences: nil, entries: [])
+    end
 
     let(:window) { instance_double(Ruby::Gbc::Frontends::Window, buttons: 0, paused?: true) }
 
@@ -187,7 +208,9 @@ RSpec.describe Ruby::Gbc::Frontends::Pausable do
   end
 
   describe '#closed?' do
-    subject(:pausable) { described_class.new(window, state_slots: nil, state_pictures: nil, entries: []) }
+    subject(:pausable) do
+      described_class.new(window, state_slots: nil, state_pictures: nil, preferences: nil, entries: [])
+    end
 
     let(:window) { instance_double(Ruby::Gbc::Frontends::Window, buttons: 0, closed?: true) }
 
@@ -195,7 +218,9 @@ RSpec.describe Ruby::Gbc::Frontends::Pausable do
   end
 
   describe '#play' do
-    subject(:pausable) { described_class.new(window, state_slots: nil, state_pictures: nil, entries: []) }
+    subject(:pausable) do
+      described_class.new(window, state_slots: nil, state_pictures: nil, preferences: nil, entries: [])
+    end
 
     let(:window) { instance_double(Ruby::Gbc::Frontends::Window, buttons: 0, play: nil) }
 

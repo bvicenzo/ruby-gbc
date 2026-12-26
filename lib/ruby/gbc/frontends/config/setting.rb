@@ -14,7 +14,8 @@ module Ruby
           # Names, or none of them when nobody says.
           def self.names(names) = new(default: nil, by_text: names.to_h { [it, it] }, takes: names.join(', '))
 
-          def values = by_text.values.uniq
+          # To choose nothing is a choice too, when that is the default.
+          def values = (default.nil? ? [nil] : []) + by_text.values.uniq
 
           # From an Entry. Raises InvalidConfig.
           def read(entry)

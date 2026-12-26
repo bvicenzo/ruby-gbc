@@ -9,6 +9,7 @@ require_relative 'jit'
 require_relative 'notice'
 require_relative 'sound_pacing'
 require_relative 'text_rows'
+require_relative 'volume'
 
 module Ruby
   module Gbc
@@ -26,11 +27,14 @@ module Ruby
         WIDEST_LETTER = 'W'
         # What can be asked for besides the buttons of the console.
         ACTIONS = (Config::DEFAULT_KEYS.keys - Controls::BUTTONS.keys).freeze
+        VOLUME_ACTIONS = %i[mute volume_down volume_up].freeze
         # As long as a frame.
         SILENCE = Array.new(SoundPacing::CHUNK_SIZE, 0).freeze
 
         # How many times larger than the console's the picture is.
         attr_reader :scale
+        # A Volume. It changes with the keys too.
+        attr_reader :volume
 
         # `messages` gets what there is to say to who plays. `sound` is a SoundStream, or nil when nobody hears it. A
         # window that is `hidden` is for the specs. It shows a menu until a game starts. Raises NotAvailable.
@@ -39,10 +43,14 @@ module Ruby
           open_window(scale, hidden:)
           @messages = messages
           follow(Config.new)
+          # Others than those of the controls, because each remembers how its inputs were when somebody asked.
+          @listeners = { keys: Keyboard.new, gamepad_buttons: Gamepad.new }
           @notice = Notice.new
           @shut = false
           @rate_shown = true
           @sound = sound
+          @volume = Volume.new
+          @colour_correction = false
           @pacing = sound ? SoundPacing.new(stream: sound) : FramePacing.new
           @frame_rate = FrameRate.new
           show_menu
@@ -51,18 +59,41 @@ module Ruby
         # From now on only menus are shown, until a game starts.
         def show_menu
           start_over
-          @picture.correct_colours(false)
+          @of_the_color = false
+          correct_colours
         end
 
         # From now on the pictures are those of a game. `screenshots` answers `save(frame_buffer)`, and `state_slots`
-        # are the Saves::StateSlots of the game. The colours may be `corrected`, as the screen of the Color shows them.
-        # Raises NotAvailable.
-        def show_game(screenshots:, state_slots:, corrected: false)
+        # are the Saves::StateSlots of the game. A game that is not `of_the_color` has the greys of the original, and
+        # nothing to correct. Raises NotAvailable.
+        def show_game(screenshots:, state_slots:, of_the_color: false)
           start_over
           @pacing.start_over if @sound
           @screenshots = screenshots
           @state_slots = state_slots
-          @picture.correct_colours(corrected)
+          @of_the_color = of_the_color
+          correct_colours
+        end
+
+        # From now on the colours of the Color are as its screen shows them, or are not. Raises NotAvailable.
+        def colour_correction=(wanted)
+          @colour_correction = wanted
+          correct_colours
+        end
+
+        def volume=(volume)
+          @volume = volume
+          @sound&.gain = volume.gain
+        end
+
+        # The largest scale that fits the monitor.
+        def largest_scale = fitting(Scale::CHOICES.last)
+
+        # The size of the window changes too, if the system lets it, and it goes to the middle of the monitor.
+        def scale=(wanted_scale)
+          @scale = fitting(wanted_scale)
+          ::Raylib.SetWindowSize(width, height)
+          go_to_the_middle
         end
 
         # Shows a sentence for a while.
@@ -110,11 +141,20 @@ module Ruby
         end
 
         # The same for the picture of a menu, over a game or not. There what is asked for the game does nothing, and
-        # there is no sound.
-        def present_menu(picture)
+        # there is no sound. While the menu waits for any key at all, it is `listening`, and then only the way into the
+        # menu does something.
+        def present_menu(picture, listening: false)
           @pacing.play(SILENCE)
-          obey
+          listening ? @menu_asked = asked.include?(:menu) : obey
           show(picture, nil)
+        end
+
+        # The names of the inputs that are pressed in this frame. `device` is `:keys` or `:gamepad_buttons`. To be asked
+        # in every frame, from one before the first that matters.
+        def pressed_inputs(device)
+          listener = @listeners.fetch(device)
+
+          listener.class.names.select { |name| listener.pressed?(name) }
         end
 
         def close
@@ -146,12 +186,37 @@ module Ruby
         # small.
         def scale_of_monitor(wanted_scale)
           create_window(Scale::SMALLEST)
-          monitor = ::Raylib.GetCurrentMonitor
-          width = ::Raylib.GetMonitorWidth(monitor)
-          height = ::Raylib.GetMonitorHeight(monitor)
-          ::Raylib.CloseWindow
+          fitting(wanted_scale)
+        ensure
+          ::Raylib.CloseWindow if ::Raylib.IsWindowReady
+        end
 
-          Scale.fitting(wanted_scale, width:, height:)
+        def fitting(wanted_scale)
+          monitor = ::Raylib.GetCurrentMonitor
+
+          Scale.fitting(
+            wanted_scale,
+            width: ::Raylib.GetMonitorWidth(monitor),
+            height: ::Raylib.GetMonitorHeight(monitor)
+          )
+        end
+
+        # The top left corner stays on the monitor, even when the window is larger.
+        def go_to_the_middle
+          monitor = ::Raylib.GetCurrentMonitor
+          origin = ::Raylib.GetMonitorPosition(monitor)
+          left = (::Raylib.GetMonitorWidth(monitor) - width) / 2
+          top = (::Raylib.GetMonitorHeight(monitor) - height) / 2
+
+          ::Raylib.SetWindowPosition(origin[:x].to_i + [left, 0].max, origin[:y].to_i + [top, 0].max)
+        end
+
+        def width = Ppu::Picture::WIDTH * @scale
+
+        def height = Ppu::Picture::HEIGHT * @scale
+
+        def correct_colours
+          @picture.correct_colours(@of_the_color && @colour_correction)
         end
 
         # It is hidden, and raylib puts it in the middle of the monitor.
@@ -167,15 +232,28 @@ module Ruby
           ::Raylib.SetExitKey(::Raylib::KEY_NULL)
         end
 
-        # What is the same in a game and in a menu. Gives all that was asked for in this frame. Every action is asked
-        # about in every frame, because a device may remember how it was for the next one.
-        def obey
-          asked = ACTIONS.select { |action| @controls.asked?(action) }
-          @quit = true if asked.include?(:quit)
-          @menu_asked = asked.include?(:menu)
-          @sound&.toggle_mute if asked.include?(:mute)
+        # Every action is asked about in every frame, because a device may remember how it was for the next one.
+        def asked = ACTIONS.select { |action| @controls.asked?(action) }
 
-          asked
+        # What is the same in a game and in a menu. Gives all that was asked for in this frame.
+        def obey
+          asked_now = asked
+          @quit = true if asked_now.include?(:quit)
+          @menu_asked = asked_now.include?(:menu)
+          obey_about_volume(asked_now)
+
+          asked_now
+        end
+
+        def obey_about_volume(asked)
+          return unless asked.intersect?(VOLUME_ACTIONS)
+
+          changed = @volume
+          changed = changed.toggle_mute if asked.include?(:mute)
+          changed = changed.down if asked.include?(:volume_down)
+          changed = changed.up if asked.include?(:volume_up)
+          self.volume = changed
+          @notice.show(changed.to_s)
         end
 
         def obey_about_game(asked, frame_buffer)
@@ -223,9 +301,7 @@ module Ruby
         end
 
         def columns_of_text
-          width = (Ppu::Picture::WIDTH * @scale) - (2 * TEXT_MARGIN)
-
-          width / ::Raylib.MeasureText(WIDEST_LETTER * 10, TEXT_SIZE).fdiv(10).ceil
+          (width - (2 * TEXT_MARGIN)) / ::Raylib.MeasureText(WIDEST_LETTER * 10, TEXT_SIZE).fdiv(10).ceil
         end
 
         def text

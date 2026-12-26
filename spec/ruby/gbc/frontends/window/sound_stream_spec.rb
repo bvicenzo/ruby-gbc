@@ -45,7 +45,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window::SoundStream, :window do
     end
   end
 
-  describe '#toggle_mute' do
+  describe '#gain=' do
     subject(:stream) { described_class.open }
 
     before do
@@ -55,12 +55,10 @@ RSpec.describe Ruby::Gbc::Frontends::Window::SoundStream, :window do
 
     after { stream.close }
 
-    it 'takes the sound away, and then gives it back', :aggregate_failures do
-      expect { stream.toggle_mute }.to change(stream, :muted?).from(false).to(true)
-      expect(Raylib).to have_received(:SetAudioStreamVolume).with(anything, 0.0)
+    it 'tells the card' do
+      stream.gain = 0.25
 
-      expect { stream.toggle_mute }.to change(stream, :muted?).to(false)
-      expect(Raylib).to have_received(:SetAudioStreamVolume).with(anything, 1.0)
+      expect(Raylib).to have_received(:SetAudioStreamVolume).with(anything, 0.25)
     end
   end
 

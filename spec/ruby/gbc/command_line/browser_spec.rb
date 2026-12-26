@@ -30,9 +30,10 @@ RSpec.describe Ruby::Gbc::CommandLine::Browser do
 
       ->(path) { Ruby::Gbc::CommandLine::Game.new(path, **options) }
     end
-    let(:play_options) { { jit:, colour_correction: true, messages: } }
+    let(:play_options) { { jit:, preferences:, messages: } }
     let(:jit) { instance_double(Ruby::Gbc::Frontends::Jit, start: nil) }
     let(:messages) { StringIO.new }
+    let(:preferences) { instance_double(Ruby::Gbc::CommandLine::Preferences, save: nil) }
 
     around { |example| Dir.mktmpdir { |folder| Dir.chdir(folder) { example.run } } }
 
@@ -57,7 +58,7 @@ RSpec.describe Ruby::Gbc::CommandLine::Browser do
       it 'says that there are none, until then' do
         pictures = []
         allow(window).to receive(:closed?).and_return(false, true)
-        allow(window).to receive(:present_menu) { |picture| pictures << WrittenText.rows_of(picture) }
+        allow(window).to receive(:present_menu) { |picture, **| pictures << WrittenText.rows_of(picture) }
         browser.run
 
         expect(pictures).to match([include(9 => 'ROMS')])
@@ -81,15 +82,14 @@ RSpec.describe Ruby::Gbc::CommandLine::Browser do
       it 'has a menu that can go back to the list, and quit' do
         allow(Ruby::Gbc::Frontends::Pausable).to receive(:new).and_call_original
         browser.run
+        entries = %i[resume save_state load_state settings controls restart back_to_list quit]
 
-        expect(Ruby::Gbc::Frontends::Pausable)
-          .to have_received(:new)
-          .with(window, hash_including(entries: %i[resume save_state load_state restart back_to_list quit]))
+        expect(Ruby::Gbc::Frontends::Pausable).to have_received(:new).with(window, hash_including(entries:))
       end
 
       it 'plays it, writes its save, and shows the list again with the cursor on it', :aggregate_failures do
         pictures = []
-        allow(window).to receive(:present_menu) { |picture| pictures << WrittenText.rows_of(picture) }
+        allow(window).to receive(:present_menu) { |picture, **| pictures << WrittenText.rows_of(picture) }
         browser.run
 
         expect(window).to have_received(:show_game).once
@@ -109,15 +109,16 @@ RSpec.describe Ruby::Gbc::CommandLine::Browser do
         before do
           allow(window).to receive_messages(closed?: false)
           allow(window).to receive(:menu_asked?).and_return(true, false)
-          allow(window).to receive(:buttons).and_return(0, 0, Ruby::Gbc::Joypad::DOWN, Ruby::Gbc::Joypad::A)
+          allow(window).to receive(:buttons).and_return(0, 0, *[Ruby::Gbc::Joypad::DOWN, 0] * 3, Ruby::Gbc::Joypad::A)
         end
 
         it 'shows the menu, and shuts the window', :aggregate_failures do
           pictures = []
-          allow(window).to receive(:present_menu) { |picture| pictures << WrittenText.rows_of(picture) }
+          allow(window).to receive(:present_menu) { |picture, **| pictures << WrittenText.rows_of(picture) }
           browser.run
 
-          expect(pictures).to match([include(12 => '▶A'), include(9 => '    RESUME', 10 => '   ▶QUIT')])
+          expect(pictures.values_at(0, 1, -1))
+            .to match([include(12 => '▶A'), include(9 => '   ▶SETTINGS'), include(11 => '   ▶QUIT')])
           expect(window).to have_received(:shut).once
         end
       end
@@ -131,11 +132,29 @@ RSpec.describe Ruby::Gbc::CommandLine::Browser do
 
         it 'shows the list again, and does not shut the window', :aggregate_failures do
           pictures = []
-          allow(window).to receive(:present_menu) { |picture| pictures << WrittenText.rows_of(picture) }
+          allow(window).to receive(:present_menu) { |picture, **| pictures << WrittenText.rows_of(picture) }
           browser.run
 
-          expect(pictures).to match([include(12 => '▶A'), include(9 => '   ▶RESUME'), include(12 => '▶A')])
+          expect(pictures).to match([include(12 => '▶A'), include(8 => '   ▶RESUME'), include(12 => '▶A')])
           expect(window).not_to have_received(:shut)
+        end
+
+        # The console or the palette of the next games may be another one by now.
+        it 'starts the preview again, and keeps what was changed in the menu', :aggregate_failures do
+          preview = instance_double(Ruby::Gbc::Frontends::Browser::Preview, tick: nil, frame_buffer: nil, problem: nil)
+          allow(preview).to receive(:focus)
+          allow(Ruby::Gbc::Frontends::Browser::Preview).to receive(:new).and_return(preview)
+          browser.run
+
+          expect(preview).to have_received(:focus).twice
+          expect(preferences).to have_received(:save).once
+        end
+
+        it 'says why, when that cannot be kept' do
+          allow(preferences).to receive(:save).and_return('the settings were not saved')
+          browser.run
+
+          expect(window).to have_received(:say).with('the settings were not saved').once
         end
       end
     end

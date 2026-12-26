@@ -2,6 +2,7 @@
 
 require_relative '../frontends/browser'
 require_relative '../frontends/pause'
+require_relative '../frontends/settings'
 require_relative 'game_in_window'
 
 module Ruby
@@ -10,7 +11,7 @@ module Ruby
       # The list of the games of a folder in a window: who plays chooses one, plays it, and comes back to the list.
       class Browser
         # What the menu over the list has.
-        MENU = %i[resume quit].freeze
+        MENU = %i[resume settings controls quit].freeze
 
         # `new_game` makes the Game of a path, and `new_preview` the one for its preview. `play_options` are those of
         # GameInWindow. Their `messages` get what went wrong with a game too, and the window also says it.
@@ -20,6 +21,7 @@ module Ruby
           @new_game = new_game
           @play_options = play_options
           @messages = play_options.fetch(:messages)
+          @preferences = play_options.fetch(:preferences)
           @list = Frontends::Browser::RomList.new(folder)
           files = Frontends::Browser::PreviewFiles.new(messages: @messages)
           @preview = Frontends::Browser::Preview.new(new_game: new_preview, files:)
@@ -55,30 +57,39 @@ module Ruby
 
         # The game that was chosen, or nil. The menu opens over the list too.
         def choice(list)
-          loop do
-            rom = choice_in(list)
-            return rom unless rom == :menu
+          until @window.closed?
+            rom = list.choice(@window.buttons)
+            return rom if rom
 
-            next unless choice_in(pause_menu(list.picture)) == :quit
+            @window.present_menu(list.picture)
+            next unless @window.menu_asked?
+            return quit if choice_in_menu(list.picture) == :quit
 
-            @window.shut
-            return
+            list.look_again
           end
         end
 
-        # What was chosen, `:menu` when who plays asked for the menu, or to close it, or nil when they want out.
-        def choice_in(menu)
-          until @window.closed?
-            chosen = menu.choice(@window.buttons)
-            return chosen if chosen
+        def quit
+          @window.shut
+          nil
+        end
 
-            @window.present_menu(menu.picture)
-            return :menu if @window.menu_asked?
+        # `:quit`, `:resume`, or nil when the window was closed.
+        def choice_in_menu(background)
+          menu = pause_menu(background)
+          until @window.closed?
+            entry = menu.show_in(@window)
+            break if entry
           end
+          problem = @preferences.save
+          @window.say(problem) if problem
+          entry
         end
 
         def pause_menu(background)
-          Frontends::Pause::Menu.new(entries: MENU, background:, presses: @presses)
+          screens = Frontends::Settings.screens(preferences: @preferences, window: @window, presses: @presses)
+
+          Frontends::Pause::Menu.new(entries: MENU, background:, presses: @presses, screens:)
         end
 
         # Once the window is closed it cannot say anything, and the failure is that of the program.

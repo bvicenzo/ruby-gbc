@@ -28,6 +28,9 @@ module Ruby
             rom_in_focus if pressed.anybits?(Screens::Choices::CHOOSE)
           end
 
+          # To be told when the console or the colours of the games may have changed.
+          def look_again = @preview.focus(rom_in_focus)
+
           def picture
             @screen.list(roms: @roms, cursor: @cursor, preview: @preview.frame_buffer, problem: @preview.problem)
           end

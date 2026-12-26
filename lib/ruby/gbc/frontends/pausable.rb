@@ -2,6 +2,7 @@
 
 require_relative 'held_over'
 require_relative 'pause'
+require_relative 'settings'
 
 module Ruby
   module Gbc
@@ -13,11 +14,12 @@ module Ruby
         attr_reader :what_next
 
         # `entries` are those of the menu (Pause::Menu::LABELS), `state_slots` the Saves::StateSlots of the game,
-        # and `state_pictures` its Saves::StatePictures.
-        def initialize(window, state_slots:, state_pictures:, entries:)
+        # and `state_pictures` its Saves::StatePictures. `preferences` are the CommandLine::Preferences.
+        def initialize(window, state_slots:, state_pictures:, preferences:, entries:)
           @window = window
           @state_slots = state_slots
           @state_pictures = state_pictures
+          @preferences = preferences
           @entries = entries
           @presses = Screens::ButtonPresses.new
           @held_over = HeldOver.new(window.buttons)
@@ -49,24 +51,35 @@ module Ruby
             entries: @entries,
             background: frame_buffer,
             presses: @presses,
-            state_slots: @state_slots,
-            state_pictures: @state_pictures
+            screens: screens_of_states.merge(
+              Settings.screens(preferences: @preferences, window: @window, presses: @presses)
+            ),
+            unavailable: @state_slots.written.empty? ? [:load_state] : []
           )
         end
 
-        def present_menu
-          entry = @menu.choice(@window.buttons)
-          return close_menu(entry) if entry
+        def screens_of_states
+          Pause::SlotPicker::ACTIONS.to_h do |action|
+            [action, -> { Pause::SlotPicker.new(action, state_slots: @state_slots, state_pictures: @state_pictures) }]
+          end
+        end
 
-          @window.present_menu(@menu.picture)
-          close_menu(:resume) if @window.menu_asked?
+        def present_menu
+          entry = @menu.show_in(@window)
+
+          close_menu(entry) if entry
         end
 
         def close_menu(entry)
           @menu = nil
           @window.go_on
           @held_over = HeldOver.new(@window.buttons)
+          obey(entry)
+          problem = @preferences.save
+          @window.say(problem) if problem
+        end
 
+        def obey(entry)
           case entry
           when :save_state then @window.say(@state_slots.save)
           when :load_state then @window.say(@state_slots.load)

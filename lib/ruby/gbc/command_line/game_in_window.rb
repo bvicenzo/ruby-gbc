@@ -10,16 +10,16 @@ module Ruby
     class CommandLine
       # A game that is ready to be played in a window, with its save, its states and its menu.
       class GameInWindow
-        MENU = %i[resume save_state load_state restart].freeze
+        MENU = %i[resume save_state load_state settings controls restart].freeze
 
-        # `game` is a Game, `jit` a Frontends::Jit, and `messages` gets what goes wrong with the save while it plays.
+        # `game` is a Game, `jit` a Frontends::Jit, `preferences` the Preferences, and `messages` gets what goes wrong
+        # with the save while it plays.
         # All the files are read here, so whatever is wrong with them is known before the window shows anything. Raises
         # a Gbc::Error, or Ruby's own SystemCallError.
-        def initialize(game, jit:, colour_correction:, messages:)
+        def initialize(game, jit:, preferences:, messages:)
           @game = game
           @jit = jit
-          # The original has a screen of its own, with greys and nothing to correct.
-          @corrected = colour_correction && game.model != Dmg
+          @preferences = preferences
           @messages = messages
           @screenshots = Frontends::Screenshots.new(name: File.basename(game.rom_path, '.*'))
           turn_on
@@ -62,10 +62,8 @@ module Ruby
 
         # Gives what the menu said that comes next, if it did, or `:go_on` when that would lose the save.
         def play_once(window, ways_out)
-          window.show_game(screenshots: @screenshots, state_slots: @state_slots, corrected: @corrected)
-          entries = MENU + ways_out
-          frontend = Frontends::Pausable
-            .new(window, state_slots: @state_slots, state_pictures: @state_pictures, entries:)
+          window.show_game(screenshots: @screenshots, state_slots: @state_slots, of_the_color: @game.model != Dmg)
+          frontend = pausable(window, MENU + ways_out)
           Frontends::Driver.new(console: @console, frontend:, jit: @jit, follower: @battery_keeper).run
 
           frontend.what_next
@@ -76,6 +74,16 @@ module Ruby
           @messages.puts sentence
           window.say(sentence)
           :go_on
+        end
+
+        def pausable(window, entries)
+          Frontends::Pausable.new(
+            window,
+            state_slots: @state_slots,
+            state_pictures: @state_pictures,
+            preferences: @preferences,
+            entries:
+          )
         end
       end
     end

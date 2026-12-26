@@ -73,11 +73,11 @@ module Ruby
         end
 
         # The ROM as a Game, with the options that everybody has.
-        def game_of(rom_path, boot_rom_path: @boot_rom_path)
+        def game_of(rom_path, boot_rom_path: @boot_rom_path, model_name: @model_name, palette_name: @palette_name)
           Game.new(
             rom_path,
-            model_name: @model_name,
-            palette_name: @palette_name,
+            model_name:,
+            palette_name:,
             boot_rom_path:,
             boot_rom_folder: self.class::BOOT_ROM_FOLDER
           )

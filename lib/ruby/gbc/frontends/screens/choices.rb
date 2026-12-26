@@ -12,16 +12,28 @@ module Ruby
 
           attr_reader :entries
 
-          # There is at least one entry, and those that are `unavailable` cannot be chosen.
-          def initialize(entries, unavailable: [], focus: entries.first)
+          # There is at least one entry, and `rows` of them are seen. Those that are `unavailable` cannot be chosen.
+          def initialize(entries, unavailable: [], focus: entries.first, rows: entries.size)
             @entries = entries
             @unavailable = unavailable
-            @cursor = Cursor.new(size: entries.size, rows: entries.size, focus: entries.index(focus))
+            @cursor = Cursor.new(size: entries.size, rows:, focus: entries.index(focus))
           end
 
           def focus = @entries.fetch(@cursor.focus)
 
           def available?(entry) = !@unavailable.include?(entry)
+
+          def colour_of(entry)
+            return Colours::QUIET unless available?(entry)
+
+            entry == focus ? Colours::HIGHLIGHT : Colours::TEXT
+          end
+
+          def seen = @entries[@cursor.seen]
+
+          def more_above? = @cursor.more_above?
+
+          def more_below? = @cursor.more_below?
 
           # The entry that was chosen, BACK, or nil, from the buttons that are pressed in this frame.
           def choice(pressed)
