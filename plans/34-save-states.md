@@ -31,9 +31,9 @@ Out: rewind (backlog), compatibility between versions, the pictures of the slots
 
 ## Design notes
 
-- `Console#snapshot` gives the state as bytes, and `Console#restore` takes it back. The console stays the same object, so
-  the window, the driver and the keeper of the battery do not notice; its parts are replaced.
-- `Saves::ConsoleState` puts the header before the snapshot: a mark, the version of the form, which console it is, the
+- `Console#snapshot` gives the state as bytes, and `Console#restore` takes it back. The console stays the same object,
+  so the window, the driver and the keeper of the battery do not notice; its parts are replaced.
+- `Saves::StateFormat` puts the header before the snapshot: a mark, the version of the form, which console it is, the
   SHA-256 of the ROM, a fingerprint of the code, and when it was saved. All of it is checked before `Marshal.load` runs,
   and only files of the user's own folder are read.
 - The **fingerprint** is a SHA-256 of the names of the classes and variables of the console (`Saves::Shape`), and of the
@@ -41,25 +41,26 @@ Out: rewind (backlog), compatibility between versions, the pictures of the slots
 
 ## Tasks
 
-- [ ] The parts of the Color with no blocks
-- [ ] Capture and restore, in the three modes
-- [ ] The file and its header
-- [ ] The clock of the cartridge
-- [ ] Slots and keys
+- [x] The parts of the Color with no blocks
+- [x] Capture and restore, in the three modes
+- [x] The file and its header
+- [x] The clock of the cartridge
+- [x] Slots and keys
 
 ## Acceptance criteria
 
-- [ ] Restoring and playing 600 frames gives the digest of the run that was never interrupted, on both models.
-- [ ] A state of another game, of another console, or of another version, is refused with a sentence, and the game goes
+- [x] Restoring and playing 600 frames gives the digest of the run that was never interrupted, on both models.
+- [x] A state of another game, of another console, or of another version, is refused with a sentence, and the game goes
       on.
-- [ ] A game is as fast after a state is loaded as before.
+- [x] A game is as fast after a state is loaded as before: 1% slower, which is noise, once YJIT compiled again what it
+  needs, in the first seconds.
 
 ## Decisions
 
 The user said to go on up to M9 with no approval of each decision, so these are the recommended answers.
 
-1. **`Marshal`, as in ruby-nes.** The parts hold plain values and arrays, so it writes them whole. A form of our own would
-   need code in every part, and a mistake in one would show only in some game.
+1. **`Marshal`, as in ruby-nes.** The parts hold plain values and arrays, so it writes them whole. A form of our own
+   would need code in every part, and a mistake in one would show only in some game.
 2. **What changes with a register of the Color is a class, and not a block.** The bank registers and the two palette
    memories get subclasses that say whom they tell. `Marshal` can write those, and they are as short as the blocks were.
 3. **The ROM stays out**, because it is large, never changes and belongs to somebody. The mapper lets go of it while the
@@ -67,13 +68,25 @@ The user said to go on up to M9 with no approval of each decision, so these are 
 4. **The clock of the cartridge goes on.** The state has the time at which it was saved, and what passed since then is
    given to the clock when it is loaded, as when a game is closed and opened. If the clock went back with the rest, it
    would stay late in the save for ever.
-5. **The battery follows the state.** The RAM of the cartridge is part of the photograph, so what the game had saved after
-   it is lost, in the file of the save too, some seconds later. Leaving the RAM out would give the game a memory that it
-   does not expect.
+5. **The battery follows the state.** The RAM of the cartridge is part of the photograph, so what the game had saved
+   after it is lost, in the file of the save too, some seconds later. Leaving the RAM out would give the game a memory
+   that it does not expect.
 6. **Nothing is saved while the boot ROM runs.** The console is not the game's yet. A state can be loaded then.
 7. **Ten slots, with F5 to save, F7 to load, F6 and F8 to choose**, as in ruby-nes. A game starts in the slot that was
    written last, so F7 goes on from where one was. A save takes the place of the older one with no question.
 8. **The files are `states/<name of the ROM>/<slot>.state`**, beside the folder of the saves.
+9. **The program builds a console before the one that plays.** A game was 18% to 26% slower after a load, because Ruby
+   keeps the objects of a first console in another way
+   ([benchmarks](../docs/benchmarks.md#after-a-state-is-loaded-plan-34)).
+   The fingerprint needs a console of its own anyway, so it comes first.
+10. **The messages are on the screen**, for two seconds, below the frames per second. Who plays does not look at the
+    terminal.
+
+## From ruby-nes
+
+The method of `Shape`, `ConstantsDigest` and the header, the ten slots and the keys. What is not the same: here the
+console lets go of the ROM by itself, with no code in the mappers for `Marshal`; the header says which console it is;
+the clock goes on; and the messages come from an object that needs no window. There is no picture beside each state.
 
 ## References
 

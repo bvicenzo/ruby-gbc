@@ -980,3 +980,22 @@ that is not kept.
 A game of the original on the Color loses 11% to 12%. YJIT compiles the drawing while the logo is there, with the
 classes of CGB mode, and then the same lines of code meet those of Non-CGB mode too. Starting YJIT only at the hand-over
 would give it back, but the logo would run with no JIT. It is still 13 times the real time, so nothing was done.
+
+### After a state is loaded, plan 34
+
+How fast a game goes on after `Console#restore`, against one that nobody stopped, with YJIT. The table was made by a
+script that is not kept. Each number is the median of 3 runs of 1500 frames, in frames a second.
+
+| Game | Never stopped | Restored, in the first console of the program | Never stopped | Restored, in the second |
+|---|---:|---:|---:|---:|
+| pokemon-crystal | 575.5 | 423.2 (-26%) | 602.5 | 565.0 (-6%) |
+| king-of-fighters-95 | 885.7 | 717.5 (-19%) | 897.6 | 871.5 (-3%) |
+
+The objects of a class are kept in two ways. Ruby does not know how many variables the first one will have, so they go
+to a place outside it; those that come later have them inside. `Marshal` makes objects of the second kind, and the code
+that YJIT had compiled for the first is of no use for them. A second console has the second kind from the start.
+
+What is left goes away: it is the time that YJIT takes to compile some code again. In the 2000 frames after those, the
+restored games were 1% slower than the others, less than what two runs of the same differ.
+
+To save takes 7 to 8 thousandths of a second, and to load 5 to 6, less than half a frame. A state has 9 to 14 KiB.

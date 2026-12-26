@@ -51,6 +51,11 @@ of the cartridge and, for games with a clock, the time after it, in the form tha
 here, and ours there. The clock goes on while the game is closed, and while the window is paused, as the battery of a
 real cartridge keeps it going. Two ROMs whose names differ only in the folder or the ending share a save.
 
+You can also keep the whole game as it is at any moment, even where the game does not let you save, and go back to it:
+F5 keeps it, and F7 goes back. There are 10 slots for each game, and F6 and F8 choose one. They are in
+`~/.local/share/ruby-gbc/states`. After you go back, the save of the game is that of then too. A new version of ruby-gbc
+may refuse the states of an older one, so do not leave in them what you do not want to lose: save in the game.
+
 ### The logo
 
 A real Game Boy shows a logo before the game. The program that does it, the boot ROM, is Nintendo's and is not here, but

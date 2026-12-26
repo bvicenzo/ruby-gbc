@@ -87,6 +87,7 @@ compiles ([plan 39](../plans/39-ruby-4-1.md#why-yjit-stays-the-default)).
 | `Frontends::Window::SoundStream` | the way of the samples to the sound card | 23 |
 | `Frontends::WavFile` | the sound of a run in a file | 23 |
 | `Saves` | the RAM and the clock that the battery of a cartridge keeps, in a file: where it is, how it is written, and when | 20, 30 |
+| `Saves::StateSlots` and the other parts of the states | the whole console in a file, and the way back to it | 34 |
 | `DataFolder` | the folder of the desktop where the saves and the boot ROMs of the user are | 33 |
 | `CommandLine` | what `ruby-gbc` does with its arguments; every failure ends in one sentence | 16 |
 
@@ -389,6 +390,22 @@ example of `console_spec.rb` compares them when they are in `roms/`. These are t
 | The carry flags, on the DMG | as the checksum of the header leaves them | always on | SameBoy's program does not add the checksum, and writes the usual result |
 | High RAM | zeros | what the program kept there | the program uses it for its stack and its variables, and it is random on the hardware |
 
+## Save states
+
+A state is a photograph of the console (plan 34). `Console#snapshot` lets Ruby's own `Marshal` write the parts that run,
+which reach all the others, and `Console#restore` puts others in their place. Three things follow for the code of the
+core:
+
+- **No part may hold a block, a lambda or an open file**, because `Marshal` cannot write them. A part that has to tell
+  something to another holds that other one.
+- **Nobody outside the console may hold one of its parts** from one frame to the next. Ask the console again:
+  `Console#real_time_clock` gives another object after a state is loaded.
+- **The ROM is not in the state.** The mapper lets go of it while the state is written.
+
+`Saves::StateFormat` puts a header before that, and refuses a state of another game, of another console, or of a core
+with other classes, variables or constants. So a change of the core may make the states of the user useless, which is
+accepted: a state is for going on soon, and the save of the game is for keeping.
+
 ## Layout and loading
 
 | Path | Constant |
@@ -436,6 +453,11 @@ Rules on hot paths, all from [`inherited-findings.md`](inherited-findings.md):
 - No value changes class after boot: "never" is a large Integer, not `Float::INFINITY` or `nil`.
 - No `!=` between `true` and `false`, which is a call for YJIT, while `==` is not. Return early if they are equal
   ([benchmarks](benchmarks.md#the-color-plan-32)).
+- **The first console of the program is not the one that plays**, if it may go back to a state. Ruby learns how many
+  variables the objects of a class have from the first one, which keeps its own outside itself; the next ones have them
+  inside. YJIT compiles for what it sees, and a game whose objects changed from one to the other ran 18% to 26% slower
+  ([benchmarks](benchmarks.md#after-a-state-is-loaded-plan-34)). `Saves::StateFormat` builds a console for another
+  reason, so it is built first.
 
 One more rule is about running the code, not writing it. **The JIT starts after some interpreted frames**, never with
 Ruby. With YJIT, a method that reads a constant, and that is called for the first time by code already compiled, may
@@ -569,3 +591,5 @@ the plan in the last column.
 | 46 | The clock of a cartridge counts the time of the game; the calendar comes in only outside the core, when a save is loaded or written, and in a window at each frame, to give the clock the time that the game lost | A run with no window gives the same pictures on any day, and the core still knows nothing of files or of the computer | settled, 30; the frames of a window, after M8 |
 | 47 | The channels of the Color are those of the CPU CGB E, though the moments of its picture are those of the C | It is our console, SameSuite judges it dot by dot, and Gambatte's ROMs for the C differ only where SameBoy says that the two do | settled, 31 |
 | 48 | A boot ROM stands in the place of the mapper until it unmaps itself. If it chooses the mode of a game of the original, the console replaces the parts that are not the same in it, once | No part asks for the mode, and what the boot ROM leaves is kept, the colours chosen with the buttons too. A game of the original on the Color is 11% to 12% slower after the logo ([benchmarks](benchmarks.md#after-the-logo-plan-33)); the others are as fast. Two consoles, one for the logo and another for the game, would lose it | settled, 33 |
+| 49 | A state is what `Marshal` makes of the parts that run, without the ROM, after a header that is checked first; it is only good for a core with the same classes, variables and constants | It is whole and exact with no code in the parts, and a form of our own would need some in each; the price is that a new version may refuse old states | settled, 34 |
+| 50 | When a state is loaded, the clock of the cartridge receives the time that passed since it was saved, and the save of the game follows the state | The battery keeps the clock going whatever is played, and a RAM that is not that of the moment would confuse the game | settled, 34 |

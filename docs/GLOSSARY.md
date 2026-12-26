@@ -134,12 +134,14 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 
 | Term | Meaning |
 |---|---|
+| `Marshal` | the part of Ruby that writes objects as bytes, and makes them again from those |
 | A/B comparison | two versions measured alternately in one session, so the machine's drift affects both |
 | Catch-up | running a component from where it stopped to the current time, only when someone looks at it |
 | Chunk, of sound | the samples that the sound card gets at a time: 804, a little more than a frame has |
 | Deadline | the time of a component's next event that the CPU must not run past |
 | Digest | a fingerprint (SHA-256) of all the pictures of a run, or of all its samples; equal digests mean equal output |
 | Dump | a copy of a cartridge's contents in a file |
+| Fingerprint | a short number computed from something long, which changes when that thing changes; also called a digest |
 | Frontend | what shows the picture and plays the sound; never part of the core |
 | Gap, of the sound | a moment when the sound card has no samples to play, which is heard as a crackle; also called an underrun |
 | Headless | with no window: the emulator runs, and leaves pictures and digests |
@@ -162,6 +164,8 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | Run | a stretch over which a sound channel's output does not change, advanced at once |
 | Sample | the level of the sound in a moment, as a number; 48 000 of them a second make what the sound card plays |
 | Save, `.sav` | the file with what the battery of a cartridge keeps: its RAM and, in some, its clock |
+| Slot | a numbered place for a state |
+| State, save state | everything that the console has at one moment, written in a file, so that the game can go back to it |
 | Sync point | an access that forces a component to catch up |
 | Trace | a log with the state of the CPU before each instruction; comparing it with a right one shows the first instruction that went wrong |
 | WAV | Waveform Audio File Format: a sound file with the samples as they are, with no compression |
