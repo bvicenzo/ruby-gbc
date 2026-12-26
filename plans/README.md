@@ -73,6 +73,8 @@ each says what it depends on. New to emulators? Start with [`how-a-game-boy-work
 | 36 | [ROM browser](36-rom-browser.md) | 20, 35 | pending |
 | 37 | [Menus and settings](37-menus-and-settings.md) | 34, 36 | pending |
 | 38 | [Spinel](38-spinel.md) | 32 | pending |
+| 39 | [Ruby 4.1](39-ruby-4-1.md) | 32 | in progress |
+| 40 | [ZJIT as the default](40-zjit-as-the-default.md) | 39 | pending |
 
 ## Backlog
 
@@ -87,4 +89,6 @@ Ideas without a plan. One becomes a plan when the user asks for it.
 - **More mappers**: MBC2, MBC30, and the rarer ones ([Pan Docs](https://gbdev.io/pandocs/MBCs.html)).
 - **Infrared** ([Pan Docs](https://gbdev.io/pandocs/IR.html)).
 - **Other revisions** of each model, if a test or a game asks for one.
+- **The `Bits` helpers on hot paths**, measured again on whole games: on Ruby 4.1 they cost the CPU almost nothing
+  ([plan 39](39-ruby-4-1.md#a-first-measure-on-2026-12-25)).
 - **Ractors**: not planned. The components are coupled at cycle granularity (architecture decision 20).
