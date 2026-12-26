@@ -81,6 +81,9 @@ compiles ([plan 39](../plans/39-ruby-4-1.md#why-yjit-stays-the-default)).
 | `Debug` | looking at a run from outside: `Debug::Tracer` writes the CPU's state before each instruction, and `Debug::Stepper` tells what the next step will do | 05 |
 | `Frontends::Driver` | runs the console frame by frame for a frontend: buttons in, picture and sound out; starts the JIT | 16 |
 | `Frontends::Headless`, `Frontends::Window` | the frontends: with no window, and with one; never loaded by the core | 16, 18 |
+| `Frontends::Controls` | what the one who plays wants, from all devices: the buttons held, and the actions of the window | 35 |
+| `Frontends::Window::Keyboard`, `Frontends::Window::Gamepad` | the devices, by the names of their keys and buttons | 35 |
+| `Frontends::Config` | which keys and buttons do what, as the file of the user says; a mistake has its line | 35 |
 | `Frontends::Window::Picture` | the frame on the graphics card, whose shader turns the colours into those of the monitor | 18 |
 | `Frontends::FramePacing` | waits, so that the game has the pace of the console, by the clock | 18 |
 | `Frontends::SoundPacing` | the same, by the sound card: hands it the samples, and waits until it has room | 23 |
@@ -593,3 +596,5 @@ the plan in the last column.
 | 48 | A boot ROM stands in the place of the mapper until it unmaps itself. If it chooses the mode of a game of the original, the console replaces the parts that are not the same in it, once | No part asks for the mode, and what the boot ROM leaves is kept, the colours chosen with the buttons too. A game of the original on the Color is 11% to 12% slower after the logo ([benchmarks](benchmarks.md#after-the-logo-plan-33)); the others are as fast. Two consoles, one for the logo and another for the game, would lose it | settled, 33 |
 | 49 | A state is what `Marshal` makes of the parts that run, without the ROM, after a header that is checked first; it is only good for a core with the same classes, variables and constants | It is whole and exact with no code in the parts, and a form of our own would need some in each; the price is that a new version may refuse old states | settled, 34 |
 | 50 | When a state is loaded, the clock of the cartridge receives the time that passed since it was saved, and the save of the game follows the state | The battery keeps the clock going whatever is played, and a RAM that is not that of the moment would confuse the game | settled, 34 |
+| 51 | The controls ask devices for `held?(name)` and `pressed?(name)`, and everything that a device has is a name, the sides of a stick too | A gamepad came in with no change in who asks, and the file can give any action to any of them | settled, 35 |
+| 52 | The config file is read as the nodes of YAML, and not as objects, and a mistake stops the program before the window opens | Only the nodes know their lines; to play with other keys than those asked for is harder to understand than a sentence | settled, 35 |

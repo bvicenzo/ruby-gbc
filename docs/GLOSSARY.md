@@ -138,6 +138,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | A/B comparison | two versions measured alternately in one session, so the machine's drift affects both |
 | Catch-up | running a component from where it stopped to the current time, only when someone looks at it |
 | Chunk, of sound | the samples that the sound card gets at a time: 804, a little more than a frame has |
+| Dead zone | how far a stick can be from the middle and still count as resting |
 | Deadline | the time of a component's next event that the CPU must not run past |
 | Digest | a fingerprint (SHA-256) of all the pictures of a run, or of all its samples; equal digests mean equal output |
 | Dump | a copy of a cartridge's contents in a file |
@@ -147,6 +148,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | Headless | with no window: the emulator runs, and leaves pictures and digests |
 | Held opcode | one that the CPU has read and not run yet, because a copy to video RAM came in between, or because of the defect of `HALT` |
 | Hot path | code that runs per instruction, access, dot or sound step, where every call costs |
+| Hot-plugging | connecting a device while the program runs |
 | Judge | a test ROM or a data set, made by others, that says whether the emulation is right |
 | Latch, of a clock | a copy of its registers, which stands still until the game asks for another, so that they can be read one by one ([MBC3](https://gbdev.io/pandocs/MBC3.html#6000-7fff---latch-clock-data-write-only)) |
 | Latency | the delay between producing a sound and hearing it |

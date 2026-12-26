@@ -56,6 +56,38 @@ F5 keeps it, and F7 goes back. There are 10 slots for each game, and F6 and F8 c
 `~/.local/share/ruby-gbc/states`. After you go back, the save of the game is that of then too. A new version of ruby-gbc
 may refuse the states of an older one, so do not leave in them what you do not want to lose: save in the game.
 
+### The controls
+
+A USB or Bluetooth gamepad plays too, together with the keyboard. It can be connected and pulled out while a game runs.
+The buttons go by their letters, as on a gamepad of Nintendo: A is the one on the right, and B the lowest. The other two
+repeat them, and the left stick is the directions.
+
+The file `~/.config/ruby-gbc/config.yml`, or the one that `--config` names, changes the keys and the buttons:
+
+```yaml
+keys:
+  a: space                  # one key
+  b: [z, left_control]      # or more
+  quit: []                  # or none
+gamepad:
+  save_state: left_trigger_1
+  load_state: right_trigger_1
+```
+
+Both sections take `a`, `b`, `select`, `start`, `up`, `down`, `left`, `right`, `pause`, `screenshot`, `frame_rate`,
+`mute`, `save_state`, `load_state`, `previous_slot`, `next_slot` and `quit`. What you do not name stays as it was, but a
+key that you give to one action leaves the one that had it: with `a: z`, B needs another. If something is wrong, the
+program says the line and does not start.
+
+The names are those of [raylib](https://github.com/raysan5/raylib/blob/5.5/src/raylib.h), in small letters: of its
+`KEY_SPACE` write `space`, and of `GAMEPAD_BUTTON_LEFT_TRIGGER_1`, `left_trigger_1`. They stand for places: `z` is the
+key at the bottom left of an American keyboard, and `right_face_down` the lowest of the four buttons on the right. The
+stick has `left_stick_up`, `left_stick_down`, `left_stick_left` and `left_stick_right`.
+
+If a gamepad does nothing, or its buttons are mixed up, raylib does not know it well. Look for its line in
+[SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) and give it, between quotes, as
+`gamepad_mappings:`. raylib does not say when it cannot read the line, so try the buttons after that.
+
 ### The logo
 
 A real Game Boy shows a logo before the game. The program that does it, the boot ROM, is Nintendo's and is not here, but
