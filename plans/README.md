@@ -73,7 +73,7 @@ each says what it depends on. New to emulators? Start with [`how-a-game-boy-work
 | 36 | [ROM browser](36-rom-browser.md) | 20, 35 | pending |
 | 37 | [Menus and settings](37-menus-and-settings.md) | 34, 36 | pending |
 | 38 | [Spinel](38-spinel.md) | 32 | pending |
-| 39 | [Ruby 4.1](39-ruby-4-1.md) | 32 | in progress |
+| 39 | [Ruby 4.1](39-ruby-4-1.md) | 32 | done |
 | 40 | [ZJIT as the default](40-zjit-as-the-default.md) | 39 | pending |
 
 ## Backlog
