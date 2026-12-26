@@ -16,6 +16,10 @@ module Ruby
         WORK_RAM_BANKS = 8
         VIDEO_MEMORY_BANKS = 2
 
+        # In bytes, with the 256 between its two parts, which nobody sees
+        # (https://gbdev.io/pandocs/Power_Up_Sequence.html).
+        BOOT_ROM_SIZE = 0x900
+
         # A CPU at rest looks at the interrupts at the end of each machine cycle. SameBoy does the same (`halt` in
         # https://github.com/LIJI32/SameBoy/blob/master/Core/sm83_cpu.c), and Gambatte's `halt` judges it.
         DOTS_UNTIL_LOOK_AT_REST = 0

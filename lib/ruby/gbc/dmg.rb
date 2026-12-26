@@ -42,6 +42,9 @@ module Ruby
       WORK_RAM_BANKS = 2
       VIDEO_MEMORY_BANKS = 1
 
+      # In bytes (https://gbdev.io/pandocs/Power_Up_Sequence.html).
+      BOOT_ROM_SIZE = 0x100
+
       # A CPU at rest looks at the interrupts in the middle of each machine cycle, and not at its end
       # (docs/architecture.md, Clock model).
       DOTS_UNTIL_LOOK_AT_REST = 2
