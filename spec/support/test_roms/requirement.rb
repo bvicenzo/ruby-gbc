@@ -6,8 +6,6 @@ module TestRoms
 
   # What the tag `test_rom:` needs to know: which of the files a spec declares cannot be used, and where a file is.
   class Requirement
-    FETCH_COMMAND = 'bundle exec rake test_roms:fetch'
-
     def initialize(manifest:, directory:)
       @manifest = manifest
       @directory = directory

@@ -4,6 +4,7 @@ require 'rake'
 
 require_relative '../../bench/cpu_benchmark'
 require_relative '../../bench/frame_benchmark'
+require_relative '../../bench/spinel_benchmark'
 
 RSpec.describe 'rake bench', type: :task do
   describe '#invoke' do
@@ -131,6 +132,56 @@ RSpec.describe 'rake bench', type: :task do
         it 'measures only those', :aggregate_failures do
           expect { task.invoke }.to output(/^\|---.*\n\| pokemon-red \| yjit \|.*\n\z/).to_stdout
           expect(process).to have_received(:measure).twice
+        end
+      end
+    end
+
+    context 'when the task is bench:spinel' do
+      subject(:task) { Rake::Task['bench:spinel'] }
+
+      let(:cpu_process) { instance_double(CpuBenchmark::MeasuringProcess) }
+      let(:frames_process) { instance_double(FrameBenchmark::MeasuringProcess) }
+
+      before do
+        allow(File).to receive(:file?).and_return(true)
+        allow(CpuBenchmark::MeasuringProcess)
+          .to receive(:new).with(runs: 3, process: an_instance_of(SpinelBenchmark::EitherProcess)).and_return(cpu_process)
+        allow(FrameBenchmark::MeasuringProcess)
+          .to receive(:new).with(an_instance_of(SpinelBenchmark::EitherProcess)).and_return(frames_process)
+        allow(cpu_process).to receive(:measure) do |configuration, variant|
+          CpuBenchmark::Measurement.new(configuration:, variant:, machine_cycles: 1, speeds: [1.048576])
+        end
+        allow(frames_process).to receive(:measure) do |workload, configuration, revision|
+          FrameBenchmark::Measurement.new(
+            workload: workload.name,
+            configuration:,
+            revision: revision.name,
+            frame_seconds: [0.01],
+            digest: 'ab',
+            sound_digest: 'ef'
+          )
+        end
+      end
+
+      context 'and nothing is chosen' do
+        before { stub_const('ENV', {}) }
+
+        it 'measures the CPU and every workload with the three of Ruby and the three of Spinel', :aggregate_failures do
+          tables = /### Spinel: CPU$.*^\| spinel with types \| baseline .*### Spinel: frames$.*96 \| spinel \|/m
+
+          expect { task.invoke }.to output(tables).to_stdout
+          expect(cpu_process).to have_received(:measure).exactly(6).times
+          expect(frames_process).to have_received(:measure).exactly(36).times
+        end
+      end
+
+      context 'and the workloads, the configurations and the rounds are chosen' do
+        before { stub_const('ENV', { 'WORKLOADS' => 'fairylake', 'CONFIGURATIONS' => 'spinel', 'ROUNDS' => '2' }) }
+
+        it 'measures only those', :aggregate_failures do
+          expect { task.invoke }.to output(/rounds: 2.*^\| fairylake \| spinel \|.*\n\z/m).to_stdout
+          expect(cpu_process).to have_received(:measure).twice
+          expect(frames_process).to have_received(:measure).twice
         end
       end
     end

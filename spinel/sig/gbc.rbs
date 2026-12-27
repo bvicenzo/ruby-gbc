@@ -1,0 +1,484 @@
+# What each instance variable of the core holds, for Spinel (docs/spinel.md, "The type seeds"). Only those that Spinel
+# does not find out by itself are here. It trusts them without a check, so after a change here or in `lib/`, run
+#
+#   bundle exec rake bench:spinel CONFIGURATIONS='yjit,spinel with checked types'
+
+class Ruby::Gbc::Apu
+  @clock: Ruby::Gbc::Bus
+  @next_edge_dot: Integer
+  @played_until: Integer
+  @registers: Array[Integer]
+  @samples: Array[Integer]
+  @swept_pulse: Ruby::Gbc::Apu::SweptPulse
+  @wave: Ruby::Gbc::Apu::Wave
+end
+
+class Ruby::Gbc::Apu::Channel
+  @dots_per_step: Integer
+  @next_step_dot: Integer
+  @number: Integer
+end
+
+class Ruby::Gbc::Apu::ChannelWithEnvelope
+  @envelope: Ruby::Gbc::Apu::Envelope
+  @high: bool
+end
+
+class Ruby::Gbc::Apu::Envelope
+  @initial_volume: Integer
+  @pace: Integer
+  @ticks_left: Integer
+  @volume: Integer
+end
+
+class Ruby::Gbc::Apu::HighPassFilter
+  @left_capacitor: Float
+  @right_capacitor: Float
+end
+
+class Ruby::Gbc::Apu::LengthCounter
+  @count: Integer
+  @size: Integer
+end
+
+class Ruby::Gbc::Apu::Mixer
+  @left_gains: Array[Integer]
+  @levels: Array[Integer]
+  @panning: Integer
+  @right_gains: Array[Integer]
+  @samples: Ruby::Gbc::Apu::SampleBuffer
+  @volume: Integer
+end
+
+class Ruby::Gbc::Apu::Output
+  @connected_part: Float
+end
+
+class Ruby::Gbc::Apu::Pulse
+  @changed_step_end: Integer
+  @changed_step_start: Integer
+  @first_step_dot: Integer
+  @period: Integer
+  @running: bool
+  @step: Integer
+  @wave: Array[Integer]
+end
+
+class Ruby::Gbc::Apu::SampleBuffer
+  @first_sample: Integer
+  @left_changes: Array[Integer]
+  @left_level: Integer
+  @right_changes: Array[Integer]
+  @right_level: Integer
+end
+
+class Ruby::Gbc::Apu::Sequencer
+  @next_step: Integer
+  @start_dot: Integer
+  @system_counter: Ruby::Gbc::SystemCounter
+end
+
+class Ruby::Gbc::Apu::Sweep
+  @check_dot: Integer
+  @checked_part: Integer
+  @dots_left: Integer
+  @pace: Integer
+  @part: Integer
+  @period_dot: Integer
+  @shadow: Integer
+  @shift: Integer
+  @ticks_left: Integer
+  @without_places: bool
+end
+
+class Ruby::Gbc::Apu::SweptPulse
+  @sweep: Ruby::Gbc::Apu::Sweep
+end
+
+class Ruby::Gbc::Apu::Wave
+  @byte: Integer
+  @converter_on: bool
+  @last_read_dot: Integer
+  @period: Integer
+  @position: Integer
+  @ram: Array[Integer]
+end
+
+class Ruby::Gbc::Bus
+  @elapsed_dots: Integer
+  @high_ram: Array[Integer]
+  @oam_dma: Ruby::Gbc::OamDma?
+  @work_ram: Array[Integer]
+  @work_ram_window_offsets: Array[Integer]
+end
+
+class Ruby::Gbc::Cgb::BackgroundFetcher
+  @attributes: Integer
+  @high_spread: Array[Integer]
+  @last_byte: Integer
+  @low_spread: Array[Integer]
+  @selected: bool
+  @selection_ending: bool
+  @selection_starting: bool
+end
+
+class Ruby::Gbc::Cgb::BlockCopier
+  @bus: Ruby::Gbc::Bus
+  @destination: Integer
+  @oam_dma: Ruby::Gbc::Cgb::OamDma
+  @source: Integer
+  @video_memory: Ruby::Gbc::Ppu::VideoMemory
+end
+
+class Ruby::Gbc::Cgb::PaletteMemory
+  @bytes: Array[Integer]
+  @clock: Ruby::Gbc::Bus
+  @increment: Integer
+  @index: Integer
+  @index_address: Integer
+  @renderer: Ruby::Gbc::Cgb::Renderer
+  @timing: Ruby::Gbc::Cgb::FrameTiming
+end
+
+class Ruby::Gbc::Cgb::PausedPicture
+  @paused_at: Integer
+  @renderer: Ruby::Gbc::Cgb::Renderer
+end
+
+class Ruby::Gbc::Cgb::PixelMixer
+  @colours_of_objects: Array[Integer]
+  @first_colour: Integer
+  @hidden_colours_of_objects: Array[Integer]
+  @hidden_tile_colours: Array[Integer]
+  @tile_colours: Array[Integer]
+end
+
+class Ruby::Gbc::Cgb::PixelQueue
+  @mixer: Ruby::Gbc::Cgb::PixelMixer
+end
+
+class Ruby::Gbc::Cgb::Register
+  @value: Integer
+end
+
+class Ruby::Gbc::Cgb::Sound::NoiseCounter
+  @counted_until: Integer
+  @divider: Integer
+  @had_converter: bool
+  @last_count_dot: Integer
+  @next_count_dot: Integer
+  @sequencer: Ruby::Gbc::Apu::Sequencer
+  @shift: Integer
+  @value: Integer
+end
+
+class Ruby::Gbc::Cgb::Sound::Pulse
+  @highest_bit_on: bool
+  @period_before: Integer
+  @still: bool
+end
+
+class Ruby::Gbc::Cgb::Sound::SweptPulse
+  @highest_bit_on: bool
+  @period_before: Integer
+  @still: bool
+end
+
+class Ruby::Gbc::Cgb::SoundLevels
+  @apu: Ruby::Gbc::Apu
+end
+
+class Ruby::Gbc::Cgb::SpeedSwitch
+  @bus: Ruby::Gbc::Bus
+  @deadline: Integer
+  @interrupts: Ruby::Gbc::InterruptController
+  @picture: Ruby::Gbc::Cgb::PausedPicture
+  @system_counter: Ruby::Gbc::SystemCounter
+end
+
+class Ruby::Gbc::Cgb::StatInterrupt
+  @known_start: Integer
+end
+
+class Ruby::Gbc::Cgb::VideoDma
+  @blocks_requested: Integer
+  @bus: Ruby::Gbc::Bus
+  @copier: Ruby::Gbc::Cgb::BlockCopier
+  @deadline: Integer
+  @interrupts: Ruby::Gbc::InterruptController
+  @length: Integer
+end
+
+class Ruby::Gbc::Cgb::VideoMemoryBankRegister
+  @bus: Ruby::Gbc::Bus
+  @video_memory: Ruby::Gbc::Ppu::VideoMemory
+end
+
+class Ruby::Gbc::Cgb::WorkRamBankRegister
+  @bus: Ruby::Gbc::Bus
+end
+
+class Ruby::Gbc::Console
+  @apu: Ruby::Gbc::Apu
+  @bus: Ruby::Gbc::Bus
+  @cpu: Ruby::Gbc::Cpu
+  @header: Ruby::Gbc::Cartridge::Header
+  @interrupts: Ruby::Gbc::InterruptController
+  @joypad: Ruby::Gbc::Joypad
+  @oam_dma: Ruby::Gbc::OamDma
+  @ppu: Ruby::Gbc::Ppu
+  @rom: Array[Integer]
+  @system_counter: Ruby::Gbc::SystemCounter
+end
+
+class Ruby::Gbc::Cpu
+  @accumulator: Integer
+  @bus: Ruby::Gbc::Bus
+  @interrupts: Ruby::Gbc::InterruptController
+  @interrupts_enabled: bool
+  @joypad: Ruby::Gbc::Joypad
+  @locking_opcode: Integer
+  @next_opcode: Integer
+  @next_opcode_address: Integer
+  @program_counter: Integer
+  @register_b: Integer
+  @register_c: Integer
+  @register_d: Integer
+  @register_e: Integer
+  @register_h: Integer
+  @register_l: Integer
+  @stack_pointer: Integer
+end
+
+class Ruby::Gbc::InterruptController
+  @enabled: Integer
+  @next_deadline: Integer
+  @pending: Integer
+  @requested: Integer
+end
+
+class Ruby::Gbc::Joypad
+  @held: Integer
+  @interrupts: Ruby::Gbc::InterruptController
+  @selection: Integer
+  @wires: Integer
+end
+
+class Ruby::Gbc::Mappers::Mbc1
+  @first_bank: Integer
+  @ram: Array[Integer]
+  @ram_window_offset: Integer
+  @rom: Array[Integer]
+  @rom_banks: Integer
+  @rom_window_offsets: Array[Integer]
+  @second_bank: Integer
+end
+
+class Ruby::Gbc::Mappers::Mbc3
+  @clock_register: Integer
+  @ram: Array[Integer]
+  @ram_window_offset: Integer
+  @rom: Array[Integer]
+  @rom_banks: Integer
+  @rom_window_offsets: Array[Integer]
+  @selection: Integer
+end
+
+class Ruby::Gbc::Mappers::RealTimeClock
+  @console_clock: Ruby::Gbc::Bus
+  @last_dot: Integer
+  @latched: Array[Integer]
+  @registers: Array[Integer]
+end
+
+class Ruby::Gbc::Mappers::RomOnly
+  @rom: Array[Integer]
+end
+
+class Ruby::Gbc::OamDma
+  @bus: Ruby::Gbc::Bus
+  @end: Integer
+  @next_start: Integer
+  @object_memory: Ruby::Gbc::Ppu::ObjectMemory
+  @page: Integer
+  @rested_until: Integer
+  @source: Integer
+  @start: Integer
+end
+
+class Ruby::Gbc::Ppu
+  @clock: Ruby::Gbc::Bus
+  @deadline: Integer
+  @frame_end: Integer
+  @interrupts: Ruby::Gbc::InterruptController
+  @last_frame_end: Integer
+  @picture: Ruby::Gbc::Ppu::Picture
+  @registers: Array[Integer]
+  @renderer: Ruby::Gbc::Ppu::Renderer
+  @stat: Ruby::Gbc::Ppu::StatInterrupt
+  @timing: Ruby::Gbc::Ppu::FrameTiming
+end
+
+class Ruby::Gbc::Ppu::BackgroundFetcher
+  @low_bits: Integer
+  @row: Integer
+  @scroll_x: Integer
+  @scroll_y: Integer
+  @tile: Integer
+  @video_bytes: Array[Integer]
+  @window_row: Integer
+end
+
+class Ruby::Gbc::Ppu::FrameTiming
+  @frame_start: Integer
+  @renderer: Ruby::Gbc::Ppu::Renderer
+  @short_line_end: Integer
+end
+
+class Ruby::Gbc::Ppu::LineDrawer
+  @fetcher: Ruby::Gbc::Ppu::BackgroundFetcher
+  @first_dot: Integer
+  @line: Integer
+  @mixer: Ruby::Gbc::Ppu::PixelMixer
+  @next_dot: Integer
+  @object_reader: Ruby::Gbc::Ppu::ObjectReader
+  @object_search: Ruby::Gbc::Ppu::ObjectSearch
+  @position: Integer
+  @queue: Ruby::Gbc::Ppu::PixelQueue
+  @scroll_x: Integer
+  @window: Ruby::Gbc::Ppu::WindowPosition
+  @window_x_changed_at: Integer
+end
+
+class Ruby::Gbc::Ppu::ObjectLine
+  @pixels: Array[Integer]
+end
+
+class Ruby::Gbc::Ppu::ObjectMemory
+  @area_after: Array[Integer]
+  @bytes: Array[Integer]
+  @clock: Ruby::Gbc::Bus
+  @renderer: Ruby::Gbc::Ppu::Renderer
+  @timing: Ruby::Gbc::Ppu::FrameTiming
+  @transfer_after: Integer
+  @transfer_until: Integer
+end
+
+class Ruby::Gbc::Ppu::ObjectReader
+  @attributes: Integer
+  @line: Ruby::Gbc::Ppu::ObjectLine
+  @low_bits: Integer
+  @next_column: Integer
+  @object_bytes: Array[Integer]
+  @search: Ruby::Gbc::Ppu::ObjectSearch?
+  @tile: Integer
+  @video_bytes: Array[Integer]
+end
+
+class Ruby::Gbc::Ppu::ObjectSearch
+  @addresses: Array[Integer]
+  @columns: Array[Integer]
+  @first_look: Integer
+  @hidden_after: Integer
+  @hidden_until: Integer
+  @looked_at: Integer
+  @object_bytes: Array[Integer]
+  @paused_after: Integer
+  @paused_until: Integer
+  @rows: Array[Integer]
+  @scanned_y: Integer
+end
+
+class Ruby::Gbc::Ppu::Picture
+  @background_colours: Array[Integer]
+  @blank: Integer
+  @drawn_frame: Array[Integer]
+  @frame_buffer: Array[Integer]
+  @object_colours: Array[Integer]
+  @shades: Array[Integer]
+end
+
+class Ruby::Gbc::Ppu::PixelMixer
+  @colours: Array[Integer]
+  @object_colours: Array[Integer]
+  @object_line: Ruby::Gbc::Ppu::ObjectLine
+  @object_palettes: Array[Integer]
+  @object_pixels: Array[Integer]
+  @picture: Ruby::Gbc::Ppu::Picture
+end
+
+class Ruby::Gbc::Ppu::PixelQueue
+  @fetch_dot: Integer
+  @fetcher: Ruby::Gbc::Ppu::BackgroundFetcher
+  @pixels: Integer
+  @position: Integer
+  @size: Integer
+end
+
+class Ruby::Gbc::Ppu::Renderer
+  @compared_at: Integer
+  @control: Integer
+  @fetcher: Ruby::Gbc::Ppu::BackgroundFetcher
+  @finished_at: Integer
+  @finished_line_start: Integer
+  @line_start: Integer
+  @mixer: Ruby::Gbc::Ppu::PixelMixer
+  @object_reader: Ruby::Gbc::Ppu::ObjectReader
+  @object_search: Ruby::Gbc::Ppu::ObjectSearch
+  @window: Ruby::Gbc::Ppu::WindowPosition
+end
+
+class Ruby::Gbc::Ppu::StatInterrupt
+  @compared_line: Integer
+  @deadline: Integer
+  @interrupts: Ruby::Gbc::InterruptController
+  @line_still_compared: Integer
+  @sources: Integer
+  @timing: Ruby::Gbc::Ppu::FrameTiming
+  @unnoticed_at: Integer
+end
+
+class Ruby::Gbc::Ppu::VideoMemory
+  @bytes: Array[Integer]
+  @clock: Ruby::Gbc::Bus
+  @distance: Integer
+  @renderer: Ruby::Gbc::Ppu::Renderer
+  @timing: Ruby::Gbc::Ppu::FrameTiming
+end
+
+class Ruby::Gbc::Ppu::WindowPosition
+  @line: Integer
+  @row: Integer
+  @start_column: Integer
+  @window_x: Integer
+  @window_y: Integer
+end
+
+class Ruby::Gbc::Serial
+  @clock: Ruby::Gbc::Bus
+  @control: Integer
+  @counted_until: Integer
+  @data: Integer
+  @deadline: Integer
+  @edges: Integer
+  @interrupts: Ruby::Gbc::InterruptController
+  @link: Ruby::Gbc::Serial::NothingConnected
+  @system_counter: Ruby::Gbc::SystemCounter
+end
+
+class Ruby::Gbc::SystemCounter
+  @clock: Ruby::Gbc::Bus
+  @known_dot: Integer
+end
+
+class Ruby::Gbc::Timer
+  @clock: Ruby::Gbc::Bus
+  @control: Integer
+  @count: Integer
+  @counted_until: Integer
+  @deadline: Integer
+  @interrupts: Ruby::Gbc::InterruptController
+  @last_reload: Integer
+  @modulo: Integer
+  @system_counter: Ruby::Gbc::SystemCounter
+end
