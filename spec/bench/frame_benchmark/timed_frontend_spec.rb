@@ -2,7 +2,7 @@
 
 require_relative '../../../bench/frame_benchmark'
 
-FrameBenchmark.load_emulator(FrameBenchmark::Revision::REPOSITORY)
+FrameBenchmark.load_emulator(BenchmarkTools::REPOSITORY)
 
 RSpec.describe FrameBenchmark::TimedFrontend do
   describe '#present' do
@@ -33,7 +33,7 @@ RSpec.describe FrameBenchmark::TimedFrontend do
 
     it 'hands the picture to the other frontend, which says when to stop' do
       expect { 2.times { [timed_frontend.buttons, timed_frontend.present([0])] } }
-        .to change(timed_frontend, :closed?).from(false).to(true).and change(timed_frontend, :digest)
+        .to change(timed_frontend, :closed?).from(false).to(true).and change(frontend, :digest)
     end
   end
 end

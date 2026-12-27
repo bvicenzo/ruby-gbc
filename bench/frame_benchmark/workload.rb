@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 module FrameBenchmark
+  # The name given is of no workload.
+  class UnknownWorkload < BenchmarkTools::Error; end
+
   Workload = Data.define(:name, :rom, :warm_up_frames, :measured_frames)
 
   # A ROM, the buttons that somebody presses in it, and which of its frames are measured. The warm-up takes the game to
@@ -33,7 +36,7 @@ module FrameBenchmark
         warm_up_frames: 860,
         measured_frames: 400
       }
-    ].map { |workload| new(**workload, rom: File.join(Revision::REPOSITORY, workload[:rom])) }.freeze
+    ].map { |workload| new(**workload, rom: File.join(BenchmarkTools::REPOSITORY, workload[:rom])) }.freeze
 
     # Those of a list of names with commas between them; or, with no list, those whose ROM is here.
     def self.chosen(names)

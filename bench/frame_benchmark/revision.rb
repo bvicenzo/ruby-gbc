@@ -8,12 +8,11 @@ module FrameBenchmark
 
   # A version of the emulator's code, and the folder where it is.
   class Revision
-    REPOSITORY = File.expand_path('../..', __dir__)
     BEFORE = 'before'
     NOW = 'now'
 
     # The files as they are, even those that are not in a commit yet.
-    def self.current = new(name: NOW, root: REPOSITORY)
+    def self.current = new(name: NOW, root: BenchmarkTools::REPOSITORY)
 
     # Gives the block a copy of a commit's code, which is there only until the block ends.
     def self.checked_out(commit)
@@ -29,7 +28,7 @@ module FrameBenchmark
     end
 
     def self.git(*)
-      output, status = Open3.capture2e('git', '-C', REPOSITORY, *)
+      output, status = Open3.capture2e('git', '-C', BenchmarkTools::REPOSITORY, *)
       raise BenchmarkTools::Error, output unless status.success?
     end
     private_class_method :git

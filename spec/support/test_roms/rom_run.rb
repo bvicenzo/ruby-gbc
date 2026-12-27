@@ -1,11 +1,6 @@
 # frozen_string_literal: true
 
 module TestRoms
-  # What a test ROM said: `outcome` is `:passed`, `:failed` or `:no_answer`, and `details` is its own words.
-  RomResult = Data.define(:outcome, :details) do
-    def passed? = outcome == :passed
-  end
-
   # Runs a test ROM until it says whether it passed. It listens to the four ways in which the suites do it
   # (docs/test-roms.md): a text through the serial port, a text in the RAM of the cartridge, values in high RAM, and
   # values in the registers. The limit is a time of the emulated console, so the result does not depend on how fast this

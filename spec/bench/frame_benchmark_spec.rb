@@ -16,7 +16,7 @@ RSpec.describe FrameBenchmark do
     end
 
     context 'when the code can play a game' do
-      it { expect { described_class.load_emulator(described_class::Revision::REPOSITORY) }.not_to raise_error }
+      it { expect { described_class.load_emulator(BenchmarkTools::REPOSITORY) }.not_to raise_error }
     end
   end
 end

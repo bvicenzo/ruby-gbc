@@ -13,9 +13,6 @@ module FrameBenchmark
     gbc/frontends/jit
   ].freeze
 
-  # The name given is of no workload.
-  class UnknownWorkload < BenchmarkTools::Error; end
-
   # The same code drew other pictures, or made other sounds, so its speeds do not compare.
   class OtherOutput < BenchmarkTools::Error; end
 

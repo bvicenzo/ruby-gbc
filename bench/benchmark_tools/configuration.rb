@@ -33,8 +33,11 @@ module BenchmarkTools
       end
     end
 
-    # Starts the JIT, if it is one that starts now, and makes sure that Ruby runs as it was asked to.
+    # Starts the JIT, if it is one that starts now, and makes sure that Ruby runs as it was asked to. A program that
+    # Spinel compiled has none (docs/spinel.md). Spinel knows the answer to this line, and leaves the rest out.
     def self.start_jit(name)
+      return if RUBY_ENGINE == 'spinel'
+
       jit = Ruby::Gbc::Frontends::Jit::COMPILERS.keys.find { |compiler_name| name.start_with?(compiler_name) }
       started_with_ruby = flags(name).include?("--#{jit}")
       Ruby::Gbc::Frontends::Jit.compiler(jit)&.enable unless started_with_ruby

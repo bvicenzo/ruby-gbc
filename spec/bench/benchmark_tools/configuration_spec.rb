@@ -38,6 +38,18 @@ RSpec.describe BenchmarkTools::Configuration do
       allow(RubyVM::ZJIT).to receive_messages(enable: true, enabled?: false)
     end
 
+    context 'when the program was compiled by Spinel, which has no JIT to start' do
+      let(:yjit_enabled) { false }
+
+      before { stub_const('RUBY_ENGINE', 'spinel') }
+
+      it 'starts none, and knows nothing of the names of its configurations', :aggregate_failures do
+        expect { described_class.start_jit('spinel with types') }.not_to raise_error
+        expect(RubyVM::YJIT).not_to have_received(:enable)
+        expect(RubyVM::ZJIT).not_to have_received(:enable)
+      end
+    end
+
     context 'when the configuration has no JIT' do
       context 'but there is one running' do
         let(:yjit_enabled) { true }

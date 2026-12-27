@@ -23,7 +23,7 @@ RSpec.describe FrameBenchmark::Revision do
 
       it 'takes the copy away, even if something fails', :aggregate_failures do
         root = catch(:failure) { described_class.checked_out('HEAD') { |revision| throw :failure, revision.root } }
-        worktrees, = Open3.capture2('git', '-C', described_class::REPOSITORY, 'worktree', 'list')
+        worktrees, = Open3.capture2('git', '-C', BenchmarkTools::REPOSITORY, 'worktree', 'list')
 
         expect(File).not_to exist(root)
         expect(worktrees).not_to include(root)

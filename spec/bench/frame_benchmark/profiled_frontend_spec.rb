@@ -4,7 +4,7 @@ require 'vernier'
 
 require_relative '../../../bench/frame_benchmark'
 
-FrameBenchmark.load_emulator(FrameBenchmark::Revision::REPOSITORY)
+FrameBenchmark.load_emulator(BenchmarkTools::REPOSITORY)
 
 RSpec.describe FrameBenchmark::ProfiledFrontend do
   describe '#present' do

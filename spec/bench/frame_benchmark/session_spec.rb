@@ -5,7 +5,7 @@ require 'tmpdir'
 
 require_relative '../../../bench/frame_benchmark'
 
-FrameBenchmark.load_emulator(FrameBenchmark::Revision::REPOSITORY)
+FrameBenchmark.load_emulator(BenchmarkTools::REPOSITORY)
 
 RSpec.describe FrameBenchmark::Session do
   describe '#measure' do
