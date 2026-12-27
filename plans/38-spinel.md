@@ -1,6 +1,6 @@
 # 38 — Spinel
 
-**Status:** pending
+**Status:** in progress (base 1577584)
 **Depends on:** [32](32-cgb-performance-pass.md)
 **Loop:** performance loop
 
@@ -10,44 +10,85 @@ Compile the core with Spinel, matz's ahead-of-time compiler, and compare its spe
 
 ## In plain words
 
-Instead of compiling while the program runs, compile everything before. An experiment, not a product.
+Instead of compiling while the program runs, compile everything before. An experiment, not a product. "It does not
+compile, and this is why" is a valid result.
 
 ## Context
 
-ruby-nes' core ran unchanged under Spinel, headless, up to 2.75 times as fast as YJIT with type hints
-([inherited findings](../docs/inherited-findings.md)).
+- ruby-nes' core ran unchanged under Spinel, headless, up to 2.75 times as fast as YJIT with type hints
+  ([inherited findings](../docs/inherited-findings.md)). That was Spinel 2026.10.25 and Ruby 4.0.9 on a Mac, so its
+  method is reused here and its numbers are not.
+- On Ruby 4.1.0 ZJIT is faster than YJIT in the games ([plan 39](39-ruby-4-1.md)), so Spinel is compared with both.
+- What this core has and ruby-nes' had not, and may get in the way:
+  - `Console#restore` (plan 34) replaces ten parts of the console with what `Marshal.load` gives, whose types Spinel
+    cannot know. If that reaches the hot paths, they become slow.
+  - `Console` takes its model, `Dmg`, `Cgb` or `Cgb::NonCgbMode`, as a value, and reads constants through it. Spinel
+    says that it compiles that, but it only knows which one it is when the program runs.
+- `bench/frames.rb` requires files by a computed path and names `RubyVM`, and `bench/cpu.rb` loads `net/http`. All
+  three were obstacles in ruby-nes, so the compiled programs have entry points of their own.
 
 ## Scope
 
-In: the CPU and frame workloads, compiled; the digests; the report.
-Out: the window, and changes to the core that only Spinel needs.
+In: the CPU and frame workloads, compiled; the digests; the type seeds; the report.
+Out: the window, changes to the core that only Spinel needs, and Spinel in CI.
 
 ## Design notes
 
-This is why the core has no metaprogramming and no autoloader. Install the release of the day and record its version.
+- This is why the core has no metaprogramming and no autoloader.
+- `FrameBenchmark::Rounds` and `CpuBenchmark::Rounds` already measure in turns, and already fail when the digests, or
+  the machine cycles, differ between configurations. Spinel is one more configuration for them.
+- The entry points in `spinel/` are plain Ruby that CRuby runs too, which is how the specs cover them.
+
+## Decisions
+
+1. **Spinel is pinned to the release 2026.12.22.1**, checked by the SHA-256 that GitHub publishes, and built in
+   `tmp/spinel/` with no `make install`. It can be reproduced, and changes nothing in the system.
+2. **What only Spinel needs is in `spinel/`**, outside `lib/` and outside the gem.
+3. **If the core does not compile without a change to `lib/`, the loop stops and the user decides**, with the error and
+   the smallest change that solves it.
+4. **Three configurations are measured**: `spinel`, `spinel with types`, and that one with integers that wrap
+   (`--int-overflow=wrap`). They tell the gain of each step.
+5. **The type seeds are in `spinel/sig/gbc.rbs`**, never in comments in `lib/`. Spinel trusts them without checking
+   ([RBS type seeds](https://github.com/matz/spinel/blob/2026.12.22.1/docs/rbs-extract.md)), so every version of them
+   runs once in a build with `-DSP_RBS_CHECK`.
+6. **The window stays out.** It is where ruby-nes stopped.
+7. **Nothing of this runs in CI**: to build Spinel there would not protect the emulator.
+8. **Defects of Spinel become drafts in `docs/spinel.md`.** To file them is up to the user.
 
 ## Tasks
 
-- [ ] Build Spinel and compile the CPU workload
-- [ ] Compile the frame workload and compare the digests
-- [ ] `docs/spinel.md`
+- [ ] A throwaway trial: build Spinel and compile the core, headless
+- [ ] `rake spinel:fetch`
+- [ ] The CPU workload, compiled
+- [ ] The frame workload, compiled, with the digests compared
+- [ ] `rake bench:spinel`
+- [ ] The performance loop, on the type seeds alone
+- [ ] `docs/spinel.md`, the tables, and the other documents
 
 ## Acceptance criteria
 
-- [ ] Digests equal to CRuby's, or what stops them is documented. **Milestone M10.**
-
-## Open decisions
-
-None yet.
+- [ ] `rake spinel:fetch` builds the pinned release from nothing.
+- [ ] Blargg's ROMs pass in the executable, in the same machine cycles as in CRuby, or what stops them is documented.
+- [ ] The digests of the pictures and of the sound of each game are CRuby's, or what stops them is documented.
+      **Milestone M10.**
+- [ ] The table has CRuby with no JIT, YJIT and ZJIT, and the three configurations of Spinel, measured in turns.
+- [ ] `docs/spinel.md` has the version, how to repeat it, what compiled, each obstacle, the type seeds and a conclusion.
+- [ ] `lib/` did not change, or the user approved each change and `bench:compare` shows no loss with YJIT.
 
 ## References
 
-[Spinel](https://github.com/matz/spinel), ruby-nes' `docs/spinel.md` and plan 26
+[Spinel](https://github.com/matz/spinel), its
+[limitations](https://github.com/matz/spinel/blob/2026.12.22.1/docs/limitations.md), ruby-nes' `docs/spinel.md` and
+plan 26
 
 ## Manual test
 
-1. Run `bundle exec rake bench:spinel`. Expected: a table with Spinel beside the three configurations.
+1. Run `bundle exec rake spinel:fetch`. Expected: the last line has the version, 2026.12.22.1.
+2. Run `bundle exec rake bench:spinel WORKLOADS=fairylake`. Expected: a table with the three lines of Spinel beside
+   those of CRuby, all with the same digests.
 
 ## Jargon
 
 - **Ahead of time**: compiled before running.
+- **Type seed**: a note that tells the compiler which kind of value a place always holds, so that it does not check.
+- **Digest**: the fingerprint of all the pictures, or of all the sound, of a run.
