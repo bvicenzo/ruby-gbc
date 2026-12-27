@@ -1,6 +1,6 @@
 # 36 — ROM browser
 
-**Status:** in progress (base bd611af)
+**Status:** done (2026-12-26)
 **Depends on:** [20](20-battery-saves.md), [35](35-gamepad.md)
 **Loop:** plan loop
 
@@ -44,7 +44,15 @@ Out: menus inside a game, and leaving a game with the gamepad (plan 37).
 
 ## Acceptance criteria
 
-- [ ] Choosing, playing and returning work without a terminal.
+- [x] Choosing, playing and returning work without a terminal.
+
+## What was done
+
+- `Frontends::Browser`: the list of the games of a folder, and the previews that play beside it, kept for the next time.
+- `Frontends::Screens`: the font, the canvas and the cursor that every menu uses.
+- One window for the whole session, and `roms_directory` in the config file.
+- The user chose games in the list and played them. They would rather have the look of ruby-nes, which a plan of its own
+  brings.
 
 ## Decisions
 
