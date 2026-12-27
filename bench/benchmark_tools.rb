@@ -17,5 +17,6 @@ end
 
 require_relative 'benchmark_tools/statistics'
 require_relative 'benchmark_tools/configuration'
+require_relative 'benchmark_tools/last_line'
 require_relative 'benchmark_tools/ruby_process'
 require_relative 'benchmark_tools/machine'

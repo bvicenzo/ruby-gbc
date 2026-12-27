@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require 'open3'
 require 'rbconfig'
 
 module BenchmarkTools
@@ -21,12 +20,10 @@ module BenchmarkTools
     end
 
     # The last line that the script prints. It gets the name of the configuration, and then the others.
-    def last_line(*arguments)
-      ruby = [RbConfig.ruby, *Configuration.flags(arguments.first)]
-      output, status = Open3.capture2(NOTHING_INHERITED, *ruby, @script, *arguments)
-      return output.lines.last if status.success?
+    def last_line(configuration, *)
+      ruby = [RbConfig.ruby, *Configuration.flags(configuration)]
 
-      raise FailedRun, "the benchmark failed: #{[File.basename(@script), *arguments].join(' ')}"
+      LastLine.of([*ruby, @script], [configuration, *], environment: NOTHING_INHERITED)
     end
   end
 end
