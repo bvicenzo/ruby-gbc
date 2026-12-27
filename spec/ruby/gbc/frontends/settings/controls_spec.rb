@@ -29,7 +29,7 @@ RSpec.describe Ruby::Gbc::Frontends::Settings::Controls do
       before { 19.times { controls.choice(Ruby::Gbc::Joypad::DOWN) } }
 
       it 'changes nothing, because it is the way out', :aggregate_failures do
-        expect(WrittenText.rows_of(controls.picture)).to include(12 => '▶MENU       ESCAPE ▼')
+        expect(WrittenText.rows_of(controls.picture)).to include(25 => '  ▶MENU           ESCAPE')
         [Ruby::Gbc::Joypad::A, Ruby::Gbc::Joypad::SELECT].each { |button| controls.choice(button) }
 
         expect(controls).not_to be_listening
@@ -51,8 +51,11 @@ RSpec.describe Ruby::Gbc::Frontends::Settings::Controls do
 
       it 'waits for a key, and says for how long', :aggregate_failures do
         expect(controls).to be_listening
-        expect(WrittenText.rows_of(controls.picture))
-          .to include(14 => 'PRESS A KEY FOR', 15 => 'A (5)', 17 => 'STOP: ESCAPE, L+R')
+        expect(WrittenText.rows_of(controls.picture)).to include(
+          29 => '            PRESS A KEY FOR',
+          30 => '                 A (5)',
+          33 => '           STOP: ESCAPE, L+R'
+        )
       end
 
       it 'takes the key from the action that had it, and says so', :aggregate_failures do
@@ -62,7 +65,10 @@ RSpec.describe Ruby::Gbc::Frontends::Settings::Controls do
 
         expect(controls).not_to be_listening
         expect(preferences).to have_received(:config=).with(config.bind(:keys, :a, 'z')).once
-        expect(WrittenText.rows_of(controls.picture)).to include(14 => 'WAS OF B', 15 => 'B: K')
+        expect(WrittenText.rows_of(controls.picture)).to include(
+          29 => '                WAS OF B',
+          30 => '                  B: K'
+        )
       end
 
       it 'says when the action that had the key is left with nothing' do
@@ -70,14 +76,17 @@ RSpec.describe Ruby::Gbc::Frontends::Settings::Controls do
         allow(window).to receive(:pressed_inputs).with(:keys).and_return(%w[m])
         controls.choice(0)
 
-        expect(WrittenText.rows_of(controls.picture)).to include(14 => 'WAS OF MUTE', 15 => 'MUTE: NOTHING')
+        expect(WrittenText.rows_of(controls.picture)).to include(
+          29 => '              WAS OF MUTE',
+          30 => '             MUTE: NOTHING'
+        )
       end
 
       it 'says nothing of a key that nobody had' do
         allow(window).to receive(:pressed_inputs).with(:keys).and_return(%w[space])
         controls.choice(0)
 
-        expect(WrittenText.rows_of(controls.picture)).to include(14 => 'K', 15 => '')
+        expect(WrittenText.rows_of(controls.picture)).to include(29 => '                   K', 30 => '')
       end
 
       # Space is A from now on, and it is held.
@@ -120,7 +129,10 @@ RSpec.describe Ruby::Gbc::Frontends::Settings::Controls do
       it 'says that it stays there' do
         controls.choice(0)
 
-        expect(WrittenText.rows_of(controls.picture)).to include(14 => 'Z IS ALL THAT', 15 => 'B HAS')
+        expect(WrittenText.rows_of(controls.picture)).to include(
+          29 => '             Z IS ALL THAT',
+          30 => '                 B HAS'
+        )
       end
     end
 
@@ -140,37 +152,61 @@ RSpec.describe Ruby::Gbc::Frontends::Settings::Controls do
   describe '#picture' do
     subject(:controls) { described_class.new(preferences:, window: nil, presses: nil) }
 
-    let(:preferences) do
-      instance_double(Ruby::Gbc::CommandLine::Preferences, config: Ruby::Gbc::Frontends::Config.new)
-    end
-
     context 'when it starts' do
-      it 'has the keys of the first actions, and an arrow for the others' do
+      let(:preferences) do
+        instance_double(Ruby::Gbc::CommandLine::Preferences, config: Ruby::Gbc::Frontends::Config.new)
+      end
+
+      it 'has the keys of all the actions, and what brings them all back' do
         expect(WrittenText.rows_of(controls.picture)).to include(
-          0 => ' CONTROLS',
-          2 => '[KEYBOARD]  GAMEPAD',
-          4 => '▶A          X',
-          6 => ' SELECT     RIGHT S',
-          12 => ' PAUSE      P      ▼'
+          2 => '                CONTROLS',
+          4 => '          [KEYBOARD]  GAMEPAD',
+          6 => '  ▶A              X',
+          8 => '   SELECT         RIGHT SHIFT',
+          25 => '   MENU           ESCAPE',
+          27 => '   RESET ALL'
         )
       end
     end
 
-    context 'when an action has more than fits in its row' do
-      it 'has all of it below, for the gamepad too' do
+    context 'when it shows the gamepad' do
+      let(:preferences) do
+        instance_double(Ruby::Gbc::CommandLine::Preferences, config: Ruby::Gbc::Frontends::Config.new)
+      end
+
+      it 'has the buttons of each action' do
         controls.choice(Ruby::Gbc::Joypad::RIGHT)
-        4.times { controls.choice(Ruby::Gbc::Joypad::DOWN) }
 
         expect(WrittenText.rows_of(controls.picture))
-          .to include(2 => ' KEYBOARD  [GAMEPAD]', 8 => '▶UP         UP, STI', 14 => 'UP, STICK UP')
+          .to include(4 => '           KEYBOARD  [GAMEPAD]', 10 => '   UP             UP, STICK UP')
+      end
+    end
+
+    context 'when an action has more than fits in its row' do
+      let(:preferences) do
+        names = { key_names: %w[space left_control right_control], gamepad_button_names: [] }
+        text = "keys:\n  a: [space, left_control, right_control]\n"
+        config = Ruby::Gbc::Frontends::Config.parse(text, **names)
+        instance_double(Ruby::Gbc::CommandLine::Preferences, config:)
+      end
+
+      it 'has all of it below' do
+        expect(WrittenText.rows_of(controls.picture)).to include(
+          6 => '  ▶A              SPACE, LEFT CONTROL,',
+          29 => '   SPACE, LEFT CONTROL, RIGHT CONTROL'
+        )
       end
     end
 
     context 'when the last entry is in focus' do
+      let(:preferences) do
+        instance_double(Ruby::Gbc::CommandLine::Preferences, config: Ruby::Gbc::Frontends::Config.new)
+      end
+
       it 'is the one that brings back everything' do
         21.times { controls.choice(Ruby::Gbc::Joypad::DOWN) }
 
-        expect(WrittenText.rows_of(controls.picture)).to include(4 => ' VOLUME +   EQUAL  ▲', 12 => '▶RESET ALL')
+        expect(WrittenText.rows_of(controls.picture)).to include(6 => '   A              X', 27 => '  ▶RESET ALL')
       end
     end
   end

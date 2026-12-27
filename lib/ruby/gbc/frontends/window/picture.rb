@@ -4,15 +4,10 @@ module Ruby
   module Gbc
     module Frontends
       class Window
-        # The picture of the console on the graphics card. The colours go there as the console has them, 15 bits each,
-        # and a small program of the card, a shader, turns them into what the monitor shows. In Ruby that would take a
-        # good part of the time of a frame.
+        # The picture of a game or of a menu on the graphics card. The colours go there as the console has them, 15 bits
+        # each, and a small program of the card, a shader, turns them into what the monitor shows. In Ruby that would
+        # take a good part of the time of a frame.
         class Picture
-          # raylib has no format for one number of 16 bits. Its format of two channels of 8 bits, one for grey and one
-          # for the opacity, takes as much, so half of the number is in each. All the systems that the gem supports put
-          # the low byte first.
-          FORMAT = :PIXELFORMAT_UNCOMPRESSED_GRAY_ALPHA
-
           # The two halves of a shader. Between them goes `shown`, which turns the levels of red, green and blue, 0 to
           # 31, into what the monitor shows, 0.0 to 1.0. The inputs and the output have the names that raylib gives
           # them.
@@ -59,17 +54,13 @@ module Ruby
             }
           GLSL
 
-          WHOLE_PICTURE = [0, 0, Ppu::Picture::WIDTH, Ppu::Picture::HEIGHT].freeze
-          TOP_LEFT = [0, 0].freeze
-          NO_ROTATION = 0.0
-
           # It needs a window that is open. Raises NotAvailable.
           def initialize(shader: SHADER)
             @plain_shader = load_shader(shader)
             @shader = @plain_shader
             @shader_of_the_color = nil
-            @memory = FFI::MemoryPointer.new(:uint16, Ppu::Picture::WIDTH * Ppu::Picture::HEIGHT)
-            @texture = load_texture
+            @game = Texture.new(width: Ppu::Picture::WIDTH, height: Ppu::Picture::HEIGHT)
+            @menu = Texture.new(width: Screens::Canvas::WIDTH, height: Screens::Canvas::HEIGHT)
           end
 
           # From now on, imitates the screen of the Color, or does not. Raises NotAvailable.
@@ -77,29 +68,24 @@ module Ruby
             @shader = wanted ? shader_of_the_color : @plain_shader
           end
 
-          # `placement` is a Fit::Placement.
-          def draw(frame_buffer, placement)
-            @memory.put_array_of_uint16(0, frame_buffer)
-            ::Raylib.UpdateTexture(@texture, @memory)
+          # The picture of a game. `placement` is a Fit::Placement.
+          def draw(frame_buffer, placement) = draw_on(@game, frame_buffer, placement)
 
-            ::Raylib.BeginShaderMode(@shader)
-            ::Raylib.DrawTexturePro(
-              @texture,
-              ::Raylib::Rectangle.create(*WHOLE_PICTURE),
-              ::Raylib::Rectangle.create(placement.left, placement.top, placement.width, placement.height),
-              ::Raylib::Vector2.create(*TOP_LEFT),
-              NO_ROTATION,
-              ::Raylib::WHITE
-            )
-            ::Raylib.EndShaderMode
-          end
+          # That of a menu, which has the size of a Screens::Canvas.
+          def draw_menu(picture, placement) = draw_on(@menu, picture, placement)
 
           def close
-            ::Raylib.UnloadTexture(@texture)
+            [@game, @menu].each(&:close)
             [@plain_shader, @shader_of_the_color].compact.each { |shader| ::Raylib.UnloadShader(shader) }
           end
 
           private
+
+          def draw_on(texture, colours, placement)
+            ::Raylib.BeginShaderMode(@shader)
+            texture.draw(colours, placement)
+            ::Raylib.EndShaderMode
+          end
 
           # Most sessions have no use for it, so it is made when somebody asks for it.
           def shader_of_the_color = @shader_of_the_color ||= load_shader(SHADER_OF_THE_COLOR)
@@ -114,16 +100,6 @@ module Ruby
 
           def default?(shader)
             !::Raylib.IsShaderValid(shader) || shader[:id] == ::Raylib.rlGetShaderIdDefault
-          end
-
-          def load_texture
-            image = ::Raylib::Image.new
-            image[:data] = @memory
-            image[:width] = Ppu::Picture::WIDTH
-            image[:height] = Ppu::Picture::HEIGHT
-            image[:mipmaps] = 1
-            image[:format] = ::Raylib.const_get(FORMAT)
-            ::Raylib.LoadTextureFromImage(image)
           end
         end
       end

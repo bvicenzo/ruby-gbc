@@ -7,73 +7,97 @@ RSpec.describe Ruby::Gbc::Frontends::Browser::Screen do
   describe '#list' do
     subject(:screen) { described_class.new }
 
-    let(:roms) { Array.new(8) { |number| Ruby::Gbc::Frontends::Browser::Rom.new(**game, title: "GAME #{number}") } }
+    let(:roms) { Array.new(12) { |number| Ruby::Gbc::Frontends::Browser::Rom.new(**game, name: "GAME #{number}") } }
 
-    context 'when the game in focus has a preview, a save, a state and uses the Color' do
-      let(:cursor) { Ruby::Gbc::Frontends::Screens::Cursor.new(size: 8, rows: 6, focus: 1) }
-      let(:game) { { path: '', file_name: 'MY FILE', cgb_support: :optional, has_save: true, has_states: true } }
+    context 'when the games have saves and states, and that in focus has a preview' do
+      let(:cursor) { Ruby::Gbc::Frontends::Screens::Cursor.new(size: 12, rows: 10, focus: 1) }
+      let(:game) { { path: '', tags: '(EUROPE)', cgb_support: :optional, has_save: true, has_states: true } }
 
-      it 'has them on the right of the picture, and the titles below' do
+      it 'has what the name of the file and the header say below the preview, and then ten games with their marks' do
         picture = screen.list(roms:, cursor:, preview: [0x001F] * 23_040, problem: nil)
 
         expect(WrittenText.rows_of(picture)).to include(
-          1 => '            BOTH',
-          3 => '            ♥ SAVE',
-          4 => '            ★ STATE',
-          10 => 'MY FILE',
-          12 => ' GAME 0           C',
-          13 => '▶GAME 1           C',
-          17 => ' GAME 5           C▼'
+          20 => '                (EUROPE)',
+          21 => '           FOR BOTH CONSOLES',
+          22 => '',
+          23 => '   GAME 0                           ♥★',
+          24 => '  ▶GAME 1                           ♥★',
+          32 => '   GAME 9                           ♥★▼',
+          33 => ''
         )
       end
 
-      it 'has the preview at half its size', :aggregate_failures do
-        rows = screen.list(roms:, cursor:, preview: [0x001F] * 23_040, problem: nil).each_slice(160).to_a
+      it 'has the preview at its size, in the middle', :aggregate_failures do
+        rows = screen.list(roms:, cursor:, preview: [0x001F] * 23_040, problem: nil).each_slice(320).to_a
 
-        expect(rows[4][8, 80]).to eq([0x001F] * 80)
-        expect(rows[75][8, 80]).to eq([0x001F] * 80)
+        expect(rows.values_at(8, 151).map { |row| row[80, 160] }).to eq([[0x001F] * 160] * 2)
+        expect(rows[8].values_at(78, 241)).to eq([Ruby::Gbc::Frontends::Screens::Colours::BACKGROUND] * 2)
       end
     end
 
-    context 'when the game in focus is of the original, and has nothing yet' do
-      let(:cursor) { Ruby::Gbc::Frontends::Screens::Cursor.new(size: 8, rows: 6, focus: 1) }
-      let(:game) { { path: '', file_name: 'MY FILE', cgb_support: :none, has_save: false, has_states: false } }
+    context 'when the games have nothing yet, and that in focus is of the original' do
+      let(:cursor) { Ruby::Gbc::Frontends::Screens::Cursor.new(size: 12, rows: 10, focus: 1) }
+      let(:game) { { path: '', tags: '', cgb_support: :none, has_save: false, has_states: false } }
 
-      it 'says only for which console it is' do
+      it 'has no marks, and says for which console it is' do
         picture = screen.list(roms:, cursor:, preview: nil, problem: nil)
 
         expect(WrittenText.rows_of(picture))
-          .to include(1 => '            ORIGINAL', 3 => '', 4 => '', 12 => ' GAME 0', 17 => ' GAME 5            ▼')
+          .to include(20 => '', 21 => '            FOR THE ORIGINAL', 23 => '   GAME 0', 24 => '  ▶GAME 1')
+      end
+    end
+
+    context 'when the game in focus is only for the Color' do
+      let(:cursor) { Ruby::Gbc::Frontends::Screens::Cursor.new(size: 12, rows: 10, focus: 1) }
+      let(:game) { { path: '', tags: '', cgb_support: :required, has_save: false, has_states: false } }
+
+      it 'says so' do
+        picture = screen.list(roms:, cursor:, preview: nil, problem: nil)
+
+        expect(WrittenText.rows_of(picture)).to include(21 => '             FOR THE COLOR')
       end
     end
 
     context 'when the game in focus cannot be played' do
-      let(:cursor) { Ruby::Gbc::Frontends::Screens::Cursor.new(size: 8, rows: 6, focus: 1) }
-      let(:game) { { path: '', file_name: 'MY FILE', cgb_support: nil, has_save: false, has_states: false } }
+      let(:cursor) { Ruby::Gbc::Frontends::Screens::Cursor.new(size: 12, rows: 10, focus: 1) }
+      let(:game) { { path: '', tags: '', cgb_support: nil, has_save: false, has_states: false } }
 
-      it 'says why where the picture would be, in rows of 10 letters, and cuts what is longer' do
-        problem = 'not a ROM: it has 0 bytes, extraordinarily few'
-        picture = screen.list(roms:, cursor:, preview: nil, problem:)
+      it 'says why in the middle of where the picture would be, in rows of 20 letters' do
+        picture = screen.list(roms:, cursor:, preview: nil, problem: 'not a ROM: it has 0 bytes, few')
 
-        expect(WrittenText.rows_of(picture)).to include(
-          1 => ' NOT A ROM:',
-          2 => ' IT HAS 0',
-          3 => ' BYTES,',
-          4 => ' EXTRAORDIN',
-          5 => ' ARILY FEW',
-          6 => ''
-        )
+        expect(WrittenText.rows_of(picture))
+          .to include(9 => '          NOT A ROM: IT HAS 0', 10 => '               BYTES, FEW', 21 => '')
+      end
+
+      it 'leaves out what does not fit there' do
+        picture = screen.list(roms:, cursor:, preview: nil, problem: 'extraordinarily ' * 30)
+
+        expect(WrittenText.rows_of(picture))
+          .to include(0 => '', 1 => '            EXTRAORDINARILY', 18 => '            EXTRAORDINARILY', 19 => '')
+      end
+    end
+
+    context 'when a name is longer than its row' do
+      let(:cursor) { Ruby::Gbc::Frontends::Screens::Cursor.new(size: 1, rows: 10) }
+      let(:game) { { path: '', tags: '', cgb_support: :none, has_save: true, has_states: false } }
+
+      it 'has its first 32 letters, and the marks' do
+        roms = [Ruby::Gbc::Frontends::Browser::Rom.new(**game, name: 'A' * 40)]
+        picture = screen.list(roms:, cursor:, preview: nil, problem: nil)
+
+        expect(WrittenText.rows_of(picture)).to include(23 => "  ▶#{'A' * 32} ♥")
       end
     end
 
     context 'when the cursor is at the end of the list' do
-      let(:cursor) { Ruby::Gbc::Frontends::Screens::Cursor.new(size: 8, rows: 6, focus: 7) }
-      let(:game) { { path: '', file_name: 'MY FILE', cgb_support: :none, has_save: false, has_states: false } }
+      let(:cursor) { Ruby::Gbc::Frontends::Screens::Cursor.new(size: 12, rows: 10, focus: 11) }
+      let(:game) { { path: '', tags: '', cgb_support: :none, has_save: false, has_states: false } }
 
       it 'shows that there is more above' do
         picture = screen.list(roms:, cursor:, preview: nil, problem: nil)
 
-        expect(WrittenText.rows_of(picture)).to include(12 => ' GAME 2            ▲', 17 => '▶GAME 7')
+        expect(WrittenText.rows_of(picture))
+          .to include(23 => '   GAME 2                             ▲', 32 => '  ▶GAME 11')
       end
     end
   end
@@ -84,14 +108,14 @@ RSpec.describe Ruby::Gbc::Frontends::Browser::Screen do
     context 'when the path of the folder fits' do
       it 'says that it has no games' do
         expect(WrittenText.rows_of(screen.empty('roms')))
-          .to include(6 => ' NO GAMES IN', 7 => ' THIS FOLDER:', 9 => 'ROMS')
+          .to include(15 => '              NO GAMES IN', 17 => '                  ROMS')
       end
     end
 
     context 'when the path of the folder is long' do
-      it 'has the last 20 letters of it' do
-        expect(WrittenText.rows_of(screen.empty('/home/ana/games/game-boy')))
-          .to include(9 => 'E/ANA/GAMES/GAME-BOY')
+      it 'has the last 38 letters of it' do
+        expect(WrittenText.rows_of(screen.empty("/home/#{'a' * 30}/game-boy")))
+          .to include(17 => " #{'A' * 29}/GAME-BOY")
       end
     end
   end

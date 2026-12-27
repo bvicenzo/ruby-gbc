@@ -48,7 +48,7 @@ module Ruby
             @window = window
             @presses = presses
             entries = [*LABELS.keys, DEFAULTS]
-            @choices = Screens::Choices.new(entries, unavailable: [FIXED], rows: Screen::ENTRY_ROWS)
+            @choices = Screens::Choices.new(entries, unavailable: [FIXED])
             @screen = Screen.new
             @device = DEVICES.first
             @capture = nil
@@ -79,7 +79,7 @@ module Ruby
             @screen.draw(
               titles: [TITLE, SUBTITLES.fetch(@device)],
               choices: @choices,
-              rows: @choices.seen.to_h { |entry| [entry, row_of(entry)] },
+              rows: @choices.entries.to_h { |entry| [entry, row_of(entry)] },
               notes: listening? ? prompt : notes,
               hint: listening? ? "STOP: #{way_out}" : HINT
             )

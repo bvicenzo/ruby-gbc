@@ -4,11 +4,13 @@ module Ruby
   module Gbc
     module Frontends
       module Screens
-        # What a menu draws on: a picture like those of a game (docs/architecture.md, Frame buffer contract). Text is on
-        # a grid of 20 × 18 cells, and the rest is in pixels.
+        # What a menu draws on: a picture with the colours of a game's (docs/architecture.md, Frame buffer contract),
+        # but twice as wide and twice as high, so that the names of the games fit. Text is on a grid of 40 × 36 cells,
+        # and the rest is in pixels.
         class Canvas
-          WIDTH = Ppu::Picture::WIDTH
-          HEIGHT = Ppu::Picture::HEIGHT
+          TIMES = 2
+          WIDTH = Ppu::Picture::WIDTH * TIMES
+          HEIGHT = Ppu::Picture::HEIGHT * TIMES
           CELL_SIZE = PixelFont::CELL_SIZE
           COLUMNS = WIDTH / CELL_SIZE
           ROWS = HEIGHT / CELL_SIZE
@@ -36,6 +38,13 @@ module Ruby
             PixelFont.draw(seen, @frame_buffer, left: column * CELL_SIZE, top: row * CELL_SIZE, colour:)
           end
 
+          # The same in the middle of some columns, which are those of the whole row if none are given.
+          def write_centred(text, row:, colour: Colours::TEXT, columns: 0...COLUMNS)
+            seen = text[0, columns.size]
+
+            write(seen, column: columns.first + ((columns.size - seen.size) / 2), row:, colour:)
+          end
+
           def fill(left:, top:, width:, height:, colour:)
             height.times { |row| @frame_buffer.fill(colour, ((top + row) * WIDTH) + left, width) }
           end
@@ -46,12 +55,10 @@ module Ruby
             [left - 1, left + width].each { |column| fill(left: column, top:, width: 1, height:, colour:) }
           end
 
-          # A picture at half its size: one pixel in two, of one line in two.
-          def draw_half(picture, left:, top:)
-            (HEIGHT / 2).times do |row|
-              source = row * 2 * WIDTH
-              target = ((top + row) * WIDTH) + left
-              (WIDTH / 2).times { |column| @frame_buffer[target + column] = picture[source + (column * 2)] }
+          # A picture of the console.
+          def draw(picture, left:, top:)
+            picture.each_slice(Ppu::Picture::WIDTH).with_index(top) do |line, row|
+              @frame_buffer[(row * WIDTH) + left, line.size] = line
             end
           end
         end

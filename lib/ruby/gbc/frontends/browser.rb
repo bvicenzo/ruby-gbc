@@ -15,6 +15,7 @@ module Ruby
 end
 
 require_relative 'browser/rom'
+require_relative 'browser/rom_name'
 require_relative 'browser/rom_list'
 require_relative 'browser/screen'
 require_relative 'browser/moving_picture'

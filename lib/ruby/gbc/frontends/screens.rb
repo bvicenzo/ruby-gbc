@@ -6,7 +6,7 @@ module Ruby
   module Gbc
     module Frontends
       # What the menus have in common: what they draw with, and how they are driven. None of it knows the window: a menu
-      # is a picture like that of a game, and gets the buttons as a game does.
+      # is a picture (Canvas), and gets the buttons as a game does.
       module Screens
       end
     end
@@ -21,3 +21,4 @@ require_relative 'screens/button_presses'
 require_relative 'screens/choices'
 require_relative 'screens/layout'
 require_relative 'screens/shade'
+require_relative 'screens/zoom'

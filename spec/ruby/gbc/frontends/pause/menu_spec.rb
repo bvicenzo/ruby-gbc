@@ -10,7 +10,7 @@ RSpec.describe Ruby::Gbc::Frontends::Pause::Menu do
     subject(:menu) do
       described_class.new(
         entries: %i[resume save_state load_state quit],
-        background: [0] * 23_040,
+        background: [0] * 92_160,
         presses: Ruby::Gbc::Frontends::Screens::ButtonPresses.new,
         screens: { save_state: -> { slots } },
         unavailable: %i[load_state]
@@ -39,7 +39,7 @@ RSpec.describe Ruby::Gbc::Frontends::Pause::Menu do
       it 'stays there' do
         [down, 0, down, 0, accept].each { |buttons| menu.choice(buttons) }
 
-        expect(WrittenText.rows_of(menu.picture)).to include(10 => '   ▶LOAD STATE')
+        expect(WrittenText.rows_of(menu.picture)).to include(19 => '             ▶LOAD STATE')
       end
     end
 
@@ -62,7 +62,7 @@ RSpec.describe Ruby::Gbc::Frontends::Pause::Menu do
         allow(slots).to receive(:choice).and_return(:back)
 
         expect(menu.choice(Ruby::Gbc::Joypad::B)).to be_nil
-        expect(WrittenText.rows_of(menu.picture)).to include(9 => '   ▶SAVE STATE')
+        expect(WrittenText.rows_of(menu.picture)).to include(18 => '             ▶SAVE STATE')
       end
     end
   end
@@ -71,7 +71,7 @@ RSpec.describe Ruby::Gbc::Frontends::Pause::Menu do
     subject(:menu) do
       described_class.new(
         entries: %i[controls],
-        background: [0] * 23_040,
+        background: [0] * 92_160,
         presses: Ruby::Gbc::Frontends::Screens::ButtonPresses.new,
         screens: { controls: -> { controls } }
       )
@@ -121,7 +121,7 @@ RSpec.describe Ruby::Gbc::Frontends::Pause::Menu do
     subject(:menu) do
       described_class.new(
         entries: %i[resume quit],
-        background: [0x7FFF] * 23_040,
+        background: [0x7FFF] * 92_160,
         presses: Ruby::Gbc::Frontends::Screens::ButtonPresses.new,
         unavailable: %i[quit]
       )
@@ -130,14 +130,18 @@ RSpec.describe Ruby::Gbc::Frontends::Pause::Menu do
     it 'has the entries in a box, over what was there, darker', :aggregate_failures do
       picture = menu.picture
 
-      expect(WrittenText.rows_of(picture)).to include(7 => '    MENU', 9 => '   ▶RESUME', 10 => '    QUIT')
+      expect(WrittenText.rows_of(picture)).to include(
+        16 => '                  MENU',
+        18 => '             ▶RESUME',
+        19 => '              QUIT'
+      )
       expect(picture.first).to eq(0x3DEF)
-      expect(picture[(6 * 8 * 160) + 16]).to eq(Ruby::Gbc::Frontends::Screens::Colours::BACKGROUND)
+      expect(picture[(15 * 8 * 320) + (12 * 8)]).to eq(Ruby::Gbc::Frontends::Screens::Colours::BACKGROUND)
     end
 
     it 'has the entries that cannot be chosen in another colour' do
       # The row of QUIT, in lines of pixels.
-      colours = menu.picture.each_slice(160).to_a[(10 * 8)...(11 * 8)].flat_map { |line| line[32, 80] }
+      colours = menu.picture.each_slice(320).to_a[(19 * 8)...(20 * 8)].flat_map { |line| line[14 * 8, 80] }
 
       expect(colours.uniq - [Ruby::Gbc::Frontends::Screens::Colours::BACKGROUND])
         .to eq([Ruby::Gbc::Frontends::Screens::Colours::QUIET])

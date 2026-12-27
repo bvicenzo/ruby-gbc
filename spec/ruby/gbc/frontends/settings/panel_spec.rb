@@ -76,14 +76,14 @@ RSpec.describe Ruby::Gbc::Frontends::Settings::Panel do
 
       it 'has a row for each setting' do
         expect(WrittenText.rows_of(panel.picture)).to include(
-          0 => ' SETTINGS',
-          4 => '▶VOLUME     70%',
-          5 => ' SIZE       4X',
-          6 => ' FULLSCREEN OFF',
-          7 => ' FIT        LARGEST',
-          8 => ' COLOURS    SOFT',
-          9 => ' CONSOLE    AUTO',
-          10 => ' PALETTE    AUTO'
+          2 => '                SETTINGS',
+          6 => '  ▶VOLUME         70%',
+          7 => '   SIZE           4X',
+          8 => '   FULLSCREEN     OFF',
+          9 => '   FIT            LARGEST',
+          10 => '   COLOURS        SOFT',
+          11 => '   CONSOLE        AUTO',
+          12 => '   PALETTE        AUTO'
         )
       end
     end
@@ -104,14 +104,14 @@ RSpec.describe Ruby::Gbc::Frontends::Settings::Panel do
         panel.choice(Ruby::Gbc::Joypad::DOWN)
 
         expect(WrittenText.rows_of(panel.picture)).to include(
-          4 => ' VOLUME     MUTED',
-          5 => '▶SIZE       12X',
-          6 => ' FULLSCREEN ON',
-          7 => ' FIT        STRETCH',
-          8 => ' COLOURS    RAW',
-          9 => ' CONSOLE    GREYS',
-          10 => ' PALETTE    RIGHT+A',
-          14 => 'TIMES THE SIZE OF'
+          6 => '   VOLUME         MUTED',
+          7 => '  ▶SIZE           12X',
+          8 => '   FULLSCREEN     ON',
+          9 => '   FIT            STRETCH',
+          10 => '   COLOURS        RAW',
+          11 => '   CONSOLE        GREYS',
+          12 => '   PALETTE        RIGHT+A',
+          29 => '           TIMES THE SIZE OF'
         )
       end
     end

@@ -13,6 +13,11 @@ RSpec.describe Ruby::Gbc::Frontends::Browser::EmptyMenu do
   describe '#picture' do
     subject(:menu) { described_class.new('roms') }
 
-    it('says so') { expect(WrittenText.rows_of(menu.picture)).to include(6 => ' NO GAMES IN', 9 => 'ROMS') }
+    it 'says so' do
+      expect(WrittenText.rows_of(menu.picture)).to include(
+        15 => '              NO GAMES IN',
+        17 => '                  ROMS'
+      )
+    end
   end
 end

@@ -29,25 +29,19 @@ RSpec.describe Ruby::Gbc::Frontends::Browser::RomList do
     context 'when the folder has games' do
       before do
         Dir.mkdir('games')
-        File.binwrite('games/b.GB', RomImage.build(title: 'zelda'))
-        File.binwrite('games/a.gbc', RomImage.build(title: 'Tetris', cgb_flag: 0xC0))
+        File.binwrite('games/Zelda.GB', RomImage.build(title: 'A'))
+        File.binwrite('games/Tetris (World).gbc', RomImage.build(title: 'B', cgb_flag: 0xC0))
       end
 
-      it 'has them by the titles of the cartridges, in capitals', :aggregate_failures do
-        expect(rom_list.roms.map(&:title)).to eq(%w[TETRIS ZELDA])
-        expect(rom_list.roms.first.to_h)
-          .to include(path: 'games/a.gbc', file_name: 'A', cgb_support: :required, has_save: false, has_states: false)
-      end
-    end
-
-    context 'when a cartridge has no title' do
-      before do
-        Dir.mkdir('games')
-        File.binwrite('games/my game.gb', RomImage.build)
-      end
-
-      it 'has the name of the file' do
-        expect(rom_list.roms.first).to have_attributes(title: 'MY GAME', cgb_support: :none)
+      it 'has them by the names of their files, whatever the cartridges say', :aggregate_failures do
+        expect(rom_list.roms.map(&:name)).to eq(%w[TETRIS ZELDA])
+        expect(rom_list.roms.first).to have_attributes(
+          path: 'games/Tetris (World).gbc',
+          tags: '(WORLD)',
+          cgb_support: :required,
+          has_save: false,
+          has_states: false
+        )
       end
     end
 
@@ -58,7 +52,7 @@ RSpec.describe Ruby::Gbc::Frontends::Browser::RomList do
         File.binwrite("games/caf\xE9.gb", RomImage.build)
       end
 
-      it('has the games') { expect(rom_list.roms.map(&:title)).to eq(['CAF?']) }
+      it('has the games') { expect(rom_list.roms.map(&:name)).to eq(['CAF?']) }
     end
 
     context 'when a game is a link to a file that is not there any more' do
@@ -67,7 +61,7 @@ RSpec.describe Ruby::Gbc::Frontends::Browser::RomList do
         File.symlink('gone.gb', 'games/lost.gb')
       end
 
-      it('is there, for the preview to say why') { expect(rom_list.roms.map(&:title)).to eq(['LOST']) }
+      it('is there, for the preview to say why') { expect(rom_list.roms.map(&:name)).to eq(['LOST']) }
     end
 
     context 'when a file is not a ROM' do
@@ -77,7 +71,7 @@ RSpec.describe Ruby::Gbc::Frontends::Browser::RomList do
       end
 
       it 'is there with its name, and nobody knows for which console it is' do
-        expect(rom_list.roms.first).to have_attributes(title: 'BROKEN', cgb_support: nil)
+        expect(rom_list.roms.first).to have_attributes(name: 'BROKEN', cgb_support: nil)
       end
     end
 

@@ -4,12 +4,24 @@ module Ruby
   module Gbc
     module Frontends
       module Screens
-        # Where the picture of a game is in a menu that has one beside a list, at half its size, in pixels.
+        # Where things are in a menu that has the picture of a game: that picture in the middle, what it is below, and
+        # then a list.
         module Layout
-          PICTURE = { left: 8, top: 4 }.freeze
-          PICTURE_AREA = { **PICTURE, width: Canvas::WIDTH / 2, height: Canvas::HEIGHT / 2 }.freeze
-          # The first column on the right of it.
-          DETAILS_COLUMN = 12
+          # In pixels.
+          PICTURE = { left: 80, top: 8 }.freeze
+          PICTURE_AREA = { **PICTURE, width: Ppu::Picture::WIDTH, height: Ppu::Picture::HEIGHT }.freeze
+          # The cells inside the picture.
+          PICTURE_COLUMNS = (10...30)
+          PICTURE_ROWS = (1...19)
+          CAPTION_ROW = 20
+          LIST_ROW = 23
+          LIST_ROWS = 10
+          CURSOR_COLUMN = 2
+          NAME_COLUMN = 3
+          SAVE_COLUMN = 36
+          STATE_COLUMN = 37
+          # Of what says that the list goes on.
+          ARROW_COLUMN = 38
         end
       end
     end

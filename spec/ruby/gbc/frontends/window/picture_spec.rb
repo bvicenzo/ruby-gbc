@@ -92,4 +92,31 @@ RSpec.describe Ruby::Gbc::Frontends::Window::Picture, :window do
       end
     end
   end
+
+  describe '#draw_menu' do
+    subject(:picture) { described_class.new }
+
+    let(:whole) { Ruby::Gbc::Frontends::Window::Fit.place('whole', width: 320, height: 288) }
+
+    around { |example| HiddenWindow.open { example.run } }
+
+    after { picture.close }
+
+    it 'draws a picture twice as wide and as high as that of a game, in the same place' do
+      menu = [0x001F, 0x7FFF] * 46_080
+      rows = DrawnPixels.new(width: 320, height: 288).rows { picture.draw_menu(menu, whole) }
+
+      expect(rows).to eq([[[255, 0, 0], [255, 255, 255]] * 160] * 288)
+    end
+
+    it 'does not touch the picture of a game' do
+      black = [0] * 23_040
+      rows = DrawnPixels.new(width: 320, height: 288).rows do
+        picture.draw_menu([0x7FFF] * 92_160, whole)
+        picture.draw(black, whole)
+      end
+
+      expect(rows).to eq([[[0, 0, 0]] * 320] * 288)
+    end
+  end
 end

@@ -99,7 +99,7 @@ module Ruby
           raise if @window.shut?
 
           sentence = ErrorSentence.of(error)
-          @messages.puts "#{rom.title}: #{sentence}"
+          @messages.puts "#{rom.name}: #{sentence}"
           @window.say(sentence)
         end
       end

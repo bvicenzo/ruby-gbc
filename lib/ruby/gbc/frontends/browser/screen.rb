@@ -4,38 +4,20 @@ module Ruby
   module Gbc
     module Frontends
       module Browser
-        # What the list looks like, in rows of 20 letters: the picture of the game in focus at half its size, with what
-        # there is to know about it on its right and the name of its file below, and then the titles.
+        # What the list looks like: the picture of the game in focus, with what there is to know about it below, and
+        # then the names, each with the marks of its save and its states.
         class Screen
           include Screens
           include Screens::Layout
 
-          # The rows and columns that are inside the picture.
-          PROBLEM_COLUMN = 1
-          PROBLEM_ROW = 1
-          PROBLEM_COLUMNS = 10
-          PROBLEM_ROWS = 8
+          MODEL_ROW = CAPTION_ROW + 1
+          NAME_COLUMNS = SAVE_COLUMN - NAME_COLUMN - 1
+          MODELS = { none: 'FOR THE ORIGINAL', optional: 'FOR BOTH CONSOLES', required: 'FOR THE COLOR' }.freeze
 
-          MODEL_ROW = 1
-          SAVE_ROW = 3
-          STATES_ROW = 4
-          FILE_NAME_ROW = 10
-          LIST_ROW = 12
-          LIST_ROWS = 6
-          CURSOR_COLUMN = 0
-          TITLE_COLUMN = 1
-          # For the games that use the Color.
-          COLOR_COLUMN = 18
-          ARROW_COLUMN = 19
-
-          MODELS = { none: 'ORIGINAL', optional: 'BOTH', required: 'COLOR' }.freeze
-          COLOR_MARK = 'C'
-          SAVE = "#{PixelFont::SAVE_MARK} SAVE".freeze
-          STATES = "#{PixelFont::STATE_MARK} STATE".freeze
-
-          NO_GAMES = ['NO GAMES IN', 'THIS FOLDER:'].freeze
-          NO_GAMES_ROW = 6
-          FOLDER_ROW = 9
+          NO_GAMES = 'NO GAMES IN'
+          NO_GAMES_ROW = 15
+          FOLDER_ROW = 17
+          FOLDER_COLUMNS = Canvas::COLUMNS - 2
 
           def initialize
             @canvas = Canvas.new
@@ -46,8 +28,10 @@ module Ruby
           def list(roms:, cursor:, preview:, problem:)
             @canvas.clear
             draw_picture(preview, problem)
-            write_details(roms.fetch(cursor.focus))
-            cursor.seen.each_with_index { |place, row| write_title(roms.fetch(place), row, place == cursor.focus) }
+            write_caption(roms.fetch(cursor.focus))
+            cursor.seen.each.with_index(LIST_ROW) do |place, row|
+              write_rom(roms.fetch(place), row, in_focus: place == cursor.focus)
+            end
             write_arrows(cursor)
             @canvas.frame_buffer
           end
@@ -57,8 +41,8 @@ module Ruby
             path = PixelFont.printable(folder)
 
             @canvas.clear
-            NO_GAMES.each_with_index { |text, row| @canvas.write(text, column: 1, row: NO_GAMES_ROW + row) }
-            @canvas.write(path[-Canvas::COLUMNS..] || path, column: 0, row: FOLDER_ROW, colour: Colours::HIGHLIGHT)
+            @canvas.write_centred(NO_GAMES, row: NO_GAMES_ROW)
+            @canvas.write_centred(path[-FOLDER_COLUMNS..] || path, row: FOLDER_ROW, colour: Colours::HIGHLIGHT)
             @canvas.frame_buffer
           end
 
@@ -66,42 +50,43 @@ module Ruby
 
           def draw_picture(preview, problem)
             @canvas.surround(**PICTURE_AREA, colour: Colours::QUIET)
-            @canvas.draw_half(preview, **PICTURE) if preview
+            @canvas.draw(preview, **PICTURE) if preview
             write_problem(problem) if problem
           end
 
           def write_problem(problem)
-            rows = TextRows.of(PixelFont.printable(problem), columns: PROBLEM_COLUMNS)
-            rows.first(PROBLEM_ROWS).each_with_index do |text, row|
-              @canvas.write(text, column: PROBLEM_COLUMN, row: PROBLEM_ROW + row, colour: Colours::WARNING)
-            end
+            rows = TextRows
+              .of(PixelFont.printable(problem), columns: PICTURE_COLUMNS.size)
+              .first(PICTURE_ROWS.size)
+            first_row = PICTURE_ROWS.first + ((PICTURE_ROWS.size - rows.size) / 2)
+
+            rows.each.with_index(first_row) { |text, row| @canvas.write_centred(text, row:, colour: Colours::WARNING) }
           end
 
-          def write_details(rom)
+          def write_caption(rom)
             model = MODELS[rom.cgb_support]
-            @canvas.write(model, column: DETAILS_COLUMN, row: MODEL_ROW) if model
-            @canvas.write(SAVE, column: DETAILS_COLUMN, row: SAVE_ROW, colour: Colours::QUIET) if rom.has_save
-            @canvas.write(STATES, column: DETAILS_COLUMN, row: STATES_ROW, colour: Colours::QUIET) if rom.has_states
-            @canvas.write(rom.file_name, column: 0, row: FILE_NAME_ROW, colour: Colours::QUIET)
+
+            @canvas.write_centred(rom.tags, row: CAPTION_ROW, colour: Colours::QUIET)
+            @canvas.write_centred(model, row: MODEL_ROW, colour: Colours::QUIET) if model
           end
 
-          def write_title(rom, row, in_focus)
+          def write_rom(rom, row, in_focus:)
             colour = in_focus ? Colours::HIGHLIGHT : Colours::TEXT
-            title = rom.title[0, COLOR_COLUMN - TITLE_COLUMN - 1]
 
-            @canvas.write(PixelFont::CURSOR, column: CURSOR_COLUMN, row: LIST_ROW + row, colour:) if in_focus
-            @canvas.write(title, column: TITLE_COLUMN, row: LIST_ROW + row, colour:)
-            return unless %i[optional required].include?(rom.cgb_support)
-
-            @canvas.write(COLOR_MARK, column: COLOR_COLUMN, row: LIST_ROW + row, colour: Colours::QUIET)
+            @canvas.write(PixelFont::CURSOR, column: CURSOR_COLUMN, row:, colour:) if in_focus
+            @canvas.write(rom.name[0, NAME_COLUMNS], column: NAME_COLUMN, row:, colour:)
+            write_mark(PixelFont::SAVE_MARK, SAVE_COLUMN, row, Colours::WARNING) if rom.has_save
+            write_mark(PixelFont::STATE_MARK, STATE_COLUMN, row, Colours::HIGHLIGHT) if rom.has_states
           end
 
           def write_arrows(cursor)
-            @canvas.write(PixelFont::MORE_ABOVE, column: ARROW_COLUMN, row: LIST_ROW) if cursor.more_above?
-            return unless cursor.more_below?
+            last_row = LIST_ROW + LIST_ROWS - 1
 
-            @canvas.write(PixelFont::MORE_BELOW, column: ARROW_COLUMN, row: LIST_ROW + LIST_ROWS - 1)
+            write_mark(PixelFont::MORE_ABOVE, ARROW_COLUMN, LIST_ROW, Colours::QUIET) if cursor.more_above?
+            write_mark(PixelFont::MORE_BELOW, ARROW_COLUMN, last_row, Colours::QUIET) if cursor.more_below?
           end
+
+          def write_mark(mark, column, row, colour) = @canvas.write(mark, column:, row:, colour:)
         end
       end
     end

@@ -170,7 +170,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
     it 'shows the colours as they are, whatever the game had' do
       window.colour_correction = true
       window.show_menu
-      rows = DrawnPixels.new(width: 160, height: 144).rows { window.present_menu([0x7C00] * 23_040) }
+      rows = DrawnPixels.new(width: 160, height: 144).rows { window.present_menu([0x7C00] * 92_160) }
 
       expect(rows).to eq([[[0, 0, 255]] * 160] * 144)
     end
@@ -189,21 +189,21 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
     after { window.close }
 
     it 'gives the sound card silence, which is what makes it wait' do
-      window.present_menu([0] * 23_040)
+      window.present_menu([0] * 92_160)
 
       expect(sound).to have_received(:submit).with(all(eq(0))).at_least(:once)
     end
 
     it 'lets the monitor turn off, even with the focus' do
       allow(Raylib).to receive(:IsWindowFocused).and_return(true)
-      window.present_menu(Array.new(23_040, 0))
+      window.present_menu(Array.new(92_160, 0))
 
       expect(monitor_awake).to have_received(:playing).with(false).once
     end
 
     it 'does nothing of what is asked for the game', :aggregate_failures do
       %w[KEY_S KEY_F5 KEY_P].each { |key| SimulatedKeyboard.hold(key) }
-      window.present_menu([0] * 23_040)
+      window.present_menu([0] * 92_160)
 
       expect(screenshots).not_to have_received(:save)
       expect(state_slots).not_to have_received(:save)
@@ -212,7 +212,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
 
     it 'takes the sound away when asked' do
       SimulatedKeyboard.hold('KEY_M')
-      window.present_menu([0] * 23_040)
+      window.present_menu([0] * 92_160)
 
       expect(sound).to have_received(:gain=).with(0.0).once
     end
@@ -220,7 +220,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
     it 'changes the volume when asked, and says so', :aggregate_failures do
       allow(Raylib).to receive(:DrawText).and_call_original
       SimulatedKeyboard.hold('KEY_MINUS')
-      window.present_menu([0] * 23_040)
+      window.present_menu([0] * 92_160)
 
       expect(window.volume.percent).to eq(90)
       expect(Raylib).to have_received(:DrawText).with(/90%/, any_args)
@@ -229,7 +229,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
     # A menu that waits for a key would otherwise do what that key does now.
     it 'hears only the way into the menu while it listens', :aggregate_failures do
       %w[KEY_M KEY_ESCAPE].each { |key| SimulatedKeyboard.hold(key) }
-      window.present_menu([0] * 23_040, listening: true)
+      window.present_menu([0] * 92_160, listening: true)
 
       expect(window.volume.muted).to be(false)
       expect(window).to be_menu_asked
@@ -237,7 +237,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
 
     it 'makes no gaps in the sound of the game that comes next' do
       # The card that this sound stands for always has room, so every chunk after the first is a gap.
-      3.times { window.present_menu([0] * 23_040) }
+      3.times { window.present_menu([0] * 92_160) }
       allow(Raylib).to receive(:DrawText).and_call_original
       window.show_game(screenshots:, state_slots:)
       window.present([0] * 23_040)
@@ -251,7 +251,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
       window.follow(Ruby::Gbc::Frontends::Config.parse("gamepad:\n  save_state: left_stick_down\n", **names))
       SimulatedGamepad.connect
       SimulatedGamepad.push_stick('GAMEPAD_AXIS_LEFT_Y', 1.0)
-      window.present_menu([0] * 23_040)
+      window.present_menu([0] * 92_160)
       # At the end of a frame raylib reads the devices of the computer, which hold nothing.
       SimulatedGamepad.connect
       SimulatedGamepad.push_stick('GAMEPAD_AXIS_LEFT_Y', 1.0)
@@ -287,7 +287,7 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
     context 'when Escape is pressed in a menu' do
       it 'is too, to close it' do
         SimulatedKeyboard.hold('KEY_ESCAPE')
-        window.present_menu([0] * 23_040)
+        window.present_menu([0] * 92_160)
 
         expect(window).to be_menu_asked
       end
@@ -430,14 +430,14 @@ RSpec.describe Ruby::Gbc::Frontends::Window, :window do
       allow(Raylib).to receive_messages(GetRenderWidth: 16, GetRenderHeight: 500)
       window.say('SAVED')
 
-      expect { window.present_menu(Array.new(23_040, 0)) }.not_to raise_error
+      expect { window.present_menu(Array.new(92_160, 0)) }.not_to raise_error
     end
 
     it 'breaks what is wider than the window into rows', :aggregate_failures do
       window.say('only a game of the original has palettes to choose')
       rows = []
       allow(Raylib).to receive(:DrawText) { |text, _left, top| rows << [text, top] }
-      window.present_menu([0] * 23_040)
+      window.present_menu([0] * 92_160)
 
       expect(rows.map(&:first).join(' ')).to eq('only a game of the original has palettes to choose')
       expect(rows.map { |text, _top| Raylib.MeasureText(text, 20) }).to all(be <= 304)

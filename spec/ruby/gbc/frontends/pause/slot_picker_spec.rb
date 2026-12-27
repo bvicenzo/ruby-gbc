@@ -52,15 +52,21 @@ RSpec.describe Ruby::Gbc::Frontends::Pause::SlotPicker do
       let(:state_slots) { instance_double(Ruby::Gbc::Saves::StateSlots, written: [1], all: [0, 1], current: 0) }
 
       it 'says so, and marks those that are not' do
-        expect(WrittenText.rows_of(slot_picker.picture))
-          .to include(1 => '            ▶SLOT 0', 2 => '             SLOT 1★', 4 => '    EMPTY')
+        expect(WrittenText.rows_of(slot_picker.picture)).to include(
+          9 => '                 EMPTY',
+          20 => '               LOAD STATE',
+          23 => '  ▶SLOT 0',
+          24 => '   SLOT 1                            ★'
+        )
       end
     end
 
     context 'when the slot in focus has a state that cannot be used' do
       let(:state_slots) { instance_double(Ruby::Gbc::Saves::StateSlots, written: [0], all: [0, 1], current: 0) }
 
-      it('does not say that it is empty') { expect(WrittenText.rows_of(slot_picker.picture)[4]).to eq(' NO PICTURE') }
+      it 'does not say that it is empty' do
+        expect(WrittenText.rows_of(slot_picker.picture)[9].strip).to eq('NO PICTURE')
+      end
     end
 
     context 'when the slot in focus has a state' do
@@ -69,7 +75,7 @@ RSpec.describe Ruby::Gbc::Frontends::Pause::SlotPicker do
       it 'has the picture of it, which is made only once', :aggregate_failures do
         slot_picker.choice(Ruby::Gbc::Joypad::DOWN)
 
-        expect(Array.new(2) { slot_picker.picture[(4 * 160) + 8, 80] }).to eq([[0x001F] * 80] * 2)
+        expect(Array.new(2) { slot_picker.picture[(8 * 320) + 80, 160] }).to eq([[0x001F] * 160] * 2)
         expect(state_pictures).to have_received(:picture_of).with(1).once
       end
     end

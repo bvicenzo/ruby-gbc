@@ -16,12 +16,12 @@ module Ruby
             @directory = directory
           end
 
-          # By title. Raises Ruby's own SystemCallError when the folder cannot be read.
+          # By name. Raises Ruby's own SystemCallError when the folder cannot be read.
           def roms
             names = Dir.children(@folder, encoding: Encoding::UTF_8).select { |name| game?(name) }
             paths = names.map { |name| File.join(@folder, name) }.select { |path| readable_kind?(path) }
 
-            paths.map { |path| rom(path) }.sort_by { |rom| [rom.title, rom.path] }
+            paths.map { |path| rom(path) }.sort_by { |rom| [rom.name, rom.path] }
           end
 
           private
@@ -33,15 +33,10 @@ module Ruby
           def readable_kind?(path) = File.file?(path) || !File.exist?(path)
 
           def rom(path)
-            header = header_of(path)
-            file_name = Screens::PixelFont.printable(File.basename(path, '.*'))
-            title = Screens::PixelFont.printable(header&.title.to_s).strip
-
             Rom.new(
               path:,
-              title: title.empty? ? file_name : title,
-              file_name:,
-              cgb_support: header&.cgb_support,
+              **RomName.of(path).to_h,
+              cgb_support: header_of(path)&.cgb_support,
               has_save: File.file?(@directory.path_for(path)),
               has_states: !Saves::StateFiles.new(directory: @directory, rom_path: path).last_written.nil?
             )

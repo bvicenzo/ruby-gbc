@@ -20,10 +20,10 @@ module Ruby
           TITLE = 'MENU'
 
           # `entries` are some of LABELS, those that are `unavailable` cannot be chosen, and `background` is the picture
-          # that was there before. `presses` is a Screens::ButtonPresses. `screens` has, for some of the entries, what
-          # makes their screens. These answer `picture`, `choice(pressed)`, which gives Screens::Choices::BACK, the
-          # entry when it was settled, or nil, and `listening?`, whether it waits for any key at all. One that does
-          # answers `stop_listening` too.
+          # that was there before, as large as a Screens::Canvas. `presses` is a Screens::ButtonPresses. `screens` has,
+          # for some of the entries, what makes their screens. These answer `picture`, `choice(pressed)`, which gives
+          # Screens::Choices::BACK, the entry when it was settled, or nil, and `listening?`, whether it waits for any
+          # key at all. One that does answers `stop_listening` too.
           def initialize(entries:, background:, presses:, screens: {}, unavailable: [])
             @presses = presses
             @screens = screens

@@ -11,7 +11,7 @@ RSpec.describe Ruby::Gbc::Frontends::Screens::PixelFont do
   end
 
   describe '.draw' do
-    let(:frame_buffer) { Array.new(160 * 144, 0) }
+    let(:frame_buffer) { Array.new(320 * 288, 0) }
 
     context 'when every letter is here' do
       # The first letter is a column of three pixels in its middle, and the second starts 8 pixels after it.
@@ -19,7 +19,7 @@ RSpec.describe Ruby::Gbc::Frontends::Screens::PixelFont do
         described_class.draw("'-", frame_buffer, left: 16, top: 8, colour: 9)
         places = frame_buffer.each_index.select { |pixel| frame_buffer[pixel] == 9 }
 
-        expect(places.map { |pixel| pixel.divmod(160) })
+        expect(places.map { |pixel| pixel.divmod(320) })
           .to eq([[8, 19], [9, 19], [10, 18], [11, 25], [11, 26], [11, 27], [11, 28], [11, 29]])
       end
     end

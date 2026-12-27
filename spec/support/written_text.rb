@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
-# Reads the text of a menu from its picture, in 18 rows of 20 letters, with no spaces at the end. A cell with something
+# Reads the text of a menu from its picture, in 36 rows of 40 letters, with no spaces at the end. A cell with something
 # that is no letter, such as a part of a preview, is a space.
 module WrittenText
   CELL_SIZE = 8
-  WIDTH = 160
+  WIDTH = 320
 
   # By the number of the row.
   def self.rows_of(picture)

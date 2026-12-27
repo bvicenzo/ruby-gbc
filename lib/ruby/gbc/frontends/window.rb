@@ -9,6 +9,7 @@ require_relative 'frame_rate'
 require_relative 'jit'
 require_relative 'monitor_awake'
 require_relative 'notice'
+require_relative 'screens'
 require_relative 'sound_pacing'
 require_relative 'text_rows'
 require_relative 'volume'
@@ -137,17 +138,17 @@ module Ruby
           asked = obey
           obey_about_game(asked, frame_buffer)
           @monitor_awake.playing(!@paused && ::Raylib.IsWindowFocused)
-          show(frame_buffer, text)
+          show(text) { |placement| @picture.draw(frame_buffer, placement) }
         end
 
-        # The same for the picture of a menu, over a game or not. There what is asked for the game does nothing, and
+        # The same for the picture of a menu, over a game or not, which is as large as a Screens::Canvas. There what is asked for the game does nothing, and
         # there is no sound. While the menu waits for any key at all, it is `listening`, and then only the way into the
         # menu does something.
         def present_menu(picture, listening: false)
           @pacing.play(SILENCE)
           listening ? @menu_asked = asked.include?(:menu) : obey
           @monitor_awake.playing(false)
-          show(picture, nil)
+          show(nil) { |placement| @picture.draw_menu(picture, placement) }
         end
 
         # The names of the inputs that are pressed in this frame. `device` is `:keys` or `:gamepad_buttons`. To be asked
@@ -233,17 +234,18 @@ module Ruby
           @messages.puts "the picture was not saved: #{ErrorSentence.reason(error)}"
         end
 
-        def show(picture, text)
-          draw(picture, text)
+        # The block draws the picture, in the Fit::Placement that it is given.
+        def show(text, &)
+          draw(text, &)
           @frame_rate.tick
           @pacing.wait
         end
 
-        def draw(picture, text)
+        def draw(text)
           placement = @display.placement
           ::Raylib.BeginDrawing
           ::Raylib.ClearBackground(::Raylib::BLACK)
-          @picture.draw(picture, placement)
+          yield placement
           write(text, placement, line: 0) if text
           write_notice(placement)
           ::Raylib.EndDrawing
@@ -298,3 +300,4 @@ require_relative 'window/library'
 require_relative 'window/picture'
 require_relative 'window/scale'
 require_relative 'window/sound_stream'
+require_relative 'window/texture'

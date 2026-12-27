@@ -100,13 +100,13 @@ module Ruby
           end
           PIXELS.freeze
 
-          # Writes on a picture (docs/architecture.md, Frame buffer contract), with the top left corner of the first
+          # Writes on the picture of a Canvas, with the top left corner of the first
           # cell at `left` and `top`. All of the text has to be `printable` and to fit. Raises KeyError at a letter that
           # is not here.
           def self.draw(text, frame_buffer, left:, top:, colour:)
             text.each_char.with_index do |letter, place|
               PIXELS.fetch(letter).each do |column, row|
-                pixel = ((top + row) * Ppu::Picture::WIDTH) + left + (place * CELL_SIZE) + column
+                pixel = ((top + row) * Canvas::WIDTH) + left + (place * CELL_SIZE) + column
                 frame_buffer[pixel] = colour
               end
             end

@@ -7,7 +7,7 @@ RSpec.describe Ruby::Gbc::Frontends::Browser::Menu do
   describe '#choice' do
     subject(:menu) { described_class.new(roms:, preview:, presses:, focus: 1) }
 
-    let(:roms) { Array.new(9) { |number| instance_double(Ruby::Gbc::Frontends::Browser::Rom, path: number.to_s) } }
+    let(:roms) { Array.new(13) { |number| instance_double(Ruby::Gbc::Frontends::Browser::Rom, path: number.to_s) } }
     let(:preview) { instance_double(Ruby::Gbc::Frontends::Browser::Preview, focus: nil, tick: nil) }
     let(:presses) { Ruby::Gbc::Frontends::Screens::ButtonPresses.new }
 
@@ -26,7 +26,7 @@ RSpec.describe Ruby::Gbc::Frontends::Browser::Menu do
         buttons = [Ruby::Gbc::Joypad::DOWN, Ruby::Gbc::Joypad::UP, Ruby::Gbc::Joypad::RIGHT, Ruby::Gbc::Joypad::LEFT]
         buttons.each { |button| menu.choice(button) }
 
-        expect(places).to eq([1, 2, 1, 7, 1])
+        expect(places).to eq([1, 2, 1, 11, 1])
       end
     end
 
@@ -61,8 +61,8 @@ RSpec.describe Ruby::Gbc::Frontends::Browser::Menu do
     let(:rom) do
       Ruby::Gbc::Frontends::Browser::Rom.new(
         path: '',
-        title: 'TETRIS',
-        file_name: 'T',
+        name: 'TETRIS',
+        tags: '',
         cgb_support: :none,
         has_save: false,
         has_states: false
@@ -73,7 +73,7 @@ RSpec.describe Ruby::Gbc::Frontends::Browser::Menu do
     end
 
     it 'has the games, and what the preview says' do
-      expect(WrittenText.rows_of(menu.picture)).to include(1 => ' BROKEN     ORIGINAL', 12 => '▶TETRIS')
+      expect(WrittenText.rows_of(menu.picture)).to include(9 => '                 BROKEN', 23 => '  ▶TETRIS')
     end
   end
 end

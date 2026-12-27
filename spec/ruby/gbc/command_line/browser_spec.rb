@@ -61,7 +61,7 @@ RSpec.describe Ruby::Gbc::CommandLine::Browser do
         allow(window).to receive(:present_menu) { |picture, **| pictures << WrittenText.rows_of(picture) }
         browser.run
 
-        expect(pictures).to match([include(9 => 'ROMS')])
+        expect(pictures).to match([include(17 => '                  ROMS')])
       end
     end
 
@@ -94,8 +94,8 @@ RSpec.describe Ruby::Gbc::CommandLine::Browser do
 
         expect(window).to have_received(:show_game).once
         expect(File.binread('data/ruby-gbc/saves/b.sav').getbyte(0)).to eq(1)
-        expect(pictures.first).to include(12 => ' A', 13 => '▶B')
-        expect(pictures.last).to include(3 => '            ♥ SAVE', 13 => '▶B')
+        expect(pictures.first).to include(23 => '   A', 24 => '  ▶B')
+        expect(pictures.last).to include(24 => '  ▶B                                ♥')
       end
     end
 
@@ -117,8 +117,13 @@ RSpec.describe Ruby::Gbc::CommandLine::Browser do
           allow(window).to receive(:present_menu) { |picture, **| pictures << WrittenText.rows_of(picture) }
           browser.run
 
-          expect(pictures.values_at(0, 1, -1))
-            .to match([include(12 => '▶A'), include(9 => '   ▶SETTINGS'), include(11 => '   ▶QUIT')])
+          expect(pictures.values_at(0, 1, -1)).to match(
+            [
+              include(23 => '  ▶A'),
+              include(18 => '             ▶SETTINGS'),
+              include(20 => '             ▶QUIT')
+            ]
+          )
           expect(window).to have_received(:shut).once
         end
       end
@@ -135,7 +140,13 @@ RSpec.describe Ruby::Gbc::CommandLine::Browser do
           allow(window).to receive(:present_menu) { |picture, **| pictures << WrittenText.rows_of(picture) }
           browser.run
 
-          expect(pictures).to match([include(12 => '▶A'), include(8 => '   ▶RESUME'), include(12 => '▶A')])
+          expect(pictures).to match(
+            [
+              include(23 => '  ▶A'),
+              include(17 => '             ▶RESUME'),
+              include(23 => '  ▶A')
+            ]
+          )
           expect(window).not_to have_received(:shut)
         end
 
