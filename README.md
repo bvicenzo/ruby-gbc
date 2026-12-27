@@ -32,11 +32,11 @@ bundle exec exe/ruby-gbc
 ```
 
 This shows a list of the games in the folder `roms`. The directions go through it, and A or Start chooses. While you
-rest on a game, it plays by itself beside the list, with no sound: the first time from its beginning, and after that
-from the first moment with something to see, which is kept in `~/.local/share/ruby-gbc/previews`. On the right it says
-whether the game is for the original console, for the Color or for both, and whether you have a save or a state of it.
-Escape, or L and R together on a gamepad, opens a menu over a game, to save and load states, start again, go back to the
-list or quit; over the list, it has only what makes sense there.
+rest on a game, it plays by itself above the list, with no sound: the first time from its beginning, and after that from
+the first moment with something to see, which is kept in `~/.local/share/ruby-gbc/previews`. Below it is said whether
+the game is for the original console, for the Color or for both. A heart in the row of a game says that you have a save
+of it, and a star that you have a state. Escape, or L and R together on a gamepad, opens a menu over a game, to save and
+load states, start again, go back to the list or quit; over the list, it has only what makes sense there.
 
 For another folder, name it, as in `ruby-gbc ~/games`, or [in the config file](#the-controls). And to go straight to a
 game, name the game:

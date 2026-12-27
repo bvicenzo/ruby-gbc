@@ -332,6 +332,7 @@ catch-up agrees with the Game Boy; the shortcut does not, so it stays behind.
 - In Non-CGB mode there are three such tables, one for the background and one for each palette of the objects:
   `Cgb::CompatibilityPalettes` chooses them by the title of the game, as the boot ROM does, or by the option
   `--palette`.
+- The picture of a menu has the same colours, and is twice as wide and twice as high (`Frontends::Screens::Canvas`).
 - Two buffers alternate, so a frontend always gets a whole frame. The one it gets is valid until the next frame ends.
 - Turning colours into what the monitor shows is the frontend's job, on the GPU. When the console is a Color, it
   imitates the screen of that one, unless `--no-colour-correction` is given. The greys of the original stay as they
@@ -612,7 +613,7 @@ the plan in the last column.
 | 50 | When a state is loaded, the clock of the cartridge receives the time that passed since it was saved, and the save of the game follows the state | The battery keeps the clock going whatever is played, and a RAM that is not that of the moment would confuse the game | settled, 34 |
 | 51 | The controls ask devices for `held?(name)` and `pressed?(name)`, and everything that a device has is a name, the sides of a stick too | A gamepad came in with no change in who asks, and the file can give any action to any of them | settled, 35 |
 | 52 | The config file is read as the nodes of YAML, and not as objects, and a mistake stops the program before the window opens | Only the nodes know their lines; to play with other keys than those asked for is harder to understand than a sentence | settled, 35 |
-| 53 | A menu is a picture of 160 × 144 in the colours of the console, and is driven by its eight buttons | It takes the same way to the window as a game, so the gamepad and the config file work in it, and its specs read the text from the picture, with no window | settled, 36 |
+| 53 | A menu is a picture in the colours of the console (its size is in decision 63), and is driven by its eight buttons | It takes the same way to the window as a game, so the gamepad and the config file work in it, and its specs read the text from the picture, with no window | settled, 36 |
 | 54 | One window lasts the whole session, and goes between a menu and a game; each game has a console of its own | Nothing flashes on the screen, and nothing of a game is left for the next. The second game is slower if it plays on the other console, and still much faster than it needs ([benchmarks](benchmarks.md#a-second-game-in-the-same-window-plan-36)) | settled, 36 |
 | 55 | A preview is the game itself, on the console that the options choose, from a state that is made the first time | No pictures to look for or to keep, and it costs no code but the search for the moment; the price is a tenth of a second when it starts | settled, 36 |
 | 56 | The menu of a game stands between the driver and the window, as a frontend that says it is paused | The driver, the console and their hot path do not know that there is a menu, and nothing is asked of them for it | settled, 37 |
@@ -622,3 +623,4 @@ the plan in the last column.
 | 60 | An entry of the menu may open a screen, which the menu knows only by what it answers, such as `choice` and `picture` | The menu did not grow with the slots, the settings and the controls, and a new screen does not touch it | settled, 41 |
 | 61 | The picture is placed in the window by the size that the window has in each frame, and not by the one that was asked for | The system has the last word: a full monitor, or a desktop that puts the windows side by side, ignores what was asked | settled, 42 |
 | 62 | Each desktop has its own way to keep the monitor on, with the same three messages, and one that fails is replaced by one that does nothing | A game does not stop because the monitor may turn off, and a new desktop is a new class | settled, 42 |
+| 63 | The picture of a menu has 320 × 288 pixels, twice that of the console in each direction, and a texture of its own in the window | The names of the files fit, a preview has its true size, and the shape is the same, so nothing moves when a menu opens over a game | settled, 43 |
