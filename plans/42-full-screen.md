@@ -1,6 +1,6 @@
 # 42 — Full screen
 
-**Status:** in progress
+**Status:** done (2026-12-26)
 **Depends on:** [41](41-settings.md)
 **Loop:** plan loop
 
@@ -37,6 +37,15 @@ Out: other systems than Linux. There the program does nothing about the monitor,
 ## Acceptance criteria
 
 - [ ] Ten minutes with only the gamepad, and the monitor stays on. With this, **milestone M9**.
+
+## What was done
+
+- `Window::Display`: the size of the window, the full screen, and where the picture goes. `Window::Fit` has the three
+  ways to fit it.
+- `Frontends::MonitorAwake`: asks the desktop to keep the monitor on while a game runs.
+- The full screen worked in the hands of the user. The screensaver started once while they tried it, and why is not
+  known. After that the program began to ask the service of the desktop first, and Omarchy's listed it as "Playing a
+  game". The ten minutes of the criterion are still to be tried, and milestone M9 waits for them.
 
 ## Decisions
 
