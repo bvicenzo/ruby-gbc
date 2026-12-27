@@ -1,6 +1,6 @@
 # 41 — Settings
 
-**Status:** in progress (base f88a3ad)
+**Status:** done (2026-12-26)
 **Depends on:** [37](37-pause-menu.md)
 **Loop:** plan loop
 
@@ -45,6 +45,14 @@ Out: the full screen and how the picture fits in it (plan 42).
 ## Acceptance criteria
 
 - [ ] Each setting can be changed with only the gamepad, and is still there in the next session.
+
+## What was done
+
+- `Frontends::Settings`: the screens that change the settings and the controls.
+- `CommandLine::Preferences`: what is on, from the command line, the file and the screens. The program writes the file,
+  and keeps the one written by hand.
+- The volume, with its levels and its keys.
+- The user changed the volume and the size. The independent review changed the five settings with a simulated gamepad.
 
 ## Decisions
 
