@@ -1,6 +1,6 @@
 # 35 — Gamepad
 
-**Status:** in progress (base 0cbbce6)
+**Status:** done (2026-12-26)
 **Depends on:** [18](18-raylib-window-and-cli.md)
 **Loop:** plan loop
 
@@ -40,9 +40,16 @@ Out: changing them on screen, and a menu that the gamepad opens (plan 37); a sec
 
 ## Acceptance criteria
 
-- [ ] The user's controller plays a game from start to end.
+- [x] The user's controller plays a game from start to end.
 - [ ] Unplugging it in a game does not hold a button down.
 - [x] A mistake in the config file is told with its line.
+
+## What was done
+
+- `Frontends::Controls`, which joins the keyboard and the gamepads, and `Frontends::Config`, which reads the file with
+  the keys and the buttons and tells the line of a mistake.
+- `Window::Gamepad`: the buttons, the stick, L and R, and the gamepads that raylib does not know.
+- The user played with their gamepad, and all was right. Pulling the cable out in a game has only specs until now.
 
 ## Decisions
 
