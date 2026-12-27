@@ -46,6 +46,9 @@ Out: the window, changes to the core that only Spinel needs, and Spinel in CI.
 2. **What only Spinel needs is in `spinel/`**, outside `lib/` and outside the gem.
 3. **If the core does not compile without a change to `lib/`, the loop stops and the user decides**, with the error and
    the smallest change that solves it.
+   The trial found two lines that Spinel refuses, and the user approved the change of both on 2026-12-27. With them the
+   whole core compiles. The start of a `sum` moved out of it in `Apu#status`, and `Registers` calls `members` by the
+   name of the class. Neither runs once per instruction, and the result is the same.
 4. **Three configurations are measured**: `spinel`, `spinel with types`, and that one with integers that wrap
    (`--int-overflow=wrap`). They tell the gain of each step.
 5. **The type seeds are in `spinel/sig/gbc.rbs`**, never in comments in `lib/`. Spinel trusts them without checking
@@ -57,7 +60,7 @@ Out: the window, changes to the core that only Spinel needs, and Spinel in CI.
 
 ## Tasks
 
-- [ ] A throwaway trial: build Spinel and compile the core, headless
+- [x] A throwaway trial: build Spinel and compile the core, headless
 - [ ] `rake spinel:fetch`
 - [ ] The CPU workload, compiled
 - [ ] The frame workload, compiled, with the digests compared

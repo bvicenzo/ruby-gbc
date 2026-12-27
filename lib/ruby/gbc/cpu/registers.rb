@@ -20,7 +20,7 @@ module Ruby
       # (https://gbdev.io/pandocs/CPU_Registers_and_Flags.html). The stack pointer and the program counter have 16 bits,
       # and the others 8. `flags` is the register F, as a byte.
       class Registers
-        ZEROS = members.to_h { |name| [name, 0] }.freeze
+        ZEROS = Registers.members.to_h { |name| [name, 0] }.freeze
 
         # The registers that are not given are zero.
         def initialize(**values) = super(**ZEROS, **values)
