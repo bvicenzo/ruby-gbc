@@ -1,6 +1,6 @@
 # 43 — Look of the menus
 
-**Status:** in progress (base b71cf2d)
+**Status:** done (2026-12-26)
 **Depends on:** [42](42-full-screen.md)
 **Loop:** plan loop
 
@@ -37,7 +37,16 @@ Out: what the menus do, and how they are driven.
 
 - [x] The list has the preview in the middle, 10 games by the names of their files, and the marks in each row.
 - [x] The picture of a paused game is still seen behind the menu, whole.
-- [ ] The user likes it.
+- [x] The user likes it.
+
+## What was done
+
+- `Screens::Canvas` with twice the size of the console, `Screens::Zoom` for the game behind a menu, and
+  `Window::Texture`, of which the window has one for the game and one for the menus.
+- `Browser::RomName`, which takes the name and the tags from the name of the file, and the new list.
+- The menu, the slots, the settings and the controls in the same look.
+- The independent review found that two long names could look the same, and that the menu opened slowly. Both are
+  corrected.
 
 ## Decisions
 

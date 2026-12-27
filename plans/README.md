@@ -77,7 +77,7 @@ each says what it depends on. New to emulators? Start with [`how-a-game-boy-work
 | 40 | [ZJIT as the default](40-zjit-as-the-default.md) | 39 | pending |
 | 41 | [Settings](41-settings.md) | 37 | done |
 | 42 | [Full screen](42-full-screen.md) | 41 | done |
-| 43 | [Look of the menus](43-look-of-the-menus.md) | 42 | in progress |
+| 43 | [Look of the menus](43-look-of-the-menus.md) | 42 | done |
 
 ## Backlog
 
