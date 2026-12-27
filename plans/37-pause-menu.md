@@ -1,6 +1,6 @@
 # 37 — Pause menu
 
-**Status:** in progress (base 2f97879)
+**Status:** done (2026-12-26)
 **Depends on:** [34](34-save-states.md), [36](36-rom-browser.md)
 **Loop:** plan loop
 
@@ -45,6 +45,13 @@ Out: everything that changes how the program works, which is plan 41.
 
 - [ ] A session from start to end with only the gamepad: choose a game, play, save a state, go back to it, go back to
   the list, and quit.
+
+## What was done
+
+- `Frontends::Pause`: the menu over a paused game, or over the list, and the choice of a slot by its picture.
+- `Frontends::Pausable`: a game with that menu, which the driver and the console know nothing about.
+- The user opened it and saved a state with the gamepad. The whole session of the criterion was only played with
+  simulated keys until now.
 
 ## Decisions
 

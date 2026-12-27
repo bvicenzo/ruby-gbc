@@ -71,7 +71,7 @@ each says what it depends on. New to emulators? Start with [`how-a-game-boy-work
 | 34 | [Save states](34-save-states.md) | 24 | done |
 | 35 | [Gamepad](35-gamepad.md) | 18 | done |
 | 36 | [ROM browser](36-rom-browser.md) | 20, 35 | done |
-| 37 | [Pause menu](37-pause-menu.md) | 34, 36 | in progress |
+| 37 | [Pause menu](37-pause-menu.md) | 34, 36 | done |
 | 38 | [Spinel](38-spinel.md) | 32 | pending |
 | 39 | [Ruby 4.1](39-ruby-4-1.md) | 32 | done |
 | 40 | [ZJIT as the default](40-zjit-as-the-default.md) | 39 | pending |
