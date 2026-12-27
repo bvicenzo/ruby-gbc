@@ -127,7 +127,7 @@ RSpec.describe Ruby::Gbc::Frontends::Pause::Menu do
       )
     end
 
-    it 'has the entries in a box, over what was there, darker', :aggregate_failures do
+    it 'has the entries in a box, over what was there', :aggregate_failures do
       picture = menu.picture
 
       expect(WrittenText.rows_of(picture)).to include(
@@ -135,7 +135,7 @@ RSpec.describe Ruby::Gbc::Frontends::Pause::Menu do
         18 => '             ▶RESUME',
         19 => '              QUIT'
       )
-      expect(picture.first).to eq(0x3DEF)
+      expect(picture.first).to eq(0x7FFF)
       expect(picture[(15 * 8 * 320) + (12 * 8)]).to eq(Ruby::Gbc::Frontends::Screens::Colours::BACKGROUND)
     end
 

@@ -63,6 +63,9 @@ larger border, choose `whole` in the settings, under FIT; `stretch` fills everyt
 does not turn off, even if you touch only the gamepad. That works on GNOME, KDE, Hyprland and most of the other desktops
 of Linux; elsewhere the monitor may turn off, and nothing else changes.
 
+The letters of the menus are half as large as the pixels of a game, so they look best when SIZE is an even number. At 1
+they cannot be read: `ruby-gbc --scale 4` makes the window larger again.
+
 What you save inside a game is kept in `~/.local/share/ruby-gbc/saves`, or in `ruby-gbc/saves` of the folder in
 `$XDG_DATA_HOME`, in a file with the name of the ROM and the ending `.sav`. It is written a second or two after the game
 saves, and when the window closes; if the game never stops using that memory, every 10 seconds. The file is the memory
@@ -102,7 +105,7 @@ gamepad:
   load_state: right_trigger_1
 roms_directory: ~/games     # the games of the list
 volume: 70                  # from 0 to 100, in tens
-scale: 3                    # how many times larger the picture is
+scale: 4                    # how many times larger the picture is
 full_screen: yes            # fill the monitor
 fit: whole                  # or largest, or stretch
 colour_correction: no       # the colours as the game has them

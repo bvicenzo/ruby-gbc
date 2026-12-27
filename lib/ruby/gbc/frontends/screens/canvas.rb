@@ -38,11 +38,9 @@ module Ruby
             PixelFont.draw(seen, @frame_buffer, left: column * CELL_SIZE, top: row * CELL_SIZE, colour:)
           end
 
-          # The same in the middle of some columns, which are those of the whole row if none are given.
-          def write_centred(text, row:, colour: Colours::TEXT, columns: 0...COLUMNS)
-            seen = text[0, columns.size]
-
-            write(seen, column: columns.first + ((columns.size - seen.size) / 2), row:, colour:)
+          # The same in the middle of the row.
+          def write_centred(text, row:, colour: Colours::TEXT)
+            write(text, column: [(COLUMNS - text.size) / 2, 0].max, row:, colour:)
           end
 
           def fill(left:, top:, width:, height:, colour:)

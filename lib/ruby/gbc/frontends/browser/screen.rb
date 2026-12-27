@@ -12,6 +12,8 @@ module Ruby
 
           MODEL_ROW = CAPTION_ROW + 1
           NAME_COLUMNS = SAVE_COLUMN - NAME_COLUMN - 1
+          # In the place of what is left out of a long name.
+          CUT = '..'
           MODELS = { none: 'FOR THE ORIGINAL', optional: 'FOR BOTH CONSOLES', required: 'FOR THE COLOR' }.freeze
 
           NO_GAMES = 'NO GAMES IN'
@@ -56,9 +58,9 @@ module Ruby
 
           def write_problem(problem)
             rows = TextRows
-              .of(PixelFont.printable(problem), columns: PICTURE_COLUMNS.size)
-              .first(PICTURE_ROWS.size)
-            first_row = PICTURE_ROWS.first + ((PICTURE_ROWS.size - rows.size) / 2)
+              .of(PixelFont.printable(problem), columns: PICTURE_COLUMNS)
+              .first(PICTURE_ROWS)
+            first_row = FIRST_PICTURE_ROW + ((PICTURE_ROWS - rows.size) / 2)
 
             rows.each.with_index(first_row) { |text, row| @canvas.write_centred(text, row:, colour: Colours::WARNING) }
           end
@@ -74,9 +76,17 @@ module Ruby
             colour = in_focus ? Colours::HIGHLIGHT : Colours::TEXT
 
             @canvas.write(PixelFont::CURSOR, column: CURSOR_COLUMN, row:, colour:) if in_focus
-            @canvas.write(rom.name[0, NAME_COLUMNS], column: NAME_COLUMN, row:, colour:)
+            @canvas.write(shortened(rom.name), column: NAME_COLUMN, row:, colour:)
             write_mark(PixelFont::SAVE_MARK, SAVE_COLUMN, row, Colours::WARNING) if rom.has_save
             write_mark(PixelFont::STATE_MARK, STATE_COLUMN, row, Colours::HIGHLIGHT) if rom.has_states
+          end
+
+          # The games of a series often differ only at the end of their names.
+          def shortened(name)
+            return name if name.size <= NAME_COLUMNS
+
+            side = (NAME_COLUMNS - CUT.size) / 2
+            "#{name[0, side]}#{CUT}#{name[-side..]}"
           end
 
           def write_arrows(cursor)

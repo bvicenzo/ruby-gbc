@@ -50,10 +50,14 @@ Out: what the menus do, and how they are driven.
    because it has only one console.
 4. **The entries of the controls all fit now**, so the list of a menu does not scroll any more, and that code is gone.
 
+5. **A name that does not fit in its row loses its middle**, and not its end, where the games of a series differ.
+
 ## Known gaps
 
+- A name in Japanese has only question marks, because the font has no such letters. The title in the cartridge, which
+  can be written, would be a way out.
 - With a window of an odd size, such as 3 times the console, the letters of the menus have pixels of two sizes, and at 1
-  they cannot be read. The default is 4.
+  they cannot be read. The default is 4. The README says so too.
 
 ## Manual test
 

@@ -22,7 +22,6 @@ module Ruby
           EMPTY = 'EMPTY'
           # For a state that this version, or this console, cannot use.
           NO_PICTURE = 'NO PICTURE'
-          NOTE_ROW = 9
 
           def initialize
             @canvas = Canvas.new
@@ -76,9 +75,9 @@ module Ruby
             if picture
               @canvas.draw(picture, **PICTURE)
             elsif written
-              @canvas.write_centred(NO_PICTURE, row: NOTE_ROW, colour: Colours::WARNING)
+              @canvas.write_centred(NO_PICTURE, row: MIDDLE_PICTURE_ROW, colour: Colours::WARNING)
             else
-              @canvas.write_centred(EMPTY, row: NOTE_ROW, colour: Colours::QUIET)
+              @canvas.write_centred(EMPTY, row: MIDDLE_PICTURE_ROW, colour: Colours::QUIET)
             end
           end
 

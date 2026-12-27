@@ -49,7 +49,7 @@ module Ruby
           @presses.pressed(@window.buttons)
           @menu = Pause::Menu.new(
             entries: @entries,
-            background: Screens::Zoom.twice(frame_buffer),
+            background: Screens::Zoom.twice(Screens::Shade.darken(frame_buffer)),
             presses: @presses,
             screens: screens_of_states.merge(
               Settings.screens(preferences: @preferences, window: @window, presses: @presses)

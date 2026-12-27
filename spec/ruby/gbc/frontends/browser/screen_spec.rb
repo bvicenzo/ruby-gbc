@@ -77,12 +77,26 @@ RSpec.describe Ruby::Gbc::Frontends::Browser::Screen do
       end
     end
 
-    context 'when a name is longer than its row' do
+    context 'when the names are longer than their rows' do
+      let(:cursor) { Ruby::Gbc::Frontends::Screens::Cursor.new(size: 2, rows: 10) }
+      let(:game) { { path: '', tags: '', cgb_support: :none, has_save: true, has_states: false } }
+
+      it 'has their first and last letters, so that two of a series are not the same' do
+        names = ['LEGEND OF ZELDA, THE - ORACLE OF AGES', 'LEGEND OF ZELDA, THE - ORACLE OF SEASONS']
+        roms = names.map { |name| Ruby::Gbc::Frontends::Browser::Rom.new(**game, name:) }
+        picture = screen.list(roms:, cursor:, preview: nil, problem: nil)
+
+        expect(WrittenText.rows_of(picture))
+          .to include(23 => '  ▶LEGEND OF ZELDA.. ORACLE OF AGES ♥', 24 => '   LEGEND OF ZELDA..ACLE OF SEASONS ♥')
+      end
+    end
+
+    context 'when a name just fits in its row' do
       let(:cursor) { Ruby::Gbc::Frontends::Screens::Cursor.new(size: 1, rows: 10) }
       let(:game) { { path: '', tags: '', cgb_support: :none, has_save: true, has_states: false } }
 
-      it 'has its first 32 letters, and the marks' do
-        roms = [Ruby::Gbc::Frontends::Browser::Rom.new(**game, name: 'A' * 40)]
+      it 'has all of it' do
+        roms = [Ruby::Gbc::Frontends::Browser::Rom.new(**game, name: 'A' * 32)]
         picture = screen.list(roms:, cursor:, preview: nil, problem: nil)
 
         expect(WrittenText.rows_of(picture)).to include(23 => "  ▶#{'A' * 32} ♥")

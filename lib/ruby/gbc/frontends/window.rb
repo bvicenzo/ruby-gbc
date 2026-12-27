@@ -141,9 +141,9 @@ module Ruby
           show(text) { |placement| @picture.draw(frame_buffer, placement) }
         end
 
-        # The same for the picture of a menu, over a game or not, which is as large as a Screens::Canvas. There what is asked for the game does nothing, and
-        # there is no sound. While the menu waits for any key at all, it is `listening`, and then only the way into the
-        # menu does something.
+        # The same for the picture of a menu, over a game or not, which is as large as a Screens::Canvas. There what is
+        # asked for the game does nothing, and there is no sound. While the menu waits for any key at all, it is
+        # `listening`, and then only the way into the menu does something.
         def present_menu(picture, listening: false)
           @pacing.play(SILENCE)
           listening ? @menu_asked = asked.include?(:menu) : obey

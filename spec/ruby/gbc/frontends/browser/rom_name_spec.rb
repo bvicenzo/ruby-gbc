@@ -25,7 +25,7 @@ RSpec.describe Ruby::Gbc::Frontends::Browser::RomName do
     end
 
     context 'when the name is only a tag' do
-      it('has that as its name') { expect(described_class.of('(1).gb')).to have_attributes(name: '(1)', tags: '') }
+      it('has that as its name') { expect(described_class.of(' (1).gb')).to have_attributes(name: '(1)', tags: '') }
     end
   end
 end

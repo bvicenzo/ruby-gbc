@@ -13,7 +13,7 @@ RSpec.describe Ruby::Gbc::Frontends::Pausable do
     let(:window) do
       instance_double(Ruby::Gbc::Frontends::Window, present: nil, present_menu: nil, say: nil, shut: nil, go_on: nil)
     end
-    let(:picture) { [0] * 23_040 }
+    let(:picture) { [0x7FFF] * 23_040 }
     let(:preferences) { instance_double(Ruby::Gbc::CommandLine::Preferences, save: nil) }
 
     before { allow(window).to receive_messages(buttons: 0, paused?: false, closed?: false, menu_asked?: false) }
@@ -45,6 +45,15 @@ RSpec.describe Ruby::Gbc::Frontends::Pausable do
         pausable.present(picture)
         expect(window).to have_received(:present).once
         expect(window).to have_received(:present_menu).once
+      end
+
+      it 'has the picture of the game behind the menu, darker, and as large as a menu', :aggregate_failures do
+        pausable.present(picture)
+
+        expect(window).to have_received(:present_menu) do |shown, **|
+          expect(shown.size).to eq(92_160)
+          expect(shown.values_at(0, -1)).to eq([0x3DEF, 0x3DEF])
+        end
       end
 
       it 'closes the menu when it is asked for again, and ends the pause of the window too', :aggregate_failures do

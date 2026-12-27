@@ -89,7 +89,12 @@ module Ruby
         def pause_menu(background)
           screens = Frontends::Settings.screens(preferences: @preferences, window: @window, presses: @presses)
 
-          Frontends::Pause::Menu.new(entries: MENU, background:, presses: @presses, screens:)
+          Frontends::Pause::Menu.new(
+            entries: MENU,
+            background: Frontends::Screens::Shade.darken(background),
+            presses: @presses,
+            screens:
+          )
         end
 
         # Once the window is closed it cannot say anything, and the failure is that of the program.

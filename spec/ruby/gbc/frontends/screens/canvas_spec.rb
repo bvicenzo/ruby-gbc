@@ -52,8 +52,8 @@ RSpec.describe Ruby::Gbc::Frontends::Screens::Canvas do
   describe '#write_centred' do
     subject(:canvas) { described_class.new }
 
-    context 'when no columns are given' do
-      it 'is in the middle of the row' do
+    context 'when the text leaves an even number of columns' do
+      it 'has as many on each side' do
         canvas.write_centred('ABCD', row: 2)
 
         expect(WrittenText.rows_of(canvas.frame_buffer)).to include(2 => "#{' ' * 18}ABCD")
@@ -62,17 +62,17 @@ RSpec.describe Ruby::Gbc::Frontends::Screens::Canvas do
 
     context 'when the text leaves an odd number of columns' do
       it 'has the odd one on its right' do
-        canvas.write_centred('ABC', row: 2, columns: 10...20)
+        canvas.write_centred('ABC', row: 2)
 
-        expect(WrittenText.rows_of(canvas.frame_buffer)).to include(2 => "#{' ' * 13}ABC")
+        expect(WrittenText.rows_of(canvas.frame_buffer)).to include(2 => "#{' ' * 18}ABC")
       end
     end
 
-    context 'when the text is longer than the columns' do
+    context 'when the text is longer than the row' do
       it 'has only its start' do
-        canvas.write_centred('ABCDEF', row: 2, columns: 10...14)
+        canvas.write_centred("#{'A' * 40}B", row: 2)
 
-        expect(WrittenText.rows_of(canvas.frame_buffer)).to include(2 => "#{' ' * 10}ABCD")
+        expect(WrittenText.rows_of(canvas.frame_buffer)).to include(2 => 'A' * 40, 3 => '')
       end
     end
   end

@@ -13,7 +13,7 @@ module Ruby
 
           # When there is nothing but tags, they are the name.
           def self.of(path)
-            file_name = Screens::PixelFont.printable(File.basename(path, '.*'))
+            file_name = Screens::PixelFont.printable(File.basename(path, '.*')).strip
             name = file_name.gsub(TAG, ' ').split.join(' ')
             return new(name: file_name, tags: '') if name.empty?
 

@@ -9,7 +9,7 @@ module Ruby
           # A new picture, with four pixels for each one of the console.
           def self.twice(picture)
             picture.each_slice(Ppu::Picture::WIDTH).flat_map do |line|
-              wide = line.flat_map { |colour| [colour] * Canvas::TIMES }
+              wide = Array.new(Canvas::WIDTH) { |column| line[column / Canvas::TIMES] }
               wide * Canvas::TIMES
             end
           end

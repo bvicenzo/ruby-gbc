@@ -161,7 +161,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | PipeWire, PulseAudio | the programs of a Linux desktop that take the sound of every other program to the sound card |
 | Pacing | keeping the game at the speed of the console, by waiting after each frame |
 | Post-boot state | the registers as the boot ROM leaves them, where this emulator starts when it has none |
-| Preview | a game that plays by itself, small and with no sound, beside its name in the list |
+| Preview | a game that plays by itself, with no sound, above the list |
 | Real time | 59.73 frames per second, the console's own pace |
 | RIFF | Resource Interchange File Format: a file made of pieces, each with a name and a size; a WAV file is one |
 | Run | a stretch over which a sound channel's output does not change, advanced at once |
@@ -170,6 +170,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | Slot | a numbered place for a state |
 | State, save state | everything that the console has at one moment, written in a file, so that the game can go back to it |
 | Sync point | an access that forces a component to catch up |
+| Tag | what the name of a file says in brackets about the version of a game, such as `(USA)` |
 | Trace | a log with the state of the CPU before each instruction; comparing it with a right one shows the first instruction that went wrong |
 | WAV | Waveform Audio File Format: a sound file with the samples as they are, with no compression |
 

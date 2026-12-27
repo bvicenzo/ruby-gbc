@@ -85,7 +85,7 @@ compiles ([plan 39](../plans/39-ruby-4-1.md#why-yjit-stays-the-default)).
 | `Frontends::Window::Keyboard`, `Frontends::Window::Gamepad` | the devices, by the names of their keys and buttons | 35 |
 | `Frontends::Config` | which keys and buttons do what, and the settings, as the file of the user says, and that file as text again; a mistake has its line | 35, 41 |
 | `Frontends::Volume` | how loud the game is, and whether the sound was taken away | 41 |
-| `Frontends::Screens` | what a menu is drawn with, at the size of the console: letters, colours, a cursor; and the presses of the buttons | 36 |
+| `Frontends::Screens` | what a menu is drawn with, at twice the size of the console: letters, colours, a cursor; and the presses of the buttons | 36 |
 | `Frontends::Browser` | the list of the games of a folder, and the preview of the one in focus | 36 |
 | `Frontends::Pausable` | the window of a game, with the menu that opens over it | 37 |
 | `Frontends::Pause` | that menu, and the choice of a slot by its picture | 37 |
