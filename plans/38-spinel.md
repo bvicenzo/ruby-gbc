@@ -58,7 +58,8 @@ Out: the window, changes to the core that only Spinel needs, and Spinel in CI.
 7. **Nothing of this runs in CI**: to build Spinel there would not protect the emulator.
 8. **The JIT is not started by who calls**, as was planned: `Configuration.start_jit` leaves at once in a program that
    Spinel compiled. It is one line, and `Session` and `Workload#play` stay as they were.
-9. **The seeds are of the instance variables only.** Those of the methods gave no clear gain and doubled the file.
+9. **The seeds are of the instance variables only.** Those of the methods gave no gain of 3% and doubled the file.
+   The ideas were first tried in one round. The review asked for more, and 5 rounds in turns said the same.
 10. **There is a fourth configuration, `spinel with checked types`**, measured only when asked for. It is the build with
     `-DSP_RBS_CHECK` of decision 5.
 11. **Defects of Spinel become drafts in `docs/spinel.md`.** To file them is up to the user.
@@ -92,8 +93,9 @@ plan 26
 ## Manual test
 
 1. Run `bundle exec rake spinel:fetch`. Expected: the last line has the version, 2026.12.22.1.
-2. Run `bundle exec rake bench:spinel WORKLOADS=fairylake`. Expected: a table with the three lines of Spinel beside
-   those of CRuby, all with the same digests.
+2. Run `bundle exec rake bench:spinel WORKLOADS=fairylake`. It takes about 15 minutes the first time, because
+   it compiles six programs. Expected: a table of the CPU and one of the frames, each with the three lines of Spinel
+   beside those of CRuby. In that of the frames all have the same digests.
 
 ## Jargon
 

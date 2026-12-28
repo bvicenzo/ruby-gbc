@@ -31,9 +31,9 @@ compare. A whole game is slower, and has tables of its own.
 
 ## Summary
 
-Plan 38, on 2026-12-27, the same emulator compiled ahead of time by Spinel: **it is not faster than the JITs**. It runs
-at 81% to 97% of the speed of YJIT when it is told the types, and at 54% to 68% when it is not
-([what was found](spinel.md)).
+Plan 38, on 2026-12-27, the same emulator compiled ahead of time by Spinel: **it is not faster than the JITs**. Whole
+games run at 81% to 97% of the speed of YJIT when it is told the types, and at 54% to 68% when it is not. The CPU alone
+gets to 82% ([what was found](spinel.md)).
 
 Plan 39, on 2026-12-25, the same emulator on Ruby 4.1.0, which came out that day:
 
@@ -1080,3 +1080,34 @@ ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [x86_64-linux]; 11th Gen Inte
 | cpu-instructions | spinel | 316.9 | 531% | 3.0% | 3.4 ms | `754cbf8d6666` | `61c029fc45da` |
 | cpu-instructions | spinel with types | 518.9 | 869% | 10.8% | 2.2 ms | `754cbf8d6666` | `61c029fc45da` |
 | cpu-instructions | spinel with types and wrapping integers | 526.0 | 881% | 1.4% | 2.0 ms | `754cbf8d6666` | `61c029fc45da` |
+
+### The type seeds of Spinel, plan 38
+
+The core compiled by Spinel 2026.12.22.1, told more types or fewer, in 5 rounds in turns, on 2026-12-27. The table was
+made by a script that is not kept. The first line is the speed, in frames a second, with a seed for every instance
+variable. The others are the median of the changes against it, round by round, and between brackets the worst and the
+best round. The pictures and the sound were always the same ([what a type seed is](spinel.md#the-type-seeds)).
+
+| Seeds | fairylake | king-of-fighters-95 | pokemon-crystal | Kept |
+|---|---:|---:|---:|---|
+| Of every instance variable | 1466.7 | 517.4 | 445.8 | |
+| Only of those that Spinel does not find out by itself | -1.9% (-6.1, +5.3) | +0.8% (-6.6, +4.4) | -2.5% (-12.0, +0.2) | yes: half the file |
+| The same, checked while the program runs | -3.3% (-4.5, +2.4) | -0.1% (-17.3, +7.2) | -1.3% (-10.1, 0.0) | only to check |
+| Of the variables and of every method | -5.5% (-12.6, -1.9) | +1.0% (-5.2, +2.4) | +0.8% (-6.0, +1.1) | no |
+| Of the variables, and the methods of the bus and the mappers | -3.8% (-11.9, +5.1) | +3.1% (-3.0, +3.4) | +1.6% (-8.4, +4.0) | no |
+| Those, and the methods of the CPU and the console | +0.3% (-1.4, +1.7) | +2.2% (-6.1, +2.9) | -0.6% (-8.2, +4.2) | no |
+| Those, and the methods that draw | -1.2% (-13.3, +2.6) | +0.8% (-3.1, +9.0) | -0.8% (-8.7, +2.9) | no |
+| Of the variables, and the lists of true and false | +1.9% (-11.0, +6.9) | +1.7% (-15.1, +5.8) | -1.4% (-19.4, +2.2) | no |
+
+### Two lines that Spinel compiles too, plan 38: frames, compared with c6093e1
+
+ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 0.61 at the start; rounds: 5
+
+| Workload | Configuration | Frames a second | 99% of the frames within | Change | By round | Pictures | Sound |
+|---|---|---:|---:|---:|---|---|---|
+| fairylake | yjit | 1643.0 → 1645.7 | 0.7 → 0.6 ms | -0.4% | -0.4%, +0.5%, +1.5%, -1.4%, -1.9% | the same | the same |
+| pokemon-red | yjit | 1277.3 → 1296.3 | 1.2 → 1.2 ms | +1.3% | -0.2%, -0.8%, +1.5%, +4.0%, +1.3% | the same | the same |
+| king-of-fighters-95 | yjit | 621.9 → 614.8 | 2.1 → 2.3 ms | -0.6% | -0.1%, -0.8%, -0.6%, -2.8%, -0.1% | the same | the same |
+| king-of-fighters-96 | yjit | 619.7 → 629.1 | 2.0 → 2.1 ms | +0.0% | -3.2%, +0.0%, +1.3%, +3.3%, -0.2% | the same | the same |
+| pokemon-crystal | yjit | 538.4 → 538.2 | 2.3 → 2.4 ms | -0.0% | -0.0%, -0.8%, +5.2%, +0.5%, -6.0% | the same | the same |
+| cpu-instructions | yjit | 543.6 → 539.8 | 2.0 → 2.0 ms | -1.9% | -0.3%, -2.4%, -1.9%, +0.6%, -3.1% | the same | the same |

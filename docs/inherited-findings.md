@@ -130,6 +130,6 @@ profile. Profile before assuming where the time goes.
 Spinel, matz's ahead-of-time compiler, ran the unchanged ruby-nes core with no window, up to 2.75 times as fast as YJIT
 with type hints (plan 26, `docs/spinel.md`; Mac).
 
-Plan 38 repeated it here, and **the gain did not come**: with type hints the core runs at 81% to 97% of the speed of
-YJIT, and at 54% to 68% without them. What did transfer is the method, and that it plays the same as in Ruby. The core
+Plan 38 repeated it here, and **the gain did not come**: whole games run at 81% to 97% of the speed of YJIT with type
+hints, and at 54% to 68% without them. What did transfer is the method, and that it plays the same as in Ruby. The core
 stays free of metaprogramming, which is why only two lines had to change ([Spinel](spinel.md)).

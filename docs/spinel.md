@@ -12,9 +12,9 @@ do their work while the game is already running.
 - **The core compiles**, after a change to two lines of `lib/` that do the same as before.
 - **It plays the same.** In the six workloads the pictures and the sound are those of Ruby, to the last bit, and the 11
   test ROMs of Blargg for the CPU pass in the same number of machine cycles.
-- **It is not faster than the JITs.** Out of the box it runs at 54% to 68% of the speed of YJIT. With a file that tells
-  it the types that it did not find, it gets to 81% to 97% in whole
-  games. That is still 5 to 6.5 times as fast as Ruby with no JIT.
+- **It is not faster than the JITs.** Out of the box, whole games run at 54% to 68% of the speed of YJIT. With a file
+  that tells it the types that it did not find, they get to 81% to 96%, and with integers that wrap, to 97% at best.
+  That is still 5 to 6.5 times as fast as Ruby with no JIT.
 
 So Spinel is no reason to change how the emulator runs. It stays as an experiment that can be repeated.
 
@@ -55,7 +55,9 @@ bundle exec rake bench:spinel ROUNDS=3                 # everything; about 25 mi
   it in `tmp/spinel/`, which takes 466 MB. It installs nothing in the system. It needs `make` and a C compiler.
 - `bench:spinel` compiles `spinel/cpu.rb` and `spinel/frames.rb` once for each configuration, about 2 minutes each, and
   keeps the executables until some source changes. Then it measures them in turns with Ruby, and stops if the pictures,
-  the sound or the machine cycles differ.
+  the sound or the machine cycles differ. `CONFIGURATIONS` needs one of Ruby, such as `yjit`, or there is nothing to
+  compare with.
+- Right after a compilation the processor is hot, and the first round is slower. For numbers to keep, run it again.
 - The programs in `spinel/` are plain Ruby, which Ruby itself runs too. That is how the specs check them.
 
 One trap, already solved: Spinel asks git for its own commit while it builds. Inside this repository it would find the
@@ -98,33 +100,27 @@ The value travels in a box with a label. The option `--warn-widen` lists those p
 
 The file was not written by hand. A script that is not kept played the six workloads and noted the class of every
 instance variable of every object. Those that Spinel already knew were taken out, which changed nothing in the speed.
-What no workload used, such as the mapper MBC5, has no seeds: it is slower, and just as right.
+What no workload used, such as the mapper MBC5, has no seeds. It should be slower and just as right, but nobody played
+such a game compiled.
 
-**Spinel trusts the seeds without checking them**, so a wrong one could change what the game does. The configuration
-`spinel with checked types` makes the program check them as it runs, and stop at the first that is wrong:
+**Spinel trusts the seeds**, so a wrong one could change what the game does. The configuration `spinel with checked types`
+makes the program check them while it runs, and stop where it finds a wrong one:
 
 ```sh
 bundle exec rake bench:spinel CONFIGURATIONS='yjit,spinel with checked types'
 ```
 
-All six workloads and Blargg's ROMs pass with it. It has to run again whenever the seeds change.
+All six workloads and Blargg's ROMs pass with it. It has to run again whenever the seeds change. But
+[that check has limits](https://github.com/matz/spinel/blob/2026.12.22.1/docs/rbs-extract.md#checking-seeds): it only
+tells a number from an object, not one class from another, it accepts any `nil`, and it only sees the code that runs. The
+stronger proof is that the pictures and the sound are the same.
 
 ### What was tried on them
 
-One run of three games each, against the seeds of the variables alone. Equal runs of king-of-fighters-95 differed by as
-much as a third, so only a gain in all three would have counted.
-
-| Idea | fairylake | king-of-fighters-95 | pokemon-crystal | Kept |
-|---|---:|---:|---:|---|
-| Seeds of the variables | 928 → 1505 | 341 → 500 | 364 → 447 | yes |
-| Also of the parameters and results of every method | -4% | -27% | +1% | no |
-| Of the methods of the bus and the mappers only | -3% | +1% | +0% | no |
-| Of those of the CPU too | -3% | +8% | -2% | no |
-| Of those that draw too | -2% | +8% | +1% | no |
-| Of the lists of true and false | -2% | +6% | +0% | no |
-
-The method seeds would also have doubled the file. One more idea, the types of the lists of lists where the mixers keep
-ready tiles, was refused by Spinel.
+Seeds for the parameters and the results of the methods too, of all or of some of them, and for the lists of true and
+false. In 5 rounds, none gained 3% in the three games tried, so none was kept
+([the table](benchmarks.md#the-type-seeds-of-spinel-plan-38)). Those of all the methods would also have doubled the
+file. One more idea, the types of the lists of lists where the mixers keep ready tiles, was refused by Spinel.
 
 What is left, in the profile of the executable, is spread: boxed values in the lists of lists, reads of the cartridge
 and of the bus, and the drawing of tiles. No single place stands out.
