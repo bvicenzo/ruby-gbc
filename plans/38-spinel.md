@@ -93,7 +93,7 @@ plan 26
 ## Manual test
 
 1. Run `bundle exec rake spinel:fetch`. Expected: the last line has the version, 2026.12.22.1.
-2. Run `bundle exec rake bench:spinel WORKLOADS=fairylake`. It takes about 15 minutes the first time, because
+2. Run `bundle exec rake bench:spinel WORKLOADS=fairylake`. It takes about 8 minutes the first time, because
    it compiles six programs. Expected: a table of the CPU and one of the frames, each with the three lines of Spinel
    beside those of CRuby. In that of the frames all have the same digests.
 

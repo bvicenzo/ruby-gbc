@@ -53,7 +53,7 @@ bundle exec rake bench:spinel ROUNDS=3                 # everything; about 25 mi
 
 - `spinel:fetch` downloads the release 2026.12.22.1, compares its SHA-256 with the one that GitHub publishes, and builds
   it in `tmp/spinel/`, which takes 466 MB. It installs nothing in the system. It needs `make` and a C compiler.
-- `bench:spinel` compiles `spinel/cpu.rb` and `spinel/frames.rb` once for each configuration, about 2 minutes each, and
+- `bench:spinel` compiles `spinel/cpu.rb` and `spinel/frames.rb` once for each configuration, about a minute each, and
   keeps the executables until some source changes. Then it measures them in turns with Ruby, and stops if the pictures,
   the sound or the machine cycles differ. `CONFIGURATIONS` needs one of Ruby, such as `yjit`, or there is nothing to
   compare with.
