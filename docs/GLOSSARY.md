@@ -178,6 +178,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 
 | Term | Meaning |
 |---|---|
+| Ahead of time (AOT) | compiled into a program before it runs, and not while it runs, as a JIT does |
 | Atomic write | one that happens whole or not at all, whatever interrupts it |
 | Baseline | the code as it is, to which a variant is compared |
 | Checksum | a number computed from some bytes, which shows whether they changed. The header's is a small sum, which two different headers can share; that of a file is a SHA-256, which in practice no two files share |
@@ -202,9 +203,10 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | Shader | a small program that the graphics card runs for each pixel |
 | SHA-256 | the hash used for checksums and digests |
 | Socket | a point where two programs connect and talk; on Linux it can have the name of a file |
-| Spinel | matz's ahead-of-time Ruby compiler |
+| Spinel | the ahead-of-time compiler of matz, the author of Ruby: it turns a whole Ruby program into C, and that into an executable ([what it does with this emulator](spinel.md)) |
 | Stall | a frame that takes much longer than the others, for instance because the JIT is compiling |
 | TDD | test-driven development: the test is written, and seen failing, before the code |
+| Type seed | a note, in a file apart from the code, that tells Spinel which kind of value a place always holds, so that the program does not ask each time |
 | Variant | the same code written another way, only to compare speeds |
 | Warm-up | what runs before a measurement, so that the JIT has compiled and the game is where it is worth measuring |
 | Workload | the piece of work that a benchmark always repeats |

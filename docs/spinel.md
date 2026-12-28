@@ -1,0 +1,173 @@
+# Spinel: the emulator compiled ahead of time
+
+[Spinel](https://github.com/matz/spinel) is the compiler of matz, the author of Ruby. It reads a whole Ruby program,
+finds out which kind of value each variable holds, writes the program again in C, and lets the C compiler make an
+executable of it. That happens once, before the program runs: *ahead of time*. YJIT and ZJIT, the compilers inside Ruby,
+do their work while the game is already running.
+
+[Plan 38](../plans/38-spinel.md) asked two questions. Does the core of this emulator compile? And how fast is it then?
+
+## The answer
+
+- **The core compiles**, after a change to two lines of `lib/` that do the same as before.
+- **It plays the same.** In the six workloads the pictures and the sound are those of Ruby, to the last bit, and the 11
+  test ROMs of Blargg for the CPU pass in the same number of machine cycles.
+- **It is not faster than the JITs.** Out of the box it runs at 54% to 68% of the speed of YJIT. With a file that tells
+  it the types that it did not find, it gets to 81% to 97% in whole
+  games. That is still 5 to 6.5 times as fast as Ruby with no JIT.
+
+So Spinel is no reason to change how the emulator runs. It stays as an experiment that can be repeated.
+
+This differs from ruby-nes, whose core ran up to 2.75 times as fast as YJIT when compiled. The two results cannot be put
+side by side: that was another emulator, another version of Spinel and of Ruby, and another computer. We did not find out
+how much of the difference comes from each.
+
+## The numbers
+
+The medians of 3 rounds, in frames a second, on 2026-12-27, with Ruby 4.1.0, Spinel 2026.12.22.1 and gcc 16.2.1. The
+real console makes 59.73. The [whole tables](benchmarks.md#spinel-plan-38-cpu) have the spread and the digests.
+
+| Workload | No JIT | YJIT | ZJIT | Spinel | with types | and wrapping integers | Best of Spinel against YJIT |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| fairylake | 244 | 1628 | 2128 | 916 | 1494 | 1535 | 94% |
+| pokemon-red | 214 | 1341 | 1581 | 758 | 1124 | 1147 | 86% |
+| king-of-fighters-95 | 89 | 593 | 670 | 337 | 536 | 535 | 90% |
+| king-of-fighters-96 | 89 | 635 | 675 | 342 | 521 | 519 | 82% |
+| pokemon-crystal | 80 | 548 | 570 | 374 | 444 | 447 | 82% |
+| cpu-instructions | 80 | 543 | 521 | 317 | 519 | 526 | 97% |
+| The CPU alone, in million machine cycles a second | 2.88 | 20.00 | 17.23 | 11.03 | 15.41 | 16.36 | 82% |
+
+- **Spinel** is the program as it is.
+- **With types** adds the [type seeds](#the-type-seeds). They are worth 19% to 64% in the games.
+- **And wrapping integers** adds the option `--int-overflow=wrap`: a number too large for 64 bits starts again from the
+  smallest, where Ruby would make it larger. The emulator never has such numbers. It gained 6% in the CPU alone, and at
+  most 3% in the games, which is about what two equal runs differ.
+
+## How to repeat it
+
+```sh
+bundle exec rake spinel:fetch                          # once; about 7 minutes
+bundle exec rake bench:spinel WORKLOADS=fairylake      # the CPU, and one game
+bundle exec rake bench:spinel ROUNDS=3                 # everything; about 25 minutes, and more to compile
+```
+
+- `spinel:fetch` downloads the release 2026.12.22.1, compares its SHA-256 with the one that GitHub publishes, and builds
+  it in `tmp/spinel/`, which takes 466 MB. It installs nothing in the system. It needs `make` and a C compiler.
+- `bench:spinel` compiles `spinel/cpu.rb` and `spinel/frames.rb` once for each configuration, about 2 minutes each, and
+  keeps the executables until some source changes. Then it measures them in turns with Ruby, and stops if the pictures,
+  the sound or the machine cycles differ.
+- The programs in `spinel/` are plain Ruby, which Ruby itself runs too. That is how the specs check them.
+
+One trap, already solved: Spinel asks git for its own commit while it builds. Inside this repository it would find the
+commit of the emulator, so the task tells git where to stop looking, with `GIT_CEILING_DIRECTORIES`.
+
+## What stood in the way
+
+### In `lib/`: two lines
+
+| Line | What Spinel does | The change |
+|---|---|---|
+| `Apu#status`: `each_with_index.sum(power) { ... }` | refuses it: `unsupported ... CallNode sum` | `power + each_with_index.sum { ... }` |
+| `Cpu::Registers`: `ZEROS = members.to_h { ... }` | compiles it, and the program stops with `undefined local variable or method 'members'` | `Registers.members.to_h { ... }` |
+
+Neither runs once per instruction, and the user approved both. In Ruby they cost nothing: with YJIT, in 5 rounds
+against the commit from before them, the six workloads changed by -1.9% to +1.3%, less than what two equal runs differ.
+A first comparison, made right after four compilations, was thrown away: its rounds went from -33% to +63%, because the
+processor was still hot.
+
+### In the benchmarks: loading less
+
+- **`net/http`, the ZIP files and the PNG pictures** come along with the harness of the test ROMs, and Spinel refuses
+  them. The programs in `spinel/` name one by one the files that they need.
+- **`tmpdir`** compiled, but took the compilation from about one minute to more than four.
+- **`SimpleDelegator`** hands over any message to another object, whatever its name. Spinel could then no longer tell
+  what any method received, in the whole program. `TimedFrontend` now names the five messages that it hands over.
+- **`RubyVM`** does not exist in an executable. `Configuration.start_jit` leaves at once when `RUBY_ENGINE` is `spinel`,
+  and Spinel leaves out what comes after.
+
+## The type seeds
+
+Where Spinel does not find out which kind of value a variable holds, the program has to ask each time that it is used.
+The value travels in a box with a label. The option `--warn-widen` lists those places. The main causes:
+
+- **`Console#restore`** replaces the parts of the console with what `Marshal.load` gives, which may be anything.
+- **The model is a value.** `Console` gets `Dmg` or `Cgb` and asks it for the parts, so each part may be of either.
+- **The devices of the bus** are of many classes, in one list.
+
+[`spinel/sig/gbc.rbs`](../spinel/sig/gbc.rbs) says what 306 instance variables hold. Ruby never reads it.
+
+The file was not written by hand. A script that is not kept played the six workloads and noted the class of every
+instance variable of every object. Those that Spinel already knew were taken out, which changed nothing in the speed.
+What no workload used, such as the mapper MBC5, has no seeds: it is slower, and just as right.
+
+**Spinel trusts the seeds without checking them**, so a wrong one could change what the game does. The configuration
+`spinel with checked types` makes the program check them as it runs, and stop at the first that is wrong:
+
+```sh
+bundle exec rake bench:spinel CONFIGURATIONS='yjit,spinel with checked types'
+```
+
+All six workloads and Blargg's ROMs pass with it. It has to run again whenever the seeds change.
+
+### What was tried on them
+
+One run of three games each, against the seeds of the variables alone. Equal runs of king-of-fighters-95 differed by as
+much as a third, so only a gain in all three would have counted.
+
+| Idea | fairylake | king-of-fighters-95 | pokemon-crystal | Kept |
+|---|---:|---:|---:|---|
+| Seeds of the variables | 928 → 1505 | 341 → 500 | 364 → 447 | yes |
+| Also of the parameters and results of every method | -4% | -27% | +1% | no |
+| Of the methods of the bus and the mappers only | -3% | +1% | +0% | no |
+| Of those of the CPU too | -3% | +8% | -2% | no |
+| Of those that draw too | -2% | +8% | +1% | no |
+| Of the lists of true and false | -2% | +6% | +0% | no |
+
+The method seeds would also have doubled the file. One more idea, the types of the lists of lists where the mixers keep
+ready tiles, was refused by Spinel.
+
+What is left, in the profile of the executable, is spread: boxed values in the lists of lists, reads of the cartridge
+and of the bus, and the drawing of tiles. No single place stands out.
+
+## Defects of Spinel
+
+Drafts for [its issues](https://github.com/matz/spinel/issues). Nobody filed them: that is up to the user. All were seen
+in 2026.12.22.1.
+
+**1. `sum` with a start, over `each_with_index`, is refused.**
+
+```ruby
+puts [true, false, true].each_with_index.sum(128) { |on, number| on ? 1 << number : 0 }
+```
+
+Ruby prints `133`. Spinel says `unsupported puts argument: node 4 (CallNode sum)`. With no start it compiles.
+
+**2. `members`, called in the body of a class made by `Data.define` and opened again, does not exist.**
+
+```ruby
+Point = Data.define(:x, :y)
+
+class Point
+  NAMES = members
+end
+
+p Point::NAMES
+```
+
+Ruby prints `[:x, :y]`. The executable stops with `undefined local variable or method 'members' for class Point`. With
+`Point.members` it works.
+
+**3. A seed can make a method change a copy, and nothing says so.** With seeds for the methods of `Dmg::BootLogo`, the
+call `tiles(rom).tap { |bytes| put_in_map(bytes) }` gave back the tiles without the map, and the logo was missing from
+the first picture. The configuration that checks the seeds did not notice; the digests did. In other places Spinel
+refuses such a program (`the argument would be copied`). We could not repeat it in a small program.
+
+**4. A seed can make C that does not compile.** When the seed of a parameter names a class, and the argument is of a
+class that inherits from it, the C compiler stops with `incompatible pointer types`. Not tried in a small program.
+
+## What was not tried
+
+- **The window.** It is where ruby-nes stopped, so the plan left it out.
+- **A part of the emulator compiled as an extension of Ruby**, with the window still in Ruby.
+- **Other options of the C compiler.** In one run of three games, gcc and clang
+  were equally fast with the options that Spinel gives them.

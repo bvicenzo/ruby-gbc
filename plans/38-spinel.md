@@ -56,27 +56,32 @@ Out: the window, changes to the core that only Spinel needs, and Spinel in CI.
    runs once in a build with `-DSP_RBS_CHECK`.
 6. **The window stays out.** It is where ruby-nes stopped.
 7. **Nothing of this runs in CI**: to build Spinel there would not protect the emulator.
-8. **Defects of Spinel become drafts in `docs/spinel.md`.** To file them is up to the user.
+8. **The JIT is not started by who calls**, as was planned: `Configuration.start_jit` leaves at once in a program that
+   Spinel compiled. It is one line, and `Session` and `Workload#play` stay as they were.
+9. **The seeds are of the instance variables only.** Those of the methods gave no clear gain and doubled the file.
+10. **There is a fourth configuration, `spinel with checked types`**, measured only when asked for. It is the build with
+    `-DSP_RBS_CHECK` of decision 5.
+11. **Defects of Spinel become drafts in `docs/spinel.md`.** To file them is up to the user.
 
 ## Tasks
 
 - [x] A throwaway trial: build Spinel and compile the core, headless
-- [ ] `rake spinel:fetch`
-- [ ] The CPU workload, compiled
-- [ ] The frame workload, compiled, with the digests compared
-- [ ] `rake bench:spinel`
-- [ ] The performance loop, on the type seeds alone
-- [ ] `docs/spinel.md`, the tables, and the other documents
+- [x] `rake spinel:fetch`
+- [x] The CPU workload, compiled
+- [x] The frame workload, compiled, with the digests compared
+- [x] `rake bench:spinel`
+- [x] The performance loop, on the type seeds alone
+- [x] `docs/spinel.md`, the tables, and the other documents
 
 ## Acceptance criteria
 
-- [ ] `rake spinel:fetch` builds the pinned release from nothing.
-- [ ] Blargg's ROMs pass in the executable, in the same machine cycles as in CRuby, or what stops them is documented.
-- [ ] The digests of the pictures and of the sound of each game are CRuby's, or what stops them is documented.
+- [x] `rake spinel:fetch` builds the pinned release from nothing.
+- [x] Blargg's ROMs pass in the executable, in the same machine cycles as in CRuby, or what stops them is documented.
+- [x] The digests of the pictures and of the sound of each game are CRuby's, or what stops them is documented.
       **Milestone M10.**
-- [ ] The table has CRuby with no JIT, YJIT and ZJIT, and the three configurations of Spinel, measured in turns.
-- [ ] `docs/spinel.md` has the version, how to repeat it, what compiled, each obstacle, the type seeds and a conclusion.
-- [ ] `lib/` did not change, or the user approved each change and `bench:compare` shows no loss with YJIT.
+- [x] The table has CRuby with no JIT, YJIT and ZJIT, and the three configurations of Spinel, measured in turns.
+- [x] `docs/spinel.md` has the version, how to repeat it, what compiled, each obstacle, the type seeds and a conclusion.
+- [x] `lib/` did not change, or the user approved each change and `bench:compare` shows no loss with YJIT.
 
 ## References
 

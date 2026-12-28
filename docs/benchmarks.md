@@ -16,7 +16,8 @@ what its conditions say, so each table has them. For what ruby-nes had already f
   variant is the same code written another way ([plan 09](../plans/09-cpu-benchmark.md)).
 - **Configuration**: Ruby with no JIT (`interpreter`), or with one of its two JITs, the compilers that turn code into
   machine code while it runs. `at start` means that the JIT was on from the first instruction, and `with 50 profiles`
-  that ZJIT got the option `--zjit-num-profiles=50`; see below.
+  that ZJIT got the option `--zjit-num-profiles=50`; see below. Those that start with `spinel` are no Ruby, but an
+  executable that Spinel compiled before ([Spinel](spinel.md#the-numbers)).
 - **Workload**: the piece of work that is always repeated. In the tables of frames, a ROM, the buttons that are pressed
   in it, and which frames are measured ([plan 19](../plans/19-frame-benchmark.md#design-notes)).
 - **99% of the frames within**: the time that all the frames take at most, but for the slowest one in a hundred. The
@@ -29,6 +30,10 @@ The tables of the CPU measure the CPU, the bus, the cartridge, the timer and the
 compare. A whole game is slower, and has tables of its own.
 
 ## Summary
+
+Plan 38, on 2026-12-27, the same emulator compiled ahead of time by Spinel: **it is not faster than the JITs**. It runs
+at 81% to 97% of the speed of YJIT when it is told the types, and at 54% to 68% when it is not
+([what was found](spinel.md)).
 
 Plan 39, on 2026-12-25, the same emulator on Ruby 4.1.0, which came out that day:
 
@@ -1019,3 +1024,59 @@ six times as fast as the real console.
 
 The previews play before the JIT starts, and there they are fast enough: 97 frames a second for pokemon-crystal, and 166
 or more for the games of the original. To prepare one took from 53 to 124 thousandths of a second.
+
+### Spinel, plan 38: CPU
+
+ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 2.18 at the start; rounds: 3, runs in each: 3
+
+| Configuration | Variant | Million machine cycles a second | Real time | Spread | Change | By round |
+|---|---|---:|---:|---:|---:|---|
+| interpreter | baseline | 2.88 | 275% | 2.8% |  |  |
+| yjit | baseline | 20.00 | 1907% | 8.2% |  |  |
+| zjit | baseline | 17.23 | 1644% | 5.9% |  |  |
+| spinel | baseline | 11.03 | 1052% | 6.5% |  |  |
+| spinel with types | baseline | 15.41 | 1470% | 7.0% |  |  |
+| spinel with types and wrapping integers | baseline | 16.36 | 1560% | 2.1% |  |  |
+
+### Spinel, plan 38: frames
+
+ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 1.07 at the start; rounds: 3
+
+| Workload | Configuration | Frames a second | Real time | Spread | 99% of the frames within | Pictures | Sound |
+|---|---|---:|---:|---:|---:|---|---|
+| fairylake | interpreter | 244.2 | 409% | 2.6% | 4.4 ms | `2527e2dfd41b` | `998eb2507be0` |
+| fairylake | yjit | 1627.8 | 2725% | 1.7% | 0.7 ms | `2527e2dfd41b` | `998eb2507be0` |
+| fairylake | zjit | 2127.8 | 3563% | 5.6% | 0.5 ms | `2527e2dfd41b` | `998eb2507be0` |
+| fairylake | spinel | 916.3 | 1534% | 0.5% | 1.2 ms | `2527e2dfd41b` | `998eb2507be0` |
+| fairylake | spinel with types | 1493.8 | 2501% | 1.7% | 0.9 ms | `2527e2dfd41b` | `998eb2507be0` |
+| fairylake | spinel with types and wrapping integers | 1534.6 | 2569% | 1.5% | 0.9 ms | `2527e2dfd41b` | `998eb2507be0` |
+| pokemon-red | interpreter | 213.6 | 358% | 2.9% | 7.9 ms | `1c17e6bf655d` | `b0ba049725d6` |
+| pokemon-red | yjit | 1340.9 | 2245% | 1.5% | 1.2 ms | `1c17e6bf655d` | `b0ba049725d6` |
+| pokemon-red | zjit | 1581.2 | 2647% | 4.6% | 1.2 ms | `1c17e6bf655d` | `b0ba049725d6` |
+| pokemon-red | spinel | 757.7 | 1269% | 1.6% | 2.2 ms | `1c17e6bf655d` | `b0ba049725d6` |
+| pokemon-red | spinel with types | 1123.8 | 1881% | 6.8% | 2.3 ms | `1c17e6bf655d` | `b0ba049725d6` |
+| pokemon-red | spinel with types and wrapping integers | 1146.6 | 1920% | 3.7% | 2.3 ms | `1c17e6bf655d` | `b0ba049725d6` |
+| king-of-fighters-95 | interpreter | 88.8 | 149% | 2.5% | 13.7 ms | `cf5300cd1efe` | `62caab29a9b4` |
+| king-of-fighters-95 | yjit | 593.1 | 993% | 7.5% | 2.2 ms | `cf5300cd1efe` | `62caab29a9b4` |
+| king-of-fighters-95 | zjit | 669.6 | 1121% | 3.7% | 2.2 ms | `cf5300cd1efe` | `62caab29a9b4` |
+| king-of-fighters-95 | spinel | 336.5 | 563% | 3.5% | 3.4 ms | `cf5300cd1efe` | `62caab29a9b4` |
+| king-of-fighters-95 | spinel with types | 536.4 | 898% | 0.7% | 2.6 ms | `cf5300cd1efe` | `62caab29a9b4` |
+| king-of-fighters-95 | spinel with types and wrapping integers | 535.2 | 896% | 6.0% | 2.6 ms | `cf5300cd1efe` | `62caab29a9b4` |
+| king-of-fighters-96 | interpreter | 89.3 | 150% | 0.2% | 13.2 ms | `3dee93e9b51e` | `2deab8306c8b` |
+| king-of-fighters-96 | yjit | 635.4 | 1064% | 1.9% | 2.0 ms | `3dee93e9b51e` | `2deab8306c8b` |
+| king-of-fighters-96 | zjit | 675.4 | 1131% | 2.8% | 2.0 ms | `3dee93e9b51e` | `2deab8306c8b` |
+| king-of-fighters-96 | spinel | 342.0 | 573% | 1.8% | 3.4 ms | `3dee93e9b51e` | `2deab8306c8b` |
+| king-of-fighters-96 | spinel with types | 521.1 | 872% | 2.3% | 2.5 ms | `3dee93e9b51e` | `2deab8306c8b` |
+| king-of-fighters-96 | spinel with types and wrapping integers | 518.5 | 868% | 1.2% | 2.5 ms | `3dee93e9b51e` | `2deab8306c8b` |
+| pokemon-crystal | interpreter | 79.8 | 134% | 5.8% | 16.1 ms | `b4be5661bd06` | `8c6c30d50a58` |
+| pokemon-crystal | yjit | 547.6 | 917% | 3.8% | 2.3 ms | `b4be5661bd06` | `8c6c30d50a58` |
+| pokemon-crystal | zjit | 570.1 | 955% | 1.4% | 2.3 ms | `b4be5661bd06` | `8c6c30d50a58` |
+| pokemon-crystal | spinel | 373.6 | 626% | 0.6% | 3.5 ms | `b4be5661bd06` | `8c6c30d50a58` |
+| pokemon-crystal | spinel with types | 444.2 | 744% | 1.9% | 3.2 ms | `b4be5661bd06` | `8c6c30d50a58` |
+| pokemon-crystal | spinel with types and wrapping integers | 447.4 | 749% | 0.7% | 3.3 ms | `b4be5661bd06` | `8c6c30d50a58` |
+| cpu-instructions | interpreter | 79.9 | 134% | 4.9% | 14.2 ms | `754cbf8d6666` | `61c029fc45da` |
+| cpu-instructions | yjit | 542.8 | 909% | 3.1% | 2.1 ms | `754cbf8d6666` | `61c029fc45da` |
+| cpu-instructions | zjit | 521.3 | 873% | 2.0% | 2.0 ms | `754cbf8d6666` | `61c029fc45da` |
+| cpu-instructions | spinel | 316.9 | 531% | 3.0% | 3.4 ms | `754cbf8d6666` | `61c029fc45da` |
+| cpu-instructions | spinel with types | 518.9 | 869% | 10.8% | 2.2 ms | `754cbf8d6666` | `61c029fc45da` |
+| cpu-instructions | spinel with types and wrapping integers | 526.0 | 881% | 1.4% | 2.0 ms | `754cbf8d6666` | `61c029fc45da` |

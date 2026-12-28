@@ -169,6 +169,9 @@ Read by the global skill `/implement-plan [NN]`. Do not copy or edit the skill.
 - `bundle exec rake 'bench:compare[<commit>]'`: the code as it is against a commit, in turns, in 5 rounds; says whether
   the digests are equal. It decides whether an optimisation is kept
 - `bundle exec rake profile:frames`: where the time of each game goes
+- `bundle exec rake spinel:fetch`: fetches Spinel and builds it in `tmp/spinel/`, which takes minutes, once
+- `bundle exec rake bench:spinel`: the CPU and whole games compiled by Spinel, beside Ruby; takes the same variables as
+  `bench:frames`, and `spinel with checked types` is measured only when asked for (`docs/spinel.md`)
 - `bundle exec rspec`: tests; `SLOW=1` adds the slow ones, always with `RUBYOPT=--yjit`; `COVERAGE=1` is a separate run
 - `WINDOW=1 bundle exec rspec --tag window`: the examples of the window, which is hidden; they need a display
 - `bundle exec rubocop`: lint

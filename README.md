@@ -23,6 +23,7 @@ NES emulator built the same way.
 - [Test ROMs](docs/test-roms.md): the programs that judge the emulation, and their results
 - [Reference games](docs/reference-games.md): the four games that must run, and what their cartridges hold
 - [Benchmarks](docs/benchmarks.md): how fast it is, and what each attempt to make it faster gave
+- [Spinel](docs/spinel.md): the emulator compiled ahead of time, and why it is no faster
 - [Inherited findings](docs/inherited-findings.md): what ruby-nes already proved about fast Ruby
 
 ## Playing
