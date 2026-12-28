@@ -11,10 +11,18 @@ module SpinelBenchmark
       @compiled = compiled
     end
 
+    def prepare(configurations)
+      configurations.each { |configuration| @compiled.prepare(configuration) if compiled?(configuration) }
+    end
+
     def last_line(configuration, *)
-      process = configuration.start_with?(COMPILED_PREFIX) ? @compiled : @ruby
+      process = compiled?(configuration) ? @compiled : @ruby
 
       process.last_line(configuration, *)
     end
+
+    private
+
+    def compiled?(configuration) = configuration.start_with?(COMPILED_PREFIX)
   end
 end

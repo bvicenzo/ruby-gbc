@@ -142,8 +142,11 @@ RSpec.describe 'rake bench', type: :task do
       let(:cpu_process) { instance_double(CpuBenchmark::MeasuringProcess) }
       let(:frames_process) { instance_double(FrameBenchmark::MeasuringProcess) }
 
+      let(:compiler) { instance_double(SpinelBenchmark::Compiler, executable: 'an executable') }
+
       before do
         allow(File).to receive(:file?).and_return(true)
+        allow(SpinelBenchmark::Compiler).to receive(:new).and_return(compiler)
         allow(CpuBenchmark::MeasuringProcess)
           .to receive(:new).with(runs: 3, process: an_instance_of(SpinelBenchmark::EitherProcess)).and_return(cpu_process)
         allow(FrameBenchmark::MeasuringProcess)
@@ -163,6 +166,18 @@ RSpec.describe 'rake bench', type: :task do
         end
       end
 
+      context 'but a program does not compile' do
+        before do
+          stub_const('ENV', {})
+          allow(compiler).to receive(:executable).and_raise(BenchmarkTools::FailedRun, 'Spinel did not compile')
+        end
+
+        it 'fails with its words, and measures nothing', :aggregate_failures do
+          expect { task.invoke }.to fail_the_task.and output("Spinel did not compile\n").to_stderr
+          expect(cpu_process).not_to have_received(:measure)
+        end
+      end
+
       context 'and nothing is chosen' do
         before { stub_const('ENV', {}) }
 
@@ -172,6 +187,12 @@ RSpec.describe 'rake bench', type: :task do
           expect { task.invoke }.to output(tables).to_stdout
           expect(cpu_process).to have_received(:measure).exactly(6).times
           expect(frames_process).to have_received(:measure).exactly(36).times
+        end
+
+        it 'compiles both programs before it measures anything', :aggregate_failures do
+          expect { task.invoke }.to output.to_stdout
+          expect(compiler).to have_received(:executable).exactly(6).times.ordered
+          expect(cpu_process).to have_received(:measure).exactly(6).times.ordered
         end
       end
 

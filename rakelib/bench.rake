@@ -4,21 +4,19 @@ require_relative '../bench/spinel_benchmark'
 require_relative 'benchmark_results'
 
 namespace :bench do
-  ruby = BenchmarkTools::Configuration::COMPARED
+  ruby_configurations = BenchmarkTools::Configuration::COMPARED
   baseline = [CpuBenchmark::Variants::BASELINE]
 
-  # `other_process` may have the `process:` that runs the measurements, when it is not Ruby.
-  measure_cpu = ->(title, rounds:, runs:, variants: baseline, compared: ruby, subject: nil, **other_process) do
-    BenchmarkResults.record(title, note: "rounds: #{rounds}, runs in each: #{runs}", subject:) do |labels|
-      process = CpuBenchmark::MeasuringProcess.new(runs:, **other_process)
+  measure_cpu = ->(title, process:, note:, count: 1, variants: baseline, compared: ruby_configurations, subject: nil) do
+    BenchmarkResults.record(title, note: "rounds: #{count}, #{note}", subject:) do |labels|
       configurations = BenchmarkResults.configurations(compared)
-      measurements = CpuBenchmark::Rounds.new(configurations:, variants:, count: rounds, process:).measurements
+      measurements = CpuBenchmark::Rounds.new(configurations:, variants:, count:, process:).measurements
 
       CpuBenchmark::Report.new(measurements, **labels)
     end
   end
 
-  measure_frames = ->(title, count:, compared: ruby, subject: nil, process: FrameBenchmark::MeasuringProcess.new) do
+  measure_frames = ->(title, process:, count:, compared: ruby_configurations, subject: nil) do
     BenchmarkResults.record(title, note: "rounds: #{count}", subject:) do |labels|
       configurations = BenchmarkResults.configurations(compared)
       revisions = [FrameBenchmark::Revision.current]
@@ -38,27 +36,38 @@ namespace :bench do
   end
 
   desc "Measure the CPU with no JIT, YJIT and ZJIT; RECORD='<title>' keeps the table in docs/benchmarks.md"
-  task(:cpu) { measure_cpu.call('CPU', rounds: 1, runs: 5) }
+  task(:cpu) { measure_cpu.call('CPU', process: CpuBenchmark::MeasuringProcess.new(runs: 5), note: 'runs in each: 5') }
 
   desc "Compare variants of the CPU's code: VARIANTS=a,b ROUNDS=3 CONFIGURATIONS=yjit, or all of them"
   task :variants do
     asked = ENV.fetch('VARIANTS', CpuBenchmark::Variants.names.join(',')).split(',')
+    process = CpuBenchmark::MeasuringProcess.new(runs: 3)
+    count = Integer(ENV.fetch('ROUNDS', '3'))
 
-    measure_cpu.call('CPU', variants: [*baseline, *asked].uniq, rounds: Integer(ENV.fetch('ROUNDS', '3')), runs: 3)
+    measure_cpu.call('CPU', process:, note: 'runs in each: 3', count:, variants: [*baseline, *asked].uniq)
   end
 
   desc 'Measure whole frames of games: WORKLOADS=a,b CONFIGURATIONS=yjit, or all of them; ROUNDS=1'
-  task(:frames) { measure_frames.call('Frames', count: Integer(ENV.fetch('ROUNDS', '1'))) }
+  task :frames do
+    count = Integer(ENV.fetch('ROUNDS', '1'))
 
-  desc 'Measure the CPU and the games compiled by Spinel, beside Ruby: WORKLOADS=a,b CONFIGURATIONS=spinel ROUNDS=1'
+    measure_frames.call('Frames', process: FrameBenchmark::MeasuringProcess.new, count:)
+  end
+
+  desc 'Measure the CPU and the games compiled by Spinel: WORKLOADS=a,b CONFIGURATIONS=yjit,spinel ROUNDS=1'
   task :spinel do
     count = Integer(ENV.fetch('ROUNDS', '1'))
-    compared = [*ruby, *SpinelBenchmark::Compiler::COMPARED]
-    cpu_process = ruby_or_spinel.call(CpuBenchmark::MeasuringProcess::SCRIPT)
-    frames_process = FrameBenchmark::MeasuringProcess.new(ruby_or_spinel.call(FrameBenchmark::MeasuringProcess::SCRIPT))
+    compared = [*ruby_configurations, *SpinelBenchmark::Compiler::COMPARED]
+    scripts = [CpuBenchmark::MeasuringProcess::SCRIPT, FrameBenchmark::MeasuringProcess::SCRIPT]
+    cpu_programs, frames_programs = scripts.map { |script| ruby_or_spinel.call(script) }
+    [cpu_programs, frames_programs].each { |programs| programs.prepare(BenchmarkResults.configurations(compared)) }
 
-    measure_cpu.call('Spinel', subject: 'CPU', rounds: count, runs: 3, compared:, process: cpu_process)
-    measure_frames.call('Spinel', subject: 'frames', count:, compared:, process: frames_process)
+    cpu_process = CpuBenchmark::MeasuringProcess.new(runs: 3, process: cpu_programs)
+    measure_cpu.call('Spinel', subject: 'CPU', process: cpu_process, note: 'runs in each: 3', count:, compared:)
+    frames_process = FrameBenchmark::MeasuringProcess.new(frames_programs)
+    measure_frames.call('Spinel', subject: 'frames', process: frames_process, count:, compared:)
+  rescue BenchmarkTools::Error => error
+    abort error.message
   end
 
   desc 'Compare the frames of the code as it is with those of a commit, in turns: WORKLOADS=a,b ROUNDS=5'

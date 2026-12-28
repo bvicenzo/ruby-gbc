@@ -3,6 +3,21 @@
 require_relative '../../../bench/spinel_benchmark'
 
 RSpec.describe SpinelBenchmark::EitherProcess do
+  describe '#prepare' do
+    subject(:process) { described_class.new(ruby:, compiled:) }
+
+    let(:ruby) { instance_double(BenchmarkTools::RubyProcess) }
+    let(:compiled) { instance_double(SpinelBenchmark::CompiledProcess, prepare: nil) }
+
+    it 'compiles for the configurations of Spinel, and has nothing to do for those of Ruby', :aggregate_failures do
+      process.prepare(['yjit', 'spinel', 'spinel with types'])
+
+      expect(compiled).to have_received(:prepare).with('spinel').ordered
+      expect(compiled).to have_received(:prepare).with('spinel with types').ordered
+      expect(compiled).to have_received(:prepare).twice
+    end
+  end
+
   describe '#last_line' do
     subject(:process) { described_class.new(ruby:, compiled:) }
 

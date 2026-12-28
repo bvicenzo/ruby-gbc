@@ -7,6 +7,17 @@ require_relative '../../../bench/spinel_benchmark'
 require_relative '../../support/tiny_spinel'
 
 RSpec.describe SpinelBenchmark::CompiledProcess do
+  describe '#prepare' do
+    subject(:process) { described_class.new('spinel/frames.rb', compiler:) }
+
+    let(:compiler) { instance_double(SpinelBenchmark::Compiler, executable: 'frames-spinel') }
+
+    it 'has the executable made, and runs nothing', :aggregate_failures do
+      expect { process.prepare('spinel') }.not_to raise_error
+      expect(compiler).to have_received(:executable).with('spinel/frames.rb', 'spinel')
+    end
+  end
+
   describe '#last_line' do
     subject(:process) { described_class.new('spinel/frames.rb', compiler:) }
 

@@ -9,7 +9,7 @@ module SpinelBenchmark
     FETCH_COMMAND = 'bundle exec rake spinel:fetch'
     SOURCES = File.join(BenchmarkTools::REPOSITORY, '{lib,bench,spinel,spec/support}/**/*.{rb,rbs}')
     # The options of the command line (https://github.com/matz/spinel/blob/2026.12.22.1/docs/rbs-extract.md). Spinel
-    # trusts the type seeds without a check, and the last configuration, which is slow, is the one that checks them.
+    # trusts the type seeds, and only a program made with the last configuration checks them while it runs.
     TYPE_SEEDS = ['--rbs', File.join(BenchmarkTools::REPOSITORY, 'spinel/sig')].freeze
     OPTIONS = {
       'spinel' => [],
@@ -50,11 +50,13 @@ module SpinelBenchmark
 
     def up_to_date?(path) = File.file?(path) && @sources.none? { |source| File.mtime(source) > File.mtime(path) }
 
-    # The old one goes away first, so that nobody measures it when Spinel refuses the program.
+    # The old one goes away first, so that nobody measures it when Spinel refuses the program. The new one is as old as
+    # the start of the compilation, which takes minutes, so a file that is saved meanwhile counts as newer.
     def compile(program, options, path)
       FileUtils.rm_f(path)
+      started_at = Time.now
       output, status = Open3.capture2e(@release.compiler, program, *options, '-o', path)
-      return if status.success?
+      return File.utime(started_at, started_at, path) if status.success?
 
       last_words = output.lines.last(LAST_WORDS).join
       raise BenchmarkTools::FailedRun, "Spinel did not compile #{File.basename(program)}:\n#{last_words}"

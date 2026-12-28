@@ -116,6 +116,19 @@ RSpec.describe SpinelBenchmark::Compiler do
             end
           end
 
+          context 'and a source was saved while Spinel compiled it' do
+            before do
+              File.utime(made_at + 1, made_at + 1, source)
+              TinySpinel.install(spinel, TinySpinel.compiler_overtaken_by(source))
+              compiler.executable(source, 'spinel')
+              TinySpinel.install(spinel, TinySpinel::STRICT_COMPILER)
+            end
+
+            it 'compiles again, because it may not have what was saved' do
+              expect { compiler.executable(source, 'spinel') }.to raise_error(BenchmarkTools::FailedRun)
+            end
+          end
+
           context 'and no source is newer than it' do
             before { File.utime(made_at, made_at, source) }
 

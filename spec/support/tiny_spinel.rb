@@ -16,6 +16,9 @@ module TinySpinel
   # One that finds a problem in every program.
   STRICT_COMPILER = "#!/bin/sh\necho 'spinel: 1 refusal, nothing written' >&2\nexit 1\n"
 
+  # Makes a compiler during whose work somebody saves a file.
+  def self.compiler_overtaken_by(source) = COMPILER.sub("\n", "\nsleep 0.02; touch #{source}; sleep 0.02\n")
+
   # The bytes of a release whose Makefile has one recipe, in the folder with the name given.
   def self.archive(name, recipe:)
     Dir.mktmpdir do |directory|

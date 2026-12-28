@@ -5,6 +5,24 @@ require_relative '../../../bench/frame_benchmark'
 FrameBenchmark.load_emulator(BenchmarkTools::REPOSITORY)
 
 RSpec.describe FrameBenchmark::TimedFrontend do
+  describe '#paused?' do
+    subject(:timed_frontend) { described_class.new(frontend, clock: BenchmarkTools::CLOCK) }
+
+    let(:frontend) { instance_double(Ruby::Gbc::Frontends::Headless, paused?: paused) }
+
+    context 'when the other frontend is paused' do
+      let(:paused) { true }
+
+      it { is_expected.to be_paused }
+    end
+
+    context 'when the other frontend is not paused' do
+      let(:paused) { false }
+
+      it { is_expected.not_to be_paused }
+    end
+  end
+
   describe '#present' do
     subject(:timed_frontend) { described_class.new(frontend, clock:) }
 
