@@ -82,7 +82,7 @@ jobs:
           WINDOW: '1'
           SPEC_OPTS: --format progress
 
-  # The examples tagged `slow: true`, which run a test ROM for seconds or every CPU case, under YJIT.
+  # The examples tagged `slow: true`, which run a test ROM for seconds or every CPU case, under ZJIT.
   slow:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -109,5 +109,5 @@ jobs:
         run: bundle exec rspec --tag slow
         env:
           SLOW: '1'
-          RUBYOPT: --yjit
+          RUBYOPT: --zjit
           SPEC_OPTS: --format progress

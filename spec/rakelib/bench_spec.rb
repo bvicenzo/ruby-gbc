@@ -235,9 +235,9 @@ RSpec.describe 'rake bench', type: :task do
       context 'and no commit is given' do
         before { allow(FrameBenchmark::Revision).to receive(:checked_out).with('HEAD').and_yield(before_revision) }
 
-        it 'compares with the last one, in five rounds with YJIT', :aggregate_failures do
+        it 'compares with the last one, in five rounds with the JIT that a game plays with', :aggregate_failures do
           expect { task.invoke }
-            .to output(/### Frames, compared with HEAD$.*fairylake \| yjit \| 50.0 → 100.0 .*\| \+100.0% \|/m).to_stdout
+            .to output(/### Frames, compared with HEAD$.*fairylake \| zjit \| 50.0 → 100.0 .*\| \+100.0% \|/m).to_stdout
           expect(process).to have_received(:measure).exactly(10).times
         end
       end

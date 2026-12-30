@@ -70,13 +70,13 @@ namespace :bench do
     abort error.message
   end
 
-  desc 'Compare the frames of the code as it is with those of a commit, in turns: WORKLOADS=a,b ROUNDS=5'
+  desc 'Compare the frames of the code with those of a commit, in turns: WORKLOADS=a,b CONFIGURATIONS=zjit ROUNDS=5'
   task :compare, [:commit] do |_task, arguments|
     commit = arguments.fetch(:commit, 'HEAD')
     count = Integer(ENV.fetch('ROUNDS', '5'))
 
     BenchmarkResults.record("Frames, compared with #{commit}", note: "rounds: #{count}") do |labels|
-      configurations = BenchmarkResults.configurations(%w[yjit])
+      configurations = BenchmarkResults.configurations([BenchmarkTools::Configuration::TARGET])
       workloads = BenchmarkResults.workloads
 
       FrameBenchmark::Revision.checked_out(commit) do |before|

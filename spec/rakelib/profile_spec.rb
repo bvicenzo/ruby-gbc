@@ -37,10 +37,10 @@ RSpec.describe 'rake profile:frames', type: :task do
         allow(process).to receive(:last_line).and_return('[{"component":"bus","code":"Bus#read","weight":3}]')
       end
 
-      it 'says where the time of each goes, under YJIT', :aggregate_failures do
+      it 'says where the time of each goes, under the JIT that a game plays with', :aggregate_failures do
         expect { task.invoke }
-          .to output(/goes: fairylake$.*; yjit$.*Bus#read.*goes: pokemon-red$.*Bus#read/m).to_stdout
-        expect(process).to have_received(:last_line).with('yjit', 'fairylake')
+          .to output(/goes: fairylake$.*; zjit$.*Bus#read.*goes: pokemon-red$.*Bus#read/m).to_stdout
+        expect(process).to have_received(:last_line).with('zjit', 'fairylake')
       end
     end
   end

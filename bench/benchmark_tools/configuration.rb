@@ -26,6 +26,8 @@ module BenchmarkTools
       'zjit at start' => ['--zjit']
     }.freeze
     COMPARED = %w[interpreter yjit zjit].freeze
+    # What a game plays with if nobody says, so an optimisation is judged with it.
+    TARGET = 'zjit'
 
     # What Ruby needs in its command line.
     def self.flags(name)
