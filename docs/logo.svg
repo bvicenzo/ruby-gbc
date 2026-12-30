@@ -33,7 +33,7 @@
 <path fill="#29293A" d="M26 62h3v4h-3zM63 62h4v1h-4zM62 63h5v1h-5zM61 64h6v1h-6zM60 65h7v1h-7zM22 66h11v1h-11zM52 66h4v1h-4zM60 66h6v1h-6zM22 67h5v1h-5zM28 67h5v1h-5zM51 67h5v1h-5zM61 67h4v1h-4zM22 68h11v1h-11zM50 68h6v1h-6zM25 69h4v1h-4zM49 69h7v1h-7zM26 70h3v3h-3zM49 70h6v1h-6zM50 71h4v1h-4zM33 82h7v1h-7zM43 82h7v1h-7zM34 83h5v1h-5zM44 83h5v1h-5z"/>
 <path fill="#101019" d="M29 62h1v3h-1zM67 63h1v3h-1zM33 66h1v3h-1zM66 66h2v1h-2zM27 67h1v1h-1zM56 67h1v3h-1zM65 67h2v1h-2zM62 68h4v1h-4zM22 69h3v1h-3zM29 69h5v1h-5zM29 70h1v3h-1zM55 70h2v1h-2zM54 71h2v1h-2zM51 72h4v1h-4zM25 73h5v1h-5z"/>
 </g>
-<!-- The name: the shadow of each letter, then its lower and upper halves. -->
+<!-- The name: each letter has a light upper half, a darker lower half and a shadow. -->
 <g id="letters">
 <path fill="#FFC5CE" d="M87 39h18v3h-18zM111 39h6v9h-6zM126 39h6v9h-6zM135 39h18v3h-18zM159 39h6v6h-6zM174 39h6v6h-6zM87 42h6v6h-6zM102 42h6v6h-6zM135 42h6v6h-6zM150 42h6v6h-6zM162 45h6v3h-6zM171 45h6v3h-6z"/>
 <path fill="#B5FF8C" d="M213 39h15v3h-15zM210 42h6v3h-6zM207 45h6v3h-6z"/>
