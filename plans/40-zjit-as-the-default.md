@@ -1,6 +1,6 @@
 # 40 — ZJIT as the default
 
-**Status:** in progress (base 4bbbc5c)
+**Status:** done (2026-12-30)
 **Depends on:** [39](39-ruby-4-1.md)
 **Loop:** performance loop
 
@@ -117,6 +117,21 @@ Settled with the user on 2026-12-30, when the plan was approved.
    of Fighters '96: 688 frames a second against 701, one run each.
 4. **A Ruby without ZJIT plays with YJIT, and one without both with none.** Until now, a Ruby without the preferred JIT
    played with none.
+
+## What was done
+
+- ZJIT is the default JIT and the target of performance. A Ruby without it plays with YJIT.
+- Each row of the two opcode tables is a method, ZJIT starts with the first frame, and it may compile for 4 thousandths
+  of a second in each frame.
+- Against the YJIT of the base commit, in 5 rounds, the speed went up by 0.4% (The King of Fighters '95, a tie) to 28.9%
+  (fairylake), with the same digests.
+- In five minutes in the window, no reference game had more gaps than with YJIT: Pokémon Crystal had two with each, and
+  the others had none with ZJIT.
+- ZJIT is worse in two measures. A second game with another mapper costs almost twice what it costs with YJIT, still
+  more than 3 times faster than the console. And `cpu-instructions`, a test ROM, went from no gap to 6 in the 5 rounds.
+- The independent review found no defect in the code. It found documents that claimed more than was measured, which were
+  corrected.
+- The user played it and approved it.
 
 ## References
 
