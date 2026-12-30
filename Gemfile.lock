@@ -58,7 +58,7 @@ GEM
       ffi (~> 1.16)
     raylib-bindings (0.8.5-x86_64-linux)
       ffi (~> 1.16)
-    rbs (4.4.0)
+    rbs (4.4.1)
       logger
       prism (>= 1.6.0)
       tsort
@@ -67,7 +67,7 @@ GEM
       prism (>= 1.6.0)
       rbs (>= 4.0.0)
       tsort
-    regexp_parser (2.14.0)
+    regexp_parser (2.14.1)
     reline (0.8.0)
       io-console (~> 0.9)
     rexml (3.5.3)
@@ -75,15 +75,15 @@ GEM
       rspec-core (~> 3.13.0)
       rspec-expectations (~> 3.13.0)
       rspec-mocks (~> 3.13.0)
-    rspec-core (3.13.7)
+    rspec-core (3.13.8)
       rspec-support (~> 3.13.0)
-    rspec-expectations (3.13.6)
+    rspec-expectations (3.13.7)
       diff-lcs (>= 1.2.0, < 2.0)
       rspec-support (~> 3.13.0)
-    rspec-mocks (3.13.9)
+    rspec-mocks (3.13.10)
       diff-lcs (>= 1.2.0, < 2.0)
       rspec-support (~> 3.13.0)
-    rspec-support (3.13.8)
+    rspec-support (3.13.9)
     rubocop (1.93.0)
       json (>= 2.3)
       language_server-protocol (~> 3.17.0.2)
@@ -114,7 +114,7 @@ GEM
       logger
       rexml
     ruby-progressbar (1.13.0)
-    rubyzip (3.9.0)
+    rubyzip (3.10.2)
     simplecov (1.4.0)
       prism (>= 1.5, < 3)
     tsort (0.2.0)
@@ -191,16 +191,16 @@ CHECKSUMS
   raylib-bindings (0.8.5-arm64-darwin) sha256=0b8661ee7ff16cb9695beb0304f93d4ba67d77b4538a5de4567931152e4dc1a1
   raylib-bindings (0.8.5-x86_64-darwin) sha256=ac9f7da3913dd0c0f97f4c791c85fa4b4865898628bac87e2bf8d44cc17e3fa8
   raylib-bindings (0.8.5-x86_64-linux) sha256=9fd5ee000fc8f949ae6a7d5af7b425464ab90125e0c1785ec2d2a75fd9404b84
-  rbs (4.4.0) sha256=4e33e5fb6735a0a0bae8acc726c34f0cc404c47dd0895ec27c0b317f59b5463a
+  rbs (4.4.1) sha256=8a2a1d5c601d2e20561d3a9925a9eb8cdca6480fde5b6ed022e4c325cf3c539a
   rdoc (8.2.0) sha256=c5dd59a5bec8d5eb2fda9e1de9fa9613576039ee42eaf73d209e2fb6cc67d70c
-  regexp_parser (2.14.0) sha256=60e5a6d8b164c8d679f4526682ebcba51d6c8e2cd0f372d2999885d46704c476
+  regexp_parser (2.14.1) sha256=5e75cc27cef496d3fb4a9e7439a7c7e49e0d9cf4e0eaa139e2a47d428b4fcdbb
   reline (0.8.0) sha256=20788797551cb692dfb7a6b7e2b7e4de8560f31ba96c13582b359c5851f59837
   rexml (3.5.3) sha256=ba00c7031849b0b8a9f5d950da713c806fef2aee7e74e8f44f1320d9b261d510
   rspec (3.13.2) sha256=206284a08ad798e61f86d7ca3e376718d52c0bc944626b2349266f239f820587
-  rspec-core (3.13.7) sha256=c64ff16d9788119805cbc6a3f4b6d87cc22417c2d25976a3330de136896b5469
-  rspec-expectations (3.13.6) sha256=bf538ca6d367ff5b0d85a87fdb5c0c6038f2cd1308a0eeba07476caa02d22f35
-  rspec-mocks (3.13.9) sha256=ea5c7ff3054a6098ca6039aacef80aec69d5a8a3ef80be8fc88337359b672a30
-  rspec-support (3.13.8) sha256=e4160030309b7e3e9d9863dfe720a35dfcc577162f5402cd68fc8c5258a0ffd6
+  rspec-core (3.13.8) sha256=668c4355ef6a5c85401f3225a5248b3eadc652453c783f3dbd0b0b265e5dd2de
+  rspec-expectations (3.13.7) sha256=5d27f8f77540204876255fa5d8079bd16107648424c07c1798663521e68570c8
+  rspec-mocks (3.13.10) sha256=796198507c4c6e466192ac2ec2820eb250ae8ab3064ba9ac4a25c8c86ef5c371
+  rspec-support (3.13.9) sha256=942b5319ecb5495e0d0e90a6a21f74907020d5d1641bc9a4a12d559a391e93e1
   rubocop (1.93.0) sha256=cb675628d17fe21dfab42f84848040ca2785c22ee4df41c888bfc404f3e74684
   rubocop-ast (1.54.0) sha256=11f7cadec54e593e905b1bb78f2b28bdd4b8e13b34cb82fe49c876e3dd5008c1
   rubocop-rake (0.7.1) sha256=3797f2b6810c3e9df7376c26d5f44f3475eda59eb1adc38e6f62ecf027cbae4d
@@ -209,7 +209,7 @@ CHECKSUMS
   ruby-dbus (0.25.0) sha256=fe431ca96a61f7c87a5177a43c9fe0a50eafe174c1d108421e38bb5165ea4814
   ruby-gbc (0.1.0)
   ruby-progressbar (1.13.0) sha256=80fc9c47a9b640d6834e0dc7b3c94c9df37f08cb072b7761e4a71e22cff29b33
-  rubyzip (3.9.0) sha256=e5087dd0f4604ae37a55b09b6f9fdc88b276e7c8fe057137591693da5639bf90
+  rubyzip (3.10.2) sha256=eb58572c96de851ed55f0b05eb2176b2102c1719eaab363e123f1634132b72b8
   simplecov (1.4.0) sha256=117ba07643c5f3a26faa127ef622740c0f07c07c11c132d53fc9c26512376bf4
   tsort (0.2.0) sha256=9650a793f6859a43b6641671278f79cfead60ac714148aabe4e3f0060480089f
   unicode-display_width (3.3.0) sha256=4b7aa66a4b11db50f6f7e98411215cd0dd10eaecb665d36eec5bcacb3fa0b613
