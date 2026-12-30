@@ -1,4 +1,4 @@
-# ruby-gbc
+<h1 align="center"><img src="docs/logo.svg" alt="ruby-gbc" width="700"></h1>
 
 A Game Boy and Game Boy Color emulator written in pure Ruby.
 
