@@ -68,6 +68,7 @@ jobs:
         env:
           PERCENT: ${{ needs.test.outputs.branch_coverage }}
         run: |
+          : "${PERCENT:?the tests gave no coverage}"
           whole=${PERCENT%.*}
           if   [ "$whole" -ge 95 ]; then colour='#4c1'
           elif [ "$whole" -ge 90 ]; then colour='#97ca00'
@@ -89,7 +90,13 @@ jobs:
         working-directory: badges
         env:
           GITHUB_TOKEN: ${{ github.token }}
+        # A run that ends after that of a newer commit leaves the badge as it is.
         run: |
+          newest=$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/master)
+          if [ "${newest%%[[:space:]]*}" != "$GITHUB_SHA" ]; then
+            echo 'There is a newer commit on master, and it has a badge of its own.'
+            exit 0
+          fi
           git init --quiet --initial-branch=badges
           git add coverage.svg
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
