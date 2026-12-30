@@ -20,7 +20,8 @@ module FrameBenchmark
     # computer.
     PERCENTAGE_IN_TIME = 99
     # In seconds. A frame makes one chunk of 804 samples, 48 000 a second, and at most two wait for the sound card in a
-    # window (docs/benchmarks.md, "The pace of the sound card").
+    # window (docs/benchmarks.md, "The pace of the sound card"). They are those of `Frontends::SoundPacing`, which is not
+    # there when the emulator is that of an old commit.
     CHUNK_OF_SOUND = 804 / 48_000.0
     SOUND_IN_STORE = 2 * CHUNK_OF_SOUND
 

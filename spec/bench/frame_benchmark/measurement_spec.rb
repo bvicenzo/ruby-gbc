@@ -1,8 +1,16 @@
 # frozen_string_literal: true
 
+require 'ruby/gbc'
+require 'ruby/gbc/frontends/sound_pacing'
 require_relative '../../../bench/frame_benchmark'
 
 RSpec.describe FrameBenchmark::Measurement do
+  describe 'SOUND_IN_STORE' do
+    it 'is as long as what waits for the sound card in a window' do
+      expect(described_class::SOUND_IN_STORE).to eq(Ruby::Gbc::Frontends::SoundPacing::STREAM_DURATION)
+    end
+  end
+
   describe '#frames_per_second' do
     subject(:measurement) do
       described_class.new(

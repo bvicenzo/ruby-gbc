@@ -18,14 +18,14 @@ module Ruby
         # sound").
         INTERPRETED_FRAMES = { 'yjit' => 60, 'zjit' => 0, NONE => 0 }.freeze
         NAMES = [*COMPILERS.keys, NONE].freeze
-        # The best first. ZJIT is the faster since Ruby 4.1, and leaves fewer gaps in the sound (docs/benchmarks.md,
-        # "ZJIT without holes in the sound"). A Ruby may be built without it.
+        # The best first. ZJIT is the faster since Ruby 4.1, and leaves no more gaps in the sound of the reference games
+        # (docs/benchmarks.md, "ZJIT without holes in the sound"). A Ruby may be built without it.
         PREFERRED = %w[zjit yjit].freeze
 
         NANOSECONDS_IN_A_MILLISECOND = 1_000_000
         # How long a JIT may compile in each frame, so that no frame pays for all of the work. A frame has 16.7
-        # thousandths of a second, and the slowest game needs 2 or 3 of them (docs/benchmarks.md, "ZJIT without holes in
-        # the sound").
+        # thousandths of a second, and the slowest game needs 2 or 3 of them (docs/benchmarks.md, "Whole frames, plan
+        # 39"). Others were tried ("ZJIT without holes in the sound").
         COMPILE_TIME_IN_A_FRAME = 4 * NANOSECONDS_IN_A_MILLISECOND
 
         # The module of a JIT, or nil if this Ruby does not have it.
@@ -61,7 +61,9 @@ module Ruby
         end
 
         # Before each frame. A JIT that has used all its time stops until it gets more, and what is left to compile runs
-        # interpreted meanwhile. It never stops in the middle of a method, so a large one still takes the time it needs.
+        # interpreted meanwhile. The time may still run over: a JIT never stops in the middle of a method, and ZJIT asks for
+        # the time only when interpreted code calls one, not when compiled code does. The last limit stays after the
+        # game, until the next one starts.
         def allow_compiling
           return unless @compiler&.enabled?
 

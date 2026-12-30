@@ -4,6 +4,10 @@ require 'ruby/gbc/frontends/jit'
 require_relative '../../../bench/benchmark_tools'
 
 RSpec.describe BenchmarkTools::Configuration do
+  describe 'TARGET' do
+    it('is the JIT that a game prefers') { expect(described_class::TARGET).to eq(Ruby::Gbc::Frontends::Jit::PREFERRED.first) }
+  end
+
   describe '.flags' do
     context 'when there is no configuration with the name' do
       it 'raises UnknownConfiguration, with the names that there are' do

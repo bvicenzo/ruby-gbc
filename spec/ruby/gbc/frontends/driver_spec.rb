@@ -111,8 +111,8 @@ RSpec.describe Ruby::Gbc::Frontends::Driver do
 
       before do
         allow(jit).to receive(:interpreted_frames).and_return(0)
-        allow(frontend).to receive(:closed?).and_return(false, false, true)
-        allow(frontend).to receive(:paused?).and_return(true, false)
+        allow(frontend).to receive(:closed?).and_return(false, true)
+        allow(frontend).to receive(:paused?).and_return(false)
       end
 
       it 'starts it right before the first frame, and lets it compile already in that one', :aggregate_failures do
