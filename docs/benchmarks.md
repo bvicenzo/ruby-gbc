@@ -22,6 +22,10 @@ what its conditions say, so each table has them. For what ruby-nes had already f
   in it, and which frames are measured ([plan 19](../plans/19-frame-benchmark.md#design-notes)).
 - **99% of the frames within**: the time that all the frames take at most, but for the slowest one in a hundred. The
   sound needs every frame ready in 16.7 ms, however fast the mean is.
+- **Slowest with the JIT** and **Beyond the sound**, since plan 40: the slowest of all the frames since the JIT started,
+  those of the warm-up too, and how many of them took more than the 33.5 ms of sound that wait for the card. Each of
+  those would be a gap in the sound ([the pace of the sound card](#the-pace-of-the-sound-card)). With no JIT they count
+  from the same frame, the 60.
 - **Pictures**, **Sound** and **Digest**: whether two versions drew and sounded the same, by the fingerprints of every
   picture and of every sample of the run.
 

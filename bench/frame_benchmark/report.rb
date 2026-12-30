@@ -10,8 +10,8 @@ module FrameBenchmark
     MILLISECONDS = 1_000
 
     HEADER = <<~MARKDOWN
-      | Workload | Configuration | Frames a second | Real time | Spread | 99% of the frames within | Pictures | Sound |
-      |---|---|---:|---:|---:|---:|---|---|
+      | Workload | Configuration | Frames a second | Real time | Spread | 99% of the frames within | Slowest with the JIT | Beyond the sound | Pictures | Sound |
+      |---|---|---:|---:|---:|---:|---:|---:|---|---|
     MARKDOWN
 
     # `rounds` has a list of measurements for each round.
@@ -38,14 +38,23 @@ module FrameBenchmark
     def numbers(measurements)
       speeds = measurements.map(&:frames_per_second)
       speed = BenchmarkTools::Statistics.median(speeds)
-      slow_frame = BenchmarkTools::Statistics.median(measurements.map(&:slow_frame))
 
       [
         format('%.1f', speed),
         format('%.0f%%', speed / REAL_SPEED * BenchmarkTools::Statistics::PERCENT),
         format('%.1f%%', BenchmarkTools::Statistics.spread(speeds)),
-        format('%.1f ms', slow_frame * MILLISECONDS)
+        *stalls(measurements)
       ]
     end
+
+    def stalls(measurements)
+      times = %i[slow_frame slowest_jit_frame].map do |statistic|
+        format('%.1f ms', median(measurements, statistic) * MILLISECONDS)
+      end
+
+      [*times, median(measurements, :frames_beyond_sound)]
+    end
+
+    def median(measurements, statistic) = BenchmarkTools::Statistics.median(measurements.map(&statistic))
   end
 end

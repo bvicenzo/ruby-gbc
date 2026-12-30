@@ -65,7 +65,7 @@ Out: anything that changes the picture or the sound.
   can still be compared with the published ones line by line.
 - **An allowance for each frame.** Before each frame that runs, the limit of the JIT becomes what it has compiled so far
   plus the allowance, so no frame pays for all of the work. What is left waits for the next frame.
-- **The benchmark must see the stalls.** Its table only had the frames after the warm-up, and the JIT starts before them.
+- **The benchmark must see the stalls.** Its table only has the frames after the warm-up, and the JIT starts in it.
 - **The fair comparison is the new ZJIT against the YJIT of the base commit**, since the rows may slow YJIT down.
 - Still to try, in the loop: the frames 60 and 710 of Pokémon Crystal, the size of the allowance, and when the JIT
   starts.

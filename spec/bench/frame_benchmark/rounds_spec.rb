@@ -19,6 +19,7 @@ RSpec.describe FrameBenchmark::Rounds do
           configuration: 'yjit',
           revision: 'now',
           frame_seconds: [1.0],
+          jit_frame_seconds: [0.02],
           digest: 'ab',
           sound_digest: 'ef'
         )
@@ -40,6 +41,7 @@ RSpec.describe FrameBenchmark::Rounds do
           configuration: 'yjit',
           revision: 'now',
           frame_seconds: [1.0],
+          jit_frame_seconds: [0.02],
           digest: 'ab',
           sound_digest: 'ef'
         )
@@ -63,6 +65,7 @@ RSpec.describe FrameBenchmark::Rounds do
             configuration:,
             revision: revision.name,
             frame_seconds: [1.0],
+            jit_frame_seconds: [0.02],
             digest: "that of #{revision.name}",
             sound_digest: "the other of #{revision.name}"
           )

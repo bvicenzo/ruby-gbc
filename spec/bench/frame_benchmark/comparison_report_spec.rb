@@ -15,10 +15,11 @@ RSpec.describe FrameBenchmark::ComparisonReport do
             configuration: 'yjit',
             revision: 'before',
             frame_seconds: [before_seconds],
+            jit_frame_seconds: [0.02],
             digest: 'ab',
             sound_digest: 'ef'
           )
-          [before.with(revision: 'now', frame_seconds: [now_seconds]), before]
+          [before.with(revision: 'now', frame_seconds: [now_seconds], jit_frame_seconds: [0.03]), before]
         end
       end
 
@@ -28,9 +29,9 @@ RSpec.describe FrameBenchmark::ComparisonReport do
 
           Ruby on a machine
 
-          | Workload | Configuration | Frames a second | 99% of the frames within | Change | By round | Pictures | Sound |
-          |---|---|---:|---:|---:|---|---|---|
-          | a-game | yjit | 100.0 → 100.0 | 10.0 → 10.0 ms | +25.0% | +25.0%, +0.0%, +100.0% | the same | the same |
+          | Workload | Configuration | Frames a second | 99% of the frames within | Slowest with the JIT | Change | By round | Pictures | Sound |
+          |---|---|---:|---:|---:|---:|---|---|---|
+          | a-game | yjit | 100.0 → 100.0 | 10.0 → 10.0 ms | 20.0 → 30.0 ms | +25.0% | +25.0%, +0.0%, +100.0% | the same | the same |
         MARKDOWN
       end
     end
@@ -42,6 +43,7 @@ RSpec.describe FrameBenchmark::ComparisonReport do
           configuration: 'yjit',
           revision: 'before',
           frame_seconds: [1.0],
+          jit_frame_seconds: [0.02],
           digest: 'ab',
           sound_digest: 'ef'
         )
@@ -58,6 +60,7 @@ RSpec.describe FrameBenchmark::ComparisonReport do
           configuration: 'yjit',
           revision: 'before',
           frame_seconds: [1.0],
+          jit_frame_seconds: [0.02],
           digest: 'ab',
           sound_digest: 'ef'
         )
@@ -75,6 +78,7 @@ RSpec.describe FrameBenchmark::ComparisonReport do
           configuration: 'yjit',
           revision: 'before',
           frame_seconds: [1.0],
+          jit_frame_seconds: [0.02],
           digest: 'ab',
           sound_digest: nil
         )

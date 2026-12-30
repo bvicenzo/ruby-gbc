@@ -111,6 +111,7 @@ RSpec.describe 'rake bench', type: :task do
             configuration:,
             revision: revision.name,
             frame_seconds: [0.01],
+            jit_frame_seconds: [0.02],
             digest: 'ab',
             sound_digest: 'ef'
           )
@@ -160,6 +161,7 @@ RSpec.describe 'rake bench', type: :task do
             configuration:,
             revision: revision.name,
             frame_seconds: [0.01],
+            jit_frame_seconds: [0.02],
             digest: 'ab',
             sound_digest: 'ef'
           )
@@ -223,6 +225,7 @@ RSpec.describe 'rake bench', type: :task do
             configuration:,
             revision: revision.name,
             frame_seconds: [{ 'before' => 0.02, 'now' => 0.01 }.fetch(revision.name)],
+            jit_frame_seconds: [0.02],
             digest: 'ab',
             sound_digest: 'ef'
           )
