@@ -74,7 +74,7 @@ each says what it depends on. New to emulators? Start with [`how-a-game-boy-work
 | 37 | [Pause menu](37-pause-menu.md) | 34, 36 | done |
 | 38 | [Spinel](38-spinel.md) | 32 | done |
 | 39 | [Ruby 4.1](39-ruby-4-1.md) | 32 | done |
-| 40 | [ZJIT as the default](40-zjit-as-the-default.md) | 39 | pending |
+| 40 | [ZJIT as the default](40-zjit-as-the-default.md) | 39 | in progress |
 | 41 | [Settings](41-settings.md) | 37 | done |
 | 42 | [Full screen](42-full-screen.md) | 41 | done |
 | 43 | [Look of the menus](43-look-of-the-menus.md) | 42 | done |

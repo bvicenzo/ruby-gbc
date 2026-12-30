@@ -1,6 +1,6 @@
 # 40 — ZJIT as the default
 
-**Status:** pending
+**Status:** in progress (base 4bbbc5c)
 **Depends on:** [39](39-ruby-4-1.md)
 **Loop:** performance loop
 
@@ -24,31 +24,66 @@ we write down why.
 - ZJIT stops again later, for 46 to 95 thousandths, always in the same frames of each game, and YJIT does not
   ([benchmarks](../docs/benchmarks.md#ruby-41-plan-39)). So hiding the start is not enough.
 
+### What stops the game, found on 2026-12-30
+
+The first path of this plan was to spread the compilation with `RubyVM::ZJIT.max_compile_time_ns=`. **By itself it does
+nothing**: ZJIT stops between a method and the next, never in the middle of one, and the stall is one method.
+
+- At the frame 60 it is `Cpu#execute`, the table of 256 instructions.
+- At the frame 483 of The King of Fighters '96 it is `execute_prefixed`, the second table.
+
+The King of Fighters '96, one run of each, on the i7-1185G7, by a script that is not kept. The pictures and the sound
+were always the same:
+
+| How | Slowest frame since the JIT started | Frames over 33.5 thousandths |
+|---|---:|---:|
+| YJIT, the code of `4bbbc5c` | 42 | 1 |
+| ZJIT, the code of `4bbbc5c` | 139 | 2 |
+| ZJIT, 1 to 8 thousandths of compilation a frame | 122 to 147 | 2 |
+| ZJIT, less inlining, and 4 a frame | 118 to 132 | 2 |
+| ZJIT, a method for each row of the tables, no limit | 41 | 1 |
+| ZJIT, a method for each row of the tables, and 4 a frame | 33 | 0 |
+
+The other workloads, one run of each: YJIT with the code of `4bbbc5c`, against ZJIT with the rows and 4 a frame.
+
+| Workload | Frames a second | Slowest frame | Frames over 33.5 thousandths |
+|---|---|---|---|
+| fairylake | 1704, 2230 | 68, 24 | 1, 0 |
+| pokemon-red | 1300, 1408 | 41, 22 | 1, 0 |
+| king-of-fighters-95 | 626, 672 | 45, 34 | 1, 1 |
+| cpu-instructions | 520, 559 | 61, 36 | 1, 1 |
+| pokemon-crystal | 545, 651 | 83, 62 | 1, 2 (frames 60 and 710) |
+
 ## Scope
 
-In: when and how the JIT compiles, the options that it gets, the default JIT.
+In: when and how the JIT compiles, the shape of the two opcode tables, the default JIT.
 Out: anything that changes the picture or the sound.
 
 ## Design notes
 
-Paths to try. None was tried against the stalls:
+- **A method for each row.** `execute` chooses the row by the high 4 bits, and calls the method of the row. The tables
+  can still be compared with the published ones line by line.
+- **An allowance for each frame.** Before each frame that runs, the limit of the JIT becomes what it has compiled so far
+  plus the allowance, so no frame pays for all of the work. What is left waits for the next frame.
+- **The benchmark must see the stalls.** Its table only had the frames after the warm-up, and the JIT starts before them.
+- **The fair comparison is the new ZJIT against the YJIT of the base commit**, since the rows may slow YJIT down.
+- Still to try, in the loop: the frames 60 and 710 of Pokémon Crystal, the size of the allowance, and when the JIT
+  starts.
 
-- **Spread the compilation.** Ruby 4.1 has `RubyVM::ZJIT.max_compile_time_ns=`: ZJIT stops compiling when it reaches
-  that total, until it is raised ([NEWS](https://github.com/ruby/ruby/blob/v4.1.0/NEWS.md)). Raised a little at each
-  frame, no frame pays for all of it. YJIT has the same, and may gain as well.
-- **Compile where nobody hears**: start ZJIT with the first frame, or later than the frame 60. By itself this does not
-  touch the later stalls. The JIT starts late because of a defect seen in YJIT. In a single run of fairylake on 4.1.0,
-  ZJIT from the start gave 2249 frames a second, against 2285.
-- **Give it the 50 profiles without asking the user.** Ruby takes the option only when it starts, so the program could
-  start Ruby again with it. Or find why they matter, with `--zjit-stats`, and change the code so that they do not.
-- **Look at what ZJIT gives up on** in `cpu-instructions`, the one workload where it loses without the 50 profiles, with
-  `--zjit-trace-exits`.
-- **Wait.** A 4.1.x may shorten the stalls.
+Two risks to measure before the default changes:
+
+- A second game in the same window, and a game after a state is loaded. YJIT loses 20% to 38% in the first and 3% to 26%
+  in the second. ZJIT keeps at most 4 versions of a method
+  ([its options](https://github.com/ruby/ruby/blob/v4.1.0/zjit/src/options.rs)), so it may lose more.
+- Spinel must still compile the emulator.
 
 ## Tasks
 
-- [ ] Measure the stalls in the repository's own benchmark, from the start of the JIT on
-- [ ] The loop, one path at a time
+- [ ] The stalls in the repository's own benchmark, from the start of the JIT on
+- [ ] A method for each row of the opcode tables
+- [ ] The allowance in `Frontends::Jit`, given by the driver, and the same in the benchmark
+- [ ] The loop, one hypothesis at a time
+- [ ] The second game, the loaded state, and Spinel
 - [ ] The five minutes in the window, with each JIT
 - [ ] The default JIT, and the documents that explain it
 
@@ -57,13 +92,24 @@ Paths to try. None was tried against the stalls:
 ZJIT becomes the default only if all of these are true. If not, the plan ends with the reason written down.
 
 - [ ] In five minutes of each reference game in the window, the sound has no more gaps than with YJIT.
-- [ ] No workload is slower than with YJIT.
+- [ ] No workload is slower than with the YJIT of the base commit, in 5 rounds in turns.
 - [ ] The user has no option to type.
 - [ ] The digests are the same.
+- [ ] A second game in the same window, and a game after a state is loaded, run faster than the real console.
 
-## Open decisions
+## Decisions
 
-1. Whether the program may start Ruby again to give it an option, if that is what it takes.
+Settled with the user on 2026-12-30, when the plan was approved.
+
+1. **The opcode tables have a method for each row**, which changes the architecture decisions 5 and 26. It removes the
+   cause of the stalls, and the tables still read as the published ones.
+2. **ZJIT becomes the target of performance if it becomes the default**: the rule of the 3% and the slow examples of the
+   CI go to it. YJIT is still measured, with no target, and may get a little slower. In this plan a step is kept if it
+   shortens the stalls of ZJIT, changes no digest, and does not cost ZJIT more than 3%.
+3. **The program never starts Ruby again to give it an option.** With the rows, the 50 profiles gave nothing in The King
+   of Fighters '96: 688 frames a second against 701, one run each.
+4. **A Ruby without ZJIT plays with YJIT, and one without both with none.** Until now, a Ruby without the preferred JIT
+   played with none.
 
 ## References
 
@@ -79,4 +125,5 @@ ZJIT becomes the default only if all of these are true. If not, the plan ends wi
 ## Jargon
 
 - **Stall**: a frame that takes much longer than the others, here because the JIT is compiling.
+- **Allowance**: how much time the JIT may spend on compiling in each frame.
 - **Profile**, in ZJIT: a look at how a method is used, taken before compiling it.
