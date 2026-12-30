@@ -1,5 +1,8 @@
-# What each instance variable of the core holds, for Spinel (docs/spinel.md, "The type seeds"). Only those that Spinel
-# does not find out by itself are here. It trusts them without a check, so after a change here or in `lib/`, run
+# What the instance variables of the core hold, for Spinel (docs/spinel.md, "The type seeds"). Only those that Spinel
+# does not find out by itself are here, and the few methods that the cartridge goes through. A class that no measured
+# game uses is here too, when it may take the place of one that they use: a doubt about any of them reaches all.
+#
+# Spinel trusts the seeds without a check, so after a change here or in `lib/`, run
 #
 #   bundle exec rake bench:spinel CONFIGURATIONS='yjit,spinel with checked types'
 
@@ -104,12 +107,23 @@ class Ruby::Gbc::Apu::Wave
   @ram: Array[Integer]
 end
 
+class Ruby::Gbc::BootRom::Overlay
+  @boot_rom: Array[Integer]
+end
+
 class Ruby::Gbc::Bus
   @elapsed_dots: Integer
   @high_ram: Array[Integer]
   @oam_dma: Ruby::Gbc::OamDma?
   @work_ram: Array[Integer]
   @work_ram_window_offsets: Array[Integer]
+end
+
+class Ruby::Gbc::Cartridge
+  @header: Ruby::Gbc::Cartridge::Header
+  @rom: Array[Integer]
+
+  def rom: () -> Array[Integer]
 end
 
 class Ruby::Gbc::Cgb::BackgroundFetcher
@@ -229,6 +243,8 @@ class Ruby::Gbc::Console
   @ppu: Ruby::Gbc::Ppu
   @rom: Array[Integer]
   @system_counter: Ruby::Gbc::SystemCounter
+
+  def initialize: (cartridge: Ruby::Gbc::Cartridge) -> void
 end
 
 class Ruby::Gbc::Cpu
@@ -264,6 +280,21 @@ class Ruby::Gbc::Joypad
   @wires: Integer
 end
 
+module Ruby::Gbc::Mappers
+  def self.build: (Ruby::Gbc::Cartridge cartridge) -> untyped
+end
+
+module Ruby::Gbc::Mappers::BankWindows
+  @ram: Array[Integer]
+  @ram_window_mask: Integer
+  @ram_window_offset: Integer
+  @rom: Array[Integer]
+  @rom_banks: Integer
+  @rom_window_offsets: Array[Integer]
+
+  def connect_memories: (Ruby::Gbc::Cartridge cartridge) -> void
+end
+
 class Ruby::Gbc::Mappers::Mbc1
   @first_bank: Integer
   @ram: Array[Integer]
@@ -272,6 +303,8 @@ class Ruby::Gbc::Mappers::Mbc1
   @rom_banks: Integer
   @rom_window_offsets: Array[Integer]
   @second_bank: Integer
+
+  def initialize: (Ruby::Gbc::Cartridge cartridge) -> void
 end
 
 class Ruby::Gbc::Mappers::Mbc3
@@ -282,6 +315,20 @@ class Ruby::Gbc::Mappers::Mbc3
   @rom_banks: Integer
   @rom_window_offsets: Array[Integer]
   @selection: Integer
+
+  def initialize: (Ruby::Gbc::Cartridge cartridge) -> void
+end
+
+class Ruby::Gbc::Mappers::Mbc5
+  @ram: Array[Integer]
+  @ram_enabled: bool
+  @ram_window_mask: Integer
+  @ram_window_offset: Integer
+  @rom: Array[Integer]
+  @rom_banks: Integer
+  @rom_window_offsets: Array[Integer]
+
+  def initialize: (Ruby::Gbc::Cartridge cartridge) -> void
 end
 
 class Ruby::Gbc::Mappers::RealTimeClock
@@ -291,8 +338,17 @@ class Ruby::Gbc::Mappers::RealTimeClock
   @registers: Array[Integer]
 end
 
+class Ruby::Gbc::Mappers::RomAndRam
+  @ram: Array[Integer]
+  @rom: Array[Integer]
+
+  def initialize: (Ruby::Gbc::Cartridge cartridge) -> void
+end
+
 class Ruby::Gbc::Mappers::RomOnly
   @rom: Array[Integer]
+
+  def initialize: (Ruby::Gbc::Cartridge cartridge) -> void
 end
 
 class Ruby::Gbc::OamDma

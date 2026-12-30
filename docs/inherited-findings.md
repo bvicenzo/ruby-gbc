@@ -136,10 +136,10 @@ from a Mac, Ruby 4.0.9 and an older Spinel, and are no longer the number to comp
 Plan 38 repeated it here:
 
 - **Confirmed:** the core compiles almost as it is, plays the same as in Ruby, and without type hints is slower than
-  both JITs. Whole games run at 54% to 68% of the speed of YJIT.
-- **Did not transfer:** the gain of the type hints. With them the games run at 81% to 97% of the speed of YJIT, and at
-  72% to 80% of that of ZJIT at best. The cause is in the two programs or in their hints, and was not found
-  ([Spinel](spinel.md#beside-ruby-nes)).
+  both JITs. Whole games run at 54% to 75% of the speed of YJIT.
+- **Transferred only in part:** the gain of the type hints. With them the games run about as fast as with YJIT, 91% to
+  103%, and at 78% to 90% of the speed of ZJIT at best. What helped most was ruby-nes' way of looking for where the
+  first value with no type is born ([Spinel](spinel.md#where-the-types-are-lost)).
 
-The core stays free of metaprogramming, which is why Spinel needs only two lines written in another way, in
-a copy of the code.
+The core stays free of metaprogramming, which is why Spinel needs only two lines written in another way, in a copy of
+the code.

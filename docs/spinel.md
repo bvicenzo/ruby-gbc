@@ -12,10 +12,9 @@ do their work while the game is already running.
 - **The core compiles**, with two lines written in another way, in a copy that only Spinel sees.
 - **It plays the same.** In the six workloads the pictures and the sound are those of Ruby, to the last bit, and the 11
   test ROMs of Blargg for the CPU pass in the same number of machine cycles.
-- **It is not faster than the JITs.** Out of the box, whole games run at 54% to 68% of the speed of YJIT. With a file
-  that tells it the types that it did not find, they get to 81% to 96%, and with integers that wrap, to 97% at best.
-  Against ZJIT, which is faster than YJIT in the games, the best is 72% to 80%. That is still 5 to 6.5 times as fast as
-  Ruby with no JIT.
+- **It is about as fast as YJIT, and slower than ZJIT.** Out of the box, whole games run at 54% to 75% of the speed of
+  YJIT. With a file that tells it the types that it did not find, they get to 91% to 103%. Against ZJIT, which is faster
+  than YJIT in the games, the best is 78% to 90%. That is 6 to 7 times as fast as Ruby with no JIT.
 
 So Spinel is no reason to change how the emulator runs. It stays as an experiment that can be repeated.
 
@@ -24,24 +23,25 @@ Spinel is faster than both JITs. [Beside ruby-nes](#beside-ruby-nes) says where 
 
 ## The numbers
 
-The medians of 3 rounds, in frames a second, on 2026-12-27, with Ruby 4.1.0, Spinel 2026.12.22.1 and gcc 16.2.1. The
-real console makes 59.73. The [whole tables](benchmarks.md#spinel-plan-38-cpu) have the spread and the digests.
+The medians of 3 rounds, in frames a second, on 2026-12-29, with Ruby 4.1.0, Spinel 2026.12.22.1 and gcc 16.2.1. The
+real console makes 59.73. The [whole tables](benchmarks.md#spinel-with-more-type-seeds-cpu) have the spread and the
+digests. Two equal runs differ by up to 10% on this computer.
 
-| Workload | No JIT | YJIT | ZJIT | Spinel | with types | and wrapping integers | Best of Spinel against YJIT |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| fairylake | 244 | 1628 | 2128 | 916 | 1494 | 1535 | 94% |
-| pokemon-red | 214 | 1341 | 1581 | 758 | 1124 | 1147 | 86% |
-| king-of-fighters-95 | 89 | 593 | 670 | 337 | 536 | 535 | 90% |
-| king-of-fighters-96 | 89 | 635 | 675 | 342 | 521 | 519 | 82% |
-| pokemon-crystal | 80 | 548 | 570 | 374 | 444 | 447 | 82% |
-| cpu-instructions | 80 | 543 | 521 | 317 | 519 | 526 | 97% |
-| The CPU alone, in million machine cycles a second | 2.88 | 20.00 | 17.23 | 11.03 | 15.41 | 16.36 | 82% |
+| Workload | No JIT | YJIT | ZJIT | Spinel | with types | and wrapping integers | Best of Spinel against YJIT | against ZJIT |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| fairylake | 260 | 1597 | 2007 | 870 | 1460 | 1570 | 98% | 78% |
+| pokemon-red | 217 | 1257 | 1446 | 722 | 1294 | 1208 | 103% | 89% |
+| king-of-fighters-95 | 87 | 617 | 685 | 341 | 595 | 585 | 96% | 87% |
+| king-of-fighters-96 | 90 | 602 | 690 | 342 | 621 | 607 | 103% | 90% |
+| pokemon-crystal | 83 | 511 | 568 | 383 | 488 | 498 | 98% | 88% |
+| cpu-instructions | 81 | 555 | 541 | 309 | 502 | 507 | 91% | 94% |
+| The CPU alone, in million machine cycles a second | 2.93 | 21.26 | 18.16 | 11.59 | 16.62 | 16.59 | 78% | 92% |
 
-- **Spinel** is the program as it is.
-- **With types** adds the [type seeds](#the-type-seeds). They are worth 19% to 64% in the games.
+- **Spinel** is the program with only the [two workarounds](#in-the-emulator-two-lines-changed-only-for-spinel).
+- **With types** adds the [type seeds](#the-type-seeds). They are worth 27% to 82% in the games.
 - **And wrapping integers** adds the option `--int-overflow=wrap`: a number too large for 64 bits starts again from the
-  smallest, where Ruby would make it larger. The emulator never has such numbers. It gained 6% in the CPU alone, and at
-  most 3% in the games, which is about what two equal runs differ.
+  smallest, where Ruby would make it larger. The emulator never has such numbers. It changed the games by -7% to +8%,
+  which is what two equal runs differ.
 
 ### Beside ruby-nes
 
@@ -55,18 +55,18 @@ is how many times faster each way of running is than the same emulator with no J
 
 | | Games here | Super Mario Bros. 3 in ruby-nes | The CPU alone, here | The CPU alone, ruby-nes |
 |---|---:|---:|---:|---:|
-| YJIT | 6.3 to 7.1 | 5.6 | 6.9 | 7.1 |
-| ZJIT | 7.1 to 8.7 | 8.2 | 6.0 | 8.4 |
-| Spinel | 3.5 to 4.7 | 4.0 | 3.8 | 5.6 |
-| Spinel, with types and wrapping integers | 5.4 to 6.3 | 12.0 | 5.7 | 10.3 |
+| YJIT | 5.8 to 7.1 | 5.6 | 7.3 | 7.1 |
+| ZJIT | 6.7 to 7.9 | 8.2 | 6.2 | 8.4 |
+| Spinel | 3.3 to 4.6 | 4.0 | 4.0 | 5.6 |
+| Spinel, with types and wrapping integers | 5.6 to 6.7 | 12.0 | 5.7 | 10.3 |
 
 - **In the games, the JITs and Spinel by itself do about the same for both emulators.** By itself, Spinel loses to both
   JITs in both.
-- **What differs is what the types are worth.** They make the game 3 times as fast in ruby-nes, and 1.2 to 1.7 times
-  here. With them ruby-nes runs at 1.5 times the speed of ZJIT, and this emulator at 72% to 80% of it.
+- **What differs is what the types are worth.** They make the game 3 times as fast in ruby-nes, and 1.3 to 1.8 times
+  here. With them ruby-nes runs at 1.5 times the speed of ZJIT, and this emulator at 78% to 90% of it.
 
-So the cause is in the two programs, or in their types, and not in Spinel's release or the computer. Which part of them
-it is, nobody has found out. [What Spinel does with the types](#the-types-that-spinel-does-not-use) is a lead.
+So the cause is in the two programs, or in their types, and not in Spinel's release or the computer. Part of it is
+known: [our bus still handles values with no type](#where-the-types-are-lost).
 
 Two cautions: ruby-nes measured one game and this emulator five, and its speed with no JIT comes from a single round.
 
@@ -130,12 +130,13 @@ The value travels in a box with a label. The option `--warn-widen` lists those p
 - **The model is a value.** `Console` gets `Dmg` or `Cgb` and asks it for the parts, so each part may be of either.
 - **The devices of the bus** are of many classes, in one list.
 
-[`spinel/sig/gbc.rbs`](../spinel/sig/gbc.rbs) says what 306 instance variables hold. Ruby never reads it.
+[`spinel/sig/gbc.rbs`](../spinel/sig/gbc.rbs) says what 324 instance variables hold, and what the few methods that build
+the mapper of a cartridge are given. Ruby never reads it.
 
-The file was not written by hand. A script that is not kept played the six workloads and noted the class of every
+Most of it was not written by hand. A script that is not kept played the six workloads and noted the class of every
 instance variable of every object. Those that Spinel already knew were taken out, which changed nothing in the speed.
-What no workload used, such as the mapper MBC5, has no seeds. It should be slower and just as right, but nobody played
-such a game compiled.
+The rest came from asking [where the types are lost](#where-the-types-are-lost). The seeds were then compared with the
+objects of consoles in Ruby, with one cartridge for each mapper that they name.
 
 **Spinel trusts the seeds**, so a wrong one could change what the game does. The configuration
 `spinel with checked types` makes the program check them while it runs, and stop where it finds a wrong one:
@@ -144,34 +145,53 @@ such a game compiled.
 bundle exec rake bench:spinel CONFIGURATIONS='yjit,spinel with checked types'
 ```
 
-All six workloads and Blargg's ROMs pass with it. It has to run again whenever the seeds change. But
-[that check has limits](https://github.com/matz/spinel/blob/2026.12.22.1/docs/rbs-extract.md#checking-seeds): it only
-tells a number from an object, not one class from another, it accepts any `nil`, and it only sees the code that runs.
-The stronger proof is that the pictures and the sound are the same.
+All six workloads and Blargg's ROMs pass with it. Nobody played a game with the mapper MBC5 compiled. It has to run
+again whenever the seeds change. But [that check has
+limits](https://github.com/matz/spinel/blob/2026.12.22.1/docs/rbs-extract.md#checking-seeds): it only tells a number
+from an object, not one class from another, it accepts any `nil`, and it only sees the code that runs. The stronger
+proof is that the pictures and the sound are the same.
 
-### What was tried on them
+### Where the types are lost
+
+To say what more variables hold was not enough. What helped was the question that ruby-nes asked: where is the first
+value with no type born? One such value makes the next one unknown too. `--warn-widen` follows them back, and the C that
+Spinel writes shows the result: a method that gives an integer starts with `sp_oint`, and one that gives a box with
+`sp_RbVal`. In the hottest path, the byte that the CPU reads from the cartridge, there were three places:
+
+1. **The cartridge.** `Console` is given a `cartridge` and asks for its `rom`. The workload of the benchmark has a `rom`
+   too, so Spinel took it for either of them, and the bytes of the ROM were of an unknown type. A seed for `@rom` was
+   given up without a word. Seeds that say that the parameter is a `Cartridge` solved it.
+2. **The mappers that no game uses.** MBC5 and `RomAndRam` had no seeds, because no workload has them. But they may take
+   the place of the mapper that a game does use, so the doubt about them reached every game.
+3. **The devices of the bus.** `Bus#read` asks `read` of whichever device is at the address, and for Spinel that may be
+   `Bus` itself. So what `Bus#read` gives depends on what `Bus#read` gives, and stays unknown. **No seed solves this.**
+
+The seeds for the first two are in the file. For the third, a throwaway copy had `.to_i` after what the bus gets from
+its parts, which tells Spinel that it is a number. Both compared with the seeds from before, in 5 rounds in turns ([the
+table](benchmarks.md#where-spinel-loses-the-types)):
+
+| | The new seeds | The new seeds, and `.to_i` in the bus |
+|---|---:|---:|
+| fairylake | +2.4% | +2.7% |
+| king-of-fighters-95 | +14.3% | +25.0% |
+| pokemon-red | +8.5% | +17.7% |
+
+The change to the bus was not kept: it is for the user to decide whether the benchmark should measure other code than
+that of the emulator.
+
+### What was tried before
 
 Seeds for the parameters and the results of the methods too, of all or of some of them, and for the lists of true and
 false. In 5 rounds, none gained 3% in the three games tried, so none was kept
-([the table](benchmarks.md#the-type-seeds-of-spinel-plan-38)). Those of all the methods would also have doubled the
-file. One more idea, the types of the lists of lists where the mixers keep ready tiles, was refused by Spinel.
+([the table](benchmarks.md#the-type-seeds-of-spinel-plan-38)). One more idea, the types of the lists of lists where the
+mixers keep ready tiles, was refused by Spinel.
 
-### The types that Spinel does not use
+"No gain" may only mean that Spinel did not use them. It gives up a seed without a word when a value that it cannot type
+may reach it, and the option `--strict-rbs`, which turns each doubt into an error, names many of those.
 
-ruby-nes found that Spinel gives up some seeds without a word, when a value that it cannot type may reach them. The
-option `--strict-rbs` turns each doubt into an error. Here it names 21 of the lists of numbers in our file. The C that
-Spinel writes tells which of them were really given up: 9 kept their type, and 12 stay in a box, with the seed or
-without it. Those 12 are among the lists read most: the ROM of the cartridge, the video memory and the object memory as
-the drawing reads them, the wave of the pulses, and some lists of colours and pixels.
-
-It also names many of the seeds for methods that were tried and discarded. So "no gain" may mean that Spinel did not use
-them, and not that they are worth nothing.
-
-This does not explain the difference from ruby-nes by itself, because there too the lists of the cartridge stay in a
-box. It says where to look first.
-
-What is left, in the profile of the executable, is spread: boxed values in the lists of lists, reads of the cartridge
-and of the bus, and the drawing of tiles. No single place stands out.
+It still gives up 10 of the 324 variables, which stay in a box with the seed or without it: the video memory and the
+object memory as the drawing reads them, the wave of the pulses, four lists of colours and pixels, and the boot ROM.
+That is where to look next.
 
 ## Defects of Spinel
 

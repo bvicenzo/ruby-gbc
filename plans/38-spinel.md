@@ -62,10 +62,11 @@ Out: the window, changes to the core that only Spinel needs, and Spinel in CI.
 7. **Nothing of this runs in CI**: to build Spinel there would not protect the emulator.
 8. **The JIT is not started by who calls**, as was planned: `Configuration.start_jit` leaves at once in a program that
    Spinel compiled. It is one line, and `Session` and `Workload#play` stay as they were.
-9. **The seeds are of the instance variables only.** Those of the methods gave no gain of 3% and doubled the file.
-   The ideas were first tried in one round. The review asked for more, and 5 rounds in turns said the same.
-   Spinel may have given many of them up without a word, so this does not say that they are worth nothing
-   ([Spinel](../docs/spinel.md#the-types-that-spinel-does-not-use)).
+9. **The seeds are of the instance variables only.** Those of the methods gave no gain of 3% and doubled the file. The
+   ideas were first tried in one round. The review asked for more, and 5 rounds in turns said the same. Spinel may have
+   given many of them up without a word, so this does not say that they are worth nothing
+   ([Spinel](../docs/spinel.md#what-was-tried-before)). On 2026-12-29, after the merge, those of the methods that build
+   a mapper joined them, with 14% in The King of Fighters '95.
 10. **There is a fourth configuration, `spinel with checked types`**, measured only when asked for. It is the build with
     `-DSP_RBS_CHECK` of decision 5.
 11. **Defects of Spinel become drafts in `docs/spinel.md`.** To file them is up to the user.
@@ -122,5 +123,6 @@ plan 26
   compiled in the middle of a measured round.
 - 4159 examples pass, with the slow ones.
 - Left open: why the type seeds are worth 1.2 to 1.7 times here and 3 times in ruby-nes, on the same computer, Ruby and
-  Spinel. Spinel gives up 12 of our 306 seeds without a word, which is the first place to look.
+  Spinel. Later the same day part of the cause was found, and the games got to 91% to 103% of the speed of YJIT
+  ([Spinel](../docs/spinel.md#where-the-types-are-lost)).
 - Four defects of Spinel are drafted in the report, and none was filed.
