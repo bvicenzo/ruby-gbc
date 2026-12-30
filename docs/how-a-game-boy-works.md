@@ -198,7 +198,7 @@ If an optimisation changes the fingerprint, it changed the behaviour, and it is 
 
 A Game Boy executes about a million machine cycles a second, and draws 23 040 pixels 59.73 times a second. Ruby needs
 many of its own steps for each. Two things make it possible: a **JIT**, which turns the hottest Ruby code into machine
-code while the program runs (YJIT is the one we target), and a design that avoids needless work, such as catch-up and
+code while the program runs (ZJIT is the one we target), and a design that avoids needless work, such as catch-up and
 drawing 8 pixels at a time. [`inherited-findings.md`](inherited-findings.md) lists what ruby-nes already learned about
 this.
 

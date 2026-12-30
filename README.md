@@ -165,12 +165,13 @@ games then only say that they need a Color.
 
 ### The compilers of Ruby
 
-YJIT and ZJIT are the two compilers of Ruby that make the program faster while it runs. The game plays with YJIT. Since
-Ruby 4.1 ZJIT is faster on average, but it stops the game for longer when it compiles, and leaves more holes in the
-sound ([why YJIT stays](plans/39-ruby-4-1.md#why-yjit-stays-the-default)). To try it at its best:
+YJIT and ZJIT are the two compilers of Ruby that make the program faster while it runs. The game plays with ZJIT, the
+newer: since Ruby 4.1 it is the faster, and it leaves fewer holes in the sound
+([how they were taken away](docs/benchmarks.md#zjit-without-holes-in-the-sound)). A Ruby that was built without it plays
+with YJIT. To choose one, or none:
 
 ```sh
-RUBYOPT='--zjit-disable --zjit-num-profiles=50' bundle exec exe/ruby-gbc roms/game.gb --jit zjit
+bundle exec exe/ruby-gbc roms/game.gb --jit yjit
 ```
 
 The window uses [raylib](https://www.raylib.com), which comes with `bundle install`. On Linux it needs OpenGL; if the

@@ -65,10 +65,13 @@ Out: anything that changes the picture or the sound.
   can still be compared with the published ones line by line.
 - **An allowance for each frame.** Before each frame that runs, the limit of the JIT becomes what it has compiled so far
   plus the allowance, so no frame pays for all of the work. What is left waits for the next frame.
-- **The benchmark must see the stalls.** Its table only has the frames after the warm-up, and the JIT starts in it.
+- **The benchmark must see the stalls.** Its table only had the frames after the warm-up, and the JIT starts in it. It
+  works out the gaps too, from how much sound waits for the card.
 - **The fair comparison is the new ZJIT against the YJIT of the base commit**, since the rows may slow YJIT down.
-- Still to try, in the loop: the frames 60 and 710 of Pokémon Crystal, the size of the allowance, and when the JIT
-  starts.
+- **ZJIT starts with the first frame**, found in the loop: a game does little then, so there is little to compile in
+  each frame. YJIT still starts after 60.
+- **The allowance is no ceiling.** ZJIT asks for the limit only when the interpreter calls a method. A method that is
+  called by compiled code is compiled at once.
 
 Two risks to measure before the default changes:
 
@@ -79,23 +82,27 @@ Two risks to measure before the default changes:
 
 ## Tasks
 
-- [ ] The stalls in the repository's own benchmark, from the start of the JIT on
-- [ ] A method for each row of the opcode tables
-- [ ] The allowance in `Frontends::Jit`, given by the driver, and the same in the benchmark
-- [ ] The loop, one hypothesis at a time
-- [ ] The second game, the loaded state, and Spinel
-- [ ] The five minutes in the window, with each JIT
-- [ ] The default JIT, and the documents that explain it
+- [x] The stalls in the repository's own benchmark, from the start of the JIT on
+- [x] A method for each row of the opcode tables
+- [x] The allowance in `Frontends::Jit`, given by the driver, and the same in the benchmark
+- [x] The loop, one hypothesis at a time
+- [x] The second game, the loaded state, and Spinel
+- [x] The five minutes in the window, with each JIT
+- [x] The default JIT, and the documents that explain it
 
 ## Acceptance criteria
 
 ZJIT becomes the default only if all of these are true. If not, the plan ends with the reason written down.
 
-- [ ] In five minutes of each reference game in the window, the sound has no more gaps than with YJIT.
-- [ ] No workload is slower than with the YJIT of the base commit, in 5 rounds in turns.
-- [ ] The user has no option to type.
-- [ ] The digests are the same.
-- [ ] A second game in the same window, and a game after a state is loaded, run faster than the real console.
+- [x] In five minutes of each reference game in the window, the sound has no more gaps than with YJIT.
+- [x] No workload is slower than with the YJIT of the base commit, in 5 rounds in turns.
+- [x] The user has no option to type.
+- [x] The digests are the same.
+- [x] A second game in the same window, and a game after a state is loaded, run faster than the real console.
+
+The numbers behind each one are in the [benchmarks](../docs/benchmarks.md#zjit-without-holes-in-the-sound). In the last
+one, ZJIT is faster than the console and slower than YJIT when the second game has another mapper. The cause is known,
+and its correction would change how the mappers are composed, so it is left for the user to decide.
 
 ## Decisions
 

@@ -45,7 +45,7 @@ an optimisation changed nothing. Never edit an expected result, skip a test or s
 - No model test per cycle on hot paths: models are composed when the console is built.
 - The exact model is the default. An accuracy shortcut may exist only as an optional fast mode the user approves.
 - Real time is 59.73 frames per second, the Game Boy's rate.
-- YJIT is the target. ZJIT and the interpreter are measured in every benchmark, with no target.
+- ZJIT is the target. YJIT and the interpreter are measured in every benchmark, with no target.
 - Desktop integrations cover the common Linux desktops (GNOME, KDE), not only Hyprland.
 - Architecture decisions, and trades of readability for speed, are always the user's.
 
@@ -65,7 +65,7 @@ instead of silently diverging.
 3. **Performance loop, autonomous inside an approved plan.** Profile, choose one hypothesis, prototype it, compare A/B,
    then keep or discard.
    - A/B runs are interleaved, against a worktree of the base commit, in the same session, over several rounds.
-   - Keep a step only if the frame and audio digests are unchanged and YJIT gains at least 3%.
+   - Keep a step only if the frame and audio digests are unchanged and ZJIT gains at least 3%.
    - Record every result in `docs/benchmarks.md`, the discarded ones too, and in `docs/inherited-findings.md` when it
      confirms or overturns a finding.
    - Rebuild a kept prototype test-first.
@@ -110,7 +110,7 @@ Read by the global skill `/implement-plan [NN]`. Do not copy or edit the skill.
 - **Unit commands:** `bundle exec rspec <spec file>`; `COVERAGE=1 bundle exec rspec <spec file>` for branch coverage;
   `bundle exec rubocop <touched files>`.
 - **Full verification:** `bundle exec rake`. When the plan touches the CPU, the bus, the timer, the PPU, the APU, the
-  console or a mapper, `SLOW=1 RUBYOPT=--yjit bundle exec rake` instead, which includes the examples tagged
+  console or a mapper, `SLOW=1 RUBYOPT=--zjit bundle exec rake` instead, which includes the examples tagged
   `slow: true`. Coverage is a separate run, without `SLOW`.
 - **Entry point cases:** runs against a test ROM (`test_rom:`) or a local dump (`local_rom:`) are a `context` of the
   entry point they call, never a `describe` of their own.
@@ -172,7 +172,7 @@ Read by the global skill `/implement-plan [NN]`. Do not copy or edit the skill.
 - `bundle exec rake spinel:fetch`: fetches Spinel and builds it in `tmp/spinel/`, which takes minutes, once
 - `bundle exec rake bench:spinel`: the CPU and whole games compiled by Spinel, beside Ruby; takes the same variables as
   `bench:frames`, and `spinel with checked types` is measured only when asked for (`docs/spinel.md`)
-- `bundle exec rspec`: tests; `SLOW=1` adds the slow ones, always with `RUBYOPT=--yjit`; `COVERAGE=1` is a separate run
+- `bundle exec rspec`: tests; `SLOW=1` adds the slow ones, always with `RUBYOPT=--zjit`; `COVERAGE=1` is a separate run
 - `WINDOW=1 bundle exec rspec --tag window`: the examples of the window, which is hidden; they need a display
 - `bundle exec rubocop`: lint
 - `ruby --zjit -e 'p RubyVM::ZJIT.enabled?'`: must print `true` before ZJIT is measured

@@ -18,12 +18,12 @@ three goals in order: learn the hardware, find out how fast an accurate emulator
 readable for people who do not know the hardware by heart. Readable code is the default. Less readable code enters only
 with a measured gain, confined to a hot path, with its intent documented.
 
-**Speed target:** real time under YJIT, in a window with crackle-free audio, for DMG games and for CGB games in
+**Speed target:** real time under ZJIT, in a window with crackle-free audio, for DMG games and for CGB games in
 double-speed mode. Real time is 4 194 304 dots a second over 70 224 dots a frame, **59.73 frames per second**
 ([Rendering](https://gbdev.io/pandocs/Rendering.html), [Specifications](https://gbdev.io/pandocs/Specifications.html)).
-After that, the highest multiple of real time. ZJIT and the interpreter are measured and reported, with no target. On
-Ruby 4.1 ZJIT is the faster on average, and YJIT is still the target, because it stops the game for less time when it
-compiles ([plan 39](../plans/39-ruby-4-1.md#why-yjit-stays-the-default)).
+After that, the highest multiple of real time. YJIT and the interpreter are measured and reported, with no target. YJIT
+was the target until Ruby 4.1 made ZJIT the faster, and [plan 40](../plans/40-zjit-as-the-default.md) took away the
+holes that ZJIT left in the sound.
 
 ## Truth and reuse
 
@@ -373,9 +373,11 @@ at a time, or else raylib fills what is missing with silence and the game is slo
 asks PipeWire and PulseAudio for 4 thousandths of a second. Whoever has another value in `PULSE_LATENCY_MSEC` keeps it.
 With no sound card, or when the sound system stops, the clock of the computer gives the pace.
 
-The JIT starts after the first second, and there the sound has one gap: compiling the emulator takes from 30 to 90
-thousandths of a second with YJIT, and up to 162 with ZJIT, and the two chunks last 33.5. ZJIT has more such frames
-later ([benchmarks](benchmarks.md#ruby-41-plan-39)).
+A frame that takes longer than the two chunks last, 33.5 thousandths of a second, is a gap in the sound, and the JIT
+compiles inside the frames. Three things keep it short with ZJIT
+([benchmarks](benchmarks.md#zjit-without-holes-in-the-sound)): it starts with the first frame, when a game does little;
+`Frontends::Jit` gives it 4 thousandths of a second of compilation in each frame; and no method is so large that
+compiling it alone is a stall. YJIT starts after the first second, and there the sound has a gap.
 
 ## Boot and revisions
 
@@ -478,11 +480,15 @@ Rules on hot paths, all from [`inherited-findings.md`](inherited-findings.md):
   ([benchmarks](benchmarks.md#after-a-state-is-loaded-plan-34)). `Saves::StateFormat` builds a console for another
   reason, so it is built first.
 
-One more rule is about running the code, not writing it. **The JIT starts after some interpreted frames**, never with
-Ruby. With YJIT, a method that reads a constant, and that is called for the first time by code already compiled, may
-stay interpreted for good; with the JIT on from the start, the CPU was three times slower
-([benchmarks](benchmarks.md#the-jit-starts-late)). So `Frontends::Driver`, which runs
-the emulator, turns the JIT on itself, through `Frontends::Jit`.
+- **No giant methods.** A JIT compiles a method whole, and the game waits. The table of 256 instructions in a single one
+  took more than a tenth of a second under ZJIT; with a method for each of its 16 rows, no compilation passes 4
+  thousandths ([benchmarks](benchmarks.md#zjit-without-holes-in-the-sound)).
+
+One more rule is about running the code, not writing it. **The driver turns the JIT on**, and never Ruby: ZJIT with the
+first frame of the game, and YJIT after 60 interpreted ones. With YJIT, a method that reads a constant, and that is
+called for the first time by code already compiled, may stay interpreted for good; with the JIT on from the start, the
+CPU was three times slower ([benchmarks](benchmarks.md#the-jit-starts-late)). `Frontends::Jit` knows when each one
+starts.
 
 ## Readability
 
@@ -566,7 +572,7 @@ the plan in the last column.
 | 2 | The Game Boy's documentation is the truth; from ruby-nes only what agrees with it is reused | The two consoles differ; forcing a NES idea would build the wrong machine | settled |
 | 3 | Memory is an `Array` of Integer | Faster than `String` and `IO::Buffer` under YJIT | inherited |
 | 4 | One boolean instance variable per CPU flag, composed into F only when needed | About +5% under YJIT | inherited |
-| 5 | Opcode dispatch is a `case` on the high nibble, then on the low one | +21% under YJIT over a single `case` | inherited |
+| 5 | Opcode dispatch is a `case` on the high nibble, which calls the method of the row, with a `case` for its columns | Two levels gave +21% under YJIT over a single `case`. In one method the table stopped the game for more than a tenth of a second when ZJIT compiled it | inherited; a method for each row since 40 |
 | 6 | The clock advances at every bus access, before it; components catch up lazily | Exact access times without running every component every cycle | place of the clock settled in 09; hypothesis on the end of the cycle (06, 07, 14) |
 | 7 | Deadlines for events, and interrupts pushed to one controller | The CPU runs undisturbed between events | settled; the nearest one kept in one number since 09 |
 | 8 | Reading LY or STAT computes the position without drawing, but for STAT near the end of a line | Polling loops would otherwise cut every line into short runs | settled, 10, 11 and 14 |
@@ -587,13 +593,13 @@ the plan in the last column.
 | 23 | A register pair is two 8-bit variables, combined when it is needed | Most loads use one half, and the code reads as the opcode table; pairs of 16 bits gave +3% under YJIT and lost in the others | settled, 09 |
 | 24 | An instruction starts by reading its own opcode, though the hardware reads it while the previous one ends | The same accesses on the same cycles, and simpler; interrupts may need more | settled, interrupts in 06 |
 | 25 | An undefined opcode locks the CPU up, which is a state to ask about and not an error; time goes on | It is what the console does, and one test suite ends that way on purpose | settled |
-| 26 | The `$CB` table is a two-level `case` of 256 lines, like the main one, and not decoded by fields | It is compared with the published table line by line, and the shape is the one that ran best; by fields it is no faster | settled, 09 |
+| 26 | The `$CB` table has two levels and 256 lines, like the main one, with a method for each row, and is not decoded by fields | It is compared with the published table line by line, and the shape is the one that ran best; by fields it is no faster | settled, 09; the rows, 40 |
 | 27 | `STOP` has 2 bytes, as Pan Docs, gb-opcodes and SameBoy say, though the sm83 cases say 1, so the file `10.json` is not run | The documentation is the truth, and the cases come from another emulator | settled; 1 byte with an interrupt pending, since 06 |
 | 28 | The call of an interrupt's handler pushes the program counter on its fourth and fifth machine cycles, and chooses the interrupt between them | Pan Docs' list of the 5 cycles is a presumption; the notes that it links and SameBoy agree on the order, `ie_push` judges the first push, and no ROM the second | settled |
 | 29 | `HALT` ends in no time of its own | A Mooneye test verified on the DMG says so for VBlank. TCAGBD's extra 4 clocks are right for the timer, and decision 31 explains them | settled (10) |
 | 30 | The system counter is a component of its own, and tells those that watch its bits when a program resets it | The timer, the serial port and the sound share it | settled |
 | 31 | A CPU that runs sees the interrupts requested until the end of the next fetch; one at rest, those requested until the middle of its machine cycle on the DMG, and until its end on the Color | Mooneye's `rapid_toggle`, Gambatte's `tima` and GBMicrotest's `int_timer` ROMs measure it for the timer; Mooneye's `halt_ime1_timing2-GS` and GBMicrotest's `int_*_halt` for the PPU. SameBoy has the difference of the Color, and Gambatte's `halt` judges it | settled; the Color since 26 |
-| 32 | YJIT is turned on by the program, after some interpreted frames | With the JIT on from the start the CPU alone was about three times slower, on Ruby 4.0.10. YJIT and not ZJIT, because ZJIT stops the game for longer when it compiles, though its mean is better on Ruby 4.1 | settled for benchmarks (09) and frontends (16), after 60 frames; a fight needs 30 (19). YJIT confirmed on Ruby 4.1 (39); plan 40 asks again |
+| 32 | The program turns the JIT on: ZJIT with the first frame of a game, with 4 thousandths of a second to compile in each frame, or YJIT after 60 frames | ZJIT is the faster since Ruby 4.1, and started like this it leaves no more gaps in the sound of the reference games than YJIT. YJIT from the start made the CPU alone about three times slower, on Ruby 4.0.10 | ZJIT is the default since 40; YJIT was, from 09 to 39 |
 | 33 | The wire of the STAT interrupt is computed from the position and the registers, and looked at only when a selected source starts to hold | Nothing has to run at each dot, and a frame with no source selected costs one event | settled (10) |
 | 34 | The renderer says when mode 3 ends, and no formula does | A formula would repeat all that delays a pixel, and every write in the middle of a line would change it | settled, 14 |
 | 35 | The console gives out a copy of the RAM with a battery, and takes one back; it knows nothing of files | The core stays without the disk, and a run with no window is always the same | settled, 20 |

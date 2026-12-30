@@ -23,8 +23,8 @@ what its conditions say, so each table has them. For what ruby-nes had already f
 - **99% of the frames within**: the time that all the frames take at most, but for the slowest one in a hundred. The
   sound needs every frame ready in 16.7 ms, however fast the mean is.
 - **Slowest frame** and **Gaps in the sound**, since plan 40: they count every frame of the run, those of the warm-up
-  too, because the JIT compiles most in the first ones. The gaps are worked out, and not heard: a frame makes 16.75 ms of
-  sound, at most two such chunks wait for the card, and a gap is a frame that takes longer than what waits
+  too, because the JIT compiles most in the first ones. The gaps are worked out, and not heard: a frame makes 16.75 ms
+  of sound, at most two such chunks wait for the card, and a gap is a frame that takes longer than what waits
   ([the pace of the sound card](#the-pace-of-the-sound-card)). To draw in the window takes time too, and is not counted.
 - **Pictures**, **Sound** and **Digest**: whether two versions drew and sounded the same, by the fingerprints of every
   picture and of every sample of the run.
@@ -34,6 +34,12 @@ The tables of the CPU measure the CPU, the bus, the cartridge, the timer and the
 compare. A whole game is slower, and has tables of its own.
 
 ## Summary
+
+Plan 40, on 2026-12-30, on Ruby 4.1.0: **ZJIT is the default**. It stopped the game to compile, and left holes in the
+sound; now, in five minutes of each game in a window, it leaves none in three of them, and as many as YJIT in Pokémon
+Crystal. It spends 3% to 23% fewer cycles of the processor in each frame than YJIT did, but a second game in the same
+window, from a cartridge of another kind, runs slower than with YJIT
+([what was tried](#zjit-without-holes-in-the-sound)).
 
 On 2026-12-29, the same emulator compiled ahead of time by Spinel: **it is about as fast as with YJIT, and slower than
 with ZJIT**. Whole games run at 91% to 103% of the speed of YJIT when it is told the types, and at 54% to 75% when it is
@@ -117,7 +123,8 @@ help: other values of `--yjit-call-threshold`, `--yjit-cold-threshold` and `--yj
 
 **What is not known:** which rule inside YJIT does it. We saw the effect, and did not confirm the cause in its source.
 ZJIT also gains by starting late, 5.1 to 9.2, but the ten lines above run the same in it both ways, so its reason is
-another one, and we did not look for it.
+another one, and we did not look for it. That is the CPU alone, which runs at full speed from the start. A game does
+not, and since plan 40 ZJIT starts with its first frame ([why](#zjit-without-holes-in-the-sound)).
 
 ### The devices called by deadline
 
@@ -567,8 +574,142 @@ The four tables of this section came from scripts that are not in the repository
 3 rounds, the median cost is 0.4% under YJIT and 2% under ZJIT, with single rounds of up to 5% and 6%. It has to be
 measured on whole games before the hot paths change.
 
-Why YJIT stays the default is in [plan 39](../plans/39-ruby-4-1.md#why-yjit-stays-the-default), and what may change
-it in [plan 40](../plans/40-zjit-as-the-default.md).
+Why YJIT stayed the default then is in [plan 39](../plans/39-ruby-4-1.md#why-yjit-stays-the-default). Five days later
+[plan 40](../plans/40-zjit-as-the-default.md) made it ZJIT, as the next section says.
+
+### ZJIT without holes in the sound
+
+Plan 40, on 2026-12-30, on Ruby 4.1.0. Before it, ZJIT was the faster and stopped the game for longer
+([plan 39](#ruby-41-plan-39)). These are the hypotheses, in the order in which they were tried, by scripts that are not
+kept. All the runs drew and sounded the same.
+
+**1. A little time to compile in each frame, alone: discarded.** `RubyVM::ZJIT.max_compile_time_ns=` sets a total, and
+ZJIT stops when it reaches it. Raised by 1 to 8 thousandths of a second before each frame, the slowest frame of The King
+of Fighters '96 still took 122 to 147 thousandths, against 139 with no limit. The log of what ZJIT compiles says why:
+ZJIT stops between two methods, and the stall was one of them, `Cpu#execute`, the table of 256 instructions. The later
+stall, at the frame 483, was `execute_prefixed`, the second table.
+
+**2. Less inlining: discarded.** With `--zjit-inline-threshold` and `--zjit-inline-budget` lower, and a limit of 4 a
+frame, the slowest frame took 118 to 132 thousandths. With a single version of each method
+(`--zjit-max-versions=1`) it took 25, but the game ran at a quarter of the speed.
+
+**3. A method for each row of the two tables: kept.** Against the code before, in 3 rounds, the slowest frame with ZJIT,
+in thousandths of a second:
+
+| Workload | Before | After |
+|---|---:|---:|
+| fairylake | 79 | 53 |
+| pokemon-red | 142 | 34 |
+| king-of-fighters-96 | 149 | 44 |
+
+The longest compilation of Pokémon Crystal is now of 3.5 thousandths.
+
+**4. The time to compile in each frame, again: kept, with 4 thousandths of a second.** Now there are methods to stop
+between. The slowest frame since the frame 60, in 2 runs of 800 frames:
+
+| Thousandths in each frame | pokemon-crystal | king-of-fighters-95 |
+|---:|---|---|
+| 1 | 36, 44 | 29, 31 |
+| 2 | 49, 48 | 31, 35 |
+| 4 | 49, 48 | 31, 50 |
+| 8 | 51, 51 | 34, 37 |
+| no limit | 68, 76 | 53, 48 |
+
+It is no ceiling: 45 thousandths were still compiled in one frame. The limit is asked only when the interpreter calls a
+method. When compiled code calls one that is not compiled yet, ZJIT compiles it at once
+([`function_stub_hit`](https://github.com/ruby/ruby/blob/v4.1.0/zjit/src/codegen.rs)).
+
+**5. To start with the first frame: kept.** At the frame 60 the whole game runs, and all of it has to be compiled at
+once. The first frames do little, and what there is to compile comes little by little. The gaps in the sound, worked out
+with 2 thousandths of a second for the drawing, in 700 frames of each game:
+
+| ZJIT starts at the frame | pokemon-crystal | king-of-fighters-96 |
+|---:|---:|---:|
+| 0, 1 or 5 | 0 | 0 |
+| 15 | 3 | 1 |
+| 30 | 3 | 2 |
+
+The limit is still needed: without it Pokémon Crystal has 4 gaps in its first 15 frames. The frames 2, 3 and 4 were
+tried too. Each has gaps in one of the two test programs or in Pokémon Crystal, and with the frame 0 the games have the
+most to spare. The two test programs may have a gap of 1 to 3 thousandths at the start, when nothing sounds yet.
+
+**The speed.** The laptop was hot, and equal runs differed by up to 60%, so the processor's own counters were read too:
+the cycles and the instructions that it spent in each measured frame, in millions, which do not depend on how fast it
+is allowed to run. YJIT with the code before the plan, against ZJIT with the code after it, the lower of 2 runs:
+
+| Workload | YJIT, cycles | ZJIT, cycles | Change | YJIT, instructions | ZJIT, instructions |
+|---|---:|---:|---:|---:|---:|
+| fairylake | 2.43 | 1.88 | -23% | 8.33 | 6.76 |
+| pokemon-red | 3.08 | 2.67 | -13% | 10.57 | 9.45 |
+| king-of-fighters-95 | 6.60 | 5.78 | -12% | 21.82 | 19.81 |
+| king-of-fighters-96 | 6.69 | 5.74 | -14% | 21.63 | 19.71 |
+| pokemon-crystal | 7.59 | 6.25 | -18% | 22.49 | 19.95 |
+| cpu-instructions | 7.48 | 7.23 | -3% | 28.20 | 27.47 |
+
+The rows cost YJIT about 1% more instructions, in the two games that were counted.
+
+The same two in frames a second, in 5 rounds in turns, with nothing else running. The change is the median of the
+rounds, and the gaps are those of the five rounds together, worked out:
+
+| Workload | YJIT | ZJIT | Change | Slowest frame, YJIT | ZJIT | Gaps, YJIT | ZJIT |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| fairylake | 1491 | 1941 | +28.9% | 75 ms | 30 ms | 5 | 2 |
+| pokemon-red | 1195 | 1468 | +23.7% | 46 ms | 19 ms | 9 | 1 |
+| king-of-fighters-95 | 586 | 588 | +0.4% | 49 ms | 18 ms | 6 | 0 |
+| king-of-fighters-96 | 537 | 631 | +17.6% | 50 ms | 20 ms | 9 | 0 |
+| pokemon-crystal | 495 | 550 | +11.2% | 85 ms | 30 ms | 5 | 5 |
+| cpu-instructions | 493 | 520 | +5.5% | 32 ms | 25 ms | 0 | 6 |
+
+So no workload is slower, and The King of Fighters '95 is a tie. The gaps are not gone everywhere: Pokémon Crystal has as
+many as before on a hot processor, though its slowest frame is shorter, and `cpu-instructions`, a test program, has more.
+
+**In a window**, hidden and muted, at the pace of the sound card, five minutes of each game, with both JITs side by side
+so that the conditions were the same. YJIT has the code before the plan. These are the gaps that the window counted:
+
+| Game | YJIT | At the frames | ZJIT | At the frames |
+|---|---:|---|---:|---|
+| pokemon-crystal | 2 | 60, 10732 | 2 | 4171, 16675 |
+| pokemon-red | 2 | 60, 329 | 0 | |
+| king-of-fighters-95 | 1 | 60 | 0 | |
+| king-of-fighters-96 | 3 | 60, 498, 499 | 0 | |
+
+In a run with no window, ZJIT compiled nothing in the frames around the two of Crystal, and there was no garbage
+collection, so the JIT is not the cause. They may be stalls of the processor, as those that [plan 32
+found](#the-color-in-a-window). In a first try four windows played at the same time, and the processor got to 96 °C:
+YJIT had 28 gaps in the four games and ZJIT 15, but Crystal had 7 with ZJIT, four of them in its first 15 frames,
+against 4 with YJIT. So a computer that is much slower than this one may still hear the start.
+
+**A second game in the same window, and a loaded state.** Frames a second in the last 1000 of 1500 frames, one run each.
+These numbers are only good to see that the game is faster than the console, which makes 59.7:
+
+| Game | What came before | YJIT | ZJIT |
+|---|---|---:|---:|
+| king-of-fighters-95, on the original | pokemon-crystal | 418 | 227 |
+| king-of-fighters-95, on the original | pokemon-red | 399 | 249 |
+| pokemon-crystal, on the Color | king-of-fighters-95 | 384 | 466 |
+| pokemon-crystal, on the Color | pokemon-red and king-of-fighters-95 | 262 | 218 |
+| pokemon-crystal | itself, 600 frames, and then a loaded state | 427 | 482 |
+| king-of-fighters-95 | itself, 600 frames, and then a loaded state | 412 | 491 |
+
+**This is what ZJIT does worse.** The King of Fighters '95 as the second game, in millions for each frame, one run each:
+
+| What came before | How | Cycles | Instructions |
+|---|---|---:|---:|
+| nothing | YJIT, the code before the plan | 6.30 | 21.39 |
+| nothing | ZJIT | 6.93 | 19.59 |
+| pokemon-red | YJIT, the code before the plan | 9.49 | 22.73 |
+| pokemon-red | ZJIT, the code before the plan, from the frame 60 | 8.94 | 26.28 |
+| pokemon-red | ZJIT, from the frame 60 | 8.36 | 26.53 |
+| pokemon-red | ZJIT, from the first frame | 17.51 | 54.12 |
+| pokemon-red | the same, with `--zjit-max-versions=16` | 7.32 | 22.94 |
+| king-of-fighters-96, with the same mapper | ZJIT, from the first frame | 7.65 | 24.82 |
+
+ZJIT compiled `Bus#read` for the mapper of the first game, an `Mbc3`, and the second has an `Mbc1`. So almost every read
+of the ROM left the compiled code: 19 million times, by `--zjit-stats`, and nearly all of those that were recorded were
+there. ZJIT keeps at most 4 versions of a method, and with 16 the loss is gone, so starting early seems to use them up.
+Ruby takes that option only when it starts, and the program does not start it again. To start at the frame 60 would
+bring back the gaps of every first game, to help the second one, which is still 3.6 times as fast as the console. What
+may help is a way of reading the ROM that does not depend on the class of the mapper. It was not tried.
 
 ### Verdicts on the variants
 

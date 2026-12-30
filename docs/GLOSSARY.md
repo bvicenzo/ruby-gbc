@@ -179,6 +179,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | Term | Meaning |
 |---|---|
 | Ahead of time (AOT) | compiled into a program before it runs, and not while it runs, as a JIT does |
+| Allowance | here, how much time the JIT may spend on compiling in each frame, so that no frame pays for all of the work |
 | Atomic write | one that happens whole or not at all, whatever interrupts it |
 | Baseline | the code as it is, to which a variant is compared |
 | Checksum | a number computed from some bytes, which shows whether they changed. The header's is a small sum, which two different headers can share; that of a file is a SHA-256, which in practice no two files share |
@@ -212,7 +213,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | Workaround | a way past a defect that is somebody else's, kept only until they correct it. Those for Spinel are in `spinel/workarounds/` ([Spinel](spinel.md#what-stood-in-the-way)) |
 | Workload | the piece of work that a benchmark always repeats |
 | Worktree | a second copy of a git repository, at another commit |
-| YJIT, ZJIT | the two JITs of CRuby; YJIT, the older, is this project's target |
+| YJIT, ZJIT | the two JITs of CRuby; ZJIT, the newer, is this project's target since plan 40 |
 
 ## Bit operations
 
