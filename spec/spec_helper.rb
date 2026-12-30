@@ -12,7 +12,7 @@ if ENV['COVERAGE']
     load_profile 'bundler_filter'
     load_profile 'hidden_filter'
     load_profile 'root_filter'
-    add_filter %r{\Aspec/(?!support/)}
+    skip %r{\Aspec/(?!support/)}
   end
 end
 
