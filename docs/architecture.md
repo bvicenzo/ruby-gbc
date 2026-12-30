@@ -435,7 +435,7 @@ accepted: a state is for going on soon, and the save of the game is for keeping.
 | `lib/ruby/gbc/command_line.rb`, `exe/ruby-gbc` | the command line, which loads the core and the frontends; the program only calls it |
 | `bench/`, `rakelib/` | benchmarks, and rake tasks with the classes that only they use (plan 00 on) |
 | `bench/cpu_benchmark/`, `bench/frame_benchmark/` | `CpuBenchmark` measures the CPU alone, and `FrameBenchmark` whole frames of games, compares two commits and profiles; `BenchmarkTools` is what they share ([benchmarks](benchmarks.md)) |
-| `bench/spinel_benchmark/`, `spinel/` | `SpinelBenchmark` fetches Spinel, compiles with it and runs what it compiled; `spinel/` has the programs that it compiles and the types that it is told ([Spinel](spinel.md)) |
+| `bench/spinel_benchmark/`, `spinel/` | `SpinelBenchmark` fetches Spinel, compiles with it and runs what it compiled; `spinel/` has the programs that it compiles, the types that it is told and the workarounds for its defects ([Spinel](spinel.md)) |
 | `spec/support/` | test tooling: suites, runners, readers; not shipped |
 | `spec/support/test_roms/` | `TestRoms`: fetching the test ROMs, CPU cases and logs of `spec/fixtures/test_roms.yml` ([test ROMs](test-roms.md)) |
 | `spec/support/test_roms/rom_run.rb`, `log_comparison.rb` | `TestRoms::RomRun` runs a ROM until it says whether it passed; `TestRoms::LogComparison` compares the CPU with a reference log ([test ROMs](test-roms.md)) |

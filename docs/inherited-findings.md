@@ -141,4 +141,5 @@ Plan 38 repeated it here:
   72% to 80% of that of ZJIT at best. The cause is in the two programs or in their hints, and was not found
   ([Spinel](spinel.md#beside-ruby-nes)).
 
-The core stays free of metaprogramming, which is why only two lines had to change.
+The core stays free of metaprogramming, which is why Spinel needs only two lines written in another way, in
+a copy of the code.

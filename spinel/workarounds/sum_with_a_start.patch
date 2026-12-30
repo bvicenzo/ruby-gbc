@@ -1,0 +1,13 @@
+diff --git a/lib/ruby/gbc/apu.rb b/lib/ruby/gbc/apu.rb
+index b342d2e..c8da347 100644
+--- a/lib/ruby/gbc/apu.rb
++++ b/lib/ruby/gbc/apu.rb
+@@ -170,7 +170,7 @@ module Ruby
+       def status
+         power = @on ? POWER : 0
+ 
+-        @channels.each_with_index.sum(power) { |channel, number| channel.on? ? 1 << number : 0 }
++        power + @channels.each_with_index.sum { |channel, number| channel.on? ? 1 << number : 0 }
+       end
+ 
+       def run_channels(dot)

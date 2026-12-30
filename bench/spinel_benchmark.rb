@@ -9,6 +9,8 @@ require_relative 'benchmark_tools'
 module SpinelBenchmark; end
 
 require_relative 'spinel_benchmark/release'
+require_relative 'spinel_benchmark/workaround'
+require_relative 'spinel_benchmark/source_copy'
 require_relative 'spinel_benchmark/compiler'
 require_relative 'spinel_benchmark/compiled_process'
 require_relative 'spinel_benchmark/either_process'

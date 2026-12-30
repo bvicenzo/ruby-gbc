@@ -16,6 +16,11 @@ module TinySpinel
   # One that finds a problem in every program.
   STRICT_COMPILER = "#!/bin/sh\necho 'spinel: 1 refusal, nothing written' >&2\nexit 1\n"
 
+  # Makes a compiler whose executables print always the same.
+  def self.compiler_of_programs_that_print(text)
+    "#!/bin/sh\nprintf '#!/bin/sh\\necho #{text}\\n' > \"$3\"\nchmod +x \"$3\"\n"
+  end
+
   # Makes a compiler during whose work somebody saves a file.
   def self.compiler_overtaken_by(source) = COMPILER.sub("\n", "\nsleep 0.02; touch #{source}; sleep 0.02\n")
 

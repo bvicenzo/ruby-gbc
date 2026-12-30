@@ -51,6 +51,8 @@ Out: the window, changes to the core that only Spinel needs, and Spinel in CI.
    The trial found two lines that Spinel refuses, and the user approved the change of both on 2026-12-27. With them the
    whole core compiles. The start of a `sum` moved out of it in `Apu#status`, and `Registers` calls `members` by the
    name of the class. Neither runs once per instruction, and the result is the same.
+   On 2026-12-29, after the merge, the user asked for both to leave `lib/`, because Spinel changes every week. Now they
+   are patches in `spinel/workarounds/`, for a copy of the code, used only while Spinel still has the defect.
 4. **Three configurations are measured**: `spinel`, `spinel with types`, and that one with integers that wrap
    (`--int-overflow=wrap`). They tell the gain of each step.
 5. **The type seeds are in `spinel/sig/gbc.rbs`**, never in comments in `lib/`. Spinel trusts them without checking
@@ -111,8 +113,9 @@ plan 26
 
 - `rake spinel:fetch` builds Spinel 2026.12.22.1, and `rake bench:spinel` compiles the CPU and the games and measures
   them beside Ruby. What only Spinel needs is in `spinel/`, out of the gem.
-- **The core compiles and plays the same**, after a change to two lines of `lib/` that the user approved. The six
-  workloads have the digests of Ruby, and the 11 ROMs of Blargg pass in the same machine cycles.
+- **The core compiles and plays the same**, after a change to two lines of `lib/` that the user approved, and that
+  later moved out of it (decision 3). The six workloads have the digests of Ruby, and the 11 ROMs of Blargg pass in the
+  same machine cycles.
 - **It is not faster than the JITs.** Whole games run at 54% to 68% of the speed of YJIT, and at 81% to 97% with the
   type seeds. So the emulator keeps running on Ruby ([the report](../docs/spinel.md)).
 - The independent review found no defect in the emulation. Its ten points were fixed, among them that a program was

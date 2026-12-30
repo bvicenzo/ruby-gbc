@@ -209,6 +209,7 @@ Pan Docs renamed some registers; other sources and most emulators keep the histo
 | Type seed | a note, in a file apart from the code, that tells Spinel which kind of value a place always holds, so that the program does not ask each time |
 | Variant | the same code written another way, only to compare speeds |
 | Warm-up | what runs before a measurement, so that the JIT has compiled and the game is where it is worth measuring |
+| Workaround | a way past a defect that is somebody else's, kept only until they correct it. Those for Spinel are in `spinel/workarounds/` ([Spinel](spinel.md#what-stood-in-the-way)) |
 | Workload | the piece of work that a benchmark always repeats |
 | Worktree | a second copy of a git repository, at another commit |
 | YJIT, ZJIT | the two JITs of CRuby; YJIT, the older, is this project's target |

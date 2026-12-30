@@ -7,7 +7,7 @@ module SpinelBenchmark
   # Makes an executable of a program for each configuration, and keeps it until a file that it may come from changes.
   class Compiler
     FETCH_COMMAND = 'bundle exec rake spinel:fetch'
-    SOURCES = File.join(BenchmarkTools::REPOSITORY, '{lib,bench,spinel,spec/support}/**/*.{rb,rbs}')
+    SOURCES = File.join(BenchmarkTools::REPOSITORY, '{lib,bench,spinel,spec/support}/**/*.{rb,rbs,patch}')
     # The options of the command line (https://github.com/matz/spinel/blob/2026.12.22.1/docs/rbs-extract.md). Spinel
     # trusts the type seeds, and only a program made with the last configuration checks them while it runs.
     TYPE_SEEDS = ['--rbs', File.join(BenchmarkTools::REPOSITORY, 'spinel/sig')].freeze
@@ -21,10 +21,11 @@ module SpinelBenchmark
     # Spinel ends with why it refused a program, after any number of warnings.
     LAST_WORDS = 5
 
-    def initialize(release: Release.new, directory: Release::DIRECTORY, sources: Dir[SOURCES])
+    def initialize(release: Release.new, directory: Release::DIRECTORY, sources: Dir[SOURCES], copy: SourceCopy.new)
       @release = release
       @directory = directory
       @sources = sources
+      @copy = copy
     end
 
     # The path of the executable of a program, which is compiled if there is none, or only an old one.
@@ -55,7 +56,8 @@ module SpinelBenchmark
     def compile(program, options, path)
       FileUtils.rm_f(path)
       started_at = Time.now
-      output, status = Open3.capture2e(@release.compiler, program, *options, '-o', path)
+      compiler = @release.compiler
+      output, status = Open3.capture2e(compiler, @copy.path_of(program, compiler:), *options, '-o', path)
       return File.utime(started_at, started_at, path) if status.success?
 
       last_words = output.lines.last(LAST_WORDS).join

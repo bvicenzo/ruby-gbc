@@ -9,13 +9,19 @@ require_relative '../../support/tiny_spinel'
 
 RSpec.describe SpinelBenchmark::Compiler do
   describe '#executable' do
-    subject(:compiler) { described_class.new(release:, directory:, sources: [source]) }
+    subject(:compiler) { described_class.new(release:, directory:, sources: [source], copy:) }
 
     let(:directory) { Dir.mktmpdir }
     let(:source) { File.join(directory, 'game.rb') }
     let(:spinel) { File.join(directory, 'bin/spinel') }
 
-    before { File.write(source, 'puts 1') }
+    let(:copied_source) { '/copy/game.rb' }
+    let(:copy) { instance_double(SpinelBenchmark::SourceCopy) }
+
+    before do
+      File.write(source, 'puts 1')
+      allow(copy).to receive(:path_of).with(source, compiler: spinel).and_return(copied_source)
+    end
 
     after { FileUtils.remove_entry(directory) }
 
@@ -58,15 +64,15 @@ RSpec.describe SpinelBenchmark::Compiler do
             before { TinySpinel.install(spinel, TinySpinel::COMPILER) }
 
             context 'and the configuration is spinel' do
-              it 'gives the program and no option' do
-                expect(File.read(compiler.executable(source, 'spinel'))).to include("made with #{source}\n")
+              it 'gives the program of the copy and no option' do
+                expect(File.read(compiler.executable(source, 'spinel'))).to include("made with #{copied_source}\n")
               end
             end
 
             context 'and the configuration is spinel with types' do
               it 'gives the type seeds too' do
                 expect(File.read(compiler.executable(source, 'spinel with types')))
-                  .to match(%r{made with #{source} --rbs \S+/spinel/sig$})
+                  .to match(%r{made with #{copied_source} --rbs \S+/spinel/sig$})
               end
             end
 

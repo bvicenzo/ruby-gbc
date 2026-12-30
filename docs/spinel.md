@@ -9,7 +9,7 @@ do their work while the game is already running.
 
 ## The answer
 
-- **The core compiles**, after a change to two lines of `lib/` that do the same as before.
+- **The core compiles**, with two lines written in another way, in a copy that only Spinel sees.
 - **It plays the same.** In the six workloads the pictures and the sound are those of Ruby, to the last bit, and the 11
   test ROMs of Blargg for the CPU pass in the same number of machine cycles.
 - **It is not faster than the JITs.** Out of the box, whole games run at 54% to 68% of the speed of YJIT. With a file
@@ -92,17 +92,24 @@ commit of the emulator, so the task tells git where to stop looking, with `GIT_C
 
 ## What stood in the way
 
-### In `lib/`: two lines
+### In the emulator: two lines, changed only for Spinel
 
-| Line | What Spinel does | The change |
+| Line | What Spinel does | What it compiles instead |
 |---|---|---|
 | `Apu#status`: `each_with_index.sum(power) { ... }` | refuses it: `unsupported ... CallNode sum` | `power + each_with_index.sum { ... }` |
 | `Cpu::Registers`: `ZEROS = members.to_h { ... }` | compiles it, and the program stops with `undefined local variable or method 'members'` | `Registers.members.to_h { ... }` |
 
-Neither runs once per instruction, and the user approved both. In Ruby they cost nothing: with YJIT, in 5 rounds
-against the commit from before them, the six workloads changed by -1.9% to +1.3%, less than what two equal runs differ.
-A first comparison, made right after four compilations, was thrown away: its rounds went from -33% to +63%, because the
-processor was still hot.
+Both are defects of Spinel, which changes every week, so `lib/` does not have these changes. They are *workarounds*, in
+`spinel/workarounds/`, and each has two files: a small program that shows the defect, and the patch.
+
+Before `bench:spinel` compiles, it copies the code to `tmp/spinel/source/`. Then it compiles each small program and
+compares what it prints with what Ruby prints. **The patch is applied to the copy only if Spinel still gets the small
+program wrong.** If it does not, the task says that the workaround can be deleted. So a new release of Spinel needs
+nobody to remember this list. A spec says so when a patch no longer fits the code of `lib/`.
+
+For two days `lib/` had both changes, and they did not make the emulator slower: with YJIT, in 5 rounds against the
+commit from before them, the six workloads changed by -1.9% to +1.3%, less than what two equal runs differ. They left
+because the code should not follow the defects of a compiler that does not run it.
 
 ### In the benchmarks: loading less
 
