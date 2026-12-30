@@ -12,6 +12,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      branch_coverage: ${{ steps.coverage.outputs.branch }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -41,6 +43,58 @@ jobs:
           COVERAGE: '1'
           # A dot per example: the CI log stays short; .rspec keeps the documentation format for local runs.
           SPEC_OPTS: --format progress
+
+      # Rounded down, so that the badge never claims more than there is.
+      - name: Read the branch coverage
+        id: coverage
+        run: |
+          ruby -rjson -e '
+            percent = JSON.parse(File.read("coverage/.last_run.json")).dig("result", "branch").floor(1)
+            puts format("branch=%g", percent)
+          ' >> "$GITHUB_OUTPUT"
+
+  # The coverage badge of the README, of the tests that the job above runs: an SVG, pushed as the only commit of the
+  # branch `badges`, so that no outside service is needed. It is a job of its own because it alone may write to the
+  # repository; the ones that run the tests and the gems only read it.
+  coverage-badge:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Draw the badge
+        env:
+          PERCENT: ${{ needs.test.outputs.branch_coverage }}
+        run: |
+          whole=${PERCENT%.*}
+          if   [ "$whole" -ge 95 ]; then colour='#4c1'
+          elif [ "$whole" -ge 90 ]; then colour='#97ca00'
+          elif [ "$whole" -ge 80 ]; then colour='#dfb317'
+          else colour='#e05d44'
+          fi
+          mkdir badges
+          cat > badges/coverage.svg <<SVG
+          <svg xmlns="http://www.w3.org/2000/svg" width="108" height="20" role="img" aria-label="coverage: $PERCENT%">
+          <title>coverage: $PERCENT%</title>
+          <linearGradient id="shine" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/><stop offset="1" stop-opacity=".1"/></linearGradient>
+          <clipPath id="round"><rect width="108" height="20" rx="3" fill="#fff"/></clipPath>
+          <g clip-path="url(#round)"><rect width="61" height="20" fill="#555"/><rect x="61" width="47" height="20" fill="$colour"/><rect width="108" height="20" fill="url(#shine)"/></g>
+          <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11"><text x="30.5" y="14">coverage</text><text x="84.5" y="14">$PERCENT%</text></g>
+          </svg>
+          SVG
+
+      - name: Publish it
+        working-directory: badges
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git init --quiet --initial-branch=badges
+          git add coverage.svg
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit --quiet --message='Coverage badge'
+          git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" badges
 
   # The examples tagged `:window`, on a display that exists only in memory, drawn by Mesa with no graphics card.
   window:
