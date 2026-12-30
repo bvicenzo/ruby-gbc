@@ -1,6 +1,6 @@
 # 38 — Spinel
 
-**Status:** in progress (base 1577584)
+**Status:** done (2026-12-29)
 **Depends on:** [32](32-cgb-performance-pass.md)
 **Loop:** performance loop
 
@@ -106,3 +106,18 @@ plan 26
 - **Ahead of time**: compiled before running.
 - **Type seed**: a note that tells the compiler which kind of value a place always holds, so that it does not check.
 - **Digest**: the fingerprint of all the pictures, or of all the sound, of a run.
+
+## What was done
+
+- `rake spinel:fetch` builds Spinel 2026.12.22.1, and `rake bench:spinel` compiles the CPU and the games and measures
+  them beside Ruby. What only Spinel needs is in `spinel/`, out of the gem.
+- **The core compiles and plays the same**, after a change to two lines of `lib/` that the user approved. The six
+  workloads have the digests of Ruby, and the 11 ROMs of Blargg pass in the same machine cycles.
+- **It is not faster than the JITs.** Whole games run at 54% to 68% of the speed of YJIT, and at 81% to 97% with the
+  type seeds. So the emulator keeps running on Ruby ([the report](../docs/spinel.md)).
+- The independent review found no defect in the emulation. Its ten points were fixed, among them that a program was
+  compiled in the middle of a measured round.
+- 4159 examples pass, with the slow ones.
+- Left open: why the type seeds are worth 1.2 to 1.7 times here and 3 times in ruby-nes, on the same computer, Ruby and
+  Spinel. Spinel gives up 12 of our 306 seeds without a word, which is the first place to look.
+- Four defects of Spinel are drafted in the report, and none was filed.
