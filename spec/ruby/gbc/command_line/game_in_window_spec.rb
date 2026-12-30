@@ -15,7 +15,7 @@ RSpec.describe Ruby::Gbc::CommandLine::GameInWindow do
     end
     let(:messages) { StringIO.new }
     let(:preferences) { instance_double(Ruby::Gbc::CommandLine::Preferences, save: nil) }
-    let(:jit) { instance_double(Ruby::Gbc::Frontends::Jit, start: nil) }
+    let(:jit) { instance_double(Ruby::Gbc::Frontends::Jit, start: nil, allow_compiling: nil) }
     let(:window) do
       instance_double(
         Ruby::Gbc::Frontends::Window,

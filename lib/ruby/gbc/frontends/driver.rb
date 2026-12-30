@@ -25,8 +25,8 @@ module Ruby
           def finish = nil
         end
 
-        # `jit` answers `start`. `follower` answers `frame_ended`, which it is told after each frame that runs, and
-        # `finish`, which it is told once, however the run ends.
+        # `jit` answers `start`, and `allow_compiling`, which it is told before each frame that runs. `follower` answers
+        # `frame_ended`, which it is told after each of them, and `finish`, which it is told once, however the run ends.
         def initialize(console:, frontend:, jit:, follower: NobodyFollows.new)
           @console = console
           @frontend = frontend
@@ -40,6 +40,7 @@ module Ruby
           until @frontend.closed?
             unless @frontend.paused?
               @jit.start if frames == INTERPRETED_FRAMES
+              @jit.allow_compiling
               run_frame
               frames += 1
             end

@@ -18,7 +18,7 @@ RSpec.describe Ruby::Gbc::Frontends::Driver do
         samples: :the_sound
       )
     end
-    let(:jit) { instance_double(Ruby::Gbc::Frontends::Jit, start: nil) }
+    let(:jit) { instance_double(Ruby::Gbc::Frontends::Jit, start: nil, allow_compiling: nil) }
 
     context 'when the frontend is closed from the start' do
       let(:frontend) { instance_double(Ruby::Gbc::Frontends::Headless, closed?: true) }
@@ -37,9 +37,10 @@ RSpec.describe Ruby::Gbc::Frontends::Driver do
 
       before { allow(frontend).to receive(:closed?).and_return(false, true) }
 
-      it 'gives it the buttons, runs the frame, and hands its sound and its picture over', :aggregate_failures do
+      it 'lets the JIT compile, gives the buttons, runs the frame, and hands over what it made', :aggregate_failures do
         driver.run
 
+        expect(jit).to have_received(:allow_compiling).once.ordered
         expect(console).to have_received(:buttons=).with(0b1000).ordered
         expect(console).to have_received(:run_frame).once.ordered
         expect(frontend).to have_received(:play).with(:the_sound).once.ordered
@@ -68,10 +69,11 @@ RSpec.describe Ruby::Gbc::Frontends::Driver do
 
       before { allow(frontend).to receive(:closed?).and_return(false, false, true) }
 
-      it 'hands the same picture over, runs nothing and plays nothing', :aggregate_failures do
+      it 'hands the same picture over, and runs, compiles and plays nothing', :aggregate_failures do
         driver.run
 
         expect(console).not_to have_received(:run_frame)
+        expect(jit).not_to have_received(:allow_compiling)
         expect(frontend).not_to have_received(:play)
         expect(frontend).to have_received(:present).with(:the_picture).twice
       end
@@ -154,10 +156,11 @@ RSpec.describe Ruby::Gbc::Frontends::Driver do
 
       before { allow(console).to receive_messages(frame_buffer: [], samples: []) }
 
-      it 'starts the JIT once' do
+      it 'starts the JIT once, and then lets it compile a little in each frame', :aggregate_failures do
         driver.run
 
         expect(jit).to have_received(:start).once
+        expect(jit).to have_received(:allow_compiling).exactly(61).times
       end
     end
   end

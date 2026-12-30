@@ -17,6 +17,12 @@ module Ruby
         # (docs/benchmarks.md, "Ruby 4.1, plan 39").
         PREFERRED = 'yjit'
 
+        NANOSECONDS_IN_A_MILLISECOND = 1_000_000
+        # How long a JIT may compile in each frame, so that no frame pays for all of the work. A frame has 16.7
+        # thousandths of a second, and the slowest game needs 2 or 3 of them (docs/benchmarks.md, "The compilation in
+        # small portions").
+        COMPILE_TIME_IN_A_FRAME = 4 * NANOSECONDS_IN_A_MILLISECOND
+
         # The module of a JIT, or nil if this Ruby does not have it.
         def self.compiler(name)
           constant = COMPILERS[name]
@@ -43,6 +49,14 @@ module Ruby
         # Turns it on, if it is not on already.
         def start
           @compiler&.enable
+        end
+
+        # Before each frame. A JIT that has used all its time stops until it gets more, and what is left to compile runs
+        # interpreted meanwhile. It never stops in the middle of a method, so a large one still takes the time it needs.
+        def allow_compiling
+          return unless @compiler&.enabled?
+
+          @compiler.max_compile_time_ns = @compiler.total_compile_time_ns + COMPILE_TIME_IN_A_FRAME
         end
       end
     end

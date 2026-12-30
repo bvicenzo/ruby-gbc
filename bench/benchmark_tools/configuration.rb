@@ -46,5 +46,12 @@ module BenchmarkTools
 
       raise FailedRun, "asked for #{name}, and Ruby runs with #{running || 'no JIT'}"
     end
+
+    # Before each frame of a game, as when it is played: gives the JIT that is on, if there is one, its time to compile.
+    def self.allow_compiling
+      return if RUBY_ENGINE == 'spinel'
+
+      Ruby::Gbc::Frontends::Jit.default.allow_compiling
+    end
   end
 end

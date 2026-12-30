@@ -32,6 +32,51 @@ RSpec.describe BenchmarkTools::Configuration do
     end
   end
 
+  describe '.allow_compiling' do
+    before do
+      allow(RubyVM::YJIT).to receive_messages(enabled?: false, 'max_compile_time_ns=': nil)
+      allow(RubyVM::ZJIT)
+        .to receive_messages(enabled?: zjit_enabled, total_compile_time_ns: 0, 'max_compile_time_ns=': nil)
+    end
+
+    context 'when the program was compiled by Spinel, which has no JIT' do
+      let(:zjit_enabled) { false }
+
+      before do
+        stub_const('RUBY_ENGINE', 'spinel')
+        allow(Ruby::Gbc::Frontends::Jit).to receive(:default)
+      end
+
+      it 'does not look for one' do
+        described_class.allow_compiling
+
+        expect(Ruby::Gbc::Frontends::Jit).not_to have_received(:default)
+      end
+    end
+
+    context 'when no JIT is on' do
+      let(:zjit_enabled) { false }
+
+      it 'does nothing', :aggregate_failures do
+        described_class.allow_compiling
+
+        expect(RubyVM::YJIT).not_to have_received(:max_compile_time_ns=)
+        expect(RubyVM::ZJIT).not_to have_received(:max_compile_time_ns=)
+      end
+    end
+
+    context 'when one is on' do
+      let(:zjit_enabled) { true }
+
+      it 'gives it the allowance of a game' do
+        described_class.allow_compiling
+
+        expect(RubyVM::ZJIT)
+          .to have_received(:max_compile_time_ns=).with(Ruby::Gbc::Frontends::Jit::COMPILE_TIME_IN_A_FRAME)
+      end
+    end
+  end
+
   describe '.start_jit' do
     before do
       allow(RubyVM::YJIT).to receive_messages(enable: true, enabled?: yjit_enabled)

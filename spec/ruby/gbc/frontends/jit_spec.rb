@@ -105,4 +105,45 @@ RSpec.describe Ruby::Gbc::Frontends::Jit do
       end
     end
   end
+
+  describe '#allow_compiling' do
+    before do
+      allow(RubyVM::YJIT).to receive_messages(enabled?: false, 'max_compile_time_ns=': nil)
+      allow(RubyVM::ZJIT).to receive_messages(total_compile_time_ns: 50_000_000, 'max_compile_time_ns=': nil)
+    end
+
+    context 'when there is no JIT' do
+      before { allow(RubyVM::ZJIT).to receive(:enabled?).and_return(false) }
+
+      it 'changes nothing', :aggregate_failures do
+        described_class.new('none').allow_compiling
+
+        expect(RubyVM::ZJIT).not_to have_received(:max_compile_time_ns=)
+        expect(RubyVM::YJIT).not_to have_received(:max_compile_time_ns=)
+      end
+    end
+
+    context 'when there is one' do
+      context 'but it has not started yet' do
+        before { allow(RubyVM::ZJIT).to receive(:enabled?).and_return(false) }
+
+        it 'changes nothing' do
+          described_class.new('zjit').allow_compiling
+
+          expect(RubyVM::ZJIT).not_to have_received(:max_compile_time_ns=)
+        end
+      end
+
+      context 'and it is on' do
+        before { allow(RubyVM::ZJIT).to receive(:enabled?).and_return(true) }
+
+        it 'lets it compile for 4 thousandths of a second more than it has so far', :aggregate_failures do
+          described_class.new('zjit').allow_compiling
+
+          expect(RubyVM::ZJIT).to have_received(:max_compile_time_ns=).with(54_000_000)
+          expect(RubyVM::YJIT).not_to have_received(:max_compile_time_ns=)
+        end
+      end
+    end
+  end
 end

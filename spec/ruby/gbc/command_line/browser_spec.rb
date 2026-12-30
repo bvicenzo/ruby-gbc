@@ -31,7 +31,7 @@ RSpec.describe Ruby::Gbc::CommandLine::Browser do
       ->(path) { Ruby::Gbc::CommandLine::Game.new(path, **options) }
     end
     let(:play_options) { { jit:, preferences:, messages: } }
-    let(:jit) { instance_double(Ruby::Gbc::Frontends::Jit, start: nil) }
+    let(:jit) { instance_double(Ruby::Gbc::Frontends::Jit, start: nil, allow_compiling: nil) }
     let(:messages) { StringIO.new }
     let(:preferences) { instance_double(Ruby::Gbc::CommandLine::Preferences, save: nil) }
 
