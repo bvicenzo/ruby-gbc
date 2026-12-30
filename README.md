@@ -1,5 +1,12 @@
 <h1 align="center"><img src="docs/logo.svg" alt="ruby-gbc" width="700"></h1>
 
+<p align="center">
+  <a href="../../actions/workflows/ci.yml"><img src="../../actions/workflows/ci.yml/badge.svg?branch=master" alt="CI"></a>
+  <a href="../../actions/workflows/ci.yml"><img src="../../raw/badges/coverage.svg" alt="Branch coverage"></a>
+  <img src="https://img.shields.io/badge/ruby-4.1.0-CC342D?logo=ruby&logoColor=white" alt="Ruby 4.1.0">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue" alt="License: GPL-3.0-or-later"></a>
+</p>
+
 A Game Boy and Game Boy Color emulator written in pure Ruby.
 
 **Status: under construction.** It reads cartridges and tells what is in them, and its CPU passes the community's tests
