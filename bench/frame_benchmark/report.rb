@@ -10,7 +10,7 @@ module FrameBenchmark
     MILLISECONDS = 1_000
 
     HEADER = <<~MARKDOWN
-      | Workload | Configuration | Frames a second | Real time | Spread | 99% of the frames within | Slowest with the JIT | Beyond the sound | Pictures | Sound |
+      | Workload | Configuration | Frames a second | Real time | Spread | 99% of the frames within | Slowest frame | Gaps in the sound | Pictures | Sound |
       |---|---|---:|---:|---:|---:|---:|---:|---|---|
     MARKDOWN
 
@@ -48,11 +48,11 @@ module FrameBenchmark
     end
 
     def stalls(measurements)
-      times = %i[slow_frame slowest_jit_frame].map do |statistic|
+      times = %i[slow_frame slowest_frame].map do |statistic|
         format('%.1f ms', median(measurements, statistic) * MILLISECONDS)
       end
 
-      [*times, median(measurements, :frames_beyond_sound)]
+      [*times, median(measurements, :gaps_in_sound)]
     end
 
     def median(measurements, statistic) = BenchmarkTools::Statistics.median(measurements.map(&statistic))

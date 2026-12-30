@@ -15,9 +15,6 @@ module Ruby
       # - `present(frame_buffer)`: takes the picture of the frame that has just ended, which is valid until the next one
       #   ends (docs/architecture.md, Frame buffer contract).
       class Driver
-        # How long the emulator runs before the JIT starts: a second of the game.
-        INTERPRETED_FRAMES = 60
-
         # Follows a run and does nothing.
         class NobodyFollows
           def frame_ended = nil
@@ -25,8 +22,9 @@ module Ruby
           def finish = nil
         end
 
-        # `jit` answers `start`, and `allow_compiling`, which it is told before each frame that runs. `follower` answers
-        # `frame_ended`, which it is told after each of them, and `finish`, which it is told once, however the run ends.
+        # `jit` answers `interpreted_frames`, how many have to run before it is told to `start`; and `allow_compiling`,
+        # which it is told before each frame that runs. `follower` answers `frame_ended`, which it is told after each of
+        # them, and `finish`, which it is told once, however the run ends.
         def initialize(console:, frontend:, jit:, follower: NobodyFollows.new)
           @console = console
           @frontend = frontend
@@ -39,7 +37,7 @@ module Ruby
           frames = 0
           until @frontend.closed?
             unless @frontend.paused?
-              @jit.start if frames == INTERPRETED_FRAMES
+              @jit.start if frames == @jit.interpreted_frames
               @jit.allow_compiling
               run_frame
               frames += 1

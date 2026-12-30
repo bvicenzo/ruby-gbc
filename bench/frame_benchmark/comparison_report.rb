@@ -4,7 +4,7 @@ module FrameBenchmark
   # A section of docs/benchmarks.md that compares the code of now with that of before.
   class ComparisonReport
     HEADER = <<~MARKDOWN
-      | Workload | Configuration | Frames a second | 99% of the frames within | Slowest with the JIT | Change | By round | Pictures | Sound |
+      | Workload | Configuration | Frames a second | 99% of the frames within | Slowest frame | Change | By round | Pictures | Sound |
       |---|---|---:|---:|---:|---:|---|---|---|
     MARKDOWN
 
@@ -29,7 +29,7 @@ module FrameBenchmark
 
     def numbers(before, now)
       speeds = medians(before, now, &:frames_per_second).map { |speed| format('%.1f', speed) }
-      slow_frames = %i[slow_frame slowest_jit_frame].map do |statistic|
+      slow_frames = %i[slow_frame slowest_frame].map do |statistic|
         milliseconds = medians(before, now, &statistic).map { |seconds| format('%.1f', seconds * Report::MILLISECONDS) }
 
         "#{milliseconds.join(' → ')} ms"

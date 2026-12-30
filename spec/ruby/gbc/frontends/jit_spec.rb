@@ -78,6 +78,27 @@ RSpec.describe Ruby::Gbc::Frontends::Jit do
     end
   end
 
+  describe '#interpreted_frames' do
+    before do
+      allow(RubyVM::YJIT).to receive(:enabled?).and_return(false)
+      allow(RubyVM::ZJIT).to receive(:enabled?).and_return(false)
+    end
+
+    # docs/benchmarks.md, "The JIT starts late"
+    context 'when the JIT is YJIT' do
+      it('is a second of the game') { expect(described_class.new('yjit').interpreted_frames).to eq(60) }
+    end
+
+    # docs/benchmarks.md, "ZJIT without holes in the sound"
+    context 'when the JIT is ZJIT' do
+      it('is none') { expect(described_class.new('zjit').interpreted_frames).to eq(0) }
+    end
+
+    context 'when there is no JIT' do
+      it('is none, because nothing starts') { expect(described_class.new('none').interpreted_frames).to eq(0) }
+    end
+  end
+
   describe '#start' do
     before { allow(RubyVM::ZJIT).to receive_messages(enable: true, enabled?: false) }
 

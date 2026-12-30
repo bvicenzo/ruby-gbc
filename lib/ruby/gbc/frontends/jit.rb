@@ -4,7 +4,7 @@ module Ruby
   module Gbc
     module Frontends
       # One of the compilers of Ruby that turn the code into machine code while it runs, or none. Whoever runs the
-      # emulator starts it late, after some interpreted frames (docs/benchmarks.md, "The JIT starts late").
+      # emulator starts it after the `interpreted_frames` that it needs.
       class Jit
         # This Ruby cannot run with the JIT that was asked for.
         class Unavailable < Gbc::Error; end
@@ -12,6 +12,11 @@ module Ruby
         # The names of their modules in RubyVM.
         COMPILERS = { 'yjit' => :YJIT, 'zjit' => :ZJIT }.freeze
         NONE = 'none'
+        # How many frames of a game run before each one starts. YJIT needs a second of it, or the code gets slow for good
+        # (docs/benchmarks.md, "The JIT starts late"). ZJIT starts with the game, whose first frames do little: what it
+        # has to compile comes little by little, and not all at once (docs/benchmarks.md, "ZJIT without holes in the
+        # sound").
+        INTERPRETED_FRAMES = { 'yjit' => 60, 'zjit' => 0, NONE => 0 }.freeze
         NAMES = [*COMPILERS.keys, NONE].freeze
         # Since Ruby 4.1 ZJIT is faster on average, but it stops the game for longer when it compiles
         # (docs/benchmarks.md, "Ruby 4.1, plan 39").
@@ -19,8 +24,8 @@ module Ruby
 
         NANOSECONDS_IN_A_MILLISECOND = 1_000_000
         # How long a JIT may compile in each frame, so that no frame pays for all of the work. A frame has 16.7
-        # thousandths of a second, and the slowest game needs 2 or 3 of them (docs/benchmarks.md, "The compilation in
-        # small portions").
+        # thousandths of a second, and the slowest game needs 2 or 3 of them (docs/benchmarks.md, "ZJIT without holes in
+        # the sound").
         COMPILE_TIME_IN_A_FRAME = 4 * NANOSECONDS_IN_A_MILLISECOND
 
         # The module of a JIT, or nil if this Ruby does not have it.
@@ -36,9 +41,13 @@ module Ruby
         # The one that is on already, which whoever started Ruby chose; or the preferred one, if this Ruby has it.
         def self.default = new(running || (compiler(PREFERRED) ? PREFERRED : NONE))
 
+        # How many frames have to run before `start`.
+        attr_reader :interpreted_frames
+
         # Raises Unavailable. Ruby runs only one JIT, and cannot turn it off.
         def initialize(name)
           @compiler = self.class.compiler(name)
+          @interpreted_frames = INTERPRETED_FRAMES.fetch(name)
           running = self.class.running
           raise Unavailable, "this Ruby was built without #{name}" unless @compiler || name == NONE
           return if [nil, name].include?(running)

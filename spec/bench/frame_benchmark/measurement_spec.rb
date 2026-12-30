@@ -10,7 +10,7 @@ RSpec.describe FrameBenchmark::Measurement do
         configuration: 'yjit',
         revision: 'now',
         frame_seconds: [0.1, 0.3],
-        jit_frame_seconds: [0.02],
+        run_seconds: [0.02],
         digest: 'ab',
         sound_digest: 'ef'
       )
@@ -26,7 +26,7 @@ RSpec.describe FrameBenchmark::Measurement do
         configuration: 'yjit',
         revision: 'now',
         frame_seconds: (1..200).to_a,
-        jit_frame_seconds: [0.02],
+        run_seconds: [0.02],
         digest: 'ab',
         sound_digest: 'ef'
       )
@@ -35,53 +35,75 @@ RSpec.describe FrameBenchmark::Measurement do
     it('is the time that 99% of the frames take at most') { expect(measurement.slow_frame).to eq(198) }
   end
 
-  describe '#slowest_jit_frame' do
+  describe '#slowest_frame' do
     subject(:measurement) do
       described_class.new(
         workload: 'a-game',
         configuration: 'yjit',
         revision: 'now',
         frame_seconds: [0.01],
-        jit_frame_seconds: [0.02, 0.05, 0.01],
+        run_seconds: [0.02, 0.05, 0.01],
         digest: 'ab',
         sound_digest: 'ef'
       )
     end
 
-    it('is the longest since the JIT started') { expect(measurement.slowest_jit_frame).to eq(0.05) }
+    it('is the longest of the whole run') { expect(measurement.slowest_frame).to eq(0.05) }
   end
 
-  describe '#frames_beyond_sound' do
+  # A chunk of the sound has 804 samples, 48 000 a second: 16.75 thousandths of a second. A frame makes one, and two fit
+  # in what waits for the sound card (docs/benchmarks.md, "The pace of the sound card").
+  describe '#gaps_in_sound' do
     subject(:measurement) do
       described_class.new(
         workload: 'a-game',
         configuration: 'yjit',
         revision: 'now',
         frame_seconds: [0.5],
-        jit_frame_seconds:,
+        run_seconds:,
         digest: 'ab',
         sound_digest: 'ef'
       )
     end
 
-    # Two chunks of 804 samples, 48 000 a second, last 33.5 thousandths (docs/benchmarks.md, "The pace of the sound
-    # card").
-    context 'when a frame takes less than the sound in store' do
-      let(:jit_frame_seconds) { [0.0334] }
+    context 'when only the first frame is slow, before there is any sound' do
+      let(:run_seconds) { [0.1, 0.001] }
 
-      it('is none') { expect(measurement.frames_beyond_sound).to eq(0) }
+      it('has none') { expect(measurement.gaps_in_sound).to eq(0) }
     end
 
-    context 'when a frame takes as much as the sound in store' do
-      let(:jit_frame_seconds) { [0.0335] }
+    context 'when the second frame is slow' do
+      context 'but it takes as much as the chunk of the first' do
+        let(:run_seconds) { [0.001, 0.01675] }
 
-      it('is none') { expect(measurement.frames_beyond_sound).to eq(0) }
+        it('has none') { expect(measurement.gaps_in_sound).to eq(0) }
+      end
+
+      context 'and it takes more' do
+        let(:run_seconds) { [0.001, 0.0168] }
+
+        it('has one') { expect(measurement.gaps_in_sound).to eq(1) }
+      end
     end
 
-    context 'when frames take more than the sound in store' do
-      let(:jit_frame_seconds) { [0.0336, 0.01, 0.1] }
+    context 'when a frame is slow after many that are fast' do
+      context 'but it takes as much as two chunks' do
+        let(:run_seconds) { [0.001, 0.001, 0.001, 0.001, 0.0335] }
 
-      it('is how many') { expect(measurement.frames_beyond_sound).to eq(2) }
+        it('has none') { expect(measurement.gaps_in_sound).to eq(0) }
+      end
+
+      context 'and it takes more' do
+        let(:run_seconds) { [0.001, 0.001, 0.001, 0.001, 0.0336] }
+
+        it('has one') { expect(measurement.gaps_in_sound).to eq(1) }
+      end
+    end
+
+    context 'when two slow frames come one after the other, each shorter than two chunks' do
+      let(:run_seconds) { [0.001, 0.001, 0.001, 0.03, 0.03, 0.001] }
+
+      it('has one, at the second') { expect(measurement.gaps_in_sound).to eq(1) }
     end
   end
 
@@ -92,7 +114,7 @@ RSpec.describe FrameBenchmark::Measurement do
         configuration: 'yjit',
         revision: 'now',
         frame_seconds: [0.5],
-        jit_frame_seconds: [0.02],
+        run_seconds: [0.02],
         digest: 'ab',
         sound_digest: 'ef'
       )

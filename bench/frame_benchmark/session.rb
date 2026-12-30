@@ -19,7 +19,7 @@ module FrameBenchmark
         configuration:,
         revision:,
         frame_seconds:,
-        jit_frame_seconds: frontend.frame_seconds.drop(Ruby::Gbc::Frontends::Driver::INTERPRETED_FRAMES),
+        run_seconds: frontend.frame_seconds,
         digest: headless.digest,
         sound_digest: sound_digest_of(headless)
       )

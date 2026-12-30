@@ -32,6 +32,19 @@ RSpec.describe BenchmarkTools::Configuration do
     end
   end
 
+  describe '.interpreted_frames' do
+    context 'when the configuration has no JIT' do
+      it { expect(described_class.interpreted_frames('interpreter')).to eq(0) }
+    end
+
+    context 'when the configuration has one' do
+      it('is that of a game with the JIT', :aggregate_failures) do
+        expect(described_class.interpreted_frames('yjit')).to eq(60)
+        expect(described_class.interpreted_frames('zjit with 50 profiles')).to eq(0)
+      end
+    end
+  end
+
   describe '.allow_compiling' do
     before do
       allow(RubyVM::YJIT).to receive_messages(enabled?: false, 'max_compile_time_ns=': nil)

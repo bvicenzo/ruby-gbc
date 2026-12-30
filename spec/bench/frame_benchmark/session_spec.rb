@@ -25,7 +25,7 @@ RSpec.describe FrameBenchmark::Session do
     after { FileUtils.remove_entry(directory) }
 
     context 'when the emulator is that of now' do
-      it 'gives the time of the measured frames and of those that the JIT ran in, and the digests of all' do
+      it 'gives the time of the measured frames and of the whole run, and the digests' do
         headless = Ruby::Gbc::Frontends::Headless.new(frames: 63, script: Ruby::Gbc::Joypad::Script.new([]))
         workload.play(headless, 'yjit')
 
@@ -34,7 +34,7 @@ RSpec.describe FrameBenchmark::Session do
           configuration: 'yjit',
           revision: 'now',
           frame_seconds: [123, 125],
-          jit_frame_seconds: [121, 123, 125],
+          run_seconds: (0...63).map { |frame| (2 * frame) + 1 },
           digest: headless.digest,
           sound_digest: headless.sound_digest
         )

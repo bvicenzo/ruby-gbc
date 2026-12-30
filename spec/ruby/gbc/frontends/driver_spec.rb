@@ -18,7 +18,7 @@ RSpec.describe Ruby::Gbc::Frontends::Driver do
         samples: :the_sound
       )
     end
-    let(:jit) { instance_double(Ruby::Gbc::Frontends::Jit, start: nil, allow_compiling: nil) }
+    let(:jit) { instance_double(Ruby::Gbc::Frontends::Jit, interpreted_frames: 60, start: nil, allow_compiling: nil) }
 
     context 'when the frontend is closed from the start' do
       let(:frontend) { instance_double(Ruby::Gbc::Frontends::Headless, closed?: true) }
@@ -103,6 +103,24 @@ RSpec.describe Ruby::Gbc::Frontends::Driver do
 
         expect { followed_driver.run }.to raise_error(Interrupt)
         expect(follower).to have_received(:finish).once
+      end
+    end
+
+    context 'when the JIT needs no interpreted frames' do
+      let(:frontend) { instance_double(Ruby::Gbc::Frontends::Headless, buttons: 0, play: nil, present: nil) }
+
+      before do
+        allow(jit).to receive(:interpreted_frames).and_return(0)
+        allow(frontend).to receive(:closed?).and_return(false, false, true)
+        allow(frontend).to receive(:paused?).and_return(true, false)
+      end
+
+      it 'starts it right before the first frame, and lets it compile already in that one', :aggregate_failures do
+        driver.run
+
+        expect(jit).to have_received(:start).ordered
+        expect(jit).to have_received(:allow_compiling).ordered
+        expect(console).to have_received(:run_frame).ordered
       end
     end
 
