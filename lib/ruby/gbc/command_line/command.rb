@@ -25,7 +25,7 @@ module Ruby
         ].freeze
         JIT_HELP = [
           "the compiler that makes Ruby faster: #{Frontends::Jit::NAMES.join(', ')};",
-          "#{Frontends::Jit::PREFERRED} if nobody says"
+          "#{Frontends::Jit::PREFERRED.first} if nobody says"
         ].freeze
 
         BOOT_ROM_HELP = [

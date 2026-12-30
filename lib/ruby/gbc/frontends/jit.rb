@@ -18,9 +18,9 @@ module Ruby
         # sound").
         INTERPRETED_FRAMES = { 'yjit' => 60, 'zjit' => 0, NONE => 0 }.freeze
         NAMES = [*COMPILERS.keys, NONE].freeze
-        # Since Ruby 4.1 ZJIT is faster on average, but it stops the game for longer when it compiles
-        # (docs/benchmarks.md, "Ruby 4.1, plan 39").
-        PREFERRED = 'yjit'
+        # The best first. ZJIT is the faster since Ruby 4.1, and leaves fewer gaps in the sound (docs/benchmarks.md,
+        # "ZJIT without holes in the sound"). A Ruby may be built without it.
+        PREFERRED = %w[zjit yjit].freeze
 
         NANOSECONDS_IN_A_MILLISECOND = 1_000_000
         # How long a JIT may compile in each frame, so that no frame pays for all of the work. A frame has 16.7
@@ -38,8 +38,8 @@ module Ruby
         # The name of the one that is on, or nil.
         def self.running = COMPILERS.keys.find { |name| compiler(name)&.enabled? }
 
-        # The one that is on already, which whoever started Ruby chose; or the preferred one, if this Ruby has it.
-        def self.default = new(running || (compiler(PREFERRED) ? PREFERRED : NONE))
+        # The one that is on already, which whoever started Ruby chose; or the best that this Ruby has.
+        def self.default = new(running || PREFERRED.find { |name| compiler(name) } || NONE)
 
         # How many frames have to run before `start`.
         attr_reader :interpreted_frames

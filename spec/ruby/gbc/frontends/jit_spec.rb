@@ -26,38 +26,57 @@ RSpec.describe Ruby::Gbc::Frontends::Jit do
   end
 
   describe '.default' do
-    before { allow(RubyVM::ZJIT).to receive_messages(enable: true, enabled?: false) }
+    context 'when a JIT is on already' do
+      before do
+        allow(RubyVM::YJIT).to receive_messages(enable: true, enabled?: true)
+        allow(RubyVM::ZJIT).to receive_messages(enable: true, enabled?: false)
+      end
 
-    context 'when this Ruby has YJIT' do
-      before { allow(RubyVM::YJIT).to receive_messages(enable: true, enabled?: false) }
-
-      it 'is YJIT' do
+      it 'is that one, which whoever started Ruby chose', :aggregate_failures do
         described_class.default.start
 
         expect(RubyVM::YJIT).to have_received(:enable)
-      end
-    end
-
-    context 'when ZJIT is on already' do
-      before do
-        allow(RubyVM::YJIT).to receive_messages(enable: true, enabled?: false)
-        allow(RubyVM::ZJIT).to receive(:enabled?).and_return(true)
-      end
-
-      it 'is that one' do
-        described_class.default.start
-
-        expect(RubyVM::YJIT).not_to have_received(:enable)
-      end
-    end
-
-    context 'when this Ruby was built without YJIT' do
-      before { hide_const('RubyVM::YJIT') }
-
-      it 'is none' do
-        described_class.default.start
-
         expect(RubyVM::ZJIT).not_to have_received(:enable)
+      end
+    end
+
+    context 'when none is on' do
+      context 'but this Ruby was built without ZJIT' do
+        context 'and without YJIT' do
+          before do
+            hide_const('RubyVM::ZJIT')
+            hide_const('RubyVM::YJIT')
+          end
+
+          it('is none') { expect { described_class.default.start }.not_to raise_error }
+        end
+
+        context 'but with YJIT' do
+          before do
+            hide_const('RubyVM::ZJIT')
+            allow(RubyVM::YJIT).to receive_messages(enable: true, enabled?: false)
+          end
+
+          it 'is YJIT' do
+            described_class.default.start
+
+            expect(RubyVM::YJIT).to have_received(:enable)
+          end
+        end
+      end
+
+      context 'and this Ruby has ZJIT' do
+        before do
+          allow(RubyVM::YJIT).to receive_messages(enable: true, enabled?: false)
+          allow(RubyVM::ZJIT).to receive_messages(enable: true, enabled?: false)
+        end
+
+        it 'is ZJIT', :aggregate_failures do
+          described_class.default.start
+
+          expect(RubyVM::ZJIT).to have_received(:enable)
+          expect(RubyVM::YJIT).not_to have_received(:enable)
+        end
       end
     end
   end

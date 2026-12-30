@@ -225,7 +225,7 @@ RSpec.describe Ruby::Gbc::CommandLine do
       end
     end
 
-    # The JIT starts after 60 frames.
+    # YJIT starts after 60 frames.
     context 'when it plays 61 frames' do
       before do
         File.binwrite('game.gb', RomImage.build)
@@ -236,22 +236,22 @@ RSpec.describe Ruby::Gbc::CommandLine do
       context 'and nobody chose a JIT' do
         let(:arguments) { %w[run game.gb --frames 61] }
 
-        it 'starts YJIT', :aggregate_failures do
-          command_line.call
-
-          expect(RubyVM::YJIT).to have_received(:enable)
-          expect(RubyVM::ZJIT).not_to have_received(:enable)
-        end
-      end
-
-      context 'and the JIT is ZJIT' do
-        let(:arguments) { %w[run game.gb --frames 61 --jit zjit] }
-
-        it 'starts it', :aggregate_failures do
+        it 'starts ZJIT', :aggregate_failures do
           command_line.call
 
           expect(RubyVM::ZJIT).to have_received(:enable)
           expect(RubyVM::YJIT).not_to have_received(:enable)
+        end
+      end
+
+      context 'and the JIT is YJIT' do
+        let(:arguments) { %w[run game.gb --frames 61 --jit yjit] }
+
+        it 'starts it', :aggregate_failures do
+          command_line.call
+
+          expect(RubyVM::YJIT).to have_received(:enable)
+          expect(RubyVM::ZJIT).not_to have_received(:enable)
         end
       end
 
@@ -1106,22 +1106,22 @@ RSpec.describe Ruby::Gbc::CommandLine do
       end
     end
 
-    # The whole program, with a JIT and with none: https://github.com/mattcurrie/dmg-acid2. RUBYOPT could turn the JIT
+    # The whole program, with each JIT and with none: https://github.com/mattcurrie/dmg-acid2. RUBYOPT could turn the JIT
     # on from the start.
     context 'when it is run from a shell', :slow, test_rom: 'dmg-acid2/dmg-acid2.gb' do
       subject(:lines) do
         rom = test_rom_path('dmg-acid2/dmg-acid2.gb')
 
-        %w[none yjit].map do |jit|
+        %w[none yjit zjit].map do |jit|
           Open3.capture2e({ 'RUBYOPT' => nil }, program, 'run', rom, '--frames', '90', '--jit', jit)
         end
       end
 
       let(:program) { File.expand_path('../../../exe/ruby-gbc', __dir__) }
 
-      it 'prints the same digests with a JIT and with none', :aggregate_failures do
+      it 'prints the same digests with each JIT and with none', :aggregate_failures do
         expect(lines.map(&:first).uniq).to contain_exactly(/\Aframes: 90\npictures: \h{64}\nsound: \h{64}\n\z/)
-        expect(lines.map { |_line, status| status.exitstatus }).to eq([0, 0])
+        expect(lines.map { |_line, status| status.exitstatus }).to eq([0, 0, 0])
       end
     end
 
