@@ -127,9 +127,18 @@ profile. Profile before assuming where the time goes.
 
 ## Later experiment
 
-Spinel, matz's ahead-of-time compiler, ran the unchanged ruby-nes core with no window, up to 2.75 times as fast as YJIT
-with type hints (plan 26, `docs/spinel.md`; Mac).
+Spinel, matz's ahead-of-time compiler, ran the unchanged ruby-nes core with no window. Its plan 54 measured it on
+2026-12-28 on the same computer, Ruby 4.1.0 and Spinel 2026.12.22.1 as here: with type hints it is 1.5 times as fast as
+ZJIT and 2.2 times as fast as YJIT, and without them slower than both
+([its report](https://github.com/bvicenzo/ruby-nes/blob/ff23d0b/docs/spinel.md)). The 2.75 times of its plan 26 came
+from a Mac, Ruby 4.0.9 and an older Spinel, and are no longer the number to compare with.
 
-Plan 38 repeated it here, and **the gain did not come**: whole games run at 81% to 97% of the speed of YJIT with type
-hints, and at 54% to 68% without them. What did transfer is the method, and that it plays the same as in Ruby. The core
-stays free of metaprogramming, which is why only two lines had to change ([Spinel](spinel.md)).
+Plan 38 repeated it here:
+
+- **Confirmed:** the core compiles almost as it is, plays the same as in Ruby, and without type hints is slower than
+  both JITs. Whole games run at 54% to 68% of the speed of YJIT.
+- **Did not transfer:** the gain of the type hints. With them the games run at 81% to 97% of the speed of YJIT, and at
+  72% to 80% of that of ZJIT at best. The cause is in the two programs or in their hints, and was not found
+  ([Spinel](spinel.md#beside-ruby-nes)).
+
+The core stays free of metaprogramming, which is why only two lines had to change.

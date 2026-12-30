@@ -14,13 +14,13 @@ do their work while the game is already running.
   test ROMs of Blargg for the CPU pass in the same number of machine cycles.
 - **It is not faster than the JITs.** Out of the box, whole games run at 54% to 68% of the speed of YJIT. With a file
   that tells it the types that it did not find, they get to 81% to 96%, and with integers that wrap, to 97% at best.
-  That is still 5 to 6.5 times as fast as Ruby with no JIT.
+  Against ZJIT, which is faster than YJIT in the games, the best is 72% to 80%. That is still 5 to 6.5 times as fast as
+  Ruby with no JIT.
 
 So Spinel is no reason to change how the emulator runs. It stays as an experiment that can be repeated.
 
-This differs from ruby-nes, whose core ran up to 2.75 times as fast as YJIT when compiled. The two results cannot be put
-side by side: that was another emulator, another version of Spinel and of Ruby, and another computer. We did not find out
-how much of the difference comes from each.
+In [ruby-nes](https://github.com/bvicenzo/ruby-nes), the older sibling of this emulator, the answer is another: there
+Spinel is faster than both JITs. [Beside ruby-nes](#beside-ruby-nes) says where the two part.
 
 ## The numbers
 
@@ -42,6 +42,33 @@ real console makes 59.73. The [whole tables](benchmarks.md#spinel-plan-38-cpu) h
 - **And wrapping integers** adds the option `--int-overflow=wrap`: a number too large for 64 bits starts again from the
   smallest, where Ruby would make it larger. The emulator never has such numbers. It gained 6% in the CPU alone, and at
   most 3% in the games, which is about what two equal runs differ.
+
+### Beside ruby-nes
+
+ruby-nes was measured again on 2026-12-28
+([its report](https://github.com/bvicenzo/ruby-nes/blob/ff23d0b/docs/spinel.md)), on this same computer, with the same
+Ruby, the same release of Spinel and the same gcc. So none of those explains a difference between the two any more, as
+they might with its first numbers, from a Mac, Ruby 4.0.9 and an older Spinel.
+
+Frames a second still cannot be compared, because a frame of the NES is other work than one of the Game Boy. What can be
+is how many times faster each way of running is than the same emulator with no JIT:
+
+| | Games here | Super Mario Bros. 3 in ruby-nes | The CPU alone, here | The CPU alone, ruby-nes |
+|---|---:|---:|---:|---:|
+| YJIT | 6.3 to 7.1 | 5.6 | 6.9 | 7.1 |
+| ZJIT | 7.1 to 8.7 | 8.2 | 6.0 | 8.4 |
+| Spinel | 3.5 to 4.7 | 4.0 | 3.8 | 5.6 |
+| Spinel, with types and wrapping integers | 5.4 to 6.3 | 12.0 | 5.7 | 10.3 |
+
+- **In the games, the JITs and Spinel by itself do about the same for both emulators.** By itself, Spinel loses to both
+  JITs in both.
+- **What differs is what the types are worth.** They make the game 3 times as fast in ruby-nes, and 1.2 to 1.7 times
+  here. With them ruby-nes runs at 1.5 times the speed of ZJIT, and this emulator at 72% to 80% of it.
+
+So the cause is in the two programs, or in their types, and not in Spinel's release or the computer. Which part of them
+it is, nobody has found out. [What Spinel does with the types](#the-types-that-spinel-does-not-use) is a lead.
+
+Two cautions: ruby-nes measured one game and this emulator five, and its speed with no JIT comes from a single round.
 
 ## How to repeat it
 
@@ -103,8 +130,8 @@ instance variable of every object. Those that Spinel already knew were taken out
 What no workload used, such as the mapper MBC5, has no seeds. It should be slower and just as right, but nobody played
 such a game compiled.
 
-**Spinel trusts the seeds**, so a wrong one could change what the game does. The configuration `spinel with checked types`
-makes the program check them while it runs, and stop where it finds a wrong one:
+**Spinel trusts the seeds**, so a wrong one could change what the game does. The configuration
+`spinel with checked types` makes the program check them while it runs, and stop where it finds a wrong one:
 
 ```sh
 bundle exec rake bench:spinel CONFIGURATIONS='yjit,spinel with checked types'
@@ -112,8 +139,8 @@ bundle exec rake bench:spinel CONFIGURATIONS='yjit,spinel with checked types'
 
 All six workloads and Blargg's ROMs pass with it. It has to run again whenever the seeds change. But
 [that check has limits](https://github.com/matz/spinel/blob/2026.12.22.1/docs/rbs-extract.md#checking-seeds): it only
-tells a number from an object, not one class from another, it accepts any `nil`, and it only sees the code that runs. The
-stronger proof is that the pictures and the sound are the same.
+tells a number from an object, not one class from another, it accepts any `nil`, and it only sees the code that runs.
+The stronger proof is that the pictures and the sound are the same.
 
 ### What was tried on them
 
@@ -121,6 +148,20 @@ Seeds for the parameters and the results of the methods too, of all or of some o
 false. In 5 rounds, none gained 3% in the three games tried, so none was kept
 ([the table](benchmarks.md#the-type-seeds-of-spinel-plan-38)). Those of all the methods would also have doubled the
 file. One more idea, the types of the lists of lists where the mixers keep ready tiles, was refused by Spinel.
+
+### The types that Spinel does not use
+
+ruby-nes found that Spinel gives up some seeds without a word, when a value that it cannot type may reach them. The
+option `--strict-rbs` turns each doubt into an error. Here it names 21 of the lists of numbers in our file. The C that
+Spinel writes tells which of them were really given up: 9 kept their type, and 12 stay in a box, with the seed or
+without it. Those 12 are among the lists read most: the ROM of the cartridge, the video memory and the object memory as
+the drawing reads them, the wave of the pulses, and some lists of colours and pixels.
+
+It also names many of the seeds for methods that were tried and discarded. So "no gain" may mean that Spinel did not use
+them, and not that they are worth nothing.
+
+This does not explain the difference from ruby-nes by itself, because there too the lists of the cartridge stay in a
+box. It says where to look first.
 
 What is left, in the profile of the executable, is spread: boxed values in the lists of lists, reads of the cartridge
 and of the bus, and the drawing of tiles. No single place stands out.

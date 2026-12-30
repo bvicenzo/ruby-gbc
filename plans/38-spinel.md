@@ -17,7 +17,9 @@ compile, and this is why" is a valid result.
 
 - ruby-nes' core ran unchanged under Spinel, headless, up to 2.75 times as fast as YJIT with type hints
   ([inherited findings](../docs/inherited-findings.md)). That was Spinel 2026.10.25 and Ruby 4.0.9 on a Mac, so its
-  method is reused here and its numbers are not.
+  method is reused here and its numbers are not. On 2026-12-28, with this plan already implemented, its plan 54 measured
+  again on this computer, with the same Ruby and Spinel: 1.5 times as fast as ZJIT with type hints. The report compares
+  with that ([Spinel](../docs/spinel.md#beside-ruby-nes)).
 - On Ruby 4.1.0 ZJIT is faster than YJIT in the games ([plan 39](39-ruby-4-1.md)), so Spinel is compared with both.
 - What this core has and ruby-nes' had not, and may get in the way:
   - `Console#restore` (plan 34) replaces ten parts of the console with what `Marshal.load` gives, whose types Spinel
@@ -60,6 +62,8 @@ Out: the window, changes to the core that only Spinel needs, and Spinel in CI.
    Spinel compiled. It is one line, and `Session` and `Workload#play` stay as they were.
 9. **The seeds are of the instance variables only.** Those of the methods gave no gain of 3% and doubled the file.
    The ideas were first tried in one round. The review asked for more, and 5 rounds in turns said the same.
+   Spinel may have given many of them up without a word, so this does not say that they are worth nothing
+   ([Spinel](../docs/spinel.md#the-types-that-spinel-does-not-use)).
 10. **There is a fourth configuration, `spinel with checked types`**, measured only when asked for. It is the build with
     `-DSP_RBS_CHECK` of decision 5.
 11. **Defects of Spinel become drafts in `docs/spinel.md`.** To file them is up to the user.
