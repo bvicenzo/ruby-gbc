@@ -127,7 +127,8 @@ Settled with the user on 2026-12-30, when the plan was approved.
 ## Manual test
 
 1. Play each reference game for five minutes, with the frame rate on. Expected: about 59.7 frames a second, ZJIT in the
-   green text, and no hole in the sound after the first second.
+   green text, and no more than one or two short holes in the sound of Pokémon Crystal, as with `--jit yjit`, and
+   none in the others.
 
 ## Jargon
 

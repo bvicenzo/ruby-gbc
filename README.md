@@ -9,7 +9,7 @@ can double the speed of the processor and copy to video RAM fast. They have the 
 
 It is a study project. It explores how the Game Boy works, and how fast an accurate emulator in modern Ruby can get,
 while the code stays readable for people who do not know the hardware. On a laptop with an i7-1185G7 and Ruby 4.1.0, the
-games tried so far run at 9 to 28 times the speed of the console with YJIT, 9.6 to 36 times with ZJIT, and 1.36 to 4.1
+games tried so far run at 9.6 to 36 times the speed of the console with ZJIT, 7.5 to 26 times with YJIT, and 1.2 to 4.2
 times with no JIT ([benchmarks](docs/benchmarks.md)). It follows [ruby-nes](https://github.com/bvicenzo/ruby-nes), a
 NES emulator built the same way.
 
@@ -166,8 +166,8 @@ games then only say that they need a Color.
 ### The compilers of Ruby
 
 YJIT and ZJIT are the two compilers of Ruby that make the program faster while it runs. The game plays with ZJIT, the
-newer: since Ruby 4.1 it is the faster, and it leaves fewer holes in the sound
-([how they were taken away](docs/benchmarks.md#zjit-without-holes-in-the-sound)). A Ruby that was built without it plays
+newer: since Ruby 4.1 it is the faster, and it leaves no more holes in the sound
+([how that was done](docs/benchmarks.md#zjit-without-holes-in-the-sound)). A Ruby that was built without it plays
 with YJIT. To choose one, or none:
 
 ```sh

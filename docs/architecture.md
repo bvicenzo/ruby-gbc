@@ -377,7 +377,8 @@ A frame that takes longer than the two chunks last, 33.5 thousandths of a second
 compiles inside the frames. Three things keep it short with ZJIT
 ([benchmarks](benchmarks.md#zjit-without-holes-in-the-sound)): it starts with the first frame, when a game does little;
 `Frontends::Jit` gives it 4 thousandths of a second of compilation in each frame; and no method is so large that
-compiling it alone is a stall. YJIT starts after the first second, and there the sound has a gap.
+compiling it alone is a stall. YJIT gets the same time in each frame, but it starts after the first second, and there
+the sound still has a gap.
 
 ## Boot and revisions
 
@@ -479,10 +480,9 @@ Rules on hot paths, all from [`inherited-findings.md`](inherited-findings.md):
   inside. YJIT compiles for what it sees, and a game whose objects changed from one to the other ran 18% to 26% slower
   ([benchmarks](benchmarks.md#after-a-state-is-loaded-plan-34)). `Saves::StateFormat` builds a console for another
   reason, so it is built first.
-
 - **No giant methods.** A JIT compiles a method whole, and the game waits. The table of 256 instructions in a single one
-  took more than a tenth of a second under ZJIT; with a method for each of its 16 rows, no compilation passes 4
-  thousandths ([benchmarks](benchmarks.md#zjit-without-holes-in-the-sound)).
+  took more than a tenth of a second under ZJIT; with a method for each of its 16 rows, the longest
+  compilation of Pokémon Crystal takes 3.5 thousandths ([benchmarks](benchmarks.md#zjit-without-holes-in-the-sound)).
 
 One more rule is about running the code, not writing it. **The driver turns the JIT on**, and never Ruby: ZJIT with the
 first frame of the game, and YJIT after 60 interpreted ones. With YJIT, a method that reads a constant, and that is

@@ -646,7 +646,9 @@ is allowed to run. YJIT with the code before the plan, against ZJIT with the cod
 | pokemon-crystal | 7.59 | 6.25 | -18% | 22.49 | 19.95 |
 | cpu-instructions | 7.48 | 7.23 | -3% | 28.20 | 27.47 |
 
-The rows cost YJIT about 1% more instructions, in the two games that were counted.
+The rows cost YJIT about 1% more instructions, in the two games that were counted. With no JIT, where each row is one
+more call for each instruction of the console, they cost 0.1% in fairylake and 1% in The King of Fighters '96, in 2 runs
+of each.
 
 The same two in frames a second, in 5 rounds in turns, with nothing else running. The change is the median of the
 rounds, and the gaps are those of the five rounds together, worked out:
@@ -660,8 +662,18 @@ rounds, and the gaps are those of the five rounds together, worked out:
 | pokemon-crystal | 495 | 550 | +11.2% | 85 ms | 30 ms | 5 | 5 |
 | cpu-instructions | 493 | 520 | +5.5% | 32 ms | 25 ms | 0 | 6 |
 
-So no workload is slower, and The King of Fighters '95 is a tie. The gaps are not gone everywhere: Pokémon Crystal has as
-many as before on a hot processor, though its slowest frame is shorter, and `cpu-instructions`, a test program, has more.
+So no workload is slower, and The King of Fighters '95 is a tie. The gaps are not gone everywhere: Pokémon Crystal has
+as many as before on a hot processor, though its slowest frame is shorter, and `cpu-instructions`, a test program, has
+more. The code after the plan with YJIT and with no JIT too is in [another table](#whole-frames-plan-40), of a single
+round.
+
+**More profiles, again: discarded.** With the rows, the option `--zjit-num-profiles=50` gave nothing in The King of
+Fighters '96: 688 frames a second against 701, one run each.
+
+**Spinel** still compiles the emulator, and plays the same. In fairylake it made 807 frames a second, against 2005 with
+ZJIT, and 10.18 million machine cycles a second in the CPU alone, against 18.72, one run each. The day before it made
+870 and 11.59, in [its own tables](spinel.md#the-numbers). Nobody looked into whether the rows cost it something, or the
+heat did.
 
 **In a window**, hidden and muted, at the pace of the sound card, five minutes of each game, with both JITs side by side
 so that the conditions were the same. YJIT has the code before the plan. These are the gaps that the window counted:
@@ -691,12 +703,13 @@ These numbers are only good to see that the game is faster than the console, whi
 | pokemon-crystal | itself, 600 frames, and then a loaded state | 427 | 482 |
 | king-of-fighters-95 | itself, 600 frames, and then a loaded state | 412 | 491 |
 
-**This is what ZJIT does worse.** The King of Fighters '95 as the second game, in millions for each frame, one run each:
+**This is what ZJIT does worse.** The King of Fighters '95 as the second game, in millions for each frame. The first two
+rows are the medians of 3 runs, and the others are of one run each:
 
 | What came before | How | Cycles | Instructions |
 |---|---|---:|---:|
-| nothing | YJIT, the code before the plan | 6.30 | 21.39 |
-| nothing | ZJIT | 6.93 | 19.59 |
+| nothing | YJIT, the code before the plan | 6.31 | 21.38 |
+| nothing | ZJIT | 5.81 | 19.57 |
 | pokemon-red | YJIT, the code before the plan | 9.49 | 22.73 |
 | pokemon-red | ZJIT, the code before the plan, from the frame 60 | 8.94 | 26.28 |
 | pokemon-red | ZJIT, from the frame 60 | 8.36 | 26.53 |
@@ -1327,3 +1340,28 @@ ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [x86_64-linux]; 11th Gen Inte
 | cpu-instructions | spinel | 309.0 | 517% | 10.0% | 3.4 ms | `754cbf8d6666` | `61c029fc45da` |
 | cpu-instructions | spinel with types | 502.0 | 840% | 3.5% | 2.1 ms | `754cbf8d6666` | `61c029fc45da` |
 | cpu-instructions | spinel with types and wrapping integers | 507.0 | 849% | 2.0% | 2.0 ms | `754cbf8d6666` | `61c029fc45da` |
+
+### Whole frames, plan 40
+
+ruby 4.1.0 (2026-12-25 revision 149c31e378) +PRISM [x86_64-linux]; 11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz; power profile performance; load 1.53 at the start; rounds: 1
+
+| Workload | Configuration | Frames a second | Real time | Spread | 99% of the frames within | Slowest frame | Gaps in the sound | Pictures | Sound |
+|---|---|---:|---:|---:|---:|---:|---:|---|---|
+| fairylake | interpreter | 252.0 | 422% | 0.0% | 4.9 ms | 59.7 ms | 1 | `2527e2dfd41b` | `998eb2507be0` |
+| fairylake | yjit | 1561.4 | 2614% | 0.0% | 0.9 ms | 87.9 ms | 1 | `2527e2dfd41b` | `998eb2507be0` |
+| fairylake | zjit | 2135.7 | 3576% | 0.0% | 0.6 ms | 24.8 ms | 0 | `2527e2dfd41b` | `998eb2507be0` |
+| pokemon-red | interpreter | 189.2 | 317% | 0.0% | 10.5 ms | 21.8 ms | 0 | `1c17e6bf655d` | `b0ba049725d6` |
+| pokemon-red | yjit | 1269.0 | 2125% | 0.0% | 1.3 ms | 50.2 ms | 1 | `1c17e6bf655d` | `b0ba049725d6` |
+| pokemon-red | zjit | 1282.5 | 2147% | 0.0% | 1.6 ms | 19.1 ms | 0 | `1c17e6bf655d` | `b0ba049725d6` |
+| king-of-fighters-95 | interpreter | 77.4 | 130% | 0.0% | 20.8 ms | 33.5 ms | 71 | `cf5300cd1efe` | `62caab29a9b4` |
+| king-of-fighters-95 | yjit | 584.2 | 978% | 0.0% | 2.8 ms | 47.4 ms | 1 | `cf5300cd1efe` | `62caab29a9b4` |
+| king-of-fighters-95 | zjit | 575.3 | 963% | 0.0% | 3.9 ms | 32.2 ms | 0 | `cf5300cd1efe` | `62caab29a9b4` |
+| king-of-fighters-96 | interpreter | 78.3 | 131% | 0.0% | 21.5 ms | 37.1 ms | 97 | `3dee93e9b51e` | `2deab8306c8b` |
+| king-of-fighters-96 | yjit | 446.1 | 747% | 0.0% | 4.4 ms | 48.7 ms | 1 | `3dee93e9b51e` | `2deab8306c8b` |
+| king-of-fighters-96 | zjit | 681.2 | 1141% | 0.0% | 2.5 ms | 29.6 ms | 0 | `3dee93e9b51e` | `2deab8306c8b` |
+| pokemon-crystal | interpreter | 71.6 | 120% | 0.0% | 29.9 ms | 46.5 ms | 248 | `b4be5661bd06` | `8c6c30d50a58` |
+| pokemon-crystal | yjit | 470.3 | 787% | 0.0% | 4.2 ms | 82.5 ms | 2 | `b4be5661bd06` | `8c6c30d50a58` |
+| pokemon-crystal | zjit | 571.4 | 957% | 0.0% | 2.6 ms | 28.5 ms | 0 | `b4be5661bd06` | `8c6c30d50a58` |
+| cpu-instructions | interpreter | 62.1 | 104% | 0.0% | 26.9 ms | 34.0 ms | 112 | `754cbf8d6666` | `61c029fc45da` |
+| cpu-instructions | yjit | 486.3 | 814% | 0.0% | 2.3 ms | 32.6 ms | 0 | `754cbf8d6666` | `61c029fc45da` |
+| cpu-instructions | zjit | 528.9 | 886% | 0.0% | 3.7 ms | 25.2 ms | 1 | `754cbf8d6666` | `61c029fc45da` |

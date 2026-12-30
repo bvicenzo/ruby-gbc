@@ -24,7 +24,7 @@ Plan: [NN — Title](../blob/master/plans/NN-short-name.md)
 
 ## Speed
 
-<!-- Only when a hot path changes: frames per second before and after with YJIT, and whether the digests are equal. -->
+<!-- Only when a hot path changes: frames per second before and after with ZJIT, and whether the digests are equal. -->
 
 ## How to try it
 
